@@ -896,7 +896,15 @@ typedef struct { int step; int fnGroup; char target[12]; int state;
  * old-vintage embeds patch it from the compiled table,
  * sh1_dms_sem_gate_patch). */
 typedef struct { int step; int fnGroup; char chara[24]; int kind;
-                int rosterShared; } Sh1DmsSemSpawn;
+                int rosterShared;
+                /* W188: the engine's Chara_Spawn position writes
+                 * (spawn.c:111-115: posX/posZ/rotY; the floor via
+                 * Collision_SurfaceGet -- the port's room-plane
+                 * substitute, the charaSpawn fallback's own law).
+                 * hasPos = 0 for the load/fsimage kinds and the
+                 * player-relative expression spawns. */
+                int32_t xQ12, zQ12, rotYQ312; int hasPos;
+               } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; int form;
                   int tgQ12; int tgOp; int pend; } Sh1DmsSemSfx;  /* W157: form 0 SD_Call / 1 Sd_SfxStop / 2 WithFlagsPlay(NULL,Mono|NoDistAtten); W159-F2: tgQ12/tgOp = the timer guard (0 none, 1 >=, 2 <, 3 >, 4 <=), pend = the deferred fire */
@@ -2311,6 +2319,19 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     s->fnGroup = fg;
                     snprintf(s->chara, sizeof(s->chara), "%s", ch);
                     s->kind = kdv;
+                    /* W188: the engine's Chara_Spawn position writes
+                     * (spawn.c:111-115) -- the embed row carries the
+                     * extractor's x/z/angle fields; the constant form
+                     * only (the player-relative expression rows carry
+                     * no static position -- the engine evaluates them
+                     * at runtime; the port keeps the old no-write). */
+                    if (kdv == 0 && jget(sv, "x") != NULL &&
+                        jget(sv, "x")->type == JV_NUM) {
+                        s->xQ12 = (int32_t)jint(sv, "x", 0);
+                        s->zQ12 = (int32_t)jint(sv, "z", 0);
+                        s->rotYQ312 = (int32_t)jint(sv, "angle", 0);
+                        s->hasPos = 1;
+                    }
                     /* W164-A (the #781 union row): the roster-union
                      * rows (rosterSharedFrom) belong to the OTHER
                      * DMS's window — the OWNING walk never reaches
@@ -4042,6 +4063,9 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         s->kind = d->spawns[i].kind;
         snprintf(s->chara, sizeof(s->chara), "%s", d->spawns[i].chara);
         s->rosterShared = d->spawns[i].rosterShared;  /* W164-A */
+        s->xQ12 = d->spawns[i].x; s->zQ12 = d->spawns[i].z;
+        s->rotYQ312 = d->spawns[i].rotY;
+        s->hasPos = d->spawns[i].hasPos;   /* W188: spawn.c:111-115 */
     }
     for (int i = 0; i < d->nWaits && p->semWaitsN < SH1_DMS_SEM_WAITS; i++) {
         Sh1DmsSemWait *w = &p->semWaits[p->semWaitsN++];
@@ -6863,7 +6887,17 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                  * primary rows are already staged by the boot's
                  * load-row staging, alias rows take the row-keyed
                  * rebind, an unstaged chara refuses loudly. */
-                sh1_anm_chara_slot_spawn(chara);
+                /* W188: the engine's Chara_Spawn writes the position
+                 * (spawn.c:111-115: posX/posZ + the collision floor +
+                 * rotY) beside the charaId/Visible pair -- the row's
+                 * own x/z/angle ride when the extractor resolved them
+                 * (the constant form; the player-relative expression
+                 * rows keep the old name-only write). */
+                if (s->hasPos)
+                    sh1_anm_chara_slot_spawn_at(chara, s->xQ12, s->zQ12,
+                                                s->rotYQ312);
+                else
+                    sh1_anm_chara_slot_spawn(chara);
             }
         } else {
             /* the LOAD / FSIMAGE — W127/F10 + W130: the model swap class.

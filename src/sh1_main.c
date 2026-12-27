@@ -5541,6 +5541,7 @@ int main(int argc, char **argv) {
      * extends sc.bounds (a merged neighbor at another level would sink
      * the overlay plane under the room; src/sh1_mapdata.c). */
     g_mapdataPlaneY = sc.bounds.bmin.y;
+    sh1x_floor_probe_scene_set(&sc);   /* W188: the spawn-floor probe */
     {   /* v27 mapLink: merge the present neighbor GLBs (silent no-op when
          * the files are absent; the per-frame chunk-stream gate decides
          * which merged cells actually draw — W181-S5: interiors too) */

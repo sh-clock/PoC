@@ -126,6 +126,12 @@ void sh1_anm_chara_anim_file_restore(void);
  * state).  Returns 1 = the row's instance is live, 0 = the loud
  * refusal (no staged chara row / no live host instance). */
 int  sh1_anm_chara_slot_spawn(const char *charaName);
+/* W188: the Chara_Spawn position law (spawn.c:111-115): the slot write
+ * (the _at form calls sh1_anm_chara_slot_spawn) + posX/posZ/rotY on the
+ * row's instances -- the floor via the room-plane datum (the
+ * Collision_SurfaceGet substitute, the charaSpawn fallback's own law). */
+int  sh1_anm_chara_slot_spawn_at(const char *charaName, int32_t xQ12,
+                                 int32_t zQ12, int32_t rotYQ312);
 /* W159: THE DESPAWN — Chara_ModelCharaIdClear (spawn.c:139) and
  * func_800E9490 (map7_s03_3.c:8089) are both the single write
  * `chara->model.charaId = Chara_None;`, and Chara_None is what removes
