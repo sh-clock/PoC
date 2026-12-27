@@ -2537,12 +2537,22 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 for (int i = 0; i < jcount(rstJ); i++) {
                     const JValue *ev = jat(rstJ, i);
                     int v, fg;
+                    int gd = 0;
                     if (ev && ev->type == JV_NUM) {
                         /* W189-F: the stepInc law (see above) — the
                          * 6.3.1.4 cast class, hostile stepReset 1e999 */
                         v = jd2i(ev->num); fg = 0;
                     } else { v = jint(ev, "step", 0);
-                           fg = jint(ev, "fnGroup", 0); }
+                           fg = jint(ev, "fnGroup", 0);
+                           /* W189: the cap-gated reset (HALLWAY case 10 —
+                            * the SysWork_StateStepReset INSIDE the
+                            * timer_C6 cap test, map7_s02_2.c:2197-2203):
+                            * the walk HOLDS the step and the W169
+                            * cap-crossing path fires the END, instead of
+                            * the terminal check ending the cutscene at
+                            * step 10's FIRST tick */
+                           const char *gt = jstr(ev, "gate", NULL);
+                           gd = (gt && !strcmp(gt, "timerC6")); }
                     int dup = 0;
                     for (int e = 0; e < p->semStepResetN && !dup; e++)
                         if (p->semStepReset[e].fnGroup == fg &&
@@ -2550,6 +2560,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     if (!dup && p->semStepResetN < SH1_DMS_SEM_STEPS) {
                         p->semStepReset[p->semStepResetN].step = v;
                         p->semStepReset[p->semStepResetN].fnGroup = fg;
+                        p->semStepReset[p->semStepResetN].gated = gd;
                         p->semStepResetN++;
                     }
                 }
@@ -4236,6 +4247,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
          i++) {
         Sh1DmsSemStepRow *r = &p->semStepReset[p->semStepResetN++];
         r->step = d->stepReset[i].step; r->fnGroup = d->stepReset[i].fnGroup;
+        r->gated = d->stepReset[i].gated;
     }
     for (int i = 0; i < d->nFalls && p->semFallsN < SH1_DMS_SEM_STEPS;
          i++) {
@@ -5791,6 +5803,21 @@ static int sem_step_in(const Sh1DmsPlayer *p,
                        const Sh1DmsSemStepRow *list, int n, int v) {
     for (int i = 0; i < n; i++)
         if (list[i].fnGroup == p->semFnIdx && list[i].step == v) return 1;
+    return 0;
+}
+/* W189: is THIS (fnGroup, step) a GATED stepReset row? — the reset sits
+ * INSIDE a condition the case body re-tests every tick (HALLWAY case 10:
+ * the timer_C6 cap test, map7_s02_2.c:2197-2203), so the terminal check
+ * must NOT end the walk at step entry: the case body's own gate fires
+ * the reset on its own crossing (the timer_C6 block's W169
+ * firesStepReset path). The ungated rows stay the immediate END (the
+ * engine's `case N: SysWork_StateStepReset(); break;` — steps[0] is
+ * NO_VALUE the very tick the case runs, the default clause next). */
+static int sem_step_gated(const Sh1DmsPlayer *p,
+                          const Sh1DmsSemStepRow *list, int n, int v) {
+    for (int i = 0; i < n; i++)
+        if (list[i].fnGroup == p->semFnIdx && list[i].step == v)
+            return list[i].gated;
     return 0;
 }
 /* W135-A6: the crossfade rows' step match — the SAME (fnGroup, step)
@@ -8189,6 +8216,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * at the last timer cap — A1 §6 D-5; the legacy non-semantics
          * walk keeps its own cap law below, sh1_dms.c's `ended` latch
          * note).
+         * W189: THE CAP-GATED RESET IS EXCLUDED — HALLWAY case 10's
+         * SysWork_StateStepReset() sits INSIDE the timer_C6 cap test
+         * (map7_s02_2.c:2194-2204): the case body RAMPs both ghosts'
+         * timer_C6 at 0.25/s and only the cap crossing (raw > Q12(1.0))
+         * runs the reset (-> NO_VALUE -> default). The naive form ended
+         * the cutscene on step 10's FIRST tick — the ~120-tick fade
+         * never ran, both ghosts SNAPPED to their final pose. The gated
+         * row lets the step dispatch its body every tick; the W169
+         * cap-crossing path in the timer_C6 block (firesStepReset)
+         * sets semStep = -1 when the RAW value crosses — the END fires
+         * the NEXT tick, exactly the engine's own order (the reset runs
+         * INSIDE the case body, the switch re-dispatches on the next
+         * tick).
          * W134-W2a/1: under THE CHAIN, the segment's fn-group END hands
          * to the NEXT SEGMENT (the master's D_800F4805++ boot chain — the
          * compiled segment order: LAST12 fg1 -> LAST5 fg0 -> LAST5 fg1);
@@ -8209,6 +8249,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             step > (p->semFnIdx < SH1_DMS_SEM_FNS ?
                     p->semMaxStep[p->semFnIdx] : 0) ||
             (sem_step_in(p, p->semStepReset, p->semStepResetN, step) &&
+             !sem_step_gated(p, p->semStepReset, p->semStepResetN, step) &&
              !sem_exit_call(p, step, 2, 0, ""))) {   /* W137: UFO5 case 11
                                  * resets when its wait ends, not before */
             if (p->semChain) {

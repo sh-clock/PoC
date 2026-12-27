@@ -2330,8 +2330,14 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # (HALLWAY's block caps BOTH slots inside the one test). Keyed by
     # npc; the growth rows attach the nearest following test (the
     # verbatim block shape: `+= ...; if (...) { = Q12(x); }`).
+    # W189: the block ALSO records whether it carries
+    # SysWork_StateStepReset() (HALLWAY case 10 — the cap-gated END:
+    # map7_s02_2.c:2197-2203, the reset sits 5 lines past the test) and
+    # its own TEST npc (the engine reads ONLY the test slot's value —
+    # the reset flag attaches to THAT slot's ramp row alone).
     timer_c6_clamps = {}
     timer_c6_inner_lines = set()
+    timer_c6_reset_lines = set()
     # W179 (AQRM fire audit): the per-case fire-mode map (the case body's
     # sharedData_800D8568_1_s05.field_1 write, consumed by the same case's
     # emitter-start call) + the pending kill-loop head (the two-line
@@ -2346,12 +2352,16 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             q = 0 if lit == "0" else int(round(
                 float(lit[4:-2] if lit.startswith("Q12(") else lit)
                 * 4096.0))
-            # the block's inner cap sets (the next ~3 lines)
+            # the block's inner cap sets (the next ~3 lines; W189: the
+            # window widened to bl+6 for the trailing SysWork_StateStepReset
+            # — HALLWAY's sits at bl+5, one past the old bl+4 cut, and the
+            # `}` break still bounds the scan)
             inner = {npc}
+            has_reset = False
             for (il, iln) in body:
                 if il <= bl:
                     continue
-                if il > bl + 4:
+                if il > bl + 6:
                     break
                 if iln.strip() == "}":
                     break
@@ -2359,10 +2369,20 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 if ms:
                     inner.add(int(ms.group(1)))
                     timer_c6_inner_lines.add(il)
+                    continue
+                if CALL_PATTERNS["stepReset"].search(iln):
+                    has_reset = True
+                    timer_c6_reset_lines.add(il)
             timer_c6_clamps.setdefault(npc, []).append(
-                (bl, mc.group(2), q, inner))
+                (bl, mc.group(2), q, inner, has_reset, npc))
     def timer_c6_inner(lno):
         return lno in timer_c6_inner_lines
+    def timer_c6_reset_gate(lno):
+        """W189: is THIS SysWork_StateStepReset() line the tail of a
+        timer_C6 cap block? (HALLWAY case 10 — the reset fires only when
+        the cap crosses, so the walk must HOLD the step and let the ramp
+        run instead of treating it as the case-entry END.)"""
+        return lno in timer_c6_reset_lines
     # W181 (S6): the blood context -- the case body's `pos` local build
     # (the LAST3 NPC0 offsets, map7_s03_3.c:6463-6465) and the re-fire
     # accumulator gate (:6459) -- pre-scanned so the direct-call handler
@@ -2891,6 +2911,19 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                    "cite": cite, "fn": fn}
             if at_exit(guard, case, enums):
                 row["atExit"] = True
+            # W189: THE CAP-GATED RESET — HALLWAY case 10's
+            # SysWork_StateStepReset() sits INSIDE the timer_C6 cap test
+            # (map7_s02_2.c:2197-2203): the step HOLDS while the ramp runs
+            # (~120 ticks at 0.25/s) and the reset fires only when the RAW
+            # value crosses the cap. The walk's terminal check must NOT
+            # treat this row as the case-entry END (the naive form ends
+            # the cutscene on step 10's FIRST tick — the fade never
+            # runs). Every other stepReset site in the corpus is the
+            # unconditional `case N: ...; break;` form (CAFE 51, GARAGE1
+            # 31, NURSE1 21 x2, POOL1 42, SQSU 13 — the immediate END
+            # is correct there) or the atExit tail (AQSH1 42, UFO5 11).
+            if timer_c6_reset_gate(lineno):
+                row["gate"] = "timerC6"
             rows.append(row)
             continue
         # W127: THE STATE-STEP JUMP — SysWork_StateStepSet(0, N) /
@@ -3158,9 +3191,9 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                         if npc in e[3]:
                             cl.append(e)
             best = None
-            for (clno, clop, clq, inner) in cl:
+            for (clno, clop, clq, inner, clreset, clnpc) in cl:
                 if clno >= lineno and (best is None or clno < best[0]):
-                    best = (clno, clop, clq, inner)
+                    best = (clno, clop, clq, inner, clreset, clnpc)
             if best is not None and best[0] <= lineno + 6:
                 if best[1] == ">":
                     row["capQ12"] = best[2]
@@ -3170,6 +3203,16 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 # test block) attach their own limit to this row too
                 if best[3] and npc in best[3] and len(best[3]) > 1:
                     row["capShared"] = True
+                # W189: THE CAP-GATED STEP RESET — the engine's
+                # `SysWork_StateStepReset()` inside the cap block fires
+                # only on the TEST slot's crossing (HALLWAY: the test
+                # reads NPC0 alone, map7_s02_2.c:2197 — the sibling
+                # NPC1 row carries the shared CAP but not the RESET;
+                # the slots run equal values so the crossing tick is the
+                # same either way, but the flag keeps the walk's fire
+                # law keyed to the slot the ENGINE actually reads).
+                if best[4] and best[5] == npc:
+                    row["firesStepReset"] = 1
             rows.append(row)
             continue
         # W148: the clamp TEST line itself — a timerC6ClampSet inner row
