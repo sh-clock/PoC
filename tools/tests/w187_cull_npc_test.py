@@ -50,7 +50,7 @@ usage: python3 tools/tests/w187_cull_npc_test.py [BIN]
        BIN defaults to the repo's ./fog_poc (built by `make` here).
        Needs: glbs_all/APU0002.glb (tools/ipd2gltf.py --rooms APU0002),
        glbs_chara/{HERO,CLD1,CLD3,ICU,MSB}.glb, input/anim/AMUSE2B.DMS,
-       and SH1_DECOMP (default /home/z/my-project/repos/decomp).
+       and SH1_DECOMP (default /home/z/my-project/repos/shdecomp).
 """
 import os
 import re
@@ -60,7 +60,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "fog_poc")
-DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/decomp")
+DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/shdecomp")
 
 RESULTS = []
 
@@ -309,7 +309,8 @@ def l3():
     # L4: the A/B toggle restores the pre-fix behavior
     out_ab = run_cull(base + ["--chara", charas + "/HERO.glb",
                               "--chara", charas + "/CLD1.glb",
-                              "--chara", charas + "/CLD3.glb"],
+                              "--chara", charas + "/CLD3.glb",
+                              "--shot", "t=2,file=/tmp/w187cull_l4.png"],
                       {"FOGPOC_NPCULL": "0"})
     rows_ab = CULL_ROW.findall(out_ab)
     check("L4 FOGPOC_NPCULL=0: no cull rows (the pre-fix behavior)",
