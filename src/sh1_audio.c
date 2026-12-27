@@ -2277,12 +2277,20 @@ static int sfx_keyon_dispatch(int sfxId, int sdVol, int balance) {
         /* SdUtKeyOnV's OWN direct form: vag_atr[(prog*16)+tone]
          * (smf_snd.c:1411 — the engine's two indices coincide on the
          * well-formed banks: all programs before the target carry tones,
-         * c == prog; the quirk is ported verbatim) */
+         * c == prog; the quirk is ported verbatim)
+         * W187-B F5: SdUtKeyOnV re-reads the DIRECT index and gates BOTH
+         * vag == 0 (:1413 -> -1) AND note >= min && max >= note (:1418 ->
+         * NO_VALUE) — on an ill-formed bank (an earlier program with
+         * tones == 0, c != prog) a tone whose compacted-index atr passed
+         * the walk's gate but whose direct-index atr rejects the note is
+         * SKIPPED by the engine. The old comment claimed "verbatim" with
+         * only the index arithmetic — the re-gate is now ported too. */
         int playI = prog * 16 + tone;
         if (playI < 0 || playI >= nVagAtr) continue;
         const unsigned char *atr = bank->raw + 0x820 + playI * 32;
         int vag = atr[22] | (atr[23] << 8);
         if (vag <= 0 || vag > 255) continue;
+        if (atr[6] > note || atr[7] < note) continue;   /* :1418 */
 
         /* ---- the VAG address law (smf_snd.c:1428-1441) ---- */
         unsigned vagOff = 0;
