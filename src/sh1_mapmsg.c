@@ -296,7 +296,21 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
              * #18/#21/#25/#26/#30...). The engine also DRAWS a garbage
              * atlas sprite for it (idx = '\n'-'\\'' = -29); we consume
              * the budget but draw nothing — the layout stays the widths
-             * law (no line split, no width). */
+             * law (no line split, no width).
+             *
+             * W187-A F1: the budget unit is spent in the DRAW path too
+             * — the engine's default case spends it in the SAME stream
+             * position (between the glyphs it precedes), so the visible
+             * rollout must not run ahead by the '\n' count. The walk
+             * now writes the raw '\n' into the line buffer as a
+             * placeholder UNIT (the draw treats it as: 1 budget spent,
+             * nothing drawn, no pen move — the OOB
+             * FONT_12X16_GLYPH_WIDTHS[-29] byte is unknowable, the
+             * documented no-width stand-in). */
+            if ((size_t)(out - linebuf[nlines]) < cap) {
+                if (linecol) linecol[nlines][out - linebuf[nlines]] = (unsigned char)color;
+                *out++ = '\n';
+            }
             glyphs++;
             s++;
             continue;
@@ -866,7 +880,10 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
     for (int i = 0; i < nlines; i++) {
         int wpx = 0;
         for (const char *p = lines[i]; *p; p++)
-            wpx += sh1_glyph_char_advance((unsigned char)*p);
+            if (*p != '\n')          /* W187-A F1: the raw-'\n' placeholder — the */
+                wpx += sh1_glyph_char_advance((unsigned char)*p);
+                                       /* widths pass ignores newlines (text_draw.c:
+                                        * 505-512) — no width, no line split */
         if (wpx > longestW) longestW = wpx;
     }
     const int posX = 160 - (longestW >> 1);
@@ -899,10 +916,27 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb)
              * walk-LOCAL 400 flood (text_draw.c:866-868) */
             if (m->dGlyphs >= 0 && drawnGlyphs >= m->dGlyphs)
                 budget = MAPMSG_DISPLAY_ALL_LENGTH;
+            /* W187-A F1: the raw-'\n' placeholder UNIT — the engine's
+             * default case spends 1 budget here, at this stream position
+             * (text_draw.c:888-896), and draws the garbage atlas sprite;
+             * the port's documented stand-in draws nothing and moves the
+             * pen 0. Runs BEFORE the run build so a '\n' never reaches
+             * the glyph string (sh1_glyph_string_draw's own '\n' is the
+             * Gfx_StringDraw line-break law — a DIFFERENT function). */
+            if (lines[i][pos] == '\n') {
+                pos++;
+                budget--;
+                drawnGlyphs++;   /* the ~D flood gate counts units, and
+                                 * m->dGlyphs (the walk's count at the
+                                 * ~D) has always included them */
+                continue;
+            }
             int runColor = linecol[i][pos];
             char run[MAPMSG_LINE_MAX];
             int rlen = 0, runGlyphs = 0;
-            while (lines[i][pos] && linecol[i][pos] == runColor) {
+            while (lines[i][pos] && linecol[i][pos] == runColor &&
+                   lines[i][pos] != '\n') {   /* the placeholder is its own
+                                               * unit — never inside a run */
                 char ch = lines[i][pos++];
                 run[rlen++] = ch;
                 if (ch != ' ' && ch != '\t' && ch != '_') runGlyphs++;
