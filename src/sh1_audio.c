@@ -2308,7 +2308,17 @@ int sh1_audio_sfx_play(int sfxId, int sdVol, int balance) {
  * domain (255 = 1.0). The PoC's listener is the camera (no player
  * chara) so the engine's camera-to-player term collapses to its own
  * >= 1.0 clamp (sfx.c:116-119); the source term carries the law. */
-static const int SH1_SFX_POW2NEG[33] = { 4096, 4045, 3922, 3838, 3756, 3675, 3596, 3519, 3443, 3370, 3298, 3228, 3158, 3090, 3024, 2959, 2896, 2834, 2773, 2714, 2655, 2598, 2544, 2488, 2435, 2384, 2332, 2282, 2233, 2185, 2138, 2092, 2048 };
+static const int SH1_SFX_POW2NEG[33] = { 4096, 4045, 3922, 3838, 3756, 3675, 3596, 3519, 3443, 3370, 3298, 3227, 3158, 3090, 3024, 2959, 2896, 2834, 2773, 2714, 2655, 2598, 2543, 2488, 2435, 2383, 2332, 2282, 2233, 2185, 2138, 2092, 2048 };
+/* W187-B F1: the decomp's g_Sfx_Pow2NegFracTable is Q12()-built —
+ * TO_FIXED truncates toward zero (fixed_point.h:30-31) — so the three
+ * entries whose product carries a fractional part > 0.5 truncate DOWN:
+ * Q12(0.788f) = 3227 (3227.65), Q12(0.621f) = 2543 (2543.62),
+ * Q12(0.582f) = 2383 (2383.87) at indices 11/22/25. The old values
+ * (3228/2544/2384) were ROUND-to-nearest — the PS1 compiler truncates.
+ * The float32 domain matters: 0.788f = 0.78799998760223388671875, so
+ * x*4096 = 3227.6479 -> 3227 (verified: every OTHER entry truncates to
+ * the carried value — the full 33-entry recomputation differs at
+ * exactly these three). */
 
 static int sfx_pow2neg(int xQ12) {
     /* Math_Pow2Neg (sfx.c:29-79) — verbatim, with the negative-shift
