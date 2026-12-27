@@ -1399,6 +1399,26 @@ typedef struct Sh1DmsPlayer {
     int             semMsgIdx;
     int             semAudioIdx;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    /* W195-SEL: the W103-A input-gate's own TICK counter. The reference's
+     * hold law is tick-COUNT-keyed, NOT dt-integrated: the emulator's
+     * pads() counts one `hold++` per emulated MainLoop tick while
+     * (isMsgStringSet && g_MapMsg_AudioType == None) and asserts the X
+     * click (raw pad 0x4000 = the NTSC default config's `enter`,
+     * settings_reset.c:44) on every `hold && hold % 30 == 0` tick
+     * (cutscene-emulator scene.inc:42 - "a text without voice waits for
+     * the player: confirm it after a second"; all.py sets E_YES=1 so the
+     * click drives the Enter path with selectedEntryIdx 0 -> the answer
+     * SelectEntry0). ONE walk tick = ONE MainLoop iteration (the W181
+     * cadence walk), so the law here is 30 TICKS - a 1.0-second
+     * accumulator equals 30 ticks ONLY on the 2.0-vb ladder rungs: 60.24
+     * ticks on the 1-vb rungs (GARAGE1 steps 5/6/8 - the old form held
+     * msg 24's pages 2x the reference), ~20 on the 3-4-vb rungs. The
+     * counter counts the page's DISPLAY ticks: the emulator's hold
+     * starts on the page's first display tick (the INIT tick's pads read
+     * isMsgStringSet still false) and carries through a voiceless chain
+     * (the successor's own 30th display tick is the next hold%30 click -
+     * the chain tick itself is consumed by the click that chained). */
+    int             semMsgHoldTicks;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
      * the (step, fn) pair re-arms it (a self-resetting law: the engine's
@@ -1535,6 +1555,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
+    p->semMsgHoldTicks = 0;   /* W195-SEL: the W103-A tick counter */
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
     p->semPlGateOn = 0;   /* W175: the deferred row dies with the arm */
@@ -8362,6 +8383,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 /* the INIT — Gfx_MapMsg_Draw's first call returns Finish
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
+                p->semMsgHoldTicks = 0;   /* W195-SEL: the page window's
+                                          * own counter (the emulator's
+                                          * hold resets per message INIT,
+                                          * scene.inc:42's `else hold = 0`
+                                          * on the isMsgStringSet-false
+                                          * gap between two messages) */
                 sh1_mapmsg_start(&p->msg, m->pages[0]);
                 /* W181-S2: the WithAudio form's flag — the engine arms
                  * BgmStatusFlag_VoiceDialog at EVERY Event_DisplayMapMsg-
@@ -8461,12 +8488,25 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map_msg.c:163-184 `audioType != None && mapMsgTimer == 0`)
                  * can never fire: the page waits for the CONTROLLER (the
                  * skip/enter paths, map_msg.c:178-227). The headless replay
-                 * has no controller — the walk's own never-stall law (the
-                 * (b2)/(f) nominal-hold class): after 1.0 s of display take
-                 * the SAME transition the engine's skip takes (the '\0'
+                 * has no controller — the walk replays the REFERENCE
+                 * BATTERY'S OWN INPUT LAW (cutscene-emulator scene.inc:42,
+                 * all.py's E_YES=1 run — the law the cadence tables were
+                 * measured under): a voiceless page is confirmed on its
+                 * 30th DISPLAY tick (the `hold && hold % 30 == 0` X click
+                 * — see semMsgHoldTicks' own banner; W195-SEL replaced the
+                 * old 1.0-second accumulator, which was the 30-tick law
+                 * ONLY on the 2.0-vb cadence rungs). The click takes the
+                 * SAME transition the engine's Enter path takes (the '\0'
                  * form chains — map_msg.c:229-236 — with the SD_Call(19)+
                  * next-audioCmd the Finish return fires; the ~E form
-                 * finishes — :178-187 -> SelectEntry0). Without this,
+                 * finishes — :178-187 -> SelectEntry0). A click that lands
+                 * BEFORE the rollout completes only fast-forwards it
+                 * (map_msg.c:287-290 `if (skip) displayLength =
+                 * MAP_MESSAGE_DISPLAY_ALL_LENGTH`) — the exit needs a
+                 * menu-active tick, so the take gates on rolloutDone and
+                 * the flood re-arms the 30-tick window (the emulator's
+                 * next hold%30 click — msg 26's 65-glyph page: the flood
+                 * at tick 30, the take at tick 60). Without this,
                  * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
                  * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
                  * at step 1 forever (the E2E: 30 s of steptrace stuck at
@@ -8478,10 +8518,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * the pre-W136 behavior preserved exactly) */
                 if (p->msg.active && p->msg.timerQ12 < 0 &&
                     p->msg.displayLength > 0) {
-                    p->semHoldAcc += dt;
-                    if (p->semHoldAcc >= 1.0) {
-                        p->semHoldAcc = 0.0;
-                        if (sh1_mapmsg_input_advance(&p->msg)) {
+                    p->semMsgHoldTicks++;   /* the emulator's hold — one
+                                            * tick of a voiceless page */
+                    if (p->semMsgHoldTicks >= 30) {
+                        p->semMsgHoldTicks = 0;
+                        if (!p->msg.rolloutDone && p->msg.endForm != 2) {
+                            /* the click during the rollout: fast-forward
+                             * only (map_msg.c:287-290) — the next 30-tick
+                             * window takes the menu-active page. endForm
+                             * 2 (the 9-~N cap, the engine's own dead end)
+                             * never latches rolloutDone: the take keeps
+                             * the walk's never-stall law there */
+                            p->msg.displayLength = MAPMSG_DISPLAY_ALL_LENGTH;
+                        } else if (sh1_mapmsg_input_advance(&p->msg)) {
                             /* the chained form — the Finish return: stop the
                              * line + fire the NEXT audioCmd (the plain rows
                              * carry none — nAudio 0 — the guards hold);
