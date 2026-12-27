@@ -732,7 +732,7 @@ static void sh_flashlight_toggle(ShEnv *env) { env->isFlashlightOn ^= 1; }
  * (-0.08, -0.28, 0.12) -> camera-local glTF (x, -y, -z) = (-0.08, +0.28, -0.12)
  *
  * ENGINE ANCHOR REFERENCE (superseded by user directive in v6 — see
- * sh_env_update_pose): Game_FlashlightAttribsSet (world/effects.c:187)
+ * sh_env_update_pose): Game_FlashlightAttribsSet (world/effects.c:211)
  * binds the light to Harry's TORSO bone with this offset; Gfx_Flashlight-
  * PositionUpdate (bodyprog_80055028.c:231) computes light.pos = torsoBone-
  * WorldMatrix * offset; player_control.c:6832 roots the skeleton at
