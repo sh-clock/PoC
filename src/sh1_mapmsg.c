@@ -402,11 +402,29 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                     for (int i = 0; i < decimals; i++) t /= 10;
                     m->timerQ12 = t;
                     m->audioType = arg + 1;   /* g_MapMsg_AudioType = arg+1 */
-                } else {                       /* already armed: skip the   */
-                    while (*s && *s != ')' && *s != ' ' && *s != '\t') s++;
+                    /* W187-A F3: the arm tail eats TWO bytes past the ')'
+                     * — mapMsg = mapMsg + 1 (:838) THEN the switch-tail
+                     * mapMsg++ (:885). The byte after ')' is consumed
+                     * unconditionally: the 6-row "~Jd(d.d)\n\t" class
+                     * (map2_s00.c:43-44, map1_s02.c:61-63) never presents
+                     * that '\n' to the W119 unit case, and a bare glyph
+                     * there is EATEN (the engine's own quirk — no shipped
+                     * row has one: the 1484-form census is 1465 '\t' +
+                     * 13 ' ' + 6 '\n'). */
                     if (*s == ')') s++;
+                    if (*s) s++;    /* the defensive NUL guard (the engine
+                                    * walks the ROM string past its end) */
+                } else {
+                    /* W187-A F3: the engine's armed branch walks THROUGH
+                     * the arg to the next ' '/'\t' (text_draw.c:843-846:
+                     * while (arg != ' ' && arg != '\t') arg = *++mapMsg),
+                     * then the switch-tail mapMsg++ (:885) — the whole
+                     * "~Jd(d.d)\n" form is consumed: the post-')' '\n'
+                     * never reaches the W119 unit case (the old form
+                     * stopped at ')' and spent it). */
+                    while (*s && *s != ' ' && *s != '\t') s++;
+                    if (*s) s++;    /* the switch-tail mapMsg++ */
                 }
-                if (*s == ')') s++;
                 break;
             }
             case 'E':                          /* END: the walk stops here  */
