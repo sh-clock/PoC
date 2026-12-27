@@ -4142,6 +4142,7 @@ int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
         return 1;
     }
     return 0;
+}
 
 /* W190: Player_AnimLock/Unlock (player.c:636-649) via
  * Player_AnimFlagsClear/Set (include/bodyprog/player/player.h:523-538)
