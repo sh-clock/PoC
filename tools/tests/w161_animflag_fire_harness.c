@@ -50,6 +50,13 @@ void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
     (void)charaName; (void)c6Q12;
 }
 void sh1_anm_timer_c6_clear(void) {}
+/* W187: the hero's own anim clock (the harness does not include
+ * sh1_anm.c; 0 = no staged player instance — the walk's documented
+ * no-chara hold path, never the anim-clock advance) */
+int sh1_anm_player_anim_clock_q12(int32_t *outClockQ12,
+                                  int *outStatusActiveBit) {
+    (void)outClockQ12; (void)outStatusActiveBit; return 0;
+}
 int sh1_anm_player_playback_end(void) { return 0; }
 /* W159 (#782's despawn surface — the harness does not include sh1_anm.c) */
 int sh1_anm_chara_slot_despawn(const char *charaName) {

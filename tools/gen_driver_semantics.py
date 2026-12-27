@@ -591,6 +591,26 @@ CALL_PATTERNS = {
     # class; the walk must see the off-window as a timerSet row too.
     "timerSetNV": re.compile(
         r"\b(g_Cutscene_Timer\w*)\s*=\s*NO_VALUE\b"),
+    # W187 (the HERO anim-clock audit): KITCHEN1's OWN timer law —
+    # `g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
+    #  Q12(Player_AnimGetSomething())` (map7_s02_2.c:1489/:1512/:1551/:1561,
+    # the ONLY corpus sites): the hero's OWN animation drives the cutscene
+    # clock — the anim kf past the CURRENT status row's startKeyframeIdx
+    # (Player_AnimGetSomething, player_control.c:8561-8564). The case-4 form
+    # sits inside `if (PLAYER_CHARA().model.anim.status & 1)` (:1487 — the
+    # ACTIVE bit: the write is SKIPPED while the blend-in half is still the
+    # current status).
+    "animTimer": re.compile(
+        r"\b(g_Cutscene_Timer\w*)\s*=\s*PLAYER_CHARA\(\)\.model\.anim\.time"
+        r"\s*-\s*Q12\(Player_AnimGetSomething\(\)\)"),
+    # W187: the cap-clamp twin — `g_Cutscene_Timer = Q12(N);` INSIDE the
+    # `if (g_Cutscene_Timer > Q12(N))` cap-if of the same case (KITCHEN1
+    # case 4 :1490-1492, case 6 :1543-1545). Captured as its own row kind
+    # and folded into the case's animTimer row; without an animTimer row at
+    # the same step it is dropped (the guard family is otherwise excluded,
+    # the W135-A4 timer-guard law).
+    "animTimerClamp": re.compile(
+        r"\b(g_Cutscene_Timer\w*)\s*=\s*Q12\(\s*([\-\d.]+)f?\s*\)\s*;"),
     # W134-A7 (A6 root cause 2 — "the Incubator model never loads"):
     # the map7_s03-local model-load family the Chara_* patterns miss —
     # func_800E9260(charaId, animDataIdx) = Fs_CharaAnimDataAlloc +
@@ -3258,6 +3278,26 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["guard"] = guard
             rows.append(row)
             continue
+        # W187: THE ANIM-TIME TIMER WRITE — KITCHEN1's own clock
+        # (PLAYER_CHARA().model.anim.time - Q12(Player_AnimGetSomething()),
+        # map7_s02_2.c:1489). activeGate: the case-4 form's own
+        # `if (PLAYER_CHARA().model.anim.status & 1)` guard (:1487).
+        m = CALL_PATTERNS["animTimer"].search(line)
+        if m and case is not None:
+            row = {"kind": "animTimer", "step": step, "var": m.group(1),
+                   "activeGate": 1 if (guard is not None and
+                                       "anim.status & 1" in guard) else 0,
+                   "cite": cite, "fn": fn}
+            rows.append(row)
+            continue
+        # W187: the cap-clamp twin (inside the animTimer cap-if)
+        m = CALL_PATTERNS["animTimerClamp"].search(line)
+        if (m and case is not None and guard is not None and
+                "g_Cutscene_Timer >" in guard):
+            rows.append({"kind": "animTimerClamp", "step": step,
+                         "capQ12": q12_of(float(m.group(2).rstrip("f"))),
+                         "cite": cite, "fn": fn})
+            continue
         # W135-A2 (A5 D5): THE SCRIPTED CAMERA ROWS — the wrappers
         # (events_util.c:582-713), the direct vcUser* forms, the bone
         # cameras (vc_main.c:149-162). The rows carry the Q12 constants
@@ -4231,7 +4271,8 @@ def main():
                                drivers[base]["fns"]],
                  "msgs": [], "sfxCalls": [], "charaStates": [],
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
-                 "timerSteps": [], "stepInc": [], "fades": [],
+                 "timerSteps": [], "animTimers": [], "stepInc": [],
+                 "fades": [],
                  "crossfades": [], "stepReset": [], "gaps": [],
                  # W152: the per-case control-flow verdict (the engine's
                  # break/fall-through law — see compute_case_falls)
@@ -4558,6 +4599,8 @@ def main():
                     entry["waits"].append(r)
                 elif k == "timer":
                     entry["timerSteps"].append(r)
+                elif k == "animTimer":
+                    entry["animTimers"].append(r)
                 elif k == "stepInc":
                     entry["stepInc"].append(r)
                 elif k == "fade":
@@ -4594,6 +4637,8 @@ def main():
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
                     entry["timerSets"].append(r)
+                elif k == "animTimerClamp":
+                    entry.setdefault("_animTimerClamps", []).append(r)
                 elif k == "lightIntensity":
                     entry["lightIntensities"].append(r)
                 elif k == "lensFlare":
@@ -4974,6 +5019,47 @@ def main():
                                 rr["fnGroup"] = g
                                 rr["overlay"] = okey0
                                 entry["camSets"].append(rr)
+        # W187: THE ANIM-TIMER FOLD — KITCHEN1's own clock rows take the
+        # case's cap-if over (the engine's advance sits INSIDE the cap-if of
+        # the SAME case: `if (g_Cutscene_Timer > Q12(N)) { [clamp] [SD_Call]
+        # SysWork_StateStepIncrement(0); }`, map7_s02_2.c:1490-1493/:1543-
+        # 1546/:1552-1555). The folded stepInc row is DROPPED (the same law
+        # as the timer autoAdvance's own paired-stepInc drop), the clamp
+        # record folds into clampToEnd, and an sfxCall row whose cite sits
+        # AFTER the anim write inside the same case folds into sfxId (the
+        # corpus's one site: case 7's SD_Call(Sfx_XaAudio635) :1554).
+        clamps = entry.pop("_animTimerClamps", [])
+        if entry["animTimers"]:
+            for at in entry["animTimers"]:
+                at_line = int(re.search(r":(\d+)", at["cite"]).group(1))
+                at["capQ12"] = -1
+                at["clampToEnd"] = 0
+                at["sfxId"] = -1
+                for si in list(entry["stepInc"]):
+                    if (si["fnGroup"] != at["fnGroup"] or
+                            si["step"] != at["step"] or
+                            not si.get("guard") or
+                            "g_Cutscene_Timer >" not in si["guard"]):
+                        continue
+                    m = re.search(r"g_Cutscene_Timer > Q12\(\s*([\-\d.]+)f?\s*\)",
+                                  si["guard"])
+                    if not m:
+                        continue
+                    at["capQ12"] = q12_of(float(m.group(1).rstrip("f")))
+                    entry["stepInc"].remove(si)
+                    for cl in clamps:
+                        if (cl["fnGroup"] == at["fnGroup"] and
+                                cl["step"] == at["step"] and
+                                cl["capQ12"] == at["capQ12"]):
+                            at["clampToEnd"] = 1
+                for sx in list(entry["sfxCalls"]):
+                    if (sx["fnGroup"] != at["fnGroup"] or
+                            sx["step"] != at["step"]):
+                        continue
+                    sx_line = int(re.search(r":(\d+)", sx["cite"]).group(1))
+                    if sx_line > at_line:
+                        at["sfxId"] = sx["sfxId"]
+                        entry["sfxCalls"].remove(sx)
         sem[base] = entry
         census.append({
             "dms": base, "overlays": entry["overlays"],
@@ -4987,6 +5073,7 @@ def main():
             "spawns": len(entry["spawns"]),
             "waits": len(entry["waits"]),
             "timerSteps": len(entry["timerSteps"]),
+            "animTimers": len(entry["animTimers"]),
             "stepInc": len(entry["stepInc"]),
             "fades": len(entry["fades"]),
             "crossfades": len(entry["crossfades"]),
