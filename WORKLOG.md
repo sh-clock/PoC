@@ -18823,3 +18823,93 @@ sh1_mapmsg.c → sh1_audio.c → sh1_tim_viewer.c → sh1_ufo.c → (the audio s
 8. **THE DRAW'S UNAUDITED TAIL**: sh1_vcam.c → sh1_render.c → sh1_bgm.c → sh1_main.c (the live-input gates above) → sh1_scene.c → sh1_lightning.c → sh1_raster.c → sh1_tvnoise.c → sh1_water.c → sh1_worldobj.c → sh1_env.c → sh1_hud.c → sh1_glyph.c → sh1_blood.c → sh1_rain.c → sh1_smoke.c → sh1_snow.c → sh1_acid.c → sh1_drool.c → sh1_preview.c → sh1_fog.c → sh1_perf.c (the pool minus the covered; re-randomize per the mandate).
 
 **THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; EVERY OLD-CODE DISCRIMINATOR ON A BINARY-DRIVEN GATE MUST REBUILD; ENGLISH ONLY.**
+
+## SESSION W188 RECORD (RND1 — the renderer+camera missed-list wave) — THE THREE BROKEN RASTER GATES REPAIRED + THE w179 WRONG-EDGE DEFECT CORRECTED + THE PARTICLE-BLITTER GATE (the W112-E class) + THE FULL MISSED-LIST RE-VERIFICATION
+
+THE MANDATE (the owner's priority): the missed decomp additions — RENDERER + CAMERA FIRST; the missed
+list surveyed at W188, the existing W-gates honored (W112-F / W130 / W142 / W184 / W186 land much of it),
+the KNOWN-broken w130_clut_texwin_gate fixed, every item re-verified with fresh evidence on a freshly
+staged corpus.
+
+### 1. THE THREE COMPILE-BROKEN RASTER GATES (the #883 diagRule API-drift family — the owner's KNOWN defect was the tip)
+The W182 #823 quad-split diagonal law (#883, e57a048) grew raster_tri's `int diagRule` param — the W183
+battery repaired ONE harness (w179_blend_pass, #889) but THREE MORE gates of the raster family rotted
+silently on main (found by this session's full tools/tests compile sweep — every *.c harness tried):
+- **w130_clut_texwin_gate.c** (the owner's named KNOWN-broken gate): too few arguments at :384/:396/:411/:431.
+  REPAIRED: every call is a STANDALONE triangle — the correct rule is DIAG_OFF (the pure GPU top-left fill
+  law, the enum contract at sh1_raster.c:589-595); zSlab stays -1.0f. 24/24 PASS restored — the TEXWINDOW
+  register decode, the 4bpp/8bpp CLUT stride+TWIN laws, the 1024x512 drop vs the area clip, and the dither
+  LUT all re-verifiable on main for the first time since e57a048.
+- **w130_fog_g4_blend_gate.c**: same drift, broken since e57a048. REPAIRED at 8/8 PASS — the fog-G4-over-STP-
+  holes law re-gated.
+- **w128_d3_clipharness.c**: broken TWICE over — the same diagRule drift PLUS the W133/W134 cutscene-border
+  seam's implicit sh1_vcam_change_projection_value (the W142-repaired class, re-broken by the seam's later
+  move; the two w130 gates already carried the declare-before/stub-after pattern). REPAIRED at 10/10 PASS —
+  the no-near-clip stretch (A1-A4), the flat per-quad OTZ slab (C1-C3), the front-near pin (B1-B3) live again.
+
+### 2. THE w179_blend_pass_harness's WRONG-EDGE DEFECT (the #889 repair shipped a latent law error)
+The #889 repair restored COMPILATION but mislabeled the quad's tri2 half: it submits (v2,v1,v3) with
+DIAG_B_EXCL — but for that call ordering the shared v1-v2 diagonal is the edge opposite the call-order
+vertex v3 (the w2 edge), so DIAG_B_EXCL (which rejects w1 in the unswapped form) excluded the v2-v3 OUTER
+edge instead. MEASURED against the raster TU directly (mask-union/mask-intersect of the two halves):
+the old form DOUBLE-DRAWS 62 px on a 64x64 quad (the on-diagonal pixels covered TWICE — the comment's
+"exactly-once coverage the law proves" was false in its own form; the blend checks skip the diagonal at
+:220, so the 5 checks never saw it). CORRECTED to the v11 EMISSION-CONTRACT order the engine walk itself
+submits — tri1 = (v0,v2,v1) DIAG_A_INCL, tri2 = (v2,v3,v1) DIAG_B_EXCL (the W182 note at sh1_raster.c:
+604-625; sh1_water.c's walk feeds exactly this pair): 0 double-drawn, same 3971-px union. 5/5 PASS
+unchanged (the blend laws were never affected). The same correction applied to the fog gate's draw_quad.
+
+### 3. THE W188 PARTICLE-BLITTER GATE (tools/tests/w188_particle_blitter_gate.c, 9/9 — the W112-E class: the law was live, its verification was not)
+The owner's "the particle blitters' GPU semantics (top-left rule, dither LUT, no per-pixel depth)": all
+three laws LIVE in src, but the top-left rule's only exhaustive proof (the W94-A sweep) rode
+download/w94evidence/, PURGED in the W115 Tier-A cleanup. The gate re-lands it reproducibly:
+- TEST A: fx_tri_covers_px (the TU's own) vs the LITERAL swanstation span walker transcribed line-by-line
+  from the PINNED 631f0fb gpu_sw_backend.cpp (MakePolyXFP :260-263, MakePolyXFPStep :265-279,
+  GetPolyXFP_Int :281-284, the DrawTriangle vertex sort + cvtemp dance + halves walk :407-597, DrawSpan's
+  half-open x-walk :360-403): A1 the EXHAUSTIVE [0,6]^2 ordered triples — 117,649 cases, 0 mismatches;
+  A2 200,000 seeded random triangles in [-16,48]^2 — 0 mismatches (the W94-A domain re-proved).
+- TEST B: the dither LUT — DITHER4 verbatim (gpu_types.h:207-210), the off-identity, clamp5((v+D)>>3)
+  over all 512x16 (the w130 D1 twin, kept local).
+- TEST C: NO PER-PIXEL DEPTH — fx_blit_gouraud_tri + fx_blit_sprite_quad paint RGB and leave the z
+  sentinel UNTOUCHED (the GPU has no depth buffer, DrawSpan :360-403; the engine OT-sorts whole prims —
+  the W89 item-3 law, the flare's front_ot=org[1], lens_flare.c:328).
+
+### 4. THE MISSED-LIST RE-VERIFICATION (fresh evidence, this session, on a freshly staged corpus)
+The corpus re-staged from the rip (ipd2gltf --rooms, scoped: HP0202/THRF9FD/HP0003/ERFBFC/ER04FD/
+DRU0100/SPU0401/THRFF03 — 27M at glbs_w188/, never tracked). EVERY renderer+camera item of the owner's
+list re-run GREEN:
+- THE GTE FIXED-POINT TRANSFORM: gte_rtps_verbatim 3,103,020 cases / 0 mismatches (UNR 524,288-case sweep +
+  the table + quirk pairs; RTPS 2,078,732; MVMVA 500,000) + w130_gte_gate PASS — sh1_gte.c bit-exact vs
+  swanstation gte.cpp (the UNR reciprocal saturation, the s16 matrix clamp16 store, the >>12 truncation).
+- THE NO-NEAR-CLIP STRETCH: w128_d3_clipharness 10/10 (repaired above).
+- THE BILLBOARD/OT LAWS: w112_billboard_ot_gate 5/5 (the screen-aligned diamond rebuild, the anchor-depth
+  OT bucket, the fog-G4 STP-hole law, the 12 rejected oversized prims, the 480i field PNG); the W184
+  sh1_billboard.c CLEAN verdict stands (0 defects, the whole color path + GTE command-word decode).
+- THE FOG G4 OVER STP HOLES: w130_fog_g4_blend_gate 8/8 + w179_blend_pass 5/5 (both repaired above).
+- THE CLUT/4-8bpp/TEXWINDOW PIPELINE: w130_clut_texwin_gate 24/24 (repaired above) + the JS gate 36/0
+  with SH1_DECOMP set.
+- 480i: the w112 check 5 + first-hand (--interlace on THRF9FD: the _odd/_even field pair + the _480i weave
+  written).
+- THE PARTICLE BLITTERS: the new W188 gate 9/9.
+- CAMERA, all six items: camera_pertick_gate 5/5 (the per-tick vcExecCamera/spring/lag law BIT-EXACT vs the
+  decomp-integrated reference, 90/90 ticks, the history-free road selection + the sw-exit hysteresis walk);
+  camera_limup_gate 6/6 (the far-watch); camera_spot_audit_w130 4/4 (the representative spot/facing/
+  feet-height policy); audit_camera_verbatim 43 tables / 2355 records / 0 mismatches; vcam_convergence 8/8;
+  cutscene_mode_test ALL PASS (the IDENTITY/ARMED/NEGATIVE trio on the freshly staged THRFF03); the
+  through-door rail first-hand (--door-rail 0 on ERFBFC: mapEvent[11]->mapPoints[4], 58 ticks mv=4 then
+  CHASE, the 2.3 m END law firing at 2.308 m — the W130 verdict re-proven).
+- THE CONTROL: the deterministic HP0202 --fixcam 1 t=1.0 shot md5 8b1e74182e16c4ea444624055ba599d6 —
+  BYTE-IDENTICAL (src/ untouched this session; every change is tools/tests).
+
+### REMAINS (the honest tail)
+- The C-harness family's compile sweep is now 10/10-of-the-broken repaired (the other "broken" sweep hits
+  were include-path/link-form artifacts of the sweep itself — lightning_family_test needs its own documented
+  build line with src/sh1_gte.c linked, verified green with it).
+- The swanstation checkout at /home/z/my-project/repos/swanstation named in the sandbox env is ABSENT (the
+  periodic wipe) — re-cloned shallow at /tmp/swan and pinned to 631f0fb (the W187 sandbox pin) for this
+  session's transcription; the next session re-clones.
+- The corpus is session-local (glbs_w188/, untracked per the corpus policy); CI's glb-factory owns the
+  tracked corpus. glbs_all/THRF9FD.glb re-staged locally for the w112 gate's hard-coded path.
+- No render law was ported this session — the missed list's renderer+camera items were ALL already live
+  (the W112-F/W130/W142/W184/W186 waves); this wave's deliverables are the four gate repairs, the new
+  particle-blitter gate, and the fresh end-to-end evidence trail for every item.
