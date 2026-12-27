@@ -5774,7 +5774,9 @@ int main(int argc, char **argv) {
      * overlay port, the PoC loads the DMS's OWN named actors from the
      * staged chara corpus: glbs_chara/<NAME>.glb by the DIRECT name (the
      * DMS name IS the ILM stem for HERO), then through the ANM_DMS_NAMES
-     * map (ALES -> Alessa -> glbs_chara/AR.glb; the corpus rosters spell
+     * map (ALES -> GhostChildAlessa -> glbs_chara/TAR.glb — HALLWAY's
+     * own spelling, the driver feeds the ghost child from it,
+     * map7_s02_2.c:2241, W187; the corpus rosters spell
      * Alessa ARSI/ARIS/ALES and never use the AR stem itself).
      * DOCUMENTED LIMITATION: the opening's own Cheryl — hard-coded in the
      * driver, named by no corpus roster (CHRY/SRL appear in none of the

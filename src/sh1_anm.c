@@ -1666,12 +1666,28 @@ void sh1_anm_chara_anim_file_restore(void) {
  * map0_s00_2.c:229 "HERO" etc.) -> the CHARA_FILE_INFOS chara names
  * (chara_file_infos.c:9/:19/:34/:36/:42). V46-V: the corpus's own
  * Alessa spellings join the map — the 44 staged rosters name her
- * ARSI (AMUSE2/AMUSE2B/LAST12/LOOKAR), ARIS (DWSTWY) and ALES
- * (HALLWAY) and NEVER use the "AR" ILM stem itself. */
+ * ARSI (AMUSE2/AMUSE2B/LAST12/LOOKAR), ARIS (DWSTWY) and — via the
+ * GHOST CHILD that rides HALLWAY's own "ALES" track — ALES (HALLWAY,
+ * W187: the driver feeds NPC0 = Chara_GhostChildAlessa from it,
+ * map7_s02_2.c:2241) and NEVER use the "AR" ILM stem itself. */
 static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
     { "HERO", "Harry" }, { "CHRY", "Cheryl" }, { "SRL",  "Cheryl" },
-    { "CYBL", "Cybil" }, { "ALES", "Alessa" }, { "AR",   "Alessa" },
+    { "CYBL", "Cybil" }, { "ALES", "GhostChildAlessa" }, { "AR",   "Alessa" },
     { "ARSI", "Alessa" }, { "ARIS", "Alessa" },
+    /* W187 (HALLWAY): "ALES" is HALLWAY.DMS's OWN roster spelling (the
+     * corpus's only one — ARSI spells her in AMUSE2/AMUSE2B/LAST12/
+     * LOOKAR, ARIS in DWSTWY), and the ONLY driver call that resolves
+     * through it is HALLWAY's pre-switch feed
+     * Dms_CharacterTransformGet(&NPC_CHARA(0).position, ..., "ALESSA",
+     * ...) (map7_s02_2.c:2241 — strncmp(call, entry, 4), dms.c:79-93).
+     * NPC0 is the GhostChildAlessa the driver spawned at case 0
+     * (Chara_Spawn(Chara_GhostChildAlessa, 0, Q12(100.0f), Q12(-100.0f),
+     * 0, 3), map7_s02_2.c:2128) — the GHOST CHILD rides the ALES track,
+     * not the adult Alessa (Chara_Alessa, the AR.ILM model). The old
+     * ALES->Alessa row staged AR.glb and paired the ADULT to the track:
+     * the cutscene's ghost child rendered as Alessa while the staged TAR
+     * (ghost child) instance stood at the origin. GhostChildAlessa's
+     * staged stem is TAR (ANM_CHARA_STEMS). */
     { "LISA", "Lisa" },
     { "BLS",  "BloodyLisa" },   /* W110: NURSE2.DMS's own roster name —
                                    * the Lisa DEATH cutscene (map7_s01_2.c:555
