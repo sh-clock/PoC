@@ -656,6 +656,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
                " int8_t rosterShared;"
+               " int32_t x, z, rotY; int8_t hasPos;"
                " char chara[24]; } Sh1SemCSpawn;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
@@ -1470,13 +1471,23 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("state", 0), r.get("playbackGate", 0),
                          r.get("target", "PLAYER")))
+    # W188: the engine's Chara_Spawn position writes (spawn.c:111-115:
+    # posX/posZ/rotY) ride the spawn-kind rows (the load/fsimage kinds
+    # carry no position -- the engine writes none there).
     emit_rows("Sh1SemCSpawn", "k_semCSpawns",
               [r for n in sem_rows for r in sem_rows[n]["spawns"]],
-              '{ %d, %d, %d, %d, "%s" }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          {"spawn": 0, "load": 1, "fsimage": 2}.get(
                              r.get("kind", "spawn"), 0),
                          1 if r.get("rosterSharedFrom") else 0,
+                         r["x"] if isinstance(r.get("x"), int) else 0,
+                         r["z"] if isinstance(r.get("z"), int) else 0,
+                         r["angle"] if isinstance(r.get("angle"), int)
+                         else 0,
+                         1 if (r.get("kind", "spawn") == "spawn"
+                               and isinstance(r.get("x"), int)
+                               and isinstance(r.get("z"), int)) else 0,
                          r.get("chara", "")))
     def sp2kind(k):
         return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,

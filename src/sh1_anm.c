@@ -109,6 +109,9 @@
 /* defined later in the unity build (sh1_mapdata.c:678, non-static) — the
  * main room's own floor plane, the charaSpawn vy datum */
 extern float g_mapdataPlaneY;
+/* W188: the spawn-floor probe (sh1_mapdata.c's seam -- the boot scene's
+ * own Collision_SurfaceGet stand-in) */
+extern float sh1x_floor_at_engine(float x, float zEngine);
 /* W143 (the owner's log prune): the verbose tier accessor (sh1_main.c). */
 #include "sh1_log.h" /* W155: the canonical log law */
 extern int sh1_log_verbose(void);
@@ -4862,6 +4865,44 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
                "took the row (the host never staged) — the honest "
                "print-only\n", charaName, host->name);
     return ok;
+}
+
+/* W188: THE CHARA_SPAWN POSITION LAW — the engine's own writes
+ * (spawn.c:111-115): posX/posZ + the Collision_SurfaceGet floor + rotY,
+ * beside the charaId/AnimFlag_Visible pair the slot spawn already
+ * models. The PoC's instance: hasSpawn=1 arms the charaSpawn fallback
+ * path (the per-tick TRS else-branch — a DMS-BOUND instance keeps its
+ * track sample, exactly like the engine: the driver's per-tick
+ * Dms_CharacterTransformGet overwrites the position AFTER the spawn).
+ * The floor: the walkable-surface probe sh1x_floor_at_engine (the W84
+ * Collision_SurfaceGet stand-in: the render mesh's up-facing surface in
+ * the bmin.y-1..+10 band, the highest walkable surface wins -- NOT the
+ * raw bounds bmin.y, which is the LOWEST geometry: ER00FE's -5 m drain
+ * basement would hang the Bloodsucker 2.5 m up in the air). The rotY:
+ * the engine's q3_12 angle (spawn.c:115) -> the instance's
+ * spawnRotDeg. */
+int sh1_anm_chara_slot_spawn_at(const char *charaName, int32_t xQ12,
+                                int32_t zQ12, int32_t rotYQ312) {
+    int ok = sh1_anm_chara_slot_spawn(charaName);
+    if (!ok) return 0;
+    int row = -1;
+    AnmChara *host = sh1_anm_chara_find(charaName, &row);
+    if (!host) return 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->c || inst->c != host) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        inst->hasSpawn = 1;
+        inst->spawnX = (float)xQ12 / 4096.0f;
+        inst->spawnZ = (float)zQ12 / 4096.0f;
+        inst->spawnFloorY = sh1x_floor_at_engine(inst->spawnX, inst->spawnZ);
+        inst->spawnRotDeg = (float)rotYQ312 * (360.0f / 4096.0f);
+    }
+    LOG_DBG("[anm-chara] slot spawn %s at Q12(%d,%d) rotY q3_12 %d "
+           "(spawn.c:111-115)%s\n", charaName, (int)xQ12, (int)zQ12,
+           (int)rotYQ312,
+           row >= 0 ? " -- the identity row's instances" : "");
+    return 1;
 }
 
 /* W159: THE DESPAWN — Chara_ModelCharaIdClear / func_800E9490's own law.

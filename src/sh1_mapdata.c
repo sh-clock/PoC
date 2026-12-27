@@ -869,6 +869,22 @@ static void sh1x_md_shape_floors(Sh1xMapData *md, const Scene *sc,
  * (player_pos_update.c:52-60) sets Harry's feet on it after the room load,
  * and the through-door rail start is that feet height - 1.95
  * (vcSetTHROUGH_DOOR_CAM_PARAM_in_VC_WORK, vc_main.c:849).                   */
+/* W188: THE SPAWN-FLOOR PROBE SEAM -- sh1_anm.c's Chara_Spawn twin needs
+ * Collision_SurfaceGet's floorHeight at the spawn (spawn.c:112-113) but
+ * holds no Scene pointer; the boot registers its scene right where
+ * g_mapdataPlaneY is captured (the pre-merge main room). The engine-
+ * frame wrapper takes the ENGINE (x, y-down, z) and returns the ENGINE
+ * floor height (GLB y-up negated: the same -Y hand-off the DMS/TRS
+ * frame uses). */
+static const Scene *g_floorProbeScene;
+static float sh1x_mapdata_floor_at(const Scene *sc, float x, float z);
+void sh1x_floor_probe_scene_set(const Scene *sc) { g_floorProbeScene = sc; }
+float sh1x_floor_at_engine(float x, float zEngine) {
+    if (!g_floorProbeScene) return -g_mapdataPlaneY;
+    /* GLB frame = (x, y-up, -zEngine); the engine floor = -GLB floor */
+    return -sh1x_mapdata_floor_at(g_floorProbeScene, x, -zEngine);
+}
+
 float sh1x_mapdata_floor_at(const Scene *sc, float x, float z) {
     const float flat = (g_mapdataPlaneY > -1e29f) ? g_mapdataPlaneY : sc->bounds.bmin.y;
     const float lo = sc->bounds.bmin.y - 1.0f, hi = sc->bounds.bmin.y + 10.0f;
