@@ -643,18 +643,32 @@ static int bgm_ev_cmp(const void *a, const void *b) {
  * while the PoC restarts the held one; the drop-vs-steal class is
  * unobservable on the corpus (peak voices 7 of 24, B2.KDT). The
  * retriggers exist only in B2/T/T2 (rare, held-note re-keys).        */
-static int bgm_voice_alloc(int channel, int note, int keyOnSeq) {
+/* W189-I: the caller must know WHICH pass took the slot — the old
+ * fire-side classification (v->evSeq != keyOnSeq) could never reach its
+ * steal else: pass 1 excludes evSeq == keyOnSeq by its own condition,
+ * pass 2 hands back a slot the live-guard (inUse && playing) rejects,
+ * and pass 3 takes the MINIMUM startSeq, which no slot of the CURRENT
+ * key-on can hold (every same-fire assignment bumps ++g_bgmSeq to the
+ * newest value) except the >=25-voices-in-one-event degenerate — so
+ * every oldest-steal was counted as a rekey and the dump's "steals"
+ * printed a dead 0. The honest split is by the PASS: *stolen is set
+ * only on the pass-3 handback (a steal is a steal, even when the
+ * victim happens to carry the same key-on ordinal).                   */
+static int bgm_voice_alloc(int channel, int note, int keyOnSeq,
+                           int *stolen) {
     int i;
+    if (stolen) *stolen = 0;
     for (i = 0; i < BGM_MAX_VOICES; i++)
         if (g_bgmVoice[i].inUse && g_bgmVoice[i].evSeq != keyOnSeq &&
             g_bgmVoice[i].channel == channel && g_bgmVoice[i].note == note)
-            return i;
+            return i;              /* pass 1: the identity retrigger    */
     for (i = 0; i < BGM_MAX_VOICES; i++)
         if (!g_bgmVoice[i].inUse)
-            return i;
+            return i;              /* pass 2: a free slot              */
     int best = 0;
     for (i = 1; i < BGM_MAX_VOICES; i++)
         if (g_bgmVoice[i].startSeq < g_bgmVoice[best].startSeq) best = i;
+    if (stolen) *stolen = 1;       /* pass 3: the oldest steal          */
     return best;
 }
 
@@ -692,11 +706,20 @@ static void bgm_fire(const BgmEvent *ev) {
         for (int k = 0; k < ev->nVoices; k++) {
             const BgmEventVoice *evv = &g_bgmEventVoices[ev->firstVoice + k];
             if (evv->cacheIdx < 0) { g_bgmStatDrops++; continue; } /* no payload */
-            int slot = bgm_voice_alloc(ev->channel, ev->note, keyOnSeq);
+            int stolen = 0;   /* W189-I: which pass took the slot      */
+            int slot = bgm_voice_alloc(ev->channel, ev->note, keyOnSeq,
+                                       &stolen);
             BgmLiveVoice *v = &g_bgmVoice[slot];
             if (v->inUse && v->playing) {
-                if (v->evSeq != keyOnSeq) g_bgmStatRekeys++;  /* the retrigger */
-                else g_bgmStatSteals++;                        /* the oldest steal */
+                /* W189-I: a rekey = the identity pass (pass 1)
+                 * retriggering a held (channel,note) voice (the W137
+                 * documented deviation); a steal = the oldest pass
+                 * (pass 3) taking a LIVE voice. The old evSeq!=keyOnSeq
+                 * test never reached its else (see bgm_voice_alloc),
+                 * so steals was dead at 0 and every oldest-steal
+                 * inflated the rekey count.                          */
+                if (stolen) g_bgmStatSteals++;   /* the oldest steal */
+                else g_bgmStatRekeys++;          /* the retrigger    */
             }
             const BgmPcm *pcm = &g_bgmCache[evv->cacheIdx];
             v->inUse = 1;
