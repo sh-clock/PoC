@@ -7404,11 +7404,33 @@ static void sem_end(Sh1DmsPlayer *p) {
     LOG_INFO("[cutscene] the END: SD_Call(19) — the dialogue XA stop "
            "(map7_s03_3.c:5517)\n");
     /* 7. the chara clears — the default-clause slot frees
-     *     (Chara_ModelCharaIdClear sites, AMUSE2's :3152-3153) */
+     *     (Chara_ModelCharaIdClear sites, AMUSE2's :3152-3153).
+     *     W192: the fnGroup filter — the same law every -1 family
+     *     carries (sem_default_sfx_rows W135-A7: "the fnGroup filter is
+     *     the ending fn's OWN clause ... PARK's event-dispatched
+     *     group-2 row never fires in the headless walk — its cases
+     *     never run either"; sem_default_crossfade_rows W181;
+     *     sem_default_spawn_rows W192). The ONE corpus row the filter
+     *     exists for: PARK's `Chara_ModelCharaIdClear(&NPC_CHARA(0))`
+     *     at map6_s04_2.c:2398 sits in MapEvent_CutsceneCybilDeath's
+     *     default (fn group 2 — the EventFlag_470-gated boss-death
+     *     event, the table's own trigger row), NOT in the boot fn's:
+     *     func_800E1D50's default (:1988-2001) runs NO clear (the
+     *     verbatim body: timer NO_VALUE, Unfreeze(false), SetNext,
+     *     vcReturnPreAutoCamWork, ProcessLoads, the MonsterCybil
+     *     Chara_Spawn :1995, func_800E15FC, the 441 flagSet :1997 —
+     *     break). The engine never runs the CybilDeath event inside
+     *     the flag-440 replay; the walk must not fire its clear at
+     *     the boot fn's END either. All 20 other corpus -1 rows are
+     *     their own fn group 0's (AMUSE1/AMUSE2/AMUSE2B/AQSH1/CHRC/
+     *     HALLWAY/HSPTL2..6/LOCKER/NURSE1 x2) — the filter passes
+     *     every one unchanged. */
     for (int i = 0; i < p->semClearsN; i++) {
         const Sh1DmsSemClear *c = &p->semClears[i];
         if (c->step != -1 || c->npc < 0 || c->npc >= SH1_DMS_SEM_SLOTS)
             continue;
+        if (c->fnGroup != p->semFnIdx) continue;  /* W192: the ending
+                                                   * fn's OWN clause */
         if (c->op == 1) { sem_status_inc(p, -1, c->npc); continue; }
         if (c->op == 2) { sem_status_dec(p, -1, c->npc); continue; }
         LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"

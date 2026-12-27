@@ -71,6 +71,14 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
 }
 void sh1_chara_bind_dms(const Sh1Dms *dms) { (void)dms; }
 int sh1_anm_chara_slot_spawn(const char *chara) { (void)chara; return 0; }
+/* W192 (the #950 seam debt): the position-aware twin the walk's spawn
+ * fire now calls (src/sh1_anm.c:4606) — the harness does not include
+ * sh1_anm.c, so the stub keeps the link (the w192 harness's own gate
+ * owns the real-build proofs). */
+int sh1_anm_chara_slot_spawn_at(const char *chara, int32_t xQ12,
+                                int32_t zQ12, int32_t rotYQ312) {
+    (void)chara; (void)xQ12; (void)zQ12; (void)rotYQ312; return 0;
+}
 void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_is_despawned(const char *charaName) {
     (void)charaName; return 0;
