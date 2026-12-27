@@ -5834,14 +5834,42 @@ int sh1_audio_dialogue_xa_check(void) {
  * 1714 — the 30 Hz walk tick, this clock's own cadence) */
 void sh1_audio_dialogue_xa_clock(double dt) {
     int wasStreaming = (g_dlgStreamLeft >= 0.0);
-    if (g_dlgStreamLeft >= 0.0) g_dlgStreamLeft -= dt * 60.0;
+    /* W187-CLK: THE LENGTH WINDOW'S ORIGIN — EnableAudio, NOT the fire.
+     * The engine zeroes the length tracking TWICE: once at the fire
+     * (Sd_XaAudioPlayTaskAdd, sd_call.c:834-836) and once again at the
+     * load walk's EnableAudio state (:967-978, the tracking reset at
+     * :971-972: `vSyncTimeSinceBoot = VSync(SyncMode_Count);
+     * xaAudioPlayCurrentTime = 0`), and the
+     * expiry test (Sd_TaskPoolExecute's tail, :1785-1796) can only queue
+     * the auto-stop when `currentTask == 0` — the pool IDLE — so the
+     * fire-tick anchor is WIPED at EnableAudio: the effective window is
+     * EnableAudio -> (audioLength + 32 VBlanks) -> the auto-stop walk.
+     * The old form ran the countdown from the FIRE tick, concurrently
+     * with the implicit-stop walk + the 8-state load walk below, so
+     * every Sd_AudioStreamingCheck hold (NURSE2 case 14,
+     * map7_s01_2.c:500; AMUSE2 43; ENDAA 13; LAST3 31/36; the A7
+     * cls-3 guards) released (S+8) ticks — ~11 VBlanks at the 1-vb
+     * rung, ~22 at 2-vb — EARLY, and a line whose window the walk
+     * spans armed the auto-stop MID-WALK (cancelling g_xaLoadTicks —
+     * an engine-impossible state: the expiry needs the pool idle). The
+     * countdown now starts ONLY once the walk is done: the tick AFTER
+     * the EnableAudio edge (g_xaLoadTicks == 0, the same edge that
+     * re-arms g_xaIdxEngine below), exactly the engine's reset law. */
+    if (g_xaStopTicks > 0 || g_xaLoadTicks > 0) {
+        /* the task-pool walk runs: the XaPlaying/XaLoadPending classes
+         * ride the ladder (g_xaIdxEngine / g_xaTaskPending), but the
+         * length clock is not armed yet (sd_call.c:971-972 resets it
+         * at EnableAudio — the fire's own :835-836 zero is dead state) */
+    } else if (g_dlgStreamLeft >= 0.0) {
+        g_dlgStreamLeft -= dt * 60.0;
+    }
     /* W166: THE TIMELINE WALK — one pool task per tick, the engine's own
      * order (Sd_TaskPoolExecute, sd_call.c:1686-1714: the stop task (2)
      * runs to its Cleanup BEFORE the play task (1) starts):
      *   the stop walk's last tick = the Cleanup state (sd_call.c:1124-
      *   1136): xaAudioIdx = 0 (:1127) — the XaPlaying window CLOSES.
-     *   the load walk's tick 2-from-end = StartRead (:955-963): the
-     *   pending flag clears; its last tick = EnableAudio (:965-976):
+     *   the load walk's tick 2-from-end = StartRead (:958-963): the
+     *   pending flag clears; its last tick = EnableAudio (:967-978):
      *   xaAudioIdx = the line's idx (:968) — the XaPlaying window for
      *   the line's own duration OPENS. */
     if (g_xaStopTicks > 0) {
@@ -5857,7 +5885,7 @@ void sh1_audio_dialogue_xa_clock(double dt) {
             g_xaIdxEngine = g_xaIdxQueued; /* EnableAudio: :968           */
     }
     /* W166: THE LINE-END AUTO-STOP — the executor's own length tail
-     * (sd_call.c:1790-1830: xaAudioPlayCurrentTime > xaAudioLength ->
+     * (sd_call.c:1785-1797: xaAudioPlayCurrentTime > xaAudioLength ->
      * the stop task queues; its Cleanup clears xaAudioIdx) — armed the
      * tick the stream clock expires. */
     if (wasStreaming && g_dlgStreamLeft < 0.0) {
