@@ -1714,6 +1714,20 @@ static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
     { "HERO", "Harry" }, { "CHRY", "Cheryl" }, { "SRL",  "Cheryl" },
     { "CYBL", "Cybil" }, { "ALES", "GhostChildAlessa" }, { "AR",   "Alessa" },
     { "ARSI", "Alessa" }, { "ARIS", "Alessa" },
+    /* W187 (HALLWAY): "ALES" is HALLWAY.DMS's OWN roster spelling (the
+     * corpus's only one — ARSI spells her in AMUSE2/AMUSE2B/LAST12/
+     * LOOKAR, ARIS in DWSTWY), and the ONLY driver call that resolves
+     * through it is HALLWAY's pre-switch feed
+     * Dms_CharacterTransformGet(&NPC_CHARA(0).position, ..., "ALESSA",
+     * ...) (map7_s02_2.c:2241 — strncmp(call, entry, 4), dms.c:79-93).
+     * NPC0 is the GhostChildAlessa the driver spawned at case 0
+     * (Chara_Spawn(Chara_GhostChildAlessa, 0, Q12(100.0f), Q12(-100.0f),
+     * 0, 3), map7_s02_2.c:2128) — the GHOST CHILD rides the ALES track,
+     * not the adult Alessa (Chara_Alessa, the AR.ILM model). The old
+     * ALES->Alessa row staged AR.glb and paired the ADULT to the track:
+     * the cutscene's ghost child rendered as Alessa while the staged TAR
+     * (ghost child) instance stood at the origin. GhostChildAlessa's
+     * staged stem is TAR (ANM_CHARA_STEMS). */
     { "LISA", "Lisa" },
     { "BLS",  "BloodyLisa" },   /* W110: NURSE2.DMS's own roster name —
                                    * the Lisa DEATH cutscene (map7_s01_2.c:555
@@ -4938,6 +4952,157 @@ int sh1_anm_chara_slot_spawn_at(const char *charaName, int32_t xQ12,
            (int)rotYQ312,
            row >= 0 ? " -- the identity row's instances" : "");
     return 1;
+}
+
+/* ==================================================================== */
+/* W187: THE Chara_Spawn PAYLOAD LAW (spawn.c:35-127).                    */
+/*                                                                        */
+/* The engine's Chara_Spawn writes FIVE things the port's kind-0 fire      */
+/* used to drop:                                                          */
+/*   position.vx = posX; position.vz = posZ   (spawn.c:107/:111, q19_12)   */
+/*   position.vy = Collision_SurfaceGet(...)  (spawn.c:108-110 — the       */
+/*                 port's floor datum g_mapdataPlaneY, the same law        */
+/*                 sh1_chara_bind_spawns applies)                          */
+/*   rotation.vy  = rotY                      (spawn.c:113, q3_12)         */
+/*   model.stateStep = stateStep              (spawn.c:96 — the CONTROLLER */
+/*                 anim seed, consumed on the chara's first update tick)   */
+/*   anim.flags |= AnimFlag_Visible          (spawn.c:117-121 — already    */
+/*                 the W170 slot_spawn's despawn-undo)                     */
+/* and NOTHING draws the slot before that write: Game_NpcUpdate skips      */
+/* charaId == Chara_None (npc_main.c:256-260) and WorldGfx_CharaDraw       */
+/* never sees it (npc_main.c:362-364). The port's boot stages the spawn-   */
+/* row charas as LIVE instances (the W130 load-row staging + the W97       */
+/* roster staging), so an enemy the engine only shows from its spawn step  */
+/* rendered from frame 0 (AMUSE1's Parasite 4.6 s early, OPEN's exit-only  */
+/* Cheryl the whole cutscene) and an enemy with no DMS track stood at the  */
+/* memset-zero origin (KITCHEN1's Bloodsucker ~1.2 m off, facing 0 instead */
+/* of -90 deg).                                                           */
+/*                                                                        */
+/* THE SEED-ANIM TABLE — the controller's own first-tick law. The engine   */
+/* seeds model.stateStep and the chara's OWN controller consumes it        */
+/* (Game_NpcUpdate -> g_MapOverlayHdr.charaUpdateFuncs[charaId],           */
+/* npc_main.c:356); for the cutscene ENEMIES no SetState row ever follows, */
+/* so the seed IS the anim. Every row verbatim from the controller:        */
+/*   - the STALKER family (Stalker_Update serves LarvalStalker/GreyChild/  */
+/*     Mumbler — map5_s02/header.c charaUpdateFuncs[6..8]), stateStep 17   */
+/*     -> StalkerControl_13 + Chara_AnimSet(ANIM_STATUS(StalkerAnim_14,   */
+/*     true), 176) — stalker.c:135-138                                    */
+/*   - Bloodsucker, stateStep 17 -> BloodsuckerControl_1 +                */
+/*     Chara_AnimSet(ANIM_STATUS(BloodsuckerAnim_7, true), 81) —          */
+/*     bloodsucker.c:120-123 (the MAP7_S02 branch)                         */
+/*   - Parasite: the init law ignores the seed (controlState None ->      */
+/*     Chara_AnimSet(ANIM_STATUS(ParasiteAnim_1, true), 0) regardless,     */
+/*     parasite.c:9-14)                                                    */
+/*   - MonsterCybil: Init zeroes the seed (monster_cybil.c:316-322) and    */
+/*     func_800D87B0's stateStep==0 gate writes Model_AnimStatusSet(9,    */
+/*     false) — status ONLY, no keyframe seed (monster_cybil.c:259-263)    */
+/*   - Cat: the init law (controlState None -> ANIM_STATUS(CatAnim_       */
+/*     IdleToJump, true) at kf 7, cat.c:16-26)                             */
+/* GhostDoctor (ghost_doctor.c:37-45: the Still + stateStep!=0 gate leaves */
+/* the status at 0) and GhostChildAlessa (ghost_child_alessa.c:48-51: the  */
+/* None state writes nothing) keep status 0 — the port's staged default —  */
+/* so they carry no row. The NPC drivers (Kaufmann/Dahlia/Lisa/Cybil/      */
+/* Alessa/Flauros/BloodyLisa) have NO AnimUpdateFromStep — their stateStep */
+/* seed is inert (kaufmann.c:424-441) and their anims come from the        */
+/* drivers' own SetState rows (the npcSetState family).                    */
+/* ==================================================================== */
+static const struct { const char *chara; int stateStep; int status;
+                      int kfStart; } ANM_SPAWN_SEEDS[] = {
+    { "Stalker",        17, ANIM_STATUS(14, true), 176 }, /* stalker.c:135-138 */
+    { "LarvalStalker",  17, ANIM_STATUS(14, true), 176 }, /* the Stalker_Update family */
+    { "GreyChild",      17, ANIM_STATUS(14, true), 176 },
+    { "Mumbler",        17, ANIM_STATUS(14, true), 176 },
+    { "Bloodsucker",    17, ANIM_STATUS(7,  true), 81  }, /* bloodsucker.c:120-123 */
+    { "Parasite",       -1, ANIM_STATUS(1,  true), 0   }, /* parasite.c:9-14 */
+    { "MonsterCybil",   -1, ANIM_STATUS(9,  false), -1 }, /* monster_cybil.c:259-263 */
+    { "Cat",            -1, ANIM_STATUS(3,  true), 7   }, /* cat.c:16-26 */
+    { NULL, 0, 0, 0 }
+};
+
+/* W187: the spawn-step VISIBILITY gate — the engine's NPC slot is
+ * Chara_None until the driver's Chara_Spawn fires (Game_NpcUpdate skips
+ * it, npc_main.c:256-260). Called once per arm from the walk's top for
+ * every kind-0 row's chara: the staged instances start despawned and the
+ * row's own fire (sh1_anm_chara_slot_spawn, the W170 despawn-undo) makes
+ * them live — the engine's absent-until-spawned law, end to end. */
+void sh1_anm_chara_spawn_pending(const char *charaName) {
+    if (!charaName || !charaName[0]) return;
+    const char *c = (!strncmp(charaName, "Chara_", 6) &&
+                     charaName[6]) ? charaName + 6 : charaName;
+    int n = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        if (!g_anmInsts[k].c) continue;
+        if (strcmp(g_anmInsts[k].c->name, c) != 0) continue;
+        g_anmInsts[k].despawned = 1;
+        n++;
+    }
+    if (n > 0) g_anmDespawnAny = 1;
+    if (n > 0 && sh1_log_verbose())
+        LOG_DBG("[anm-chara] %s: spawn-pending (the NPC slot is Chara_None"
+                " until Chara_Spawn — npc_main.c:256-260; %d staged"
+                " instance%s held off)\n", c, n, n == 1 ? "" : "s");
+}
+
+/* W187: the spawn-step PAYLOAD — the Chara_Spawn position/rotation/anim
+ * seed write (spawn.c:96/:107-113), applied to the chara's live instances
+ * at the row's fire. x/z are q19_12 engine-frame meters, rotY q3_12.
+ * hasPos 0 (a non-literal driver argument, e.g. NURSE2's
+ * PLAYER_CHARA().position.vx — map7_s01_2.c:555's BloodyLisa) keeps the
+ * instance's standing TRS: those charas are DMS-track-driven anyway. */
+void sh1_anm_chara_spawn_place(const char *charaName, int hasPos,
+                               int32_t xQ12, int32_t zQ12,
+                               int32_t rotYQ312, int stateStep) {
+    if (!charaName || !charaName[0]) return;
+    const char *cn = (!strncmp(charaName, "Chara_", 6) &&
+                      charaName[6]) ? charaName + 6 : charaName;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(cn, &row);
+    if (!c) return;
+    /* the seed-anim lookup (the controller's first-tick law, verbatim) */
+    int seedStatus = -1, seedKf = -1, seedHave = 0;
+    for (int t = 0; ANM_SPAWN_SEEDS[t].chara; t++)
+        if (!strcmp(ANM_SPAWN_SEEDS[t].chara, cn) &&
+            (ANM_SPAWN_SEEDS[t].stateStep < 0 ||
+             ANM_SPAWN_SEEDS[t].stateStep == stateStep)) {
+            seedStatus = ANM_SPAWN_SEEDS[t].status;
+            seedKf = ANM_SPAWN_SEEDS[t].kfStart;
+            seedHave = 1;
+            break;
+        }
+    int placed = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        AnmCharaInst *inst = &g_anmInsts[k];
+        if (!inst->c || inst->c != c) continue;
+        if (row >= 0 && inst->idRow != row) continue;
+        if (hasPos) {
+            /* spawn.c:107-113: vx/vz from the args, vy from the floor
+             * (Collision_SurfaceGet -> the port's g_mapdataPlaneY datum,
+             * the sh1_chara_bind_spawns law), rotation.vy = rotY */
+            inst->posQ12[0] = xQ12;
+            inst->posQ12[1] = (int32_t)(-g_mapdataPlaneY * 4096.0f);
+            inst->posQ12[2] = zQ12;
+            inst->rotQ312[0] = 0;
+            inst->rotQ312[1] = rotYQ312 & 0xFFF;
+            inst->rotQ312[2] = 0;
+        }
+        if (seedHave) {
+            /* Chara_AnimSet (chara.h:259-268): status + time = Q12(kf) +
+             * keyframeIdx; the -1 kf form is Model_AnimStatusSet's
+             * status-only write (model.h:144-151) */
+            inst->lower.anim.status = (uint8_t)seedStatus;
+            if (seedKf >= 0) {
+                inst->lower.anim.time = ANM_Q12((float)seedKf);
+                inst->lower.anim.keyframeIdx = seedKf;
+            }
+        }
+        placed++;
+    }
+    if (placed && sh1_log_verbose())
+        LOG_DBG("[anm-chara] %s: Chara_Spawn payload (%s) — %d instance%s"
+                "%s%s\n", cn, hasPos ? "pos+rot" : "no literal pos",
+                placed, placed == 1 ? "" : "s",
+                seedHave ? ", the controller seed anim" : "",
+                seedHave ? "" : " (no seed row — the engine's status 0)");
 }
 
 /* W159: THE DESPAWN — Chara_ModelCharaIdClear / func_800E9490's own law.
