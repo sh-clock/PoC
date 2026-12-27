@@ -19302,3 +19302,14 @@ Five rotted sh1x-anim decomp anchors re-pointed to the current tree (ae9ba34, op
 2. The non-divisor caps 16..29 carry a pre-existing fractional-remainder drop at the same 2-tick clamp (cap 16 -> 80% world speed; cap 18 -> 90%) — flagged by VER-C, recorded in the twin's W195 worklog; candidate for its own wave (the render-every-pass band needs its own accumulator, not the sub-15 one).
 3. The camdat_refusal_test fixture SKIPs (ER04FD/DR01FE GLBs + the default riptest/e2e layout) — the corpus re-stage covers them.
 4. camtrack.html's own sanitize-side symmetric fixes for #999's class are NOT needed (the twin already has the law); the PoC was the divergent side.
+
+## SESSION W197 RECORD (2026-12-28) — THE PR-FIRST WAVE CLOSED + THE CUTSCENE-SYSTEM QUEUE OPENED
+
+THE WAVE (per the owner's order: new PRs first; drafts scrutinized, NOT merged if incomplete):
+- PoC #1003 MERGED (docs: the W195 randomized-chunk audit record — clean tail append, content verified against the merged state).
+- PoC #1004/#1005/#1006 (the census-wave drafts) HELD OPEN per the owner's DRAFT law — PRV-N/PRV-O verified the SUBSTANCE complete (see the verdict comments posted on each PR with the finishing checklists: rebase onto v33.359+, the report reference, the glbs_tmp decision, the dead semHoldAcc). The fixes are proven correct live (UFO5 4.37x->1.042x; the 30-TICK law 123->61 ticks).
+- WALLPAPER: #365/#364/#361/#362/#363/#366 MERGED in the PRV-W order; #359/#360 closed SUPERSEDED (content proven inside #365). Twin builds green (android gates ALL 4 PASS; DRU0100 --shot parity byte-identical to the PoC build; graft shapes verified +28/+58/+12/+23).
+- LIVELY: #74/#76/#77/#75/#78 MERGED + the primary's content landing 1523494a (NOTE: the stacked PRs' API merges landed on their base AUDIT branches, not core-separation — the twin md5 law CAUGHT it; the carry+seam content is now on core-separation). The twin law re-verified: the plain build md5 == the PoC build md5 (ff5858fc...), LIVELY_PLAYER flavor 0 undefined syms.
+- LIVELY GATE FIX (pushed): tools/sh1_audio_carry_test.py now mirrors the PoC's W143 verbose law (FOGPOC_VERBOSE=1) + the 493-row re-baseline: 11 FAILs -> 8. THE REMAINING 8 ARE HONEST ENGINE DEFECTS: cross-booted the PoC main binary on the twin's bundle — IDENTICAL (the 4698 ENDC fire family never fires; 21 dialogue fires; no t=69 placement). THE LAST5 ENDING DEFECT IS LIVE-PROVEN ENGINE-SIDE (the owner's 'god birth + lightning never play' complaint).
+
+THE QUEUE (this session, the owner's key focus): the sequential all-cutscene sweep; the animation root-causes (default-anim substitution / length / speed / clipping); the GLB storage law (animations in the glTF animations field, voicelines in chara EXTRAs); the full audio stack (SND KDT/VAB + ambient in EXTRAs at ipd conversion); LAST5's ENDC chain; the missed decomp additions (renderer/camera first). Fleet launched (the agents' outputs ride their own branches; the primary audits).
