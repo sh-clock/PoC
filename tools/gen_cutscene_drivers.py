@@ -655,7 +655,9 @@ def emit_w2a(out, tab, files, anim):
                )
     out.append("  char target[12]; } Sh1SemCState;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
-               " int8_t rosterShared;"
+               " int8_t rosterShared, hasPos;"
+               " int32_t xQ12, zQ12, rotYQ312; int16_t stateStep;"
+               " int16_t spawnFlags;"
                " char chara[24]; } Sh1SemCSpawn;")
     out.append("typedef struct { int16_t step, fnGroup; int8_t kind, slot;"
                " const char *swapStem; char chara[24]; } Sh1SemCSpawn2;")
@@ -1449,13 +1451,35 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("state", 0), r.get("playbackGate", 0),
                          r.get("target", "PLAYER")))
+    def _spawn_lit(r, key):
+        """W187: the Chara_Spawn payload arg — the generator's parse_lit
+        int (Q12/Q3-12) for a LITERAL driver argument; None for the
+        non-literal forms (NURSE2's PLAYER_CHARA().position.vx class —
+        hasPos 0 keeps the instance's standing TRS)."""
+        v = r.get(key)
+        return v if isinstance(v, (int, float)) else None
+    def _spawn_haspos(r):
+        return 1 if (_spawn_lit(r, "x") is not None and
+                     _spawn_lit(r, "z") is not None and
+                     r.get("kind", "spawn") == "spawn") else 0
+    def _spawn_q12(r, key):
+        v = _spawn_lit(r, key)
+        return int(v) if v is not None else 0
+    def _spawn_int(r, key):
+        v = _spawn_lit(r, key)
+        return int(v) if v is not None else 0
     emit_rows("Sh1SemCSpawn", "k_semCSpawns",
               [r for n in sem_rows for r in sem_rows[n]["spawns"]],
-              '{ %d, %d, %d, %d, "%s" }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          {"spawn": 0, "load": 1, "fsimage": 2}.get(
                              r.get("kind", "spawn"), 0),
                          1 if r.get("rosterSharedFrom") else 0,
+                         _spawn_haspos(r),
+                         _spawn_q12(r, "x"), _spawn_q12(r, "z"),
+                         _spawn_q12(r, "angle"),
+                         _spawn_int(r, "stateStep"),
+                         _spawn_int(r, "spawnFlags"),
                          r.get("chara", "")))
     def sp2kind(k):
         return {"modelLoad": 0, "slotSpawn": 1, "slotDespawn": 2,

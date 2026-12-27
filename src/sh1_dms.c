@@ -890,7 +890,15 @@ typedef struct { int step; int fnGroup; char target[12]; int state;
  * old-vintage embeds patch it from the compiled table,
  * sh1_dms_sem_gate_patch). */
 typedef struct { int step; int fnGroup; char chara[24]; int kind;
-                int rosterShared; } Sh1DmsSemSpawn;
+                int rosterShared;
+                /* W187: the Chara_Spawn payload (spawn.c:35-127) — the
+                 * kind-0 rows' x/z (q19_12), rotY (q3_12), stateStep and
+                 * spawnFlags args, applied at the fire (the walk's
+                 * sh1_anm_chara_spawn_place). Load/fsimage rows leave
+                 * them zeroed; hasPos 0 = a non-literal driver argument
+                 * (NURSE2's PLAYER_CHARA().position.vx class). */
+                int32_t xQ12, zQ12, rotYQ312;
+                int stateStep, spawnFlags, hasPos; } Sh1DmsSemSpawn;
 typedef struct { int step; int fnGroup; double seconds; } Sh1DmsSemWait;
 typedef struct { int step; int fnGroup; int sfxId; int form;
                   int tgQ12; int tgOp; int pend; } Sh1DmsSemSfx;  /* W157: form 0 SD_Call / 1 Sd_SfxStop / 2 WithFlagsPlay(NULL,Mono|NoDistAtten); W159-F2: tgQ12/tgOp = the timer guard (0 none, 1 >=, 2 <, 3 >, 4 <=), pend = the deferred fire */
@@ -1351,6 +1359,10 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemVibPlay semVibPlays[SH1_DMS_SEM_STEPS];
     int             semMaxStep[SH1_DMS_SEM_FNS];
     int             semMsgsN, semStatesN, semSpawnsN, semWaitsN;
+    /* W187: the spawn-pending pass is due on the next walk tick (set at
+     * every arm — sh1_dms_sem_reset; the boot's chara staging creates
+     * the instances AFTER the attach, so the pass cannot run there) */
+    int             semSpawnPending;
     int             semSfxN, semTimersN, semFadesN;
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
     int             semSongChangeN;   /* W181: the sticky song rows */
@@ -2316,6 +2328,24 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                      * clock gate's A3 caught). */
                     s->rosterShared =
                         jget(sv, "rosterSharedFrom") != NULL;
+                    /* W187: the kind-0 payload — x/z/angle/stateStep/
+                     * spawnFlags (spawn.c:79-96). jint/jnum return 0 for
+                     * an absent field (load/fsimage rows, pre-payload
+                     * embeds); a NON-LITERAL driver argument keeps its
+                     * raw text in the JSON, so hasPos gates on BOTH
+                     * fields being present-and-numeric. */
+                    if (kdv == 0) {
+                        s->xQ12 = (int32_t)jnum(sv, "x", 0.0);
+                        s->zQ12 = (int32_t)jnum(sv, "z", 0.0);
+                        s->rotYQ312 = (int32_t)jnum(sv, "angle", 0.0);
+                        s->stateStep = jint(sv, "stateStep", 0);
+                        s->spawnFlags = jint(sv, "spawnFlags", 0);
+                        const JValue *xj = jget(sv, "x");
+                        const JValue *zj = jget(sv, "z");
+                        s->hasPos = (xj && zj &&
+                                     xj->type == JV_NUM &&
+                                     zj->type == JV_NUM) ? 1 : 0;
+                    }
                 }
                 const JValue *waJ = jarr(drv, "waits");
                 for (int i = 0; i < jcount(waJ); i++) {
@@ -3867,6 +3897,9 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     }
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
+    /* W187: the arm re-arms the spawn-pending pass (the walk's top
+     * consumes it once the boot's instances exist) */
+    p->semSpawnPending = 1;
     p->semStepIncN = p->semStepResetN = p->semCrossN = 0;
     p->semSongChangeN = 0;   /* W181: the sticky song rows */
     p->semRumbleN = 0;
@@ -4036,6 +4069,13 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         s->kind = d->spawns[i].kind;
         snprintf(s->chara, sizeof(s->chara), "%s", d->spawns[i].chara);
         s->rosterShared = d->spawns[i].rosterShared;  /* W164-A */
+        /* W187: the payload (the same fields the embed parse reads) */
+        s->xQ12 = d->spawns[i].xQ12;
+        s->zQ12 = d->spawns[i].zQ12;
+        s->rotYQ312 = d->spawns[i].rotYQ312;
+        s->stateStep = d->spawns[i].stateStep;
+        s->spawnFlags = d->spawns[i].spawnFlags;
+        s->hasPos = d->spawns[i].hasPos;
     }
     for (int i = 0; i < d->nWaits && p->semWaitsN < SH1_DMS_SEM_WAITS; i++) {
         Sh1DmsSemWait *w = &p->semWaits[p->semWaitsN++];
@@ -6858,6 +6898,18 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                  * load-row staging, alias rows take the row-keyed
                  * rebind, an unstaged chara refuses loudly. */
                 sh1_anm_chara_slot_spawn(chara);
+                /* W187: the PAYLOAD — Chara_Spawn's own writes the
+                 * name-only fire used to drop: position.vx/vz +
+                 * rotation.vy (spawn.c:107-113) and the stateStep seed
+                 * (:96) the chara's controller consumes on its first
+                 * update tick. The DMS-track-driven actors are
+                 * re-sampled from their track the same tick (the
+                 * driver's per-tick Dms_CharacterTransformGet —
+                 * sh1_chara_tick's dmsIdx half), exactly the engine's
+                 * spawn-write-then-feed order. */
+                sh1_anm_chara_spawn_place(chara, s->hasPos,
+                                          s->xQ12, s->zQ12,
+                                          s->rotYQ312, s->stateStep);
             }
         } else {
             /* the LOAD / FSIMAGE — W127/F10 + W130: the model swap class.
@@ -7836,6 +7888,28 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
      * ended) both re-arm the walk through the SAME flag, so a replay
      * re-enters exactly as before. */
     if (p->ended) return;
+    /* W187: THE SPAWN-PENDING PASS — every kind-0 row's chara starts
+     * despawned: the engine's NPC slot is Chara_None until the driver's
+     * own Chara_Spawn writes it (spawn.c:95 — Game_NpcUpdate skips the
+     * slot, npc_main.c:256-260, and WorldGfx_CharaDraw never sees it,
+     * npc_main.c:362-364). The port's boot stages those charas as LIVE
+     * instances (the W97 roster + W130 load-row staging), so without
+     * this pass an enemy the engine only shows from its spawn step
+     * rendered from frame 0 (AMUSE1's Parasite ~4.6 s early, OPEN's
+     * exit-only Cheryl, PARK's end-of-event MonsterCybil). The row's
+     * own fire (sh1_anm_chara_slot_spawn — the W170 despawn-undo)
+     * makes the instance live, at the engine's exact step. Runs ONCE
+     * per arm: the flag is set at every sh1_dms_sem_reset (the boot's
+     * attach AND every runtime re-arm), and the boot's instances exist
+     * by the first walk tick. The rosterShared union rows are the OTHER
+     * window's own (W164-A) — never a pending gate. */
+    if (p->semSpawnPending) {
+        p->semSpawnPending = 0;
+        for (int i = 0; i < p->semSpawnsN; i++)
+            if (p->semSpawns[i].kind == 0 &&
+                !p->semSpawns[i].rosterShared)
+                sh1_anm_chara_spawn_pending(p->semSpawns[i].chara);
+    }
     while (guard++ < 64) {
         /* W152: any gate's advance fired THIS iteration — the tick
          * bottom's falls law decides whether the loop continues (the

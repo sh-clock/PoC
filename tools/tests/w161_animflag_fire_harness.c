@@ -68,6 +68,15 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
 }
 void sh1_chara_bind_dms(const Sh1Dms *dms) { (void)dms; }
 int sh1_anm_chara_slot_spawn(const char *chara) { (void)chara; return 0; }
+/* W187 (the Chara_Spawn payload law — the walk's kind-0 fire + the
+ * spawn-pending pass; the harness does not include sh1_anm.c) */
+void sh1_anm_chara_spawn_pending(const char *charaName) { (void)charaName; }
+void sh1_anm_chara_spawn_place(const char *charaName, int hasPos,
+                               int32_t xQ12, int32_t zQ12,
+                               int32_t rotYQ312, int stateStep) {
+    (void)charaName; (void)hasPos; (void)xQ12; (void)zQ12;
+    (void)rotYQ312; (void)stateStep;
+}
 void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_anim_file_swap(const char *a, const char *b) {
     (void)a; (void)b; return 0;

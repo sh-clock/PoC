@@ -137,6 +137,24 @@ int  sh1_anm_chara_slot_spawn(const char *charaName);
 int  sh1_anm_chara_slot_despawn(const char *charaName);
 int  sh1_anm_chara_is_despawned(const char *charaName);
 int  sh1_anm_item_despawned(int vbase);
+/* W187: THE Chara_Spawn PAYLOAD LAW (spawn.c:35-127) — the kind-0 walk
+ * row's engine writes the port used to drop. spawn_pending(): the boot's
+ * staged instances of a chara with a kind-0 spawn row start despawned
+ * (the engine's NPC slot is Chara_None until Chara_Spawn —
+ * npc_main.c:256-260) and the row's fire (sh1_anm_chara_slot_spawn's
+ * W170 despawn-undo) makes them live. spawn_place(): the row's
+ * position/rotation (spawn.c:107-113, x/z q19_12 + rotY q3_12; vy from
+ * the port's g_mapdataPlaneY floor datum) + the CONTROLLER SEED ANIM
+ * (spawn.c:96's model.stateStep -> the chara's own first-tick law —
+ * Stalker-family/Bloodsucker stateStep 17, the Parasite/MonsterCybil/Cat
+ * init forms; see ANM_SPAWN_SEEDS in sh1_anm.c for the verbatim cites).
+ * hasPos 0 = a non-literal driver argument (NURSE2's
+ * PLAYER_CHARA().position.vx class) — the TRS write is skipped, the seed
+ * anim still applies. */
+void sh1_anm_chara_spawn_pending(const char *charaName);
+void sh1_anm_chara_spawn_place(const char *charaName, int hasPos,
+                               int32_t xQ12, int32_t zQ12,
+                               int32_t rotYQ312, int stateStep);
 /* W179: THE REGISTERED-MODEL TRANSPARENCY — WorldGfx_CharaModel
  * TransparentSet/CharaModelMaterialSet's port twin (draw.c:1034-1070 /
  * :1072-1079). transparent_set: the whole-model semi-transparency state
