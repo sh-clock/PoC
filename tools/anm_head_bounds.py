@@ -87,10 +87,15 @@ def main():
           % (yaw_lo, yaw_hi, q3_12(yaw_lo), q3_12(yaw_hi), yaw_mag))
     print("  pitch [%+.2fdeg, %+.2fdeg]  (q3_12 [%d, %d])"
           % (pitch_lo, pitch_hi, q3_12(pitch_lo), q3_12(pitch_hi)))
-    print("  yaw bound: %ddeg (the %.2fdeg measured max rounded up) -> "
-          "trunc(q3_12(%d)) = %d  [R2_HEAD_YAW_MAX]"
-          % (math.ceil(yaw_mag), yaw_mag, math.ceil(yaw_mag),
-             q3_12(math.ceil(yaw_mag))))
+    # W194 (P3-5): the yaw range is ASYMMETRIC — the clamp is the measured
+    # pair, not a +/- magnitude bound. Engine frame [-930, +214]; the PoC's
+    # y-up input headYaw is the MIRRORED engine yaw (V45 K1-F1), so the
+    # clamp there is [-214, +930] (R2_HEAD_YAW_MIN / R2_HEAD_YAW_MAX).
+    print("  yaw clamp (engine frame): [%d, %d] q3_12 — the ASYMMETRIC "
+          "measured pair; mirrored into the PoC y-up input frame: "
+          "[%d, %d]  [R2_HEAD_YAW_MIN / R2_HEAD_YAW_MAX]"
+          % (q3_12(yaw_lo), q3_12(yaw_hi),
+             -q3_12(yaw_hi), -q3_12(yaw_lo)))
     print("  pitch bound: %.1fdeg = %.2f q3_12 -> round-up %d "
           "(trunc = %d, the raw grid extreme)  [R2_HEAD_PITCH_MAX]"
           % (pitch_mag, pitch_mag * 4096.0 / 360.0,

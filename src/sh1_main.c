@@ -7876,9 +7876,11 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
             int32_t corr = r2_idle_yaw_correct(hy);
             LOG_DBG("[r2shot] requested pan (%.2f, %.2f) deg\n",
                    r2Shot.panYawDeg, r2Shot.panPitchDeg);
-            LOG_DBG("[r2shot] achieved head offsets: yaw %+.2f deg (bound +-%.2f), "
+            LOG_DBG("[r2shot] achieved head offsets: yaw %+.2f deg (bounds %+.2f/%+.2f), "
                    "pitch %+.2f deg (bound +-%.2f)\n",
-                   (double)hy * 360.0 / 4096.0, 82.0,
+                   (double)hy * 360.0 / 4096.0,
+                   (double)R2_HEAD_YAW_MAX * 360.0 / 4096.0,
+                   (double)R2_HEAD_YAW_MIN * 360.0 / 4096.0,
                    (double)hp * 360.0 / 4096.0, 7.7);
             LOG_DBG("[r2shot] Idle-branch corrected view pan: %+.2f deg "
                    "(dead zone 4 deg, 1/8 slope)\n",

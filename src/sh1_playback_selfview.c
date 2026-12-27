@@ -949,9 +949,12 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
 /*  - HEAD PAN BOUNDS from the ripped HB_BASE.ANM (DATA, not invented):  */
 /*      HarryAnim_LookAround kf 248..320, head-bone LOCAL matrices       */
 /*      (int8<<5 Q12) -> vwMatrixToAngleYXZ (vw_calc.c:239-262): yaw     */
-/*      [-81.81deg, +18.86deg] (magnitude bound 82deg), pitch [-7.7deg,  */
-/*      +7.7deg]; q3_12 yaw [-930, +214], pitch [-87, +87]               */
-/*      (tools/anm_head_bounds.py). Input beyond the bound CLAMPS.       */
+/*      [-81.81deg, +18.86deg] (an ASYMMETRIC sweep — the far-left look  */
+/*      and the slight-right one; W194 P3-5), pitch [-7.7deg,           */
+/*      +7.7deg]; engine q3_12 yaw [-930, +214], mirrored into this      */
+/*      y-up input frame as [-214, +930], pitch [-87, +87] -> the        */
+/*      round-up 88 (tools/anm_head_bounds.py). Input beyond the bound   */
+/*      CLAMPS.                                                          */
 /*  - Input pan rate: g_VBlanks * V_BLANKS_MULT(11) = 22 q3_12/tick      */
 /*      (~58deg/s) — the engine's own held-button camera-angle pan       */
 /*      (vcSetRefPosAndSysRef2CamParam, vc_util.c:216).                  */
@@ -1025,10 +1028,26 @@ static CamPose playback_step(Playback *P, const CamTrack *tr, double dt,
 #define R2_CAM_DEC_XZ     16384   /* accel_xz*0.4 (Q12)                       */
 #define R2_CAM_DEC_Y      12288   /* accel_y*1.0 (Q12)                        */
 #define R2_CAM_DEC_SIDE   49152   /* Q12(12.0f) deceleration side accel       */
-/* head-pan bounds from HB_BASE.ANM (HarryAnim_LookAround kf 248..320) */
-#define R2_HEAD_YAW_MAX   932     /* 82deg magnitude bound -> trunc(q3_12)
-                                     * = 932; the measured max |yaw| 81.81deg
-                                     * is 930 q3_12 (the raw data extreme)  */
+/* head-pan bounds from HB_BASE.ANM (HarryAnim_LookAround kf 248..320) —
+ * W194 (P3-5): the measured range is ASYMMETRIC, not a +/- magnitude
+ * bound. The ripped data (tools/anm_head_bounds.py, re-derived this
+ * wave): the head-bone local yaw sweeps [-930, +214] q3_12 in the
+ * ENGINE's y-down frame ([-81.81deg, +18.86deg] — Harry's LookAround
+ * turns the head far LEFT and only slightly RIGHT; the anim IS the
+ * bound — the engine's pan keys scrub within the keyframe range, they
+ * never drive a free yaw). The PoC's input headYaw is the MIRRORED
+ * engine yaw (the y-up view basis, V45 K1-F1: inL -> +dy), so the
+ * reachable range here is [-214, +930]: +930 = the far-left sweep
+ * (inL), -214 = the slight-right one (inR). The old symmetric +/-932
+ * let the RIGHT pan sweep 932 q3_12 (82deg) where the engine's data
+ * reaches 214 (18.86deg) — 4.4x the engine's right-pan range.       */
+#define R2_HEAD_YAW_MAX   930     /* the MEASURED engine extreme (the raw
+                                     * data grid value; the old 932 was the
+                                     * 82deg round-up — 2 q3_12 past the
+                                     * data) — the + bound (the far-left
+                                     * sweep, mirrored)                     */
+#define R2_HEAD_YAW_MIN   (-214)  /* the measured engine +214 extreme
+                                     * (the slight-right sweep), mirrored */
 #define R2_HEAD_PITCH_MAX 88      /* the measured +/-7.7deg = 87.59 q3_12,
                                      * round-up 88 (the trunc value is 87,
                                      * the raw data grid extreme)           */
@@ -1408,8 +1427,10 @@ static void r2view_tick(R2View *V, const CamPose *body, int32_t dtQ12) {
         if (V->inD) dp -= R2_PAN_RATE;
         V->headYaw += dy;
         V->headPitch += dp;
+        /* W194 (P3-5): the ASYMMETRIC measured range — the mirrored
+         * engine [-930, +214] (the header note at R2_HEAD_YAW_MAX)      */
         if (V->headYaw > R2_HEAD_YAW_MAX)   V->headYaw = R2_HEAD_YAW_MAX;
-        if (V->headYaw < -R2_HEAD_YAW_MAX)  V->headYaw = -R2_HEAD_YAW_MAX;
+        if (V->headYaw < R2_HEAD_YAW_MIN)   V->headYaw = R2_HEAD_YAW_MIN;
         if (V->headPitch > R2_HEAD_PITCH_MAX)  V->headPitch = R2_HEAD_PITCH_MAX;
         if (V->headPitch < -R2_HEAD_PITCH_MAX) V->headPitch = -R2_HEAD_PITCH_MAX;
     }
