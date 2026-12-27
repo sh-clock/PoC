@@ -223,6 +223,16 @@ typedef struct Sh1MapMsg {
                                * struct tail on the 10-15-page rows) */
     int         chainN;      /* the chain length                        */
     int         chainIdx;    /* the next chain slot                     */
+    int         chainIdle;   /* W187-A F2: the Idle-class chain advance —
+                               * 1 = the last chain advance went into a ~J2
+                               * (VoiceStream) successor: map_msg.c:271-275
+                               * returns Idle (loadAudio=false, NO SD_Call(19)
+                               * stop, NO next-audioCmd fire — the single XA
+                               * stream keeps playing, the videotape class,
+                               * map_msg.h:71); the CALLER consults it on
+                               * both the tick path (sh1_dms.c's chainIdx
+                               * observation) and the input path
+                               * (sh1_mapmsg_input_advance's return)        */
     int         half;        /* W103-C: g_SysWork.enableHalfHeightGlyphs
                                * (text_draw.c:880-881) — a LATCH armed by
                                * ~H anywhere in the message (the engine's
@@ -255,6 +265,48 @@ static Sh1MapMsg *g_mapMsg = NULL;
  * and NO budget consume). posIdxOut receives the walk's final
  * g_MapMsg_ActiveLine.positionIdx (the ~L codes' law below). Returns
  * the number of lines (>= 1). */
+/* W187-A F2: the chain advance's successor-side ~J2 test — the engine
+ * runs Gfx_MapMsg_WidthsCompute over the SUCCESSOR at the chain advance
+ * (map_msg.c:248), whose ~J case sets g_MapMsg_AudioType =
+ * MapMsgAudioType_VoiceStream when posIdx == 2 (text_draw.c:543-547)
+ * — the widths-pass walk THROUGH the arg to the next ' '/'\t'
+ * (:545-547), then the switch-tail mapMsg++ (:560). This scan mirrors
+ * that pass's ~-code arithmetic AND its terminations exactly: the
+ * loop head's j < FONT_12X16_LINE_COUNT_MAX cap (nine ~N's exit the
+ * walk, :533-534), ~E's j = LINE_COUNT_MAX (:552-554), marker+code+
+ * arg+tail for the plain codes, and the walk-to-space/tab for ~J —
+ * the drive-by test the engine performs before the :271 VoiceStream
+ * branch. */
+static int mapmsg_j2_scan(const char *p)
+{
+    int lineCount = 0;                     /* the widths pass's j            */
+    while (*p) {
+        if (*p == '~') {
+            unsigned char code = (unsigned char)p[1];
+            int posIdx = (unsigned char)p[2] - '0';
+            if (code == 'E') return 0;     /* j = LINE_COUNT_MAX — the walk ends */
+            if (code == 'N') {
+                if (++lineCount >= 9) return 0;   /* the j < 9 loop cap     */
+            }
+            if (code == 'J') {
+                if (posIdx == 2) return 1; /* VoiceStream (text_draw.c:543-545) */
+                p += 2;                   /* p at the arg byte               */
+                while (posIdx != ' ' && posIdx != '\t') {
+                    if (!*++p) return 0;   /* the defensive NUL guard (the
+                                           * engine walks the ROM string)  */
+                    posIdx = (unsigned char)*p;
+                }
+                if (*p) p++;               /* the switch-tail mapMsg++       */
+            } else {
+                p += 3;                   /* marker+code+arg + the tail ++   */
+            }
+            continue;
+        }
+        p++;
+    }
+    return 0;
+}
+
 static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                        unsigned char linecol[][MAPMSG_LINE_MAX],
                        int linemax, int *glyphCountOut, int *colorIdOut,
@@ -724,12 +776,28 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
                                  * (map_msg.c:248), whose head resets
                                  * g_MapMsg_AudioType = None (text_draw.c:
                                  * 368) */
-            m->loadAudio = 1;   /* W181-S2: map_msg.c:282 — the chain
-                                 * body re-arms the lead hold (the
-                                 * successor's own XA line loads; the
-                                 * VoiceStream ~J2 form sets it FALSE
-                                 * instead, :273 — not modelled, no
-                                 * shipped row chains a ~J2 successor) */
+            if (mapmsg_j2_scan(m->text)) {
+                /* W187-A F2: map_msg.c:271-275 — the successor's own
+                 * WidthsCompute sets VoiceStream (~J2, text_draw.c:
+                 * 543-547): the chain advance arms NO lead hold
+                 * (loadAudio = false, :273) and returns Idle — the
+                 * CALLER stops no line and fires no next audioCmd;
+                 * the single XA stream keeps playing through the page
+                 * (the videotape class, map_msg.h:71). Shipped in the
+                 * rendered corpus: AQRM msg95, HALLWAY msg62 x3, LAST3
+                 * msg68, LAST5 msg78 (6 sites chain INTO a ~J2
+                 * successor); the engine's own block is map3_s03.c:
+                 * 47-60 (the ~J0 -> ~J2 head + eleven ~J2 -> ~J2
+                 * chains). */
+                m->audioType = 3;   /* VoiceStream (arg + 1, text_draw.c:808) */
+                m->loadAudio = 0;   /* :273 */
+                m->chainIdle = 1;   /* the Idle-class advance */
+            } else {
+                m->loadAudio = 1;   /* W181-S2: map_msg.c:282 — the chain
+                                     * body re-arms the lead hold (the
+                                     * successor's own XA line loads) */
+                m->chainIdle = 0;
+            }
             m->displayLength = 0;
             m->rolloutDone   = 0;  /* rolloutState = 0 (map_msg.c:269) —
                                     * the successor's head-latch reads it
@@ -789,8 +857,17 @@ int sh1_mapmsg_input_advance(Sh1MapMsg *m)
                                 * chain body (map_msg.c:239-283) —
                                 * WidthsCompute (:248) resets the
                                 * audioType (text_draw.c:368)          */
-        m->loadAudio    = 1;   /* W181-S2: the same shared body's
-                                * :282 re-arm (the lead hold)          */
+        if (mapmsg_j2_scan(m->text)) {
+            /* W187-A F2: the shared chain body's :271-275 VoiceStream
+             * branch — no hold, Idle, no stop, no next-cmd fire */
+            m->audioType = 3;   /* VoiceStream (arg + 1) */
+            m->loadAudio = 0;   /* :273 */
+            m->chainIdle = 1;
+        } else {
+            m->loadAudio    = 1;   /* W181-S2: the same shared body's
+                                    * :282 re-arm (the lead hold)      */
+            m->chainIdle    = 0;
+        }
         m->displayLength = 0;
         m->rolloutDone   = 0;
         m->freshText = 1;    /* W141-V1b F7: the skip-chain tick draws
