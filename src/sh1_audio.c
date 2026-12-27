@@ -2133,6 +2133,117 @@ static int sfx_keyon_dispatch(int sfxId, int sdVol, int balance) {
     int voll = (volL * 127) >> 7;                  /* Sd_SeVolumeGet :1175-1178 */
     int volr = (volR * 127) >> 7;
 
+    /* ---- W187-B F2: THE RADIO DIRECT-TONE FORMS (sd_call.c:455-470) ----
+     * Sd_SfxPlay special-cases the two radio loops: the DIRECT
+     * SdUtKeyOnV on the FIXED SPU voice — 22 for Sfx_RadioInterferenceLoop
+     * (1321), 23 for Sfx_RadioStaticLoop (1322) — with tone = the row's
+     * own audioVabIdx (NO tone-walk, no key-range gate but SdUtKeyOnV's
+     * own re-gate), fine = 0 / 120 (the static's +120-cent pitch), note
+     * = the row's noteIdx. The rows: 1321 { tone 3, prog 1, note 51,
+     * volMin -100 }, 1322 { tone 4, prog 1, note 52, volMin -80 }
+     * (sd_dat.c:1316-1317). The stop side already knows the reserved
+     * voice (sh1_audio_sfx_stop_last = stop(1322) via 23, sd_call.c:
+     * 653-656). SdUtKeyOnV's own law below: the DIRECT index
+     * vag_atr[(prog*16)+tone] (smf_snd.c:1411), its two gates (:1413
+     * vag==0 -> -1, :1418 the min/max re-read), the pre-keyoff rr_off
+     * + key-off wait (:1420-1426), the VAG address law (:1428-1441),
+     * the volume chain, and Note2Pitch(note, fine, center, shift)
+     * (:1512) — fine is the NEW term (the generic SdVoKeyOn walk passes
+     * pitch & 0xFF = 0, smf_snd.c:1291). */
+    if (sfxId == 1321 || sfxId == 1322) {
+        const int rvc  = (sfxId == 1321) ? 22 : 23;   /* the fixed voice */
+        const int fine = (sfxId == 1321) ? 0 : 120;   /* :457/:467        */
+        const unsigned char *szTab = bank->raw + 0x820 + bank->ps * 0x200;
+        int nVagAtr = bank->ps * 16;
+        int playI = prog * 16 + row->tone;            /* the DIRECT index */
+        if (playI < 0 || playI >= nVagAtr) {
+            LOG_DBG("[sfx] %d REJECT: the direct tone index %d past the "
+                   "bank's vag_atr table\n", sfxId, row->tone);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        const unsigned char *atr = bank->raw + 0x820 + playI * 32;
+        int vag = atr[22] | (atr[23] << 8);
+        if (vag == 0) {                               /* :1413 -> -1 */
+            LOG_DBG("[sfx] %d REJECT: SdUtKeyOnV's direct VAG 0 "
+                   "(smf_snd.c:1413)\n", sfxId);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        if (atr[6] > note || atr[7] < note) {         /* :1418 -> NO_VALUE */
+            LOG_DBG("[sfx] %d REJECT: SdUtKeyOnV's direct min/max re-gate "
+                   "(smf_snd.c:1418 — the direct tone %d does not cover "
+                   "note %d)\n", sfxId, row->tone, note);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        if (vag > 255) {
+            LOG_DBG("[sfx] %d REJECT: the direct VAG %d out of the size "
+                   "table's u16 domain\n", sfxId, vag);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        /* the VAG address law (smf_snd.c:1428-1441) */
+        int vh = 0xA20 + bank->ps * 0x200;
+        unsigned vagOff = 0;
+        for (int i = 0; i < vag; i++)
+            vagOff += (unsigned)(szTab[i * 2] | (szTab[i * 2 + 1] << 8));
+        unsigned vagAddr = vagOff * 8;
+        int vagLen = (szTab[vag * 2] | (szTab[vag * 2 + 1] << 8)) * 8;
+        if ((long long)vagAddr + vagLen > (long long)bank->size - vh) {
+            LOG_DBG("[sfx] %d REJECT: the direct VAG %d runs past the bank "
+                   "body\n", sfxId, vag);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        /* the pre-keyoff on the FIXED voice (SdUtKeyOnV's rr_off + the
+         * key-off wait, :1420-1426 — the steal block's own form) */
+        if (g_spu24[rvc].poolIdx >= 0 && g_spu24[rvc].poolIdx < g_voiceCount) {
+            Sh1AudioVoice *old = &g_voices[g_spu24[rvc].poolIdx];
+            if (old->playing && !old->serialXa) {
+                sh1_adsr_set_regs(&old->adsr, 0, 0);  /* rr_off's pair */
+                old->playing = 0;                     /* the hard cut    */
+                old->counter = 0;
+            }
+        }
+        if (g_voiceCount >= SH1_AUDIO_VOICE_POOL) {
+            LOG_ERR("sh1_audio: voice pool full (%d) — SFX %d dropped\n",
+                    SH1_AUDIO_VOICE_POOL, sfxId);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        Sh1AudioVoice *v = &g_voices[g_voiceCount];
+        memset(v, 0, sizeof(*v));
+        if (!vag_bytes_decode(bank->raw + vh + vagAddr, vagLen, v)) {
+            LOG_DBG("[sfx] %d REJECT: the direct VAG %d undecodable\n",
+                   sfxId, vag);
+            sfx_bind_clear(sfxId);
+            return 0;
+        }
+        int mono = sfx_keyon_volume(bank, prog, atr, voll, volr);
+        v->gain = (float)mono / 16383.0f;
+        unsigned pitch = sh1_note2pitch(note, fine, atr[4], atr[5]);
+        if (pitch > 0x3FFF) pitch = 0x3FFF;           /* spu.cpp:1400 */
+        v->pitch = pitch;
+        v->rate = (int)((44100LL * (long long)pitch + 0x800LL) / 0x1000LL);
+        sh1_adsr_set_regs(&v->adsr,
+                          atr[16] | (atr[17] << 8),
+                          atr[18] | (atr[19] << 8));
+        if (!sfx_loop_verdict(sfxId)) v->looping = 0;
+        v->counter = 0;
+        v->playing = 1;
+        v->reverbOn = (atr[1] & 4) ? 1 : 0;           /* smf_snd.c:1520-1527 */
+        sh1_adsr_key_on(&v->adsr);
+        g_active = 1;
+        sfx_bind_record(sfxId, g_voiceCount);
+        spu24_bind(rvc, g_voiceCount, sfxId);          /* voiceIdx 22/23 */
+        g_voiceCount++;
+        LOG_DBG("[sfx] %d: the DIRECT radio form — SPU voice %d, tone %d "
+               "(audioVabIdx), fine %d, note %d -> pitch 0x%X\n",
+               sfxId, rvc, row->tone, fine, note, pitch);
+        return 1;
+    }
+
     /* ---- the compacted-c count (smf_snd.c:1240-1246) ---- */
     int c = 0;
     for (int pc = 0; pc < prog; pc++)
