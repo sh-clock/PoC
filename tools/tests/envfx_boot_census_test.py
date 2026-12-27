@@ -31,13 +31,21 @@ THE LAW (verbatim, parsed LIVE — never hardcoded):
        MAP7_S01 func_800D8FF8 (map7_s01_2.c:886-992): the break at step 6
          (:962) after step 4's five beats (D_800E1680 == 5 at :939, the
          Q12(1.4f) stepData reset at :951) and step 5's
-         Event_WaitTimer(Q12(2.5f)) (:958) -> 4*1.4 + 2.5 s = 243 ticks.
+         Event_WaitTimer(Q12(2.5f)) (:958) -> W185 (PR #910): on the
+         engine's own Q12 frame grid (g_DeltaTime = 136) a beat cycle is
+         44 frames (the beat frame's bare ++ sets stepData = 1, then 43
+         accumulate frames to exceed Q12(1.4) = 5734: 1 + 43*136 = 5849)
+         -- 4*44 + 76 + 1 = 253 ticks (the old 243 was the flat
+         seconds-grid 4*1.4 + 2.5 s x 30).
        MAP0_S01 MapEvent_AirScreamerIntroCutscene (map0_s01_events.c:
-         577-729): the break at step 15 (:688) after the g_Cutscene_Timer
-         ramp chain 0->37->52 (+Q12(15)/s, :619/:643), the jump to 53 +
-         Event_WaitTimer(Q12(1.5f)) (:651-655), 53->75 (:663), the jump
-         to 76 (:675), 76->115 (+Q12(18)/s, :680) -> 258 ticks; break 2
-         (:701) at timer 146 = +53 ticks.
+         577-745): the break at step 15 (:688) after case 0's HEAD START
+         g_Cutscene_Timer = Q12(26.0f) (:599 -- W185/PR #910: the old
+         derivation started at 0 and overstated by the full 26/15 s) and
+         the ramp chain 26->37->52 (+Q12(15)/s, :619/:643), the jump to
+         53 + Event_WaitTimer(Q12(1.5f)) (:651-655), 53->75 (:663), the
+         jump to 76 (:675), 76->115 (+Q12(18)/s, :680) -> 11/15 + 15/15
+         + 1.5 + 22/15 + 39/18 s = 6.8667 s = 206 ticks; break 2 (:701)
+         at timer 146 = +53 ticks.
 
 CHECKS (exit 0 = all PASS):
   E1  the decomp env_effects rows parse LIVE (the 8 mapIdx rows + the
@@ -53,7 +61,7 @@ CHECKS (exit 0 = all PASS):
   E5  the ER04FD specifics: glass ENABLED with breaks=1 @ the event tick
       (the LIVE-derived MAP7_S01 clock); fire/acid/smoke/drool disabled.
   E6  the event-clock derivation: the ticks re-derived LIVE from the two
-      decomp event sources == the module's constants (243 / 258 / +53),
+      decomp event sources == the module's constants (253 / 206 / +53),
       and the player's logged glass tick == the derived MAP7_S01 number.
   E7  the ripper's _OVERLAY_ENV_FX table (tools/ipd2gltf.py) == the
       decomp rows (the flag names, the TIM lists, the event gates).
@@ -168,12 +176,17 @@ def derive_event_ticks(decomp):
     wait = re.search(r"Event_WaitTimer\(Q12\((2\.\d+)f\)", body)
     if not (beats and gap and wait):
         return None, None, None
-    t = ((int(beats.group(1)) - 1) * float(gap.group(1))
-         + float(wait.group(1))) * 30.0
+    # W185 (PR #910): the engine's own Q12 frame grid (g_DeltaTime =
+    # 136): a beat cycle is 44 frames (1 + 43 accumulate frames to
+    # exceed Q12(1.4) = 5734; 1 + 43*136 = 5849), the wait takes
+    # ceil(wait*4096/136) frames, the case-6 frame is the +1st.
+    t = ((int(beats.group(1)) - 1) * 44
+         + -(-int(float(wait.group(1)) * 4096) // 136) + 1)
     p0 = os.path.join(decomp, "src", "maps", "map0_s01", "map0_s01_events.c")
     t0 = open(p0, encoding="utf-8").read()
     # the verbatim ramp stations (the anchored literal strings)
     anchors = [
+        r"g_Cutscene_Timer = Q12\(26\.0f\);",
         r"MIN\(g_Cutscene_Timer \+ Q12_MULT_PRECISE\(g_DeltaTime, Q12\(15\.0f\)\), Q12\(37\.0f\)\)",
         r"MIN\(g_Cutscene_Timer \+ Q12_MULT_PRECISE\(g_DeltaTime, Q12\(15\.0f\)\), Q12\(52\.0f\)\)",
         r"g_Cutscene_Timer = MAX\(g_Cutscene_Timer, Q12\(53\.0f\)\)",
@@ -185,9 +198,10 @@ def derive_event_ticks(decomp):
     ]
     if not all(re.search(a, t0) for a in anchors):
         return round(t), None, None
-    # the deterministic chain: 0->37 and 37->52 at 15/s, the jump to 53,
+    # W185 (PR #910): the chain starts at case 0's HEAD START
+    # Q12(26.0f) (:599) -- 26->37 and 37->52 at 15/s, the jump to 53,
     # the 1.5 s wait, 53->75 at 15/s, the jump to 76, 76->115 at 18/s
-    secs = (37 / 15.0) + (15 / 15.0) + 1.5 + (22 / 15.0) + (39 / 18.0)
+    secs = (11 / 15.0) + (15 / 15.0) + 1.5 + (22 / 15.0) + (39 / 18.0)
     # the pair spacing, the module's OWN documented arithmetic (the W82
     # GLASS_BREAK2_DTICKS derivation): the timer grows Q12_MULT_PRECISE
     # (g_DeltaTime=136, Q12(18)) = 2448 Q12 units per tick; covering the
@@ -317,10 +331,10 @@ def main():
     print("    MAP7_S01 (the Nowhere window): %s ticks" % t7)
     print("    MAP0_S01 (the cafe): %s ticks; break2 +%s" % (t0, pair))
     check("E6a: the decomp event sources derive the module's ticks "
-          "(243 / 258 / +53)",
-          t7 == 243 and t0 == 258 and pair == 53,
+          "(253 / 206 / +53)",
+          t7 == 253 and t0 == 206 and pair == 53,
           "derived %s / %s / +%s — the decomp event text drifted vs the "
-          "sh1_glass.c W117 constants" % (t7, t0, pair))
+          "sh1_glass.c W185 constants (PR #910)" % (t7, t0, pair))
 
     print("")
     print("== E3/E4/E5: the staged rooms' census ==")
@@ -378,9 +392,9 @@ def main():
         if room == "ER04FD":
             m = re.search(r"\[glass\] enabled .*breaks=(\d+) @tick (\d+)", out)
             check("E5/ER04FD: glass enabled with breaks=1 @ the EVENT tick "
-                  "%d (the func_800D8FF8 clock)" % (t7 or 243),
+                  "%d (the func_800D8FF8 clock)" % (t7 or 253),
                   m is not None and int(m.group(1)) == 1
-                  and int(m.group(2)) == (t7 or 243),
+                  and int(m.group(2)) == (t7 or 253),
                   "the census line says %r" % (m and m.group(0)))
 
     print("")
