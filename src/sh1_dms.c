@@ -7476,6 +7476,23 @@ static void sem_flagwrite_fire_group(Sh1DmsPlayer *p, int step) {
     for (int i = 0; cd && i < cd->nFlagWrites; i++) {
         const Sh1SemCFlagWrite *r = &cd->flagWrites[i];
         if (r->fnGroup != p->semFnIdx || r->step != step) continue;
+        /* W199b: the row's own guard — the W183-E1b compile dropped it,
+         * so the guarded writes fired unconditionally (UFO5 case 0's
+         * EventFlag_469 under the four-stone conjunction,
+         * map6_s02_2.c:416-420: the engine NEVER sets 469 without all
+         * four stone flags; the headless walk holds them FALSE — class
+         * 1, the loud reject, the same branch law every other guarded
+         * family rides). */
+        if (!sem_guard_pass(r->guard)) {
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: Savegame_EventFlag%s"
+                       "(EventFlag_%d) — the guard branch not taken"
+                       " (class %d, the headless flags-FALSE default)"
+                       " — skipped\n", step,
+                       r->op == 1 ? "Clear" : "Set", r->flagIdx,
+                       r->guard);
+            continue;
+        }
         if (r->op == 1)
             sh1x_event_flag_clear(r->flagIdx);
         else
@@ -8340,6 +8357,8 @@ static void sem_end(Sh1DmsPlayer *p) {
         for (int i = 0; cd && i < cd->nFlagWrites; i++) {
             const Sh1SemCFlagWrite *r = &cd->flagWrites[i];
             if (r->fnGroup != p->semFnIdx || r->step != -1) continue;
+            if (!sem_guard_pass(r->guard))   /* W199b: the same law */
+                continue;
             if (r->op == 1)
                 sh1x_event_flag_clear(r->flagIdx);
             else
