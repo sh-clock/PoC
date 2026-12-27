@@ -37,7 +37,7 @@
 /* stays engine-shaped.                                                 */
 /* ==================================================================== */
 
-/* func_800D7394 — the TV noise LCG, VERBATIM (map4_s03.c:405-413):
+/* func_800D7394 — the TV noise LCG, VERBATIM (map4_s03.c:406-415):
  * s1 = ((s32)(s2 * 0x7169AC35) >> 3) ^ 0xA547B39E;      (arithmetic >>)
  * s2 = ((u32)(s1 * 0x892D719C) >> 3) ^ 0xC65A4B97;    (logical >>)
  * returns (u16)s1 & SHRT_MAX (0x7FFF). The multipliers/XORs come
