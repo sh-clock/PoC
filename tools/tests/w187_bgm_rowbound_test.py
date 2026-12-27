@@ -51,8 +51,11 @@ Exit 0 PASS / 1 FAIL.
 #      defect class this gate must not paper over);
 #   3. the TABLE: GARAGE1 arms the map's Track7 and the Track34 switch
 #      rides the case-10 row;
-#   4. the E2E: the actual binary fires the rows (UFO5's two rows + the
-#      aftermath crossfade law; GARAGE1's case-10 crossfade law).
+#   4. the E2E: the actual binary (GARAGE1's case-10 crossfade law — the
+#      positive row-fires proof; UFO5's walk-side law re-expressed in
+#      W195: the event-chain hand-off is flag-gated, so the headless
+#      flags-FALSE replay ends at fn group 0's own END and the two
+#      flag-gated BGM rows correctly do NOT fire — see the E2E block).
 import json
 import os
 import re
@@ -202,29 +205,55 @@ def boot(room, dms, secs):
 if not os.path.isfile(BIN):
     print("SKIP E2E: fog_poc not built")
 else:
+    # W195-UFO5 (the event-chain law — this gate's UFO5 E2E re-expressed):
+    # the walk NEVER reaches fn groups 1/2 under the headless flags-FALSE
+    # law. The chain hand-off is NOT unconditional: fn1 (func_800D0500,
+    # the UFO-ending slideshow) boots through MAP_EVENTS[10] — a Tick
+    # event GATED on requiredFlag EventFlag_469 (map6_s02/map_events.c:
+    # 93-101; the flag is set at map6_s02_2.c:415-421 ONLY under the
+    # four UFO-sighting flags 456-459, set by UFO1-4's own default
+    # clauses), and fn2 (func_800D32D0, the aftermath) boots through
+    # MAP_EVENTS[8] — requiredFlag EventFlag_588, set ONLY at fn1's own
+    # end (map6_s02_2.c:954). Event_Update SKIPS a requiredFlag-less
+    # event (events_main.c:80-83), so the engine's flags-false replay
+    # walks fn0 ONLY — the emulator's own measured reference
+    # (driver_cadence.json UFO5.0: 624 ticks, steps {2..11, -1}, no
+    # 12/13). The W187-BGM bound fix (the audio families bound mx[])
+    # still holds — the bound is a REACHABILITY invariant over the row
+    # data (a row past the bound could never fire in ANY replay), and
+    # its one measured corpus case remains UFO5 crossfades@1 (check 2a);
+    # what changes here is only the walk-side expectation: the row is
+    # bound but FLAG-GATED, so it never fires in the headless replay
+    # (the same law that keeps UFO5's own case-10 10->12 jump dead).
     rc, out = boot("RSU01FF", "UFO5", 420)
     if rc is None:
         print("SKIP E2E UFO5: RSU01FF.glb absent under %s" % ROOMS)
     else:
-        check("UFO5 E2E: the ending row fires (Track41, fn group 1 "
-              "step 0 — map6_s02_2.c:620)",
-              rc == 0 and re.search(r"step 0: the BGM row fires "
+        check("UFO5 E2E: the walk ends at fn group 0's own END (the "
+              "event-chain hand-off needs the chainLink's savegame flag "
+              "— MAP_EVENTS[10]'s requiredFlag 469 gate, never set in "
+              "the headless flags-FALSE replay)",
+              rc == 0 and re.search(
+                  r"fn group 0 END — the event-chain hand-off to groups "
+                  r"1\.\.2 needs the chainLink's savegame flag", out)
+              is not None)
+        check("UFO5 E2E: the slideshow BGM row (Track41, fn group 1 "
+              "step 0 — map6_s02_2.c:620) does NOT fire (the engine "
+              "never dispatches func_800D0500 without flag 469)",
+              rc == 0 and re.search(r"the BGM row fires "
                                     r"\(track BgmCmd_Track41", out)
-              is not None)
-        check("UFO5 E2E: THE AFTERMATH ROW FIRES (Track5, fn group 2 "
-              "step 1 — map6_s02_2.c:1797; the pre-W187 walk ended at "
-              "step 0's advance and never entered case 1)",
-              rc == 0 and re.search(r"step 1: the BGM row fires "
+              is None)
+        check("UFO5 E2E: the aftermath row (Track5, fn group 2 step 1 — "
+              "map6_s02_2.c:1797) does NOT fire (the engine never "
+              "dispatches func_800D32D0 without flag 588)",
+              rc == 0 and re.search(r"the BGM row fires "
                                     r"\(track BgmCmd_Track5", out)
-              is not None)
-        check("UFO5 E2E: the aftermath crossfade runs the engine law "
-              "(the fade engages Track41 -> Track5, then the Sd_BgmSet "
-              "moment)",
-              rc == 0 and
-              "the crossfade fade engages: BgmCmd_Track41 -> "
-              "BgmCmd_Track5" in out and
-              "the crossfade completes: the pending song starts "
-              "(BgmCmd_Track41 -> BgmCmd_Track5" in out)
+              is None)
+        check("UFO5 E2E: the walk reaches the DEFAULT-clause END (the "
+              "canonical marker, map6_s02_2.c:545-569's default — the "
+              "flags-false else branch)",
+              rc == 0 and re.search(r"driver walk: the DEFAULT clause — "
+                                    r"the cutscene END", out) is not None)
     rc, out = boot("ER0200", "GARAGE1", 200)
     if rc is None:
         print("SKIP E2E GARAGE1: ER0200.glb absent under %s" % ROOMS)

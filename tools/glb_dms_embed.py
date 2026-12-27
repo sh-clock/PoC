@@ -776,7 +776,18 @@ def semantics_fields(name, sem):
         # W127/F3: THE FN GROUPS — the ordered content-deduped driver-fn
         # list (the sequential sub-drivers walk fn1's graph then hand off
         # to fn2's step 0; the twin overlays collapse to one group).
-        "fnGroups": [{"fn": g["fn"], "overlay": g["overlay"]}
+        # W195-UFO5: each entry carries its own "dispatch" class
+        # ("event" / "event-chain" / "sequential", from
+        # tools/driver_semantics.json) — the walk's fn-group terminal
+        # reads it (semFnDisp): "event-chain" = the chainLink's
+        # Tick-event hand-off GATED ON ITS SAVEGAME FLAG (UFO5's
+        # EventFlag_469, map_events.c:93-101), which the headless
+        # flags-FALSE replay never sets, so the walk NEVER auto-follows
+        # it (the W188 census's UFO5 4.38x was exactly that over-walk).
+        # OPTIONAL: the C loader defaults a missing field to
+        # "sequential" (the pre-W195 embed behavior, unchanged).
+        "fnGroups": [{"fn": g["fn"], "overlay": g["overlay"],
+                      "dispatch": g.get("dispatch", "sequential")}
                      for g in entry.get("fnGroups", [])],
         "msgs": msgs,
         # W175: playbackGate — 1 = the Player_AnimPlaybackStateGet()

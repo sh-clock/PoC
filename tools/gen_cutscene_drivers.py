@@ -2017,7 +2017,12 @@ def emit_w2a(out, tab, files, anim):
 
     # ---------- 5. THE DRIVER INDEX (k_semCDrivers) --------------------
     out.append("/* the per-driver index: the row spans + the fn-group")
-    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */")
+    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a;")
+    out.append(" * 2 event-chain — W195-UFO5: the chainLink's Tick-event")
+    out.append(" * hand-off is gated on a SAVEGAME flag the headless")
+    out.append(" * replay holds FALSE, so the walk NEVER auto-follows it")
+    out.append(" * either — the same END as the event class, with the")
+    out.append(" * flag-gate reason on the trace). */")
     out.append("typedef struct { const char *name;")
     out.append("  const int8_t *disp; int nGroups;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
@@ -2076,13 +2081,38 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCEventArm *eventArms; int nEventArms; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
+    # W195-UFO5 (THE EVENT-CHAIN LAW): the W181 compile mapped
+    # "event-chain" onto disp 0 (sequential — the walk chains fn0 ->
+    # fn1 -> fn2 unconditionally). The engine's hand-off is NOT
+    # unconditional: the chainLink's toFn boots through the MAP_EVENTS
+    # Tick scan GATED ON ITS SAVEGAME FLAG (UFO5's EventFlag_469 — set
+    # at map6_s02_2.c:415-421 ONLY under the four UFO-sighting flags
+    # 456-459 [UFO1 map1_s03.c:1566, UFO2 map4_s05.c:470, UFO3
+    # map5_s01.c:1029, UFO4 map6_s01_2.c:843], consumed by
+    # MAP_EVENTS[10] requiredFlag EventFlag_469, map_events.c:93-101 ->
+    # func_800D0500; that fn's own :954 EventFlag_588 -> MAP_EVENTS[8]
+    # -> func_800D32D0). The headless replay holds every savegame flag
+    # FALSE (the W127 standing law — the same law that keeps UFO5's
+    # case-10 10->12 jump [guard 6] dead: the engine's own else branch
+    # walks 10 -> 11, map6_s02_2.c:512-519), so the chain NEVER fires
+    # and the walk ends at fn0's own default clause — exactly the
+    # engine's own measured reference (driver_cadence.json UFO5.0: 624
+    # ticks, steps {2..11, -1} — 0/1 sub-tick, never logged — NO 12/13,
+    # the flags-false path). The W188 census measured the chained walk
+    # at 2736 ticks = 4.38x (the UFO-ending slideshow fn1 [~1944
+    # harness ticks, no timer rows — the timer parks at fn0's step-6
+    # cap 30.0, the census's "capped-timer spins"] + the aftermath fn2
+    # [72]). disp 2 = the event-class END (never auto-follow) + the
+    # flag-gate reason on the trace.
     disp_pool = []
     out.append("static const int8_t k_semCDisp[] = {")
     line = []
     for name in sorted(sem_rows.keys()):
         gs = sem_rows[name]["fnGroups"]
         for g in gs:
-            line.append("%d," % (1 if g.get("dispatch") == "event" else 0))
+            d = g.get("dispatch")
+            line.append("%d," % (1 if d == "event"
+                                 else 2 if d == "event-chain" else 0))
         line.append("-1,")   # the group-list terminator
         if len(line) >= 30:
             out.append("    " + "".join(line)); line = []

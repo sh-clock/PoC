@@ -876,20 +876,54 @@ def main():
         import subprocess
         with tempfile.TemporaryDirectory() as td:
             dst = os.path.join(td, "ERFBFC.glb")
-            # STRIP the semantics fields back to the W114-R2 shape first
-            # (the round-trip harness: embed == strip -> re-embed must be
-            # byte-identical), keeping the BIN chunk untouched.
-            js_b, bin_before = glb_chunks(src_glb)
+            # W195-UFO5: the round-trip is VINTAGE-INDEPENDENT — the
+            # fixture GLB may predate the current embedder's output
+            # shape (the fnGroups entries gained their own "dispatch"
+            # field in W195; every additive field before it aged the
+            # same way). The check canonicalizes FIRST: embed the
+            # source copy once (the pipeline's own refresh step — the
+            # write only ever touches the cutscenes block + the GLB
+            # lengths, the BIN chunk is md5-gated by the tool itself),
+            # THEN asserts strip -> re-embed == that canonical form.
+            # What the round-trip proves is unchanged: the semantics
+            # block is a DETERMINISTIC function of the JSONs (the
+            # same inputs regenerate the same bytes, whatever vintage
+            # the source was).
+            open(dst, "wb").write(open(src_glb, "rb").read())
+            r = subprocess.run(
+                [sys.executable, os.path.join(REPO, "tools",
+                                              "glb_dms_embed.py"),
+                 "--glb-dir", td, "--rooms", "ERFBFC"],
+                capture_output=True, text=True)
+            ok("the embed run exits 0 (the write path)", r.returncode == 0,
+               r.stderr[-300:] if r.returncode else "")
+            canonical = open(dst, "rb").read()
+            if canonical != open(src_glb, "rb").read():
+                print("     (the fixture GLB was an older embed vintage — "
+                      "canonicalized through the current embedder first "
+                      "(an additive field drift, the W195 dispatch class "
+                      "the latest); the round-trip below keys on the "
+                      "canonical form)")
+            # STRIP the canonical copy's semantics fields back to the
+            # W114-R2 shape (the round-trip harness: embed == strip ->
+            # re-embed must be byte-identical), keeping the BIN chunk
+            # untouched.
+            js_b2, bin_before = glb_chunks(dst)
             md5_before = hashlib.md5(bin_before).hexdigest()
-            js = json.loads(js_b.rstrip(b" "))
+            js = json.loads(js_b2.rstrip(b" "))
             cut = (js["scenes"][0]["extras"]["SH1X"]["cutscenes"])
             stripped = 0
             for name, node in cut.items():
                 drv = (node.get("driver") or {})
+                # W195-UFO5: "fnGroups" joins the strip list — the
+                # entries gained their own "dispatch" field (the walk's
+                # fn-group terminal reads it), so a re-embed rewrites the
+                # whole list; an old-vintage source GLB (no dispatch on
+                # its entries) must still round-trip through the strip.
                 for k in ("msgs", "charaStates", "spawns", "waits",
                           "sfxCalls", "audioArrays", "msgTexts", "gaps",
-                          "driverFns", "overlays", "semanticsLaw",
-                          "semanticsGaps"):
+                          "driverFns", "overlays", "fnGroups",
+                          "semanticsLaw", "semanticsGaps"):
                     if k in drv:
                         del drv[k]
                         stripped += 1
@@ -910,7 +944,7 @@ def main():
                                               "glb_dms_embed.py"),
                  "--glb-dir", td, "--rooms", "ERFBFC"],
                 capture_output=True, text=True)
-            ok("the embed run exits 0 (the write path)", r.returncode == 0,
+            ok("the re-embed run exits 0", r.returncode == 0,
                r.stderr[-300:] if r.returncode else "")
             _, bin_after = glb_chunks(dst)
             ok("the BIN chunk is byte-identical (md5 %s)" % md5_before,
@@ -929,10 +963,13 @@ def main():
                [m["msgIdx"] for m in s01] == [17, 17, 18, 24, 27]
                and all(m["audioCmds"] == NURSE1_CMDS for m in s01)
                and s01[0]["text"] == "~J0(1.2)\tHarry? ~E ")
-            # the ROUND-TRIP: strip -> re-embed must equal the SOURCE GLB
+            ok("the GLB's fnGroups carry the W195 dispatch class (NURSE1: "
+               "event — the walk's fn-group terminal reads it)",
+               (drv.get("fnGroups") or [{}])[0].get("dispatch") == "event")
+            # the ROUND-TRIP: strip -> re-embed == the CANONICAL embed
             # byte-for-byte (the semantics block is deterministic)
-            same = open(dst, "rb").read() == open(src_glb, "rb").read()
-            ok("the round-trip: strip -> re-embed == the source GLB "
+            same = open(dst, "rb").read() == canonical
+            ok("the round-trip: strip -> re-embed == the canonical embed "
                "byte-for-byte", same)
             d2 = open(dst, "rb").read()
             r2 = subprocess.run(
