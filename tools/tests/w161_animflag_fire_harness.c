@@ -44,6 +44,14 @@ int sh1_log_verbose(void) { return 0; }
 void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     (void)charaName; (void)packedStatus;
 }
+/* W187 (the #896 table's runtime hook, step 2 of #802): sh1_dms.c's
+ * sem_setstate_apply stages the NPC controlState word through this call;
+ * this harness does not include sh1_anm.c, so the stub keeps the link
+ * (w187_npc_animsfx_test.py owns the real-build proofs). */
+void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
+    (void)charaName; (void)controlState;
+}
+
 const char *sh1_anm_dms_chara_name(const char *dmsName) { return dmsName; }
 void sh1_anm_player_set_status(int packedStatus) { (void)packedStatus; }
 void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {

@@ -76,6 +76,15 @@ int sh1_anm_chara_is_despawned(const char *charaName) {
 void sh1_anm_npc_status_increment(const char *charaName) {
     (void)charaName;
 }
+/* W187 (the #896 table's runtime hook, step 2 of #802): sh1_dms.c's
+ * sem_setstate_apply stages the NPC controlState word (Chara_AnimStateSet's
+ * own first half, chara_util.c:63) through this call; the harness does not
+ * include sh1_anm.c, so the stub keeps the link (the fire-row walk does
+ * not assert the anm-sfx gate's fires — w187_npc_animsfx_test.py owns
+ * those proofs on the real build). */
+void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
+    (void)charaName; (void)controlState;
+}
 const char *sh1_anm_dms_chara_name(const char *dmsName) { return dmsName; }
 void sh1_anm_player_set_status(int packedStatus) { (void)packedStatus; }
 void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
