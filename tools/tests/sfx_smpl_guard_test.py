@@ -4,7 +4,9 @@
 only when numSampleLoops >= 1.
 
 THE LAW: a WAV's "smpl" chunk carries the loop record at body+44..+51
-ONLY when numSampleLoops (the u32 at body+36) is >= 1 — a loopless smpl
+ONLY when numSampleLoops (the u32 at body+28 — the 8th header word,
+the slot the ripper itself writes, ipd2gltf.py:3419-3421) is >= 1 — a
+loopless smpl
 chunk (the ripper never emits one; a foreign/hostile wav can) has NO
 record there, and the old unconditional read picked up samplerData +
 padding as a bogus loop (the malformed-loop guard does not necessarily
@@ -64,10 +66,16 @@ def chunk(cid, body):
 
 
 def make_wav(nloops):
-    smpl = struct.pack("<9I", *([0] * 9))[:36]
-    smpl += struct.pack("<I", nloops)
-    smpl += struct.pack("<III", 0x1234, 10, 50)   # the FAKE record
-    smpl += b"\x00" * (60 - len(smpl))
+    # the STANDARD smpl layout, the one the ripper itself emits
+    # (ipd2gltf.py:3419-3421): the 7-u32 fixed header, numSampleLoops
+    # at +28, samplerData at +32, then the 24-byte record at +36
+    # (cuePointID +36, type +40, start +44, end +48, fraction +52,
+    # playCount +56). The FAKE record {start 10, end 50} sits at the
+    # TRUE +44/+48 slots in BOTH cases — L1's nLoops=0 must be
+    # refused, L2's nLoops=1 must arm [10,50).
+    smpl = struct.pack("<7I", 0, 0, 0, 0, 0, 0, 0)
+    smpl += struct.pack("<2I", nloops, 0)
+    smpl += struct.pack("<6I", 0, 0, 10, 50, 0, 0)   # the FAKE record
     riff = 4 + 8 + len(fmt) + 8 + len(data) + 8 + len(smpl)
     return (b"RIFF" + struct.pack("<I", riff) + b"WAVE" +
             chunk(b"fmt ", fmt) + chunk(b"data", data) +

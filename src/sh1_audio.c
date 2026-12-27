@@ -950,16 +950,20 @@ static int wav_parse(const unsigned char *d, int n, Sh1AudioVoice *v) {
         } else if (cid == 0x6C706D73 && sz >= 60) {     /* "smpl" */
             /* the loop record: [0]=id [1]=type(0=forward) [2]=start
              * [3]=end (exclusive) — the second u32 quad at +36.
-             * W187-B F12: the record exists ONLY when numSampleLoops
-             * (the u32 at +36) is >= 1 — a loopless smpl chunk (the
-             * ripper never emits one; a foreign/hostile wav can) has
-             * no record at +44..+51, and the old unconditional read
-             * picked up samplerData + padding as a bogus loop (the
-             * malformed-loop guard below does not necessarily catch
-             * it). The guard reads the count first. */
-            unsigned nLoops = (unsigned)(body[36] | (body[37] << 8) |
-                                         (body[38] << 16) |
-                                         ((unsigned)body[39] << 24));
+             * W187-B F12 (W188 reimplemented at the right offset): the
+             * record exists ONLY when numSampleLoops (the u32 at +28
+             * — the 8th header word, after the 7-u32 fixed header; the
+             * ripper's own emission ipd2gltf.py:3419-3421 writes it
+             * there, samplerData at +32, then the 24-byte record at
+             * +36) is >= 1 — a loopless smpl chunk (the ripper never
+             * emits one; a foreign/hostile wav can) has no record at
+             * +44..+51, and the old unconditional read picked up
+             * samplerData + padding as a bogus loop (the malformed-
+             * loop guard below does not necessarily catch it). The
+             * guard reads the count first, at its true +28 slot. */
+            unsigned nLoops = (unsigned)(body[28] | (body[29] << 8) |
+                                         (body[30] << 16) |
+                                         ((unsigned)body[31] << 24));
             if (nLoops >= 1) {
                 v->loopStart = (int)(body[44] | (body[45] << 8) |
                                      (body[46] << 16) |
