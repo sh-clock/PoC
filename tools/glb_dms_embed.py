@@ -185,7 +185,12 @@ SEM_LAW = ("the W122 driver-semantics data (tools/gen_driver_semantics."
             "env_effects.c:782-1089/:1861-1882/:311-344; the splash rows "
             "carry the engine's own window/interval re-fire semantics — "
             "the compiled Sh1SemCBloodSplash posMode/repeat ints are the "
-            "embed's own strings). The same rows tools/gen_cutscene_drivers.py "
+            "embed's own strings). W199: ufoSpawns[] = the per-frame "
+            "saucer rows (Particle_UfoSpawn, ufo.c:13-29 — the five "
+            "Channeling-Stone drivers' 20 sites; sizeQ12/jitterQ12 = the "
+            "arg1/arg2 Q12 ints, flags = the arg3 form, emitters = the "
+            "loop's saucer count, tail = UFO5's post-switch block rows "
+            "under steps 10/12/13, map6_s02_2.c:578-592). The same rows tools/gen_cutscene_drivers.py "
             "compiles into src/sh1_dms_dr_tab.h (k_semC*) — the embed and "
             "the compiled tables carry the same data, so the two sources "
             "never disagree; the embed serves FIRST (the room GLB is the "
@@ -1043,6 +1048,20 @@ def semantics_fields(name, sem):
                          "cite": r["cite"], "fn": r["fn"],
                          "overlay": r["overlay"]}
                         for r in entry.get("fireStarts", [])],
+        # W199 (the UFO spawn audit): the per-frame saucer rows -- the
+        # five Channeling-Stone drivers' Particle_UfoSpawn sites (the
+        # spawn args + the emitter count + the arg3 form; the tail=1
+        # rows are UFO5's post-switch block under steps 10/12/13)
+        "ufoSpawns": [{"step": r.get("step", 0),
+                        "fnGroup": r.get("fnGroup", 0),
+                        "sizeQ12": r.get("sizeQ12", 0),
+                        "jitterQ12": r.get("jitterQ12", 0),
+                        "flags": r.get("flags", 0),
+                        "emitters": r.get("emitters", 1),
+                        "tail": r.get("tail", 0),
+                        "cite": r["cite"], "fn": r["fn"],
+                        "overlay": r["overlay"]}
+                       for r in entry.get("ufoSpawns", [])],
         "fireKills": [{"step": r.get("step", 0),
                         "fnGroup": r.get("fnGroup", 0),
                         "cite": r["cite"], "fn": r["fn"],
@@ -1209,6 +1228,7 @@ def family_census(driver_node):
             "lightIntensities", "lensFlares", "worldEnvPairs",
             "charaTransparents", "charaMaterialSets",
             "fireStarts", "fireKills",
+            "ufoSpawns",
             "bloodSplashes", "bloodPools", "bloodClears",
             "spawns2", "cams",
             "boneCams",

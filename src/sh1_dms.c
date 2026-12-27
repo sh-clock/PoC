@@ -858,6 +858,22 @@ extern void sh1_anm_player_set_visible(int set);
  * kill(): the all-slot clear (map4_s01_2.c:936-939/:1062-1065). */
 extern void sh1_fire_cutscene_start(int cfgOverlay, int mode);
 extern void sh1_fire_kill(void);
+/* W199 (the UFO spawn audit): the UFO family's armed-cutscene law —
+ * the hold (the room-level POST-event cadence stands down; the walk's
+ * rows own the spawn), the per-tick spawn request, the walk-side
+ * motion-law emitter writes, and the tail's per-saucer skip table
+ * (sh1_ufo.c's W199 block — the module's own law notes). */
+extern void sh1_ufo_cutscene_hold(void);
+extern void sh1_ufo_cutscene_arm(int overlayIdx);
+extern void sh1_ufo_cutscene_spawn(int sizeQ12, int jitterQ12,
+                                   int flagsMode, uint32_t mask);
+extern void sh1_ufo_cutscene_emitter_get(int idx, int32_t *x, int32_t *y,
+                                         int32_t *z);
+extern void sh1_ufo_cutscene_emitter_set(int idx, int32_t x, int32_t y,
+                                         int32_t z);
+extern int  sh1_ufo_cutscene_skip(int idx);
+extern int  sh1_ufo_cutscene_count(void);
+extern int32_t sh1_ufo_cutscene_ring_vy(int idx);
 extern void sh1_anm_npc_set_visible(const char *charaName, int set);
 /* W181 (blood audit): the blood family's walk hands (sh1_blood.c —
  * unity include order: sh1_dms.c precedes sh1_blood.c, the prototypes
@@ -1190,6 +1206,21 @@ typedef struct { int step, fnGroup, mode, cfg; } Sh1DmsSemFireStart;
 #define SH1_DMS_SEM_FIRESTARTS 4
 typedef struct { int step, fnGroup; } Sh1DmsSemFireKill;
 #define SH1_DMS_SEM_FIREKILLS 8
+/* W199 (the UFO spawn audit): THE PER-FRAME SAUCER ROWS — the five
+ * Channeling-Stone drivers' Particle_UfoSpawn sites (ufo.c:13-29;
+ * the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY
+ * game frame the step holds — the per-tick family, the sem_blood_tick
+ * precedent). sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the
+ * arg3 form (0 none / 1 the full-screen beam / 2 the i == 0
+ * first-saucer beam, map6_s01_2.c:795), emitters = the loop's saucer
+ * count, tail = UFO5's POST-SWITCH block rows (map6_s02_2.c:578-592,
+ * under steps 10/12/13 — the walk's own D_800D3C8C accumulator + the
+ * per-saucer D_800D3C2C[i] skip gate ride them). The corpus max is 6
+ * rows on one driver (UFO5: steps 6/8/9 + the tail fan-out); 8 is the
+ * loud-reject bound. */
+typedef struct { int step, fnGroup, sizeQ12, jitterQ12, flags, emitters,
+                 tail; } Sh1DmsSemUfoSpawn;
+#define SH1_DMS_SEM_UFOSPAWNS 8
 /* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the case bodies'
  * func_8005F6B0 splash / func_800625F4 pool / func_8005E70C clear
  * rows (env_effects.c:782-1089/:1861-1882/:311-344). The corpus sites:
@@ -1351,6 +1382,23 @@ typedef struct Sh1DmsPlayer {
     int                semFireStartsN;
     Sh1DmsSemFireKill  semFireKills[SH1_DMS_SEM_FIREKILLS];
     int                semFireKillsN;
+    /* W199: the case bodies' per-frame saucer rows (the five
+     * Channeling-Stone drivers' Particle_UfoSpawn sites) + the
+     * walk-side motion-law state — semUfoStepDataQ12 = the engine's
+     * sysStateStepData[0] twin of the drift laws (zeroed at every step
+     * change, the StateStepIncrement/Reset law, game.h:448-513),
+     * semUfoTailAccQ12 = the UFO5 tail's OWN D_800D3C8C accumulator
+     * (map6_s02_2.c:437 case-0 init, :576 the post-switch advance on
+     * steps 10/12/13 ONLY — never reset between steps, unlike the
+     * counter rows' own twin), semUfoBobDir = UFO2's D_800D7D95 vy-bob
+     * direction latch (map4_s05.c:397/:429-447) */
+    Sh1DmsSemUfoSpawn semUfoSpawns[SH1_DMS_SEM_UFOSPAWNS];
+    int               semUfoSpawnsN;
+    int               semUfoOverlay;  /* -1 none / 0 MAP1_S03 .. 4 MAP6_S02 */
+    int32_t           semUfoStepDataQ12;
+    int32_t           semUfoTailAccQ12;
+    int               semUfoBobDir;
+    int               semUfoLastStep;
     /* W181: the case bodies' blood rows (the splash/pool/clear of the
      * func_8005F6B0/func_800625F4/func_8005E70C family) + the LAST3
      * re-fire accumulator (the engine's sysStateStepData[0] twin,
@@ -2178,6 +2226,13 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                                           * the rest — the prior arm's lit/
                                           * kill rows must not leak */
                 p->semFireKillsN = 0;
+                p->semUfoSpawnsN = 0;     /* W199: the saucer rows re-arm
+                                          * with the rest */
+                p->semUfoOverlay = -1;
+                p->semUfoStepDataQ12 = 0;
+                p->semUfoTailAccQ12 = 0;
+                p->semUfoBobDir = 0;
+                p->semUfoLastStep = -99;
                 p->semBloodSplashN = 0;  /* W181: the blood rows re-arm
                                           * with the rest */
                 p->semBloodPoolsN = 0;
@@ -3071,6 +3126,51 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         r->step = step;
                         r->fnGroup = fg;
                     }
+                    /* W199 (the UFO spawn audit): the per-frame saucer
+                     * rows — same embed-first law (the full-row-identity
+                     * dedupe mirrors the generator's _rowkey: the twin
+                     * sites at one step differ on the args, (fnGroup,
+                     * step) alone is WRONG — the W189 hazard at the
+                     * blood loader). */
+                    {
+                        const JValue *uj = jarr(drv, "ufoSpawns");
+                        for (int i = 0; i < jcount(uj); i++) {
+                            const JValue *rv = jat(uj, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semUfoSpawnsN >=
+                                SH1_DMS_SEM_UFOSPAWNS) break;
+                            int step = jint(rv, "step", 0);
+                            int fg = jint(rv, "fnGroup", 0);
+                            int sizeQ12 = jint(rv, "sizeQ12", 0);
+                            int jitterQ12 = jint(rv, "jitterQ12", 0);
+                            int flags = jint(rv, "flags", 0);
+                            int emitters = jint(rv, "emitters", 1);
+                            int tail = jint(rv, "tail", 0);
+                            int dup = 0;
+                            for (int e = 0; e < p->semUfoSpawnsN && !dup;
+                                 e++)
+                                if (p->semUfoSpawns[e].fnGroup == fg &&
+                                    p->semUfoSpawns[e].step == step &&
+                                    p->semUfoSpawns[e].sizeQ12 == sizeQ12 &&
+                                    p->semUfoSpawns[e].jitterQ12 ==
+                                        jitterQ12 &&
+                                    p->semUfoSpawns[e].flags == flags &&
+                                    p->semUfoSpawns[e].emitters ==
+                                        emitters &&
+                                    p->semUfoSpawns[e].tail == tail)
+                                    dup = 1;
+                            if (dup) continue;
+                            Sh1DmsSemUfoSpawn *r =
+                                &p->semUfoSpawns[p->semUfoSpawnsN++];
+                            r->step = step;
+                            r->fnGroup = fg;
+                            r->sizeQ12 = sizeQ12;
+                            r->jitterQ12 = jitterQ12;
+                            r->flags = flags;
+                            r->emitters = emitters;
+                            r->tail = tail;
+                        }
+                    }
                 }
                 /* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the
                  * splash/pool/clear rows (func_8005F6B0/func_800625F4/
@@ -3706,6 +3806,16 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semFireKills[i].step)
                             mx[p->semFireKills[i].fnGroup] =
                                 p->semFireKills[i].step;
+                    /* W199: the saucer rows bound the walk the same way
+                     * (the UFO5 tail rows at steps 10/12/13 — under
+                     * flags-false only 10 is walked, but the bound keeps
+                     * the whole tail domain in the walk's max) */
+                    for (int i = 0; i < p->semUfoSpawnsN; i++)
+                        if (FGOK(p->semUfoSpawns[i].fnGroup) &&
+                            mx[p->semUfoSpawns[i].fnGroup] <
+                            p->semUfoSpawns[i].step)
+                            mx[p->semUfoSpawns[i].fnGroup] =
+                                p->semUfoSpawns[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
                         if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
@@ -4137,6 +4247,13 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semFireStartsN = 0;   /* W179: same reset law — the fire rows
                               * re-arm from zero */
     p->semFireKillsN = 0;
+    p->semUfoSpawnsN = 0;   /* W199: same reset law — the saucer rows
+                            * re-arm from zero */
+    p->semUfoOverlay = -1;
+    p->semUfoStepDataQ12 = 0;
+    p->semUfoTailAccQ12 = 0;
+    p->semUfoBobDir = 0;
+    p->semUfoLastStep = -99;
     p->semBloodSplashN = 0;   /* W181: same reset law — the blood rows
                               * re-arm from zero */
     p->semBloodPoolsN = 0;
@@ -4469,6 +4586,19 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->fireKills[i].step;
         t->fnGroup = d->fireKills[i].fnGroup;
     }
+    /* W199 (the UFO spawn audit): the per-frame saucer rows (the
+     * compiled k_semCUfoSpawns twin of the embed's ufoSpawns[]) */
+    for (int i = 0; i < d->nUfoSpawns &&
+         p->semUfoSpawnsN < SH1_DMS_SEM_UFOSPAWNS; i++) {
+        Sh1DmsSemUfoSpawn *t = &p->semUfoSpawns[p->semUfoSpawnsN++];
+        t->step = d->ufoSpawns[i].step;
+        t->fnGroup = d->ufoSpawns[i].fnGroup;
+        t->sizeQ12 = d->ufoSpawns[i].sizeQ12;
+        t->jitterQ12 = d->ufoSpawns[i].jitterQ12;
+        t->flags = d->ufoSpawns[i].flags;
+        t->emitters = d->ufoSpawns[i].emitters;
+        t->tail = d->ufoSpawns[i].tail;
+    }
     /* W181 (blood audit): the cutscene blood rows (k_semCBloodSplashes/
      * k_semCBloodPools/k_semCBloodClears — the compiled twins of the
      * embed's bloodSplashes[]/bloodPools[]/bloodClears[]) */
@@ -4615,6 +4745,11 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             if (FGOK(p->semFireKills[i].fnGroup) &&
                 mx[p->semFireKills[i].fnGroup] < p->semFireKills[i].step)
                 mx[p->semFireKills[i].fnGroup] = p->semFireKills[i].step;
+        /* W199: the saucer rows bound the walk the same way */
+        for (int i = 0; i < p->semUfoSpawnsN; i++)
+            if (FGOK(p->semUfoSpawns[i].fnGroup) &&
+                mx[p->semUfoSpawns[i].fnGroup] < p->semUfoSpawns[i].step)
+                mx[p->semUfoSpawns[i].fnGroup] = p->semUfoSpawns[i].step;
         for (int i = 0; i < p->semStepResetN; i++)
             if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] < p->semStepReset[i].step)
                 mx[p->semStepReset[i].fnGroup] = p->semStepReset[i].step;
@@ -5206,6 +5341,29 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
     if (!p->dms.path[0]) return;
     char base[64];
     dms_base_name(p->dms.path, base, sizeof(base));
+    /* W199 (the UFO spawn audit): THE FIVE CHANNELING-STONE DRIVERS' OWN
+     * ARM — the DMS base IS the overlay identity (each driver's case 0
+     * reads its own FILE_ANIM_UFOX_DMS: UFO1 map1_s03.c:1480, UFO2
+     * map4_s05.c:361, UFO3 map5_s01.c:831, UFO4 map6_s01_2.c:725,
+     * UFO5 map6_s02_2.c:424). The arm seeds the walk's own emitter
+     * state exactly as the engine holds it at cutscene entry (the
+     * .data initial values recovered from the disc BINs / UFO2's case-3
+     * code init / UFO4's case-0 ring computation — sh1_ufo.c's W199
+     * block) + engages the armed-cutscene hold. */
+    {
+        static const struct { const char *base; int ov; }
+            kUfoDmsOverlay[] = {
+                { "UFO1", 0 }, { "UFO2", 1 }, { "UFO3", 2 },
+                { "UFO4", 3 }, { "UFO5", 4 },
+            };
+        p->semUfoOverlay = -1;
+        for (int i = 0; i < 5; i++)
+            if (!strcmp(kUfoDmsOverlay[i].base, base)) {
+                p->semUfoOverlay = kUfoDmsOverlay[i].ov;
+                sh1_ufo_cutscene_arm(kUfoDmsOverlay[i].ov);
+                break;
+            }
+    }
     /* W181-S7: THE ARM-TIME FREEZE FIRE — the case-0 law for EVERY
      * driver, armed or not (fired before the OPEN branch: OPEN is the
      * port's one driver family with no compiled semantics entry, and
@@ -7033,6 +7191,241 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
                 sem_blood_emitter_pos(p, cpos);
                 sh1_blood_emitter_follow(0, cpos[0], cpos[1], cpos[2]);
             }
+        }
+    }
+}
+
+/* W199 (the UFO spawn audit): THE PER-TICK SAUCER FAMILY — the engine's
+ * case body re-runs Particle_UfoSpawn EVERY game frame the step holds
+ * (the particle is ONE-SHOT, ufo.c:65), and the loop-form sites also
+ * advance their own emitter motion EVERY tick (the drift/bob/flight/
+ * ring/expansion/ascent laws are the case bodies' OWN statements — each
+ * driver's law below replicates its fn's exact statement order, the
+ * cites on every block). The stepData twin (semUfoStepDataQ12) resets at
+ * every step CHANGE (the engine's SysWork_StateStepIncrement/Set both
+ * clear sysStateStepData[0], game.h:448-488); the UFO5 tail accumulator
+ * (semUfoTailAccQ12 = D_800D3C8C) does NOT (case-0 init, the post-
+ * switch advance only, map6_s02_2.c:437/:576); semUfoBobDir carries the
+ * per-driver latch twins (UFO2's D_800D7D95 vy-bob direction,
+ * UFO3's D_800F035D teleport latch — one driver per arm, never both).
+ */
+static void sem_ufo_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const int fn = p->semFnIdx;
+    if (p->semUfoSpawnsN == 0) return;
+    if (step != p->semUfoLastStep) {
+        p->semUfoLastStep = step;
+        p->semUfoStepDataQ12 = 0;   /* the StateStep* clear law */
+    }
+    const int32_t dtQ12 = DMS_DT_Q12(dt);
+    const int ov = p->semUfoOverlay;
+    uint32_t tmask = 0;        /* the tail print's live-mask trace */
+    /* the row lookup: embed-first, the compiled twin the fallback (the
+     * fire family's law) */
+    for (int pass = 0; pass < 2; pass++) {
+        int n = pass == 0 ? p->semUfoSpawnsN : 0;
+        const Sh1DmsSemUfoSpawn *rows = p->semUfoSpawns;
+        if (pass == 1) {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            if (!cd || !cd->nUfoSpawns || p->semUfoSpawnsN > 0) break;
+            n = cd->nUfoSpawns;
+        }
+        for (int i = 0; i < n; i++) {
+            const Sh1DmsSemUfoSpawn *r = pass == 0 ?
+                &rows[i] : NULL;
+            Sh1DmsSemUfoSpawn tmp;
+            if (pass == 1) {
+                const Sh1SemCUfoSpawn *cr = &sem_cdrv(p)->ufoSpawns[i];
+                tmp.step = cr->step; tmp.fnGroup = cr->fnGroup;
+                tmp.sizeQ12 = cr->sizeQ12; tmp.jitterQ12 = cr->jitterQ12;
+                tmp.flags = cr->flags; tmp.emitters = cr->emitters;
+                tmp.tail = cr->tail;
+                r = &tmp;
+            }
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (!r->tail) {
+                /* ---- the IN-SWITCH rows: the case body's own order ----
+                 * UFO1 case 9 (map1_s03.c:1539-1546): spawn FIRST, then
+                 * stepData += dt, then the drift gates.
+                 * UFO2 case 9 (map4_s05.c:426-452): spawn, then += dt,
+                 * then the bob (after 1.5 s) + the vx drift (after 0.5 s).
+                 * UFO3 case 9 (map5_s01.c:894-1015): stepData += dt FIRST,
+                 * the 63-bucket flight switch, the vy/vz drift, then spawn.
+                 * UFO4 case 9 (map6_s01_2.c:801-826): the ring expansion
+                 * (reads the PREVIOUS tick's stepData), the spawn loop,
+                 * then stepData += dt. */
+                if (ov == 0 && step == 9) {
+                    sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                           r->flags, ~0u);
+                    int32_t x, y, z;
+                    sh1_ufo_cutscene_emitter_get(0, &x, &y, &z);
+                    p->semUfoStepDataQ12 += dtQ12;
+                    if (p->semUfoStepDataQ12 > 16384) {   /* Q12(4.0f) */
+                        x += (int32_t)(((int64_t)dtQ12 * -4915) >> 12);
+                        y += (int32_t)(((int64_t)dtQ12 * -1638) >> 12);
+                        sh1_ufo_cutscene_emitter_set(0, x, y, z);
+                    }
+                } else if (ov == 1 && step == 9) {
+                    sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                           r->flags, ~0u);
+                    int32_t x, y, z;
+                    sh1_ufo_cutscene_emitter_get(0, &x, &y, &z);
+                    p->semUfoStepDataQ12 += dtQ12;
+                    if (p->semUfoStepDataQ12 > 6144) {    /* Q12(1.5f) */
+                        if (p->semUfoBobDir) {
+                            y -= (int32_t)(((int64_t)dtQ12 * 14336) >> 12);
+                            if (y < -71680) {             /* Q12(-17.5f) */
+                                p->semUfoBobDir = 0;
+                            }
+                        } else {
+                            y += (int32_t)(((int64_t)dtQ12 * 14336) >> 12);
+                            if (y > -59392) {             /* Q12(-14.5f) */
+                                p->semUfoBobDir = 1;
+                            }
+                        }
+                    }
+                    if (p->semUfoStepDataQ12 > 2048) {    /* Q12(0.5f) */
+                        x -= (int32_t)(((int64_t)dtQ12 * 10240) >> 12);
+                    }
+                    sh1_ufo_cutscene_emitter_set(0, x, y, z);
+                } else if (ov == 2 && step == 9) {
+                    p->semUfoStepDataQ12 += dtQ12;
+                    int32_t x, y, z;
+                    sh1_ufo_cutscene_emitter_get(0, &x, &y, &z);
+                    /* the 63-bucket flight switch (stepData / Q12(0.1f)
+                     * = / 409, INTEGER division, map5_s01.c:897-1010).
+                     * mulX drives vy, mulZ drives vz (the decomp's own
+                     * axis naming — verified); vx never moves. */
+                    int32_t mulX = 0, mulZ = 0;
+                    const int32_t bkt = p->semUfoStepDataQ12 / 409;
+                    switch (bkt) {
+                        case 0: case 1: case 2: case 3:
+                            mulX = 0; mulZ = 0; break;
+                        case 4: case 5: case 6: case 11: case 12:
+                        case 13: case 18: case 19: case 20:
+                            mulX = -3686; mulZ = 4096; break;
+                        case 7: case 8: case 9: case 10: case 14:
+                        case 15: case 16: case 17: case 21: case 22:
+                        case 23: case 24:
+                            mulX = 4915; mulZ = 4096; break;
+                        case 25:
+                            if (p->semUfoBobDir == 0) {
+                                y = -53248; z = 10240;   /* (:939-940) */
+                                p->semUfoBobDir++;
+                            }
+                            /* fall through */
+                        case 26: case 27: case 31: case 32: case 33:
+                        case 37: case 38: case 39: case 43: case 44:
+                        case 45:
+                            mulX = -4915; mulZ = -4915; break;
+                        case 28: case 29: case 30: case 34: case 35:
+                        case 36: case 40: case 41: case 42:
+                            mulX = 4915; mulZ = -4915; break;
+                        case 46:
+                            if (p->semUfoBobDir == 1) {
+                                y = -64512; z = -50176;  /* (:975-977) */
+                                p->semUfoBobDir++;
+                            }
+                            /* fall through */
+                        case 59:
+                            mulX = 0; mulZ = -6553; break;
+                        case 47: case 48: case 49: case 56: case 57:
+                        case 58:
+                            mulX = 2457; mulZ = -6553; break;
+                        case 50: case 51: case 52: case 53: case 54:
+                        case 55:
+                            mulX = -2457; mulZ = -6553; break;
+                    }
+                    if (bkt >= 60) {                      /* the default */
+                        mulX = 0; mulZ = 0;
+                    }
+                    y += (int32_t)(((int64_t)dtQ12 * (mulX * 4)) >> 12);
+                    z += (int32_t)(((int64_t)dtQ12 * (mulZ * 4)) >> 12);
+                    sh1_ufo_cutscene_emitter_set(0, x, y, z);
+                    sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                           r->flags, ~0u);
+                } else if (ov == 3 && step == 9) {
+                    /* the ring expansion (map6_s01_2.c:801-819, reading
+                     * the PREVIOUS tick's stepData — this tick's += dt
+                     * comes AFTER the spawn at :826) */
+                    int32_t vs4 = 0;
+                    if (p->semUfoStepDataQ12 > 3276) {    /* Q12(0.8f) */
+                        vs4 = (p->semUfoStepDataQ12 - 3276) >> 2;
+                        if (vs4 > 1024) vs4 = 1024;       /* Q12(0.25f) */
+                        vs4 = 4096 - sh_math_cos(vs4);
+                    }
+                    for (int i = 0; i < r->emitters && i < 5; i++) {
+                        int32_t x, y, z;
+                        sh1_ufo_cutscene_emitter_get(i, &x, &y, &z);
+                        if (vs4 > 0 || p->semUfoStepDataQ12 > 3276) {
+                            const int32_t rv =
+                                sh1_ufo_cutscene_ring_vy(i);
+                            int64_t t = ((vs4 * (int64_t)rv) >> 12) + rv;
+                            t = (t * 4915) >> 12;    /* * 1.2f, TO_FIXED */
+                            const int32_t ang = (i << 12) / 5;
+                            x += (int32_t)(((int64_t)dtQ12 *
+                                (int32_t)(((int64_t)t *
+                                sh_math_sin(ang)) >> 12)) >> 12);
+                            y += (int32_t)(((int64_t)dtQ12 *
+                                (int32_t)(((int64_t)t *
+                                sh_math_cos(ang)) >> 12)) >> 12);
+                            sh1_ufo_cutscene_emitter_set(i, x, y, z);
+                        }
+                    }
+                    sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                           r->flags, ~0u);
+                    p->semUfoStepDataQ12 += dtQ12;
+                } else {
+                    /* steps 6/7/8 (all drivers) + the drivers without a
+                     * motion law at this step: the plain per-frame loop */
+                    sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                           r->flags, ~0u);
+                }
+            } else {
+                /* ---- the UFO5 POST-SWITCH TAIL (map6_s02_2.c:572-592):
+                 * D_800D3C8C += dt; per saucer: the skip gate
+                 * (EventFlag_469 || acc < D_800D3C2C[i]) -> spawn, then
+                 * (inside the SAME gate) the ascent drift after > 1.5 s:
+                 * vx += dt*3.5, vy += dt*1.2, vz += dt*(-0.2)
+                 * (Q12_MULT_FLOAT_PRECISE; TO_FIXED: 14336/4915/-819).
+                 * Under the headless flags-false law EventFlag_469 stays
+                 * FALSE, so the staggered table kills each saucer's
+                 * spawn at its own 7.0-7.9 s mark. */
+                p->semUfoTailAccQ12 += dtQ12;
+                uint32_t mask = 0;
+                tmask = 0;
+                const int f469 = sh1x_event_flag_get(469);
+                const int cnt = sh1_ufo_cutscene_count();
+                for (int i = 0; i < cnt && i < 15; i++) {
+                    const int skip = sh1_ufo_cutscene_skip(i);
+                    if (f469 || (skip >= 0 &&
+                                 p->semUfoTailAccQ12 < skip)) {
+                        mask |= 1u << i;
+                        tmask |= 1u << i;
+                        if (p->semUfoTailAccQ12 > 6144) {
+                            int32_t x, y, z;
+                            sh1_ufo_cutscene_emitter_get(i, &x, &y, &z);
+                            x += (int32_t)(((int64_t)dtQ12 * 14336) >> 12);
+                            y += (int32_t)(((int64_t)dtQ12 * 4915) >> 12);
+                            z += (int32_t)(((int64_t)dtQ12 * -819) >> 12);
+                            sh1_ufo_cutscene_emitter_set(i, x, y, z);
+                        }
+                    }
+                }
+                sh1_ufo_cutscene_spawn(r->sizeQ12, r->jitterQ12,
+                                       r->flags, mask);
+            }
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: Particle_UfoSpawn x%d "
+                       "(Q12(%d), Q12(%d), arg3 %s) — the per-frame "
+                       "saucer loop (%s%s%s %04x)\n", step, r->emitters,
+                       r->sizeQ12, r->jitterQ12,
+                       r->flags == 2 ? "i == 0" :
+                       r->flags == 1 ? "1" : "0",
+                       r->tail ? "the post-switch tail, "
+                         "map6_s02_2.c:578-592" : "the case body's own "
+                         "loop",
+                       r->tail ? ", acc " : "",
+                       r->tail ? " mask " : "", r->tail ? tmask : 0);
         }
     }
 }
@@ -9207,6 +9600,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * re-reads the claimed NPC's position every tick,
          * env_effects.c:526-534). */
         sem_blood_tick(p, step, dt);
+        /* (b1.45b) W199: THE PER-FRAME SAUCER LOOP — the UFO drivers'
+         * case bodies call Particle_UfoSpawn EVERY game frame the step
+         * holds (steps 6/7/8/9 + UFO5's post-switch tail), placed in
+         * the same per-iteration slot as the blood family (after the
+         * timer advance, matching the engine's statement order — the
+         * spawn follows Event_CutsceneTimerAdvance at map1_s03.c:1522-
+         * 1523, the msg call at :1527-1528). */
+        sem_ufo_tick(p, step, dt);
         /* (b1.46) W189: THE AUDIO-GATE SPAWNS2 POLL — the class-3 rows
          * (LAST3 case 36's EndingDahlia load, ENDAA case 13's
          * BloodyIncubator slotSpawn) sit inside `if

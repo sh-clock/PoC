@@ -7572,6 +7572,7 @@
      "step": 15
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -9817,6 +9818,7 @@
      "step": 42
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -11430,6 +11432,7 @@
      "step": 62
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -13163,6 +13166,7 @@
      "step": 26
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -16700,6 +16704,7 @@
      "step": 40
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -19524,6 +19529,7 @@
      "step": 46
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -20350,6 +20356,7 @@
      "step": 20
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -22133,6 +22140,7 @@
      "step": 14
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -22785,6 +22793,7 @@
      "step": 2
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -23200,6 +23209,7 @@
      "step": 3
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": [
@@ -25248,6 +25258,7 @@
      "step": 35
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": [
@@ -26726,6 +26737,7 @@
      "step": 29
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": [
@@ -28133,6 +28145,7 @@
      "step": 9
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": [
@@ -29368,6 +29381,7 @@
      "step": 5
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -30926,6 +30940,7 @@
      "step": 12
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -32506,6 +32521,7 @@
      "step": 26
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -33678,6 +33694,7 @@
      "step": 6
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -34533,6 +34550,7 @@
     }
    ],
    "timerSteps": [],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -36589,6 +36607,7 @@
      "step": 29
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -38344,6 +38363,7 @@
      "step": 29
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -40091,6 +40111,7 @@
      "step": 23
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -41255,6 +41276,7 @@
      "step": 13
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -42955,6 +42977,7 @@
      "step": 25
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -44586,6 +44609,7 @@
      "step": 26
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -45063,6 +45087,7 @@
     }
    ],
    "timerSteps": [],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -48451,6 +48476,7 @@
      "step": 28
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -52109,6 +52135,7 @@
      "step": 62
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -54744,6 +54771,7 @@
      "step": 40
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -57033,6 +57061,7 @@
      "step": 12
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -57880,6 +57909,7 @@
      "step": 13
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:900 (func_800D87C0, case 8)",
@@ -58394,6 +58424,7 @@
      "step": 4
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
    "worldEnvPairs": []
@@ -60641,6 +60672,7 @@
      "step": 18
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -62179,6 +62211,7 @@
      "step": 13
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -62811,6 +62844,7 @@
      "step": 10
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -64286,6 +64320,7 @@
      "step": 7
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -66167,6 +66202,7 @@
      "step": 34
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -67196,6 +67232,7 @@
      "step": 18
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -71013,6 +71050,7 @@
      "step": 50
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -71902,6 +71940,7 @@
      "step": 12
     }
    ],
+   "ufoSpawns": [],
    "vibPlays": [],
    "waits": [
     {
@@ -72428,6 +72467,56 @@
      "step": 6
     }
    ],
+   "ufoSpawns": [
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1523 (func_800DCDDC, case 6)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP1_S03",
+     "sizeQ12": 2048,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1528 (func_800DCDDC, case 7)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP1_S03",
+     "sizeQ12": 2048,
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1534 (func_800DCDDC, case 8)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP1_S03",
+     "sizeQ12": 2048,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1539 (func_800DCDDC, case 9)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP1_S03",
+     "sizeQ12": 2048,
+     "step": 9
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -72920,6 +73009,56 @@
      "rateF": 40.0,
      "rateQ12": 163840,
      "step": 6
+    }
+   ],
+   "ufoSpawns": [
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:411 (func_800D6BC0, case 6)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "jitterQ12": 614,
+     "kind": "ufoSpawn",
+     "overlay": "MAP4_S05",
+     "sizeQ12": 2457,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:416 (func_800D6BC0, case 7)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "jitterQ12": 614,
+     "kind": "ufoSpawn",
+     "overlay": "MAP4_S05",
+     "sizeQ12": 2457,
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:421 (func_800D6BC0, case 8)",
+     "emitters": 1,
+     "flags": 1,
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "jitterQ12": 819,
+     "kind": "ufoSpawn",
+     "overlay": "MAP4_S05",
+     "sizeQ12": 4096,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:426 (func_800D6BC0, case 9)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "jitterQ12": 614,
+     "kind": "ufoSpawn",
+     "overlay": "MAP4_S05",
+     "sizeQ12": 2457,
+     "step": 9
     }
    ],
    "vibPlays": [],
@@ -73456,6 +73595,56 @@
      "step": 6
     }
    ],
+   "ufoSpawns": [
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:880 (func_800EC42C, case 6)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP5_S01",
+     "sizeQ12": 2048,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:885 (func_800EC42C, case 7)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP5_S01",
+     "sizeQ12": 2048,
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:890 (func_800EC42C, case 8)",
+     "emitters": 1,
+     "flags": 1,
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "jitterQ12": 409,
+     "kind": "ufoSpawn",
+     "overlay": "MAP5_S01",
+     "sizeQ12": 4096,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:1015 (func_800EC42C, case 9)",
+     "emitters": 1,
+     "flags": 0,
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP5_S01",
+     "sizeQ12": 2048,
+     "step": 9
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -73959,6 +74148,56 @@
      "rateF": 40.0,
      "rateQ12": 163840,
      "step": 6
+    }
+   ],
+   "ufoSpawns": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:777 (func_800D2658, case 6)",
+     "emitters": 5,
+     "flags": 0,
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S01",
+     "sizeQ12": 2048,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:786 (func_800D2658, case 7)",
+     "emitters": 5,
+     "flags": 0,
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S01",
+     "sizeQ12": 2048,
+     "step": 7
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:795 (func_800D2658, case 8)",
+     "emitters": 5,
+     "flags": 2,
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S01",
+     "sizeQ12": 2048,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:823 (func_800D2658, case 9)",
+     "emitters": 5,
+     "flags": 0,
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S01",
+     "sizeQ12": 2048,
+     "step": 9
     }
    ],
    "vibPlays": [],
@@ -75260,6 +75499,86 @@
      "rateF": 40.0,
      "rateQ12": 163840,
      "step": 6
+    }
+   ],
+   "ufoSpawns": [
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:473 (func_800CFC34, case 6)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 6
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:489 (func_800CFC34, case 8)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:498 (func_800CFC34, case 9)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "jitterQ12": 614,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:582 (func_800CFC34, pre-switch)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] == 10 || g_SysWork.sysStateSteps[0] == 12 || g_SysWork.sysStateSteps[0] == 13) { && if (Savegame_EventFlagGet(EventFlag_469) || D_800D3C8C < D_800D3C2C[i]) {",
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 10,
+     "tail": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:582 (func_800CFC34, pre-switch)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] == 10 || g_SysWork.sysStateSteps[0] == 12 || g_SysWork.sysStateSteps[0] == 13) { && if (Savegame_EventFlagGet(EventFlag_469) || D_800D3C8C < D_800D3C2C[i]) {",
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 12,
+     "tail": 1
+    },
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:582 (func_800CFC34, pre-switch)",
+     "emitters": 15,
+     "flags": 0,
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "guard": "if (g_SysWork.sysStateSteps[0] == 10 || g_SysWork.sysStateSteps[0] == 12 || g_SysWork.sysStateSteps[0] == 13) { && if (Savegame_EventFlagGet(EventFlag_469) || D_800D3C8C < D_800D3C2C[i]) {",
+     "jitterQ12": 204,
+     "kind": "ufoSpawn",
+     "overlay": "MAP6_S02",
+     "sizeQ12": 2048,
+     "step": 13,
+     "tail": 1
     }
    ],
    "vibPlays": [],
