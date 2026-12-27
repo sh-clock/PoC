@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/shdecomp",
+ "decomp": "/home/z/my-project/repos/decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -6547,6 +6547,40 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2453 (func_800E3244, case 0)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightOrbitParam",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "value": 0,
+     "var": "D_800EBA30"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2454 (func_800E3244, case 0)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightOrbitParam",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "value": 0,
+     "var": "D_800ED5B6"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2612 (func_800E3244, case 21)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightOrbitParam",
+     "overlay": "MAP6_S04",
+     "step": 21,
+     "value": -122,
+     "var": "D_800ED5B4"
+    }
+   ],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -8475,6 +8509,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -10430,6 +10467,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "lookAtPointAlts": [],
    "machineSets": [],
    "msgs": [
@@ -12346,6 +12386,67 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:850 (func_800D3420, case 0)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP4_S01",
+     "posQ12": [
+      722096,
+      -8192,
+      84686
+     ],
+     "rotQ12": [
+      -1024,
+      0,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:949 (func_800D3420, case 9)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP4_S01",
+     "posQ12": [
+      732364,
+      0,
+      257228
+     ],
+     "rotQ12": [
+      341,
+      -1024,
+      0
+     ],
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1009 (func_800D3420, case 21)",
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP4_S01",
+     "posQ12": [
+      720486,
+      -4096,
+      93388
+     ],
+     "rotQ12": [
+      0,
+      682,
+      0
+     ],
+     "step": 21
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -14134,6 +14235,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -17630,6 +17734,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -19983,6 +20090,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "lookAtPointAlts": [],
    "machineSets": [],
    "msgs": [
@@ -20986,6 +21096,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -22613,6 +22726,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -23073,6 +23189,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -24736,6 +24855,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -26506,6 +26628,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -27953,6 +28078,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -29241,6 +29369,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -30610,6 +30741,9 @@
      "valueQ12": 2867
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "lookAtPointAlts": [],
    "machineSets": [
     {
@@ -31677,6 +31811,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -33025,6 +33162,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -34180,6 +34320,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [
     {
@@ -35300,6 +35443,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -37325,6 +37471,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -38935,6 +39084,29 @@
      "step": 0,
      "valueF": 0.7,
      "valueQ12": 2867
+    }
+   ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:296 (func_800D2668, case 0)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP3_S04",
+     "posQ12": [
+      238960,
+      -7905,
+      580812
+     ],
+     "rotQ12": [
+      -170,
+      -2013,
+      0
+     ],
+     "step": 0
     }
    ],
    "loadBranches": [],
@@ -40560,6 +40732,29 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:322 (func_800D1910, case 0)",
+     "fn": "func_800D1910",
+     "fnGroup": 0,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP4_S04",
+     "posQ12": [
+      233472,
+      -12288,
+      580812
+     ],
+     "rotQ12": [
+      -1024,
+      0,
+      0
+     ],
+     "step": 0
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -41941,6 +42136,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -43595,6 +43793,48 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:149 (func_800D0B64, case 0)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP7_S00",
+     "posQ12": [
+      76595,
+      -7782,
+      -564428
+     ],
+     "rotQ12": [
+      -386,
+      -1137,
+      0
+     ],
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s00/map7_s00_2.c:251 (func_800D0B64, case 18)",
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP7_S00",
+     "posQ12": [
+      66764,
+      -6348,
+      -567705
+     ],
+     "rotQ12": [
+      -204,
+      739,
+      0
+     ],
+     "step": 18
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -44921,6 +45161,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -47022,6 +47265,9 @@
      "valueQ12": 3276
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6084 (func_800E4714, case 29)",
@@ -50587,6 +50833,9 @@
      "valueQ12": 3276
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [
@@ -53757,6 +54006,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6899 (func_800E62CC, case 38)",
@@ -56191,6 +56443,9 @@
      "valueQ12": 2867
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7179 (func_800E7380, case 11)",
@@ -57437,6 +57692,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -58205,6 +58463,9 @@
      "valueQ12": 10240
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -59339,6 +59600,9 @@
      "valueQ12": 3276
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -61533,6 +61797,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -62490,6 +62757,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -63761,6 +64031,30 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2309 (MapEvent_CutsceneCybilDeath, case 0)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "lightOrbitParam",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "value": 0,
+     "var": "D_800EBA30"
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2310 (MapEvent_CutsceneCybilDeath, case 0)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "lightOrbitParam",
+     "overlay": "MAP6_S04",
+     "step": 0,
+     "value": 0,
+     "var": "D_800ED5B6"
+    }
+   ],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -65207,6 +65501,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -66670,6 +66967,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -68248,6 +68548,9 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -71510,6 +71813,29 @@
      "valueQ12": 4096
     }
    ],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1176 (func_800D4410, case 0)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "hasRot": 1,
+     "kind": "lightSet",
+     "overlay": "MAP4_S01",
+     "posQ12": [
+      80281,
+      8192,
+      253952
+     ],
+     "rotQ12": [
+      1024,
+      0,
+      0
+     ],
+     "step": 0
+    }
+   ],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -72241,6 +72567,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -72746,6 +73075,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -73280,6 +73612,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -73774,6 +74109,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
@@ -74828,6 +75166,9 @@
    "heroRotYs": [],
    "lensFlares": [],
    "lightIntensities": [],
+   "lightOrbitParams": [],
+   "lightOrbits": [],
+   "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
    "machineSets": [],
