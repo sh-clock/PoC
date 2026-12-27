@@ -1699,10 +1699,20 @@ void sh1_anm_chara_anim_file_restore(void) {
  * (chara_file_infos.c:9/:19/:34/:36/:42). V46-V: the corpus's own
  * Alessa spellings join the map — the 44 staged rosters name her
  * ARSI (AMUSE2/AMUSE2B/LAST12/LOOKAR), ARIS (DWSTWY) and ALES
- * (HALLWAY) and NEVER use the "AR" ILM stem itself. */
+ * (HALLWAY) and NEVER use the "AR" ILM stem itself.
+ * W189 (the HALLWAY ghost audit): ALES binds the GHOST CHILD, not
+ * Alessa — the name's ONLY consumer is HALLWAY's driver func_800DF21C,
+ * which loads Chara_GhostChildAlessa (map7_s02_2.c:2124, the TAR.ILM
+ * trio, chara_file_infos.c:35) and feeds the ALESSA DMS track to
+ * NPC_CHARA(0) (the Dms_CharacterTransformGet "ALESSA" at :2241);
+ * "ALES" appears in no other driver's queries or rosters. The old
+ * Alessa (AR.glb) row put the OPAQUE Alessa model on the ghost's
+ * track while the real ghost (TAR.glb — 467/467 AB-flagged prims,
+ * the STP-set CLUT) never bound a track: the wrong actor rendered
+ * at the ghost's spot and the ghost contributed 0 pixels. */
 static const struct { const char *dms; const char *chara; } ANM_DMS_NAMES[] = {
     { "HERO", "Harry" }, { "CHRY", "Cheryl" }, { "SRL",  "Cheryl" },
-    { "CYBL", "Cybil" }, { "ALES", "Alessa" }, { "AR",   "Alessa" },
+    { "CYBL", "Cybil" }, { "ALES", "GhostChildAlessa" }, { "AR",   "Alessa" },
     { "ARSI", "Alessa" }, { "ARIS", "Alessa" },
     { "LISA", "Lisa" },
     { "BLS",  "BloodyLisa" },   /* W110: NURSE2.DMS's own roster name —
@@ -1866,8 +1876,9 @@ static const struct { const char *chara; const char *stem; } ANM_CHARA_STEMS[] =
  * the drivers' own 4-char DMS name -> the STAGED chara-GLB stem.
  * ANM_DMS_NAMES pairs the DMS name to the chara, ANM_CHARA_STEMS to the
  * ILM stem; the corpus rosters never use the stems themselves for the
- * non-Harry charas (Alessa is ARSI/ARIS/ALES, never "AR"), so probing
- * glbs_chara/<DMS-NAME>.glb by direct name alone left AR/SRL/COC
+ * non-Harry charas (Alessa is ARSI/ARIS, never "AR"; HALLWAY's ALES is
+ * the GHOST CHILD GhostChildAlessa -> TAR, W189), so probing
+ * glbs_chara/<DMS-NAME>.glb by direct name alone left TAR/AR/SRL/COC
  * unreachable (HALLWAY.DMS's ALES was silently skipped). Returns NULL
  * when the DMS name has no map entry or the chara has no staged stem
  * (the light/helper names, the unripped charas — Lisa, Cybil...). */

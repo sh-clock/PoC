@@ -5799,8 +5799,9 @@ int main(int argc, char **argv) {
      * overlay port, the PoC loads the DMS's OWN named actors from the
      * staged chara corpus: glbs_chara/<NAME>.glb by the DIRECT name (the
      * DMS name IS the ILM stem for HERO), then through the ANM_DMS_NAMES
-     * map (ALES -> Alessa -> glbs_chara/AR.glb; the corpus rosters spell
-     * Alessa ARSI/ARIS/ALES and never use the AR stem itself).
+     * map (ALES -> GhostChildAlessa -> glbs_chara/TAR.glb, the HALLWAY
+     * ghost child's own trio, W189; the corpus rosters spell Alessa
+     * ARSI/ARIS and never use the AR stem itself).
      * DOCUMENTED LIMITATION: the opening's own Cheryl — hard-coded in the
      * driver, named by no corpus roster (CHRY/SRL appear in none of the
      * 44 staged files) — is not covered by this DMS-name heuristic; her
@@ -5834,9 +5835,9 @@ int main(int argc, char **argv) {
             int found = 0;
             /* V46-V (A1 F4): the DIRECT name first, then the
              * ANM_DMS_NAMES-mapped stem — the direct probe alone
-             * silently skipped HALLWAY.DMS's "ALES" (Alessa's staged
-             * GLB is AR.glb, and the corpus rosters never use the
-             * AR/SRL/COC stems themselves) */
+             * silently skipped HALLWAY.DMS's "ALES" (the ghost child's
+             * staged GLB is TAR.glb, W189 — and the corpus rosters
+             * never use the TAR/AR/SRL/COC stems themselves) */
             const char *stem = sh1_anm_dms_glb_stem(roster[a]);
             const char *probe[3] = { roster[a], NULL, NULL };
             const char *via = roster[a];
