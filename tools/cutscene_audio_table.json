@@ -1480,8 +1480,8 @@
     "ER0200"
    ],
    "bgm": {
-    "track": "BgmCmd_Track34",
-    "source": "Bgm_CrossfadeToTrack(BgmCmd_Track34) at case 10 (map5_s03_2.c:399) - fired BEFORE the DMS playback starts (case 11 t=0); the header's Track7 is replaced",
+    "track": "BgmCmd_Track7",
+    "source": "the MAP's own Track7 (the overlay header, map5_s03/header.c) plays through the examine-message head (cases 1-9); the case-10 crossfade to Track34 (map5_s03_2.c:399) is the mid-walk switch \u2014 the W187-BGM survey correction (the old row front-loaded Track34 onto t=0, losing the map-track window the engine plays under the vial-examine messages)",
     "overlayBgmCmd": "BgmCmd_Track7",
     "bgmEvent": "Map_RoomBgmInit",
     "ambienceIdx": 30,
@@ -1489,8 +1489,10 @@
     "task": 194,
     "reverbDepth": 20,
     "citations": [
-     "src/bodyprog/events/bgm_utils.c:24-49",
-     "src/maps/map5_s03/map5_s03_2.c:399"
+     "src/maps/map5_s03/header.c (the overlay header bgmCmd BgmCmd_Track7)",
+     "src/maps/map5_s03/map5_s03_2.c:346-409 (func_800D1AF8 cases 1-9: the vial-examine map messages run over the MAP track)",
+     "src/maps/map5_s03/map5_s03_2.c:399 (case 10: Bgm_CrossfadeToTrack(BgmCmd_Track34) \u2014 the crossfade GATE holds the step until the 1.5/s fade completes)",
+     "src/maps/map5_s03/map5_s03_2.c:411 (case 11: the DMS playback starts)"
     ],
     "layerFlags": [],
     "layerFlagsSource": "the W109 per-cutscene contextual survey (the overlay's Map_RoomBgmInit flags at the story-point the cutscene runs \u2014 the post-XOR slot bits)",
