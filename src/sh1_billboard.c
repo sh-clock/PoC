@@ -816,6 +816,13 @@ void sh1_env_cutscene_pair_apply(ShEnv *env, int idx0, int idx1);
 static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
                              int forceTick) {
     (void)forceTick;
+    /* W187-CULL2: bind the live env — this per-frame sync IS the port's
+     * WorldEnv_Update (game_sys_states.c:164), and every later per-tick
+     * WorldEnv_* read (the enemy-NPC cull's WorldEnv_IsFlashlightAllowed,
+     * npc_main.c:335) queries the env this call just simulated. Re-binding
+     * on every sync keeps whichever surface owns the env (the window's
+     * App env, the dump's local Es) the live one. */
+    sh1_env_live_bind(env);
     /* W172 (world-env audit): THE DRIVER'S INSTANT PRESET SWITCH. A cutscene
      * case body's WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301-305)
      * is dropped into this frame's env BEFORE anything reads it — the

@@ -549,6 +549,45 @@ void sh1_env_cutscene_pair_apply(ShEnv *env, int idx0, int idx1) {
              SH_MAP_EFFECTS_INFOS[idx0].fogColor[2]);
 }
 
+/* ---- W187-CULL2: the LIVE-env flashlight-allowed query -------------------
+ * The engine's own gate the enemy-NPC distance culls branch on
+ * (npc_main.c:335-336):
+ *     WorldEnv_IsFlashlightAllowed()
+ *         == (g_SysWork.worldEnv.current.params.flags &
+ *             WorldEnvFlag_FlashlightAllowed)      (world/effects.h:65-66)
+ * — a bit of the CURRENT (live, blended) preset state, i.e. this port's
+ * ShEnv.cur.effectsInfo.flags[0] & SHENV_FLAG_FLASHLIGHT (SpecialEnvEvent
+ * Flags bit 1, the verbatim preset-table column MAP_EFFECTS_INFOS[].flags[0]
+ * carries above — e.g. the endings room ER03FD's boot pair {9,9} (room_env_
+ * table.json; WorldEnv_MapPresetSet, effects.c:220-267) has the bit SET in
+ * both presets). NOTE this is NOT sh1_billboard.c's sh_env_flashlight_allowed
+ * (that one is the INVENTORY toggle rule !isFlashlightUnavailable,
+ * item_screens_2.c:1270 — a different law that never gates the cull).
+ * The live instance is bound by sh_env_sync_live (the per-frame WorldEnv_
+ * Update port) — every surface that simulates an env re-binds it, so the
+ * last-synced env is the live one. -1 = never synced (the caller falls back
+ * to the room GLB's boot pair below). */
+static ShEnv *s_envLive = NULL;
+
+void sh1_env_live_bind(ShEnv *env) {
+    s_envLive = env;
+}
+
+/* the preset column read — a DECOMP MAP_EFFECTS_INFOS index (0..20);
+ * -1 = out of range */
+int sh1_env_preset_flashlight_allowed(int decompIdx) {
+    if (decompIdx < 0 || decompIdx >= SH_PRESET_COUNT) return -1;
+    return (SH_MAP_EFFECTS_INFOS[decompIdx].flags[0] &
+            SHENV_FLAG_FLASHLIGHT) ? 1 : 0;
+}
+
+/* the live WorldEnv_IsFlashlightAllowed read; -1 = no env ever synced */
+int sh1_env_live_flashlight_allowed(void) {
+    if (!s_envLive) return -1;
+    return (s_envLive->cur.effectsInfo.flags[0] &
+            SHENV_FLAG_FLASHLIGHT) ? 1 : 0;
+}
+
 /* func_8003FD38 — fog-value adjustment inside the blend (verbatim) */
 static void sh_blend_fog_values(ShEnvEntry *target, const ShEnvEntry *e0,
                                 const ShEnvEntry *e1, int w0, int w1, int alphaTo) {
