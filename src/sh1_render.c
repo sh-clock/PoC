@@ -260,8 +260,8 @@ typedef struct {
  * gte.cpp verbatim) lives in the committed W80-b TU, src/sh1_gte.c, which
  * keeps its OWN static copies (self-contained for the twin syncs); the
  * compose helpers below reuse the TU's sh1_gte_dot3 and sh1_gte_rtps and
- * sh1_env.c's clamp16 (one unity TU: fog_poc.c includes sh1_env.c:26,
- * sh1_gte.c:27, then sh1_render.c:34). */
+ * sh1_env.c's clamp16 (one unity TU: fog_poc.c includes sh1_env.c:53,
+ * sh1_gte.c:54, then sh1_render.c:121). */
 
 /* the composed per-mesh world->view matrix the console feeds SetRotMatrix/
  * SetTransMatrix (func_80057B7C, bodyprog_80056D8C.c:518-519): an s16 Q12
