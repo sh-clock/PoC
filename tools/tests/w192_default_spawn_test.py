@@ -113,15 +113,19 @@ def main():
 
     # R1 — the compiled row (the W188 regen carries the position)
     tab = open(TAB).read()
-    m = re.search(r"\{ -1, 0, 0, 0, (\d+), (\d+), (-?\d+), 1, "
-                  r'"Chara_MonsterCybil" \}', tab)
+    # W196: the W187-union field order — rosterShared, hasPos(1), then
+    # x/z/rotY, then stateStep/spawnFlags (the #964 payload union)
+    m = re.search(r"\{ -1, 0, 0, 0, 1, (\d+), (\d+), (-?\d+), (\d+), "
+                  r"\d+, " r'"Chara_MonsterCybil" \}', tab)
     check(m is not None, "the compiled PARK -1 row carries the position "
           "(k_semCSpawns)")
     if m:
-        x, z, r = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        check((x, z, r) == (108544, 444416, 128),
-              "the row is Q12(26.5), Q12(108.5), Q12(1/32) — spawn.c:111-"
-              "115 / map6_s04_2.c:1995 (got %d,%d,%d)" % (x, z, r))
+        x, z, r, st = (int(m.group(1)), int(m.group(2)),
+                       int(m.group(3)), int(m.group(4)))
+        check((x, z, r, st) == (108544, 444416, 128, 3),
+              "the row is Q12(26.5), Q12(108.5), Q12(1/32), stateStep 3 — "
+              "spawn.c:111-115/:96 / map6_s04_2.c:1995 (got %d,%d,%d,%d)"
+              % (x, z, r, st))
 
     # R2 — the JSON rows (both sites)
     import json

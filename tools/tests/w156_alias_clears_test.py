@@ -90,11 +90,14 @@ def array_rows(name):
 drv_rows = array_rows("k_semCDrivers")
 clear_arr = array_rows("k_semCClears")
 clear_of = {}
-CLEAR_IDX = 17          # disp msgs states spawns spawns2 waits sfx timers
-                        # fades inc stepreset cross songChange rumbles jumps
-                        # agates dmsreads clears (W181's songChange pair,
-                        # inserted after cross, shifted the layout — the
-                        # same shift w156_drivr_dmsload's 46/47 tracks)
+CLEAR_IDX = 18          # disp msgs states spawns spawns2 waits sfx timers
+                        # ANIMTIMERS fades inc stepreset cross songChange
+                        # rumbles jumps agates dmsreads clears (W181's
+                        # songChange pair shifted it once; the #938
+                        # animTimers family (the HERO anim-clock audit,
+                        # W187) inserted after timers shifted it again —
+                        # the same shift w156_drivr_dmsload's 46/47
+                        # tracks)
 for l in drv_rows:
     m = re.match(r'\{\s*"([A-Z0-9]+)",(.*)\},', l)
     if not m:

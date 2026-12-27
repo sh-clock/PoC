@@ -72,6 +72,18 @@ int sh1_anm_chara_slot_spawn_at(const char *chara, int32_t xQ12,
     return 1;
 }
 
+/* W196 stubs: the #964 payload seam + the #966 AnimLock seam (the
+ * harness does not include sh1_anm.c — the spawn recorder above owns
+ * the real proof; these are inert) */
+void sh1_anm_chara_spawn_pending(const char *charaName) { (void)charaName; }
+void sh1_anm_chara_spawn_place(const char *charaName, int hasPos,
+                               int32_t xQ12, int32_t zQ12,
+                               int32_t rotYQ312, int stateStep) {
+    (void)charaName; (void)hasPos; (void)xQ12; (void)zQ12;
+    (void)rotYQ312; (void)stateStep;
+}
+void sh1_anm_player_set_unlocked(int set) { (void)set; }
+
 /* ---- the sh1_anm.c animation surface (the DMS component's consumers) -- */
 void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     (void)charaName; (void)packedStatus;
