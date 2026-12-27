@@ -5499,7 +5499,7 @@ def main():
                    "them back-to-back, so the compiled class is the "
                    "sequential hand-off (disp 0); chainLink{} carries "
                    "the link's flag + cites. "
-                   "W181 (sub-bug 3): a crossfades[] row may carry "
+                   "W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds — sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). ""W181 (sub-bug 3): a crossfades[] row may carry "
                    "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
                    "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
                    "MASTER class: the master's own crossfade past the "
