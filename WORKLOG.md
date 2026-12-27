@@ -19246,3 +19246,30 @@ THE MANDATE (the AutomatedAuditingAgent cron order, Job 583988, the fifth sessio
 100 closed-PR branches deleted from the remote (96 merged + 4 closed-unmerged: #958/#953/#892/#802 — the superseded drafts; the deletions verified 404 after; the 27 open-PR branches + main + the live wt/* family protected; local remote-tracking refs pruned).
 
 **THE COMMANDMENTS (agents.md, embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES (the two killed this wave: the flare-follow heading mirror PROVEN equivalent under the consumer's fold; the eff-rate hoist REJECTED as unprincipled under the standing model); ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; EVERY OLD-CODE DISCRIMINATOR ON A BINARY-DRIVEN GATE MUST REBUILD; ENGLISH ONLY.**
+
+## SESSION W196 RECORD (2026-12-27) — THE PRIMARY'S PR-FIRST WAVE: 34 OPEN PRs TRIAGED, 28 MERGED VERBATIM-VERIFIED, 6 CLOSED SUPERSEDED, THE GENERATED-TABLE UNION LAW, #823 VERIFIED CLOSED
+
+THE MANDATE (the owner's order): new PRs first — check through and merge if correct, reimplement wrong-fix-right-bug cases per protocol; #823 triage; then the cutscene-system queue. Sandbox was wiped; repos re-cloned, build green v33.356, decomp at repos/shdecomp, rip at sh1_assets.
+
+### #823 (HP0202 seam lattice) — VERIFIED FIXED: PR #883 (merged 2026-12-26) implemented the issue's own proposal — the raster_tri diagRule (tri1=DIAG_A_INCL inclusive, tri2=DIAG_B_EXCL exclusive), live in src/sh1_raster.c + sh1_water.c; drift-repaired by #989. Closed correctly.
+
+### THE VERIFICATION FLEET (12 parallel agents, then 2 relaunches + 1 final: PRV-A..PRV-M, the agent board live) — every PR verified against the decomp sources READ LIVE (full functions, not skims), built, gates run, bug-proven on main where possible. Verdicts: CORRECT / SUPERSEDED / WRONG-FIX; the primary (this session) personally re-verified every merge-grade finding and resolved every conflict by hand.
+
+### THE MERGES (28, all pushed; each merge verified by build 0-warnings + the PR's own gates + the family battery):
+- Phase 1 (clean): #946 (chara-add default = standing Idle 52, the HERO default-walk root cause), #949 (envfx census W185 clocks), #955 (blood pool regrow RNG draw), #895 (dump-path deferred restore poll), #945 (notXaPlaying class map), #961 (BGM row families + GARAGE1 Track7).
+- Phase 2: #950 (Chara_Spawn position law) + the 3-harness stub fixup (PRV-D's exact prescription).
+- Phase 3: #957 (cap-gated stepReset, HALLWAY timer_C6), #958 (ALES binds the ghost child TAR.glb).
+- Phase 4: #966 cherry-picked 2/3 (Player_AnimLock family; commit 1 superseded by 91ab9f1e).
+- Phase 5: #959 (spawns2 449 branch law), #964 (ALES DMS ghost child + spawn payload) — resolved as THE W196 UNION with #950: slot_spawn_at's floor-probe position law + spawn_place's stateStep seed (position write disarmed — the engine writes each field exactly once; gate updated to the union law).
+- Phase 6: #973 (enemy-NPC distance culls reach the cutscene path) + the 2 gate fixups (DECOMP default, L4 --shot).
+- Phase 7: #987+#988 stacked pair (default-clause clears fnGroup filter; default-clause Chara_Spawn rows — PARK MonsterCybil + OPEN Cheryl) + the full table regen through the merged generators + the w156 CLEAR_IDX animTimers shift + the w192 union row format + 3 harness stubs.
+- Phase 8 (docs): #982 (subsumes #960/#968), #951, #897, #974 (+ the primary's correction of #974's false "all DRAFT" line).
+- Phase 9 (W194-W195 arrivals, primary-verified personally): #993 (LIM_UP far-view clamp reaches SELF_VIEW — decomp vc_main.c:1817-1833 read line-for-line, gate 3/3), #994 (boot projection entry-timer law — cites checked, gate 3/3), #995 (asymmetric head-pan yaw clamp, HB_BASE.ANM measured pair, gate 3/3), #996 (selfview cite re-anchor), #997 (W194 record), #998 (AMUSE2->AMUSE2B handoff — 22 voicelines recovered, 14 msgs, PRV-M verified), #999+#1000(union)+#1001+#1002 (the W195 camdat wave: Object.keys presence law, jd2f demotions, allocation-free refusal, render cites).
+
+### THE SUPERSEDED (6, closed with evidence comments): #944 (dangerous — 126 commits behind, would revert ~30 PRs; the #943 chain landed the law), #896 (re-landed via 1a7453d9), #947 (91ab9f1e), #948 (360f58da), #960/#968 (byte-contained in #982). #953 closed superseded (main's W188 RND1 has the correct emission-contract vertex order).
+
+### THE GENERATED-TABLE UNION LAW (this session's method finding): when PRs overlap on generated files (driver_semantics.json / sh1_dms_dr_tab.h), the correct resolution is regenerating through the MERGED generators — hand-merging tables drifts; every generator change must ride its own generator. The w156 CLEAR_IDX lesson: table-layout shifts (the #938 animTimers insertion) must be reflected in index-pinned gates.
+
+### HONEST REMAINS (not done this session, for the next): the user's queue items — the sequential all-cutscene E2E sweep needs the GLB corpus re-staged (voicelinecov_fresh wiped; rebuild via ipd2gltf or re-fetch CDN); the audio stack (KDT/VAB BGM+SFX port + ambient embed in EXTRAs) and the missed-decomp additions (weather gate, particle systems, DMS corpus coverage) remain the standing queue; the wallpaper/lively/camtrack four-program sync for the merged laws is pending; two gates note asset-fixture SKIPs (w187_cull L3, w187_bgm E2E) that pass only with staged GLBs.
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
