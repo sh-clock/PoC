@@ -124,17 +124,19 @@
 #define MAPMSG_MAX_LINES            9        /* FONT_12X16_LINE_COUNT_MAX */
 /* W141-V1b F8: the +0.5 is identical to the decomp's truncating Q12(x)
  * = (s32)((x) * (1 << 12)) (fixed_point.h:30-31/:311-312) for every
- * input here — the ~J parse passes the INTEGER digit accumulator (:275;
- * the decimals divide out after the Q12, text_draw.c:831-835), and
- * n*4096 is exact in double. */
+ * input here — the ~J parse passes the INTEGER digit accumulator
+ * (text_draw.c:797-824: `digit = 0` at :799, `digit *= 10; digit -= '0'
+ * - c` at :823-824; the decimals divide out after the Q12, :831-835),
+ * and n*4096 is exact in double. */
 #define MAPMSG_Q12(x)               ((int32_t)((x) * 4096.0 + 0.5))
 
 /* W134-A9 (A4 root cause A — THE CRASH FIX): the chain's own bound.
  * The engine's V54 law chains the Terminate-form successors
  * (g_MapMsg_CurrentIdx++, map_msg.c:229-283) with NO length cap of its
  * own; the PORT's caller sizes it: sh1_dms.c's page extraction built
- * chain[SH1_DMS_SEM_PAGES - 1] = 63 successor pointers (sh1_dms.c:
- * 2645-2652, SH1_DMS_SEM_PAGES 64 — the W127 "F4 the 8-page extraction
+ * chain[SH1_DMS_SEM_PAGES - 1] = 63 successor pointers (the marshal at
+ * sh1_dms.c:8221-8227, SH1_DMS_SEM_PAGES 64 defined at sh1_dms.c:774 —
+ * the W127 "F4 the 8-page extraction
  * cap" fix raised the extractor to 64 pages WITHOUT raising the 8-slot
  * consumer). The corpus's live data (tools/driver_semantics.json)
  * proves 11 msg rows carry 10-15 pages (AQSH1 23/29/36, CAFE 14,
@@ -261,8 +263,11 @@ static Sh1MapMsg *g_mapMsg = NULL;
  * linebuf/linemax: the caller's storage for the SPLIT, PLAIN lines
  * (control codes stripped, '_' preserved — the glyph module maps '_'
  * to the 6px space, text_draw.c:241-243); each line's leading '\t's
- * are dropped (text_draw.c:224-226: '\t' advances str with NO pen move
- * and NO budget consume). posIdxOut receives the walk's final
+ * are dropped (the mapmsg walk's own free-skip case, text_draw.c:
+ * 757-761: ' '/'\t' advances mapMsg with NO pen move and NO budget
+ * consume — Gfx_StringDraw's plain '\t' is the if-chain fall-through,
+ * :230-331 with strCpy++ at :330, the same no-op law). posIdxOut
+ * receives the walk's final
  * g_MapMsg_ActiveLine.positionIdx (the ~L codes' law below). Returns
  * the number of lines (>= 1). */
 /* W187-A F2: the chain advance's successor-side ~J2 test — the engine
