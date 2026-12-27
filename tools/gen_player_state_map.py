@@ -168,8 +168,22 @@ def main():
             steps = enum_values(f"{DEC}/src/maps/{ov.lower()}/{src}", "EventState_") if "EventState_" in body else {}
             for i, l in enumerate(body.split("\n")):
                 c = re.match(r"\s*case (\w+):", l)
+                # W188: a NESTED switch's case labels (e.g. the UFO5 fn1
+                # fade watcher's switch (g_Screen_FadeStatus) at
+                # map6_s02_2.c:941-957: ScreenFadeState_Reset/None/
+                # FadeOutComplete) are NOT EventState_ names -- the bare
+                # steps[c[1]] raised KeyError and the whole regeneration
+                # died there (the in-tree header went stale: the UFO5
+                # fn1/fn2 rows never landed). Keep the ENCLOSING step for
+                # an unknown label (the nested body belongs to the outer
+                # case). Validated: with this fix the regeneration's only
+                # diff vs the stale in-tree table is exactly the three
+                # UFO5 rows ({UFO5,1,52}/{UFO5,2,52} +
+                # k_playerControlCalls {UFO5,2,0,0}) -- no other row
+                # moved, i.e. no other nested-switch mis-attribution
+                # exists in the 44-driver corpus.
                 if c:
-                    step = int(c[1]) if c[1].isdigit() else steps[c[1]]
+                    step = int(c[1]) if c[1].isdigit() else steps.get(c[1], step)
                 elif "default:" in l:
                     step = -1
                 k = [c in l for c in ("Player_ControlFreeze();", "CharaAnimCmd_AnimReset, &PLAYER_CHARA()",
