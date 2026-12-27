@@ -617,6 +617,54 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
      * (map7_s03_3.c:7147-7150). Non-chara items pay one branch. */
     const int32_t c6fade = sh1_anm_timer_c6_active()
                            ? sh1_anm_item_timer_c6(it->vbase) : 0;
+    /* W191: the engine's timer_C6 law is INPUT-scaling — WorldGfx_
+     * CharaDraw (draw.c:1271-1279) swaps the SCALED tint in as the
+     * whole chara draw's lighting input while timer != 0:
+     *   worldTintColor.c = Q12_MULT_PRECISE(Q12(1.0f) - timer, tint.c)
+     *   (fixed_point.h:196-197 ((s64)a*b)>>12; the engine passes it
+     *   << 5 into WorldEnvRender_WorldLightingParamSet which stores
+     *   it back >> 5 — bodyprog_80055028.c:178, the roundtrip is
+     *   value-neutral) — and the enum-0 pre-pass product re-runs on
+     *   the scaled tint (Gfx_MeshDraw field_8 = dpcs(scaledTint,
+     *   4096 - wLI) = sat8(scaledTint*wLI/4096),
+     *   bodyprog_80056D8C.c:681-686). The 8-bit saturation lives at
+     *   the END of the GTE chains (dpcl/dpcs -> TruncateRGB), so a
+     *   saturated bright vertex HOLDS 255 until the scaled input
+     *   itself leaves the band — scaling the chain OUTPUT instead
+     *   (the pre-W191 form) dimmed saturated verts linearly from
+     *   t=0. The world tint restores after the draw (draw.c:1284-
+     *   1291) — the scaled values live in these item-locals, the
+     *   world state is never touched. The fog veil (fog.color) is
+     *   NOT part of the engine's swap — it stays the world's own. */
+    int tintS[3], tintEffS[3];
+    if (env) {
+        tintS[0] = env->worldTintColor[0];
+        tintS[1] = env->worldTintColor[1];
+        tintS[2] = env->worldTintColor[2];
+        tintEffS[0] = R->fog->tintEff[0];
+        tintEffS[1] = R->fog->tintEff[1];
+        tintEffS[2] = R->fog->tintEff[2];
+        if (c6fade != 0) {
+            int32_t c6 = c6fade > 4096 ? 4096
+                       : (c6fade < 0 ? 0 : c6fade);
+            int32_t f = 4096 - c6;   /* Q12(1.0f) - timer */
+            for (int c = 0; c < 3; c++) {
+                tintS[c] = (int)(((int64_t)f *
+                                  (int64_t)env->worldTintColor[c]) >> 12);
+                int v = (int)(((int64_t)tintS[c] *
+                               (int64_t)env->field_20) / 4096);
+                tintEffS[c] = v < 0 ? 0 : (v > 0xFF ? 0xFF : v);
+            }
+        }
+    } else {
+        /* no env: the enum-1/2 sites never run (lightMode 0) and the
+         * C6 carriers are anm chara items — a boot without env has
+         * none; the flat tintEff defaults stay the world's own */
+        tintS[0] = tintS[1] = tintS[2] = 0;
+        tintEffS[0] = R->fog->tintEff[0];
+        tintEffS[1] = R->fog->tintEff[1];
+        tintEffS[2] = R->fog->tintEff[2];
+    }
     /* v7 FIX (engine-exact): Gfx_MeshDraw dispatches the light pipeline on
      * g_WorldEnvWork.field_0 ALONE (bodyprog_80056D8C.c:681/696/1001/1185/
      * 1324 — the enum-0 DPCS pre-pass and the enum-1/2 light paths have NO
@@ -1298,20 +1346,22 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                     light = (int)(uint8_t)(unsigned)var_v1;
                 }
                 if (fogOn) {
-                    /* fog ON: DPCL vcolor (fogColor 0 or not — same colors) */
+                    /* fog ON: DPCL vcolor (fogColor 0 or not — same colors);
+                     * W191: the (possibly C6-scaled) tint INPUT — draw.c:1271-1279 */
                     int lightIR = light << 5;
                     int fogIR0 = ramp << 4;
-                    o->vcol[0] = gte_dpcl_fc0(env->worldTintColor[0], lightIR, fogIR0);
-                    o->vcol[1] = gte_dpcl_fc0(env->worldTintColor[1], lightIR, fogIR0);
-                    o->vcol[2] = gte_dpcl_fc0(env->worldTintColor[2], lightIR, fogIR0);
+                    o->vcol[0] = gte_dpcl_fc0(tintS[0], lightIR, fogIR0);
+                    o->vcol[1] = gte_dpcl_fc0(tintS[1], lightIR, fogIR0);
+                    o->vcol[2] = gte_dpcl_fc0(tintS[2], lightIR, fogIR0);
                 } else {
                     /* fog OFF (Gfx_MeshDraw fog-off path): dpcs(tint,
                      * 4096 - light<<5) = tint*light/128, NO fog factor;
-                     * light < 8 -> BLACK (engine 0x3C000000)                */
+                     * light < 8 -> BLACK (engine 0x3C000000) — the W191
+                     * scaled tint INPUT here too                            */
                     if (light >= 8) {
-                        o->vcol[0] = gte_dpcs_fc0(env->worldTintColor[0], 4096 - (light << 5));
-                        o->vcol[1] = gte_dpcs_fc0(env->worldTintColor[1], 4096 - (light << 5));
-                        o->vcol[2] = gte_dpcs_fc0(env->worldTintColor[2], 4096 - (light << 5));
+                        o->vcol[0] = gte_dpcs_fc0(tintS[0], 4096 - (light << 5));
+                        o->vcol[1] = gte_dpcs_fc0(tintS[1], 4096 - (light << 5));
+                        o->vcol[2] = gte_dpcs_fc0(tintS[2], 4096 - (light << 5));
                     } else {
                         o->vcol[0] = o->vcol[1] = o->vcol[2] = 0;
                     }
@@ -1323,30 +1373,21 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                             dx, dy, dz);
                 }
             } else if (fogOn) {
-                /* enum-0 + fog ON: vcolor_c = tintEff_c * T (dpcs chain) */
-                o->vcol[0] = (R->fog->tintEff[0] * Tq12) >> 12;
-                o->vcol[1] = (R->fog->tintEff[1] * Tq12) >> 12;
-                o->vcol[2] = (R->fog->tintEff[2] * Tq12) >> 12;
+                /* enum-0 + fog ON: vcolor_c = tintEff_c * T (dpcs chain) —
+                 * W191: tintEffS is the pre-pass re-run on the scaled tint
+                 * (dpcs(scaledTint, 4096-wLI), bodyprog_80056D8C.c:681-686) */
+                o->vcol[0] = (tintEffS[0] * Tq12) >> 12;
+                o->vcol[1] = (tintEffS[1] * Tq12) >> 12;
+                o->vcol[2] = (tintEffS[2] * Tq12) >> 12;
             } else {
                 /* enum-0 + fog OFF (debug/--nofog-like): the engine's
                  * __block19CC path draws a FLAT tintEff-colored quad (the
                  * enum-0 DPCS pre-pass result copied into every prim color);
-                 * v6's neutral 128 diverged — engine-exact flat tintEff */
-                o->vcol[0] = R->fog->tintEff[0];
-                o->vcol[1] = R->fog->tintEff[1];
-                o->vcol[2] = R->fog->tintEff[2];
-            }
-            /* W148: the timer_C6 DIM — the (1 - timer) product applied to
-             * the item's own lighting output (draw.c:1271-1279's param form
-             * (1 - timer) * worldTintColor << 5 — the same product the
-             * port's vcol inputs carry; the fog veil stays the world's) */
-            if (c6fade != 0) {
-                int32_t c6 = c6fade > 4096 ? 4096
-                           : (c6fade < 0 ? 0 : c6fade);
-                int32_t f = 4096 - c6;
-                o->vcol[0] = (o->vcol[0] * f) >> 12;
-                o->vcol[1] = (o->vcol[1] * f) >> 12;
-                o->vcol[2] = (o->vcol[2] * f) >> 12;
+                 * v6's neutral 128 diverged — engine-exact flat tintEff,
+                 * W191: the scaled-tint pre-pass result (tintEffS) */
+                o->vcol[0] = tintEffS[0];
+                o->vcol[1] = tintEffS[1];
+                o->vcol[2] = tintEffS[2];
             }
             /* The additive fog veil (fogColor * f) — v11 FIX (THE broken
              * normal fog). Gfx_MeshDraw (bodyprog_80056D8C.c:1005-1189,
