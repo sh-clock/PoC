@@ -194,7 +194,7 @@ static void particle_environment_set(Snow *S, int arg0, uint32_t arg1) {
         default:
             var_s0 = 0; var_s1 = 0; S->snowEnable = 0; S->rainEnable = 0; break;
     }
-    /* the engine's OWN flag write in this switch (particle.c:3761-3802):
+    /* the engine's OWN flag write in this switch (particle.c:3758-3807):
      * sharedData_800DFB70_0_s00 = 1 on the explicit 5/6 cases only, 0
      * otherwise (3/4/7/8 fall to default -> 0). */
     S->data190 = (arg0 == 5 || arg0 == 6) ? 1 : 0;
@@ -221,7 +221,7 @@ static void particle_environment_set(Snow *S, int arg0, uint32_t arg1) {
 
 /* sharedFunc_800D0B18_0_s00 — 1:1 (the weather TARGET re-pack that starts
  * the sine cross-fade transition; the engine calls it right after a
- * Particle_EnvironmentSet + SystemUpdate(0) re-init — the map6_s00.c:159-161
+ * Particle_EnvironmentSet + SystemUpdate(0) re-init — the map6_s00.c:184-186
  * snow->rain recipe). The bit alchemy below is transcribed verbatim.
  * v12 VERBATIM (D6): the ENTIRE function is gated on g_SysWork.field_234A
  * (engine line 3886) — the transition lock, true at map load and when a
@@ -337,14 +337,14 @@ static void sh_particle_weather_tick(Snow *S) {
         int temp_s0_2 = (int)(((int64_t)sh_math_sin(ang270) * 150) >> 12) + 150;
         int temp_a2   = (int)(((int64_t)sh_math_sin(ang180) * 150) >> 12) + 150;
         /* temp_t0 = E0CB6 >> 14 — the CURRENT weather class (engine line
-         * 396; used by the i==0 800DD592 gate below)                        */
+         * 444; used by the i==0 800DD592 gate below)                        */
         int temp_t0 = (int)(S->weatherCurrent >> 14);
         for (int i = 0; i < 2; i++) {
             /* temp_v1_2 = (E0CB4 >> ((1-i)*6)) & 0x3F — the bank field  */
             int field = (int)((S->weatherTarget >> ((1 - i) * 6)) & 0x3F);
             /* temp_v0 = (E0CB4 >> 6) & 0x3F — the SNOW-bank field (the
              * 800DD592 switch keys on it regardless of i; engine sets
-             * temp_v1_3 = temp_v0 unconditionally at lines 400-402)      */
+             * temp_v1_3 = temp_v0 unconditionally at lines 448-450)      */
             int snowField = (int)((S->weatherTarget >> 6) & 0x3F);
             int *count = (i == 0) ? &S->addedCount : &S->addedCount1;
             switch (field) {
@@ -660,7 +660,7 @@ static void snow_tick(Snow *S, v3 camPos, v3 camFwd, int dtQ12) {
     }
 
     /* v12 VERBATIM (D4): the engine draws the per-tick rand BEFORE the
-     * wind ramp (WeatherParticle_Update line 888 vs lines 892-918); v11 drew it
+     * wind ramp (WeatherParticle_Update line 888 vs lines 891-933); v11 drew it
      * after the ramp. No behavioral difference while the wind ramp
      * consumes no RNG (non-windy boots), but with windy weather live
      * (D0B18 args 2-4/6-8) the ramp draws 2 per tick — the order must
@@ -897,7 +897,12 @@ static void snow_sync_live(Snow *S, double t, v3 camPos, v3 camFwd,
  * stream step, one spawn gate, one stateStep advance, one weatherTick,
  * one camera sample — while the session clock advances the full 2
  * tick-times. The grid bookkeeping advances 2 ticks to stay in lockstep
- * with the session clock for the next sync.                         */
+ * with the session clock for the next sync.
+ * W189-E (known approximation — the intermediate 204): the engine's dt
+ * is MIN(GsGetVcount(), 1052)·1063>>12 (game_main.c:287-292) — 136 (2
+ * vblanks), 204 (3), 273 (4+ capped); only {136, 273} are modeled — a
+ * frame spanning 1..2 tick-times runs one 136 tick vs the engine's ONE
+ * dt=204 update: ~68 Q12 under-advance per such frame, RNG 1/frame.  */
 static void snow_sync_live_stall(Snow *S, double t, v3 camPos, v3 camFwd) {
     snow_tick(S, camPos, camFwd, 273);
     S->ticksDone += 2;
