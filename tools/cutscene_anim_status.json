@@ -16,7 +16,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1722",
      "func_8007FB94(player, extra, ANIM_STATUS(222, true)): sharedFunc_800CDAA8_0_s02.h:1723",
      "map-table row 29 {status 0x8786, status_2 445, time 1411, kf 1436}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x86 = 134 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x86 = 134 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -31,7 +31,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1713",
      "func_8007FC48(player, extra, ANIM_STATUS(230, false)): sharedFunc_800CDAA8_0_s02.h:1714",
      "map-table row 30 {status 0x8988, status_2 460, time 1377, kf 1410}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x88 + 1 = 137 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x88 + 1 = 137 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -46,7 +46,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1432",
      "func_8007FC48(player, extra, ANIM_STATUS(217, true)): sharedFunc_800CDAA8_0_s02.h:1433",
      "map-table row 23 {status 0x7B7A, status_2 435, time 1126, kf 1206}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x7A + 1 = 123 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x7A + 1 = 123 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -61,7 +61,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1562",
      "func_8007FC48(player, extra, ANIM_STATUS(219, false)): sharedFunc_800CDAA8_0_s02.h:1563",
      "map-table row 26 {status 0x8180, status_2 438, time 1337, kf 1346}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x80 + 1 = 129 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x80 + 1 = 129 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -76,7 +76,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1315",
      "func_8007FB94(player, extra, ANIM_STATUS(213, false)): sharedFunc_800CDAA8_0_s02.h:1334",
      "map-table row 22 {status 0x7978, status_2 426, time 1106, kf 1125}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x78 = 120 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x78 = 120 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -91,7 +91,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1441",
      "func_8007FC48(player, extra, ANIM_STATUS(218, false)): sharedFunc_800CDAA8_0_s02.h:1442",
      "map-table row 24 {status 0x7D7C, status_2 436, time 1207, kf 1236}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x7C + 1 = 125 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x7C + 1 = 125 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -141,7 +141,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -156,7 +156,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -171,7 +171,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1295",
      "func_8007FB94(player, extra, ANIM_STATUS(212, false)): sharedFunc_800CDAA8_0_s02.h:1296",
      "map-table row 34 {status 0x9190, status_2 424, time 728, kf 792}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x90 = 144 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x90 = 144 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -186,7 +186,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1304",
      "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1305",
      "map-table row 35 {status 0x9392, status_2 425, time 793, kf 851}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -201,7 +201,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1097",
      "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1098",
      "map-table row 33 {status 0x8F8E, status_2 399, time 693, kf 727}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -216,7 +216,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1341",
      "func_8007FC48(player, extra, ANIM_STATUS(213, true)): sharedFunc_800CDAA8_0_s02.h:1342",
      "map-table row 36 {status 0x9594, status_2 427, time 852, kf 888}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x94 + 1 = 149 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x94 + 1 = 149 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -231,7 +231,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1741",
      "func_8007FB94(player, extra, ANIM_STATUS(231, true)): sharedFunc_800CDAA8_0_s02.h:1742",
      "map-table row 37 {status 0x9796, status_2 463, time 889, kf 918}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x96 = 150 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x96 = 150 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -246,7 +246,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -275,7 +275,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -367,7 +367,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -382,7 +382,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -397,7 +397,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1295",
      "func_8007FB94(player, extra, ANIM_STATUS(212, false)): sharedFunc_800CDAA8_0_s02.h:1296",
      "map-table row 34 {status 0x9190, status_2 424, time 728, kf 792}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x90 = 144 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x90 = 144 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -412,7 +412,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1304",
      "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1305",
      "map-table row 35 {status 0x9392, status_2 425, time 793, kf 851}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -427,7 +427,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1097",
      "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1098",
      "map-table row 33 {status 0x8F8E, status_2 399, time 693, kf 727}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -442,7 +442,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1341",
      "func_8007FC48(player, extra, ANIM_STATUS(213, true)): sharedFunc_800CDAA8_0_s02.h:1342",
      "map-table row 36 {status 0x9594, status_2 427, time 852, kf 888}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x94 + 1 = 149 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x94 + 1 = 149 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -457,7 +457,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1741",
      "func_8007FB94(player, extra, ANIM_STATUS(231, true)): sharedFunc_800CDAA8_0_s02.h:1742",
      "map-table row 37 {status 0x9796, status_2 463, time 889, kf 918}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x96 = 150 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x96 = 150 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -472,7 +472,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -501,7 +501,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -593,7 +593,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:908",
      "func_8007FB94(player, extra, ANIM_STATUS(198, true)): sharedFunc_800CDAA8_0_s02.h:909",
      "map-table row 7 {status 0x5B5A, status_2 397, time 807, kf 841}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5A = 90 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5A = 90 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -622,7 +622,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -653,7 +653,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -668,7 +668,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:882",
      "func_8007FB94(player, extra, ANIM_STATUS(197, false)): sharedFunc_800CDAA8_0_s02.h:883",
      "map-table row 4 {status 0x5554, status_2 394, time 750, kf 768}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -683,7 +683,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -699,7 +699,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
      "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:769",
      "map-table row 2 {status 0x5150, status_2 340, time 692, kf 712}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -714,7 +714,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -730,7 +730,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1204",
      "func_8007FC48(player, extra, ANIM_STATUS(207, true)): sharedFunc_800CDAA8_0_s02.h:1205",
      "map-table row 11 {status 0x6362, status_2 415, time 982, kf 1015}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x62 + 1 = 99 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x62 + 1 = 99 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -746,7 +746,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -762,7 +762,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:965",
      "func_8007FC48(player, extra, ANIM_STATUS(203, true)): sharedFunc_800CDAA8_0_s02.h:966",
      "map-table row 10 {status 0x6160, status_2 407, time 967, kf 981}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x60 + 1 = 97 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x60 + 1 = 97 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -821,8 +821,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:189",
      "state 77 = PlayerState_Unk77 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1001",
-     "func_8007FC48(player, extra, 352): sharedFunc_800CDAA8_0_s02.h:1001",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1002",
+     "func_8007FC48(player, extra, 352): sharedFunc_800CDAA8_0_s02.h:1002",
      "map-table row {status 0x6160, status_2 352}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x60 + 1 (func_8007FC48) = 97 (player_control.c:8828-8848)"
     ]
@@ -836,8 +836,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:221",
      "state 78 = PlayerState_Unk78 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1009",
-     "func_8007FC48(player, extra, 353): sharedFunc_800CDAA8_0_s02.h:1009",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1010",
+     "func_8007FC48(player, extra, 353): sharedFunc_800CDAA8_0_s02.h:1010",
      "map-table row {status 0x6362, status_2 353}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x62 + 1 (func_8007FC48) = 99 (player_control.c:8828-8848)"
     ]
@@ -851,8 +851,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:256",
      "state 110 = PlayerState_Unk110 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1062",
-     "func_8007FB94(player, extra, 386): sharedFunc_800CDAA8_0_s02.h:1062",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1063",
+     "func_8007FB94(player, extra, 386): sharedFunc_800CDAA8_0_s02.h:1063",
      "map-table row {status 0x6F6E, status_2 386}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x6E = 110 (player_control.c:8828-8848)"
     ]
@@ -866,8 +866,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:287",
      "state 93 = PlayerState_Unk93 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1053",
-     "func_8007FB94(player, extra, 367): sharedFunc_800CDAA8_0_s02.h:1053",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1054",
+     "func_8007FB94(player, extra, 367): sharedFunc_800CDAA8_0_s02.h:1054",
      "map-table row {status 0x6D6C, status_2 367}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x6C = 108 (player_control.c:8828-8848)"
     ]
@@ -925,8 +925,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:380",
      "state 76 = PlayerState_Unk76 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:982",
-     "func_8007FC48(player, extra, 351): sharedFunc_800CDAA8_0_s02.h:982",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:983",
+     "func_8007FC48(player, extra, 351): sharedFunc_800CDAA8_0_s02.h:983",
      "map-table row {status 0x5F5E, status_2 351}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x5E + 1 (func_8007FC48) = 95 (player_control.c:8828-8848)"
     ]
@@ -955,8 +955,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:410",
      "state 90 = PlayerState_Unk90 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1026",
-     "func_8007FC48(player, extra, 344): sharedFunc_800CDAA8_0_s02.h:1026",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1027",
+     "func_8007FC48(player, extra, 344): sharedFunc_800CDAA8_0_s02.h:1027",
      "map-table row {status 0x7372, status_2 344}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x72 + 1 (func_8007FC48) = 115 (player_control.c:8828-8848)"
     ]
@@ -1044,8 +1044,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:615",
      "state 91 = PlayerState_Unk91 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1036",
-     "func_8007FB94(player, extra, 365): sharedFunc_800CDAA8_0_s02.h:1036",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1037",
+     "func_8007FB94(player, extra, 365): sharedFunc_800CDAA8_0_s02.h:1037",
      "map-table row {status 0x6968, status_2 365}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x68 = 104 (player_control.c:8828-8848)"
     ]
@@ -1059,8 +1059,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:639",
      "state 92 = PlayerState_Unk92 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1045",
-     "func_8007FB94(player, extra, 366): sharedFunc_800CDAA8_0_s02.h:1045",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1046",
+     "func_8007FB94(player, extra, 366): sharedFunc_800CDAA8_0_s02.h:1046",
      "map-table row {status 0x6B6A, status_2 366}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x6A = 106 (player_control.c:8828-8848)"
     ]
@@ -1089,8 +1089,8 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:671",
      "state 89 = PlayerState_Unk89 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1017",
-     "func_8007FC48(player, extra, 363): sharedFunc_800CDAA8_0_s02.h:1017",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1018",
+     "func_8007FC48(player, extra, 363): sharedFunc_800CDAA8_0_s02.h:1018",
      "map-table row {status 0x6766, status_2 363}: src/maps/map0_s01/map0_s01_anim_info.c (g_MapHeaderTable_38)",
      "anim.status (u8) = 0x66 + 1 (func_8007FC48) = 103 (player_control.c:8828-8848)"
     ]
@@ -1147,7 +1147,7 @@
     "cites": [
      "driver SetState: src/maps/map2_s01/map2_s01_2.c:394",
      "state 111 = PlayerState_Unk111 (player.h)",
-     "timer 178 = the case-22 WaitTimer race (map2_s01_2.c:376-391): the floor write Q12(166.0f) (:388), the 15/s advance (:381, cap 180), and Event_WaitTimer(Q12(0.8f)) (:377) racing it \u2014 the step advances to case 23 when the accumulated raw delta first exceeds 0.8s (events_util.c:88-95), i.e. 24 advancing ticks at 30 Hz = 166 + 15*0.8 = 178 exactly (48 ticks at 60 Hz = the same 178.0); the SetState (:394) fires mid-window, not at the 180 cap",
+     "timer 178 = the case-22 WaitTimer race (map2_s01_2.c:376-391): the floor write Q12(166.0f) (:390), the 15/s advance (:381, cap 180), and Event_WaitTimer(Q12(0.8f)) (:377) racing it \u2014 the step advances to case 23 when the accumulated raw delta first exceeds 0.8s (events_util.c:88-95), i.e. 24 advancing ticks at 30 Hz = 166 + 15*0.8 = 178 exactly (48 ticks at 60 Hz = the same 178.0); the SetState (:394) fires mid-window, not at the 180 cap",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1070",
      "func_8007FB94(player, extra, ANIM_STATUS(193, true)): sharedFunc_800CDAA8_0_s02.h:1071",
      "map-table row {status 0x4F4E, status_2 387}: src/maps/map2_s01/map2_s01_anim_info.c (g_MapHeaderTable_38)",
@@ -1210,7 +1210,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1285",
      "func_8007FB94(player, extra, ANIM_STATUS(211, true)): sharedFunc_800CDAA8_0_s02.h:1286",
      "map-table row 15 {status 0x6B6A, status_2 423, time 1037, kf 1069}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1258,7 +1258,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
      "func_8007FB94(player, extra, ANIM_STATUS(225, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1625",
      "map-table row 15 {status 0x6B6A, status_2 451, time 1087, kf 1110}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1273,7 +1273,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1632",
      "func_8007FB94(player, extra, ANIM_STATUS(226, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1634",
      "map-table row 16 {status 0x6D6C, status_2 452, time 1124, kf 1144}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1288,7 +1288,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1641",
      "func_8007FB94(player, extra, ANIM_STATUS(229, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1643",
      "map-table row 23 {status 0x7B7A, status_2 459, time 1136, kf 1144}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x7A = 122 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x7A = 122 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1304,7 +1304,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1650",
      "func_8007FB94(player, extra, ANIM_STATUS(226, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1652",
      "map-table row 17 {status 0x6F6E, status_2 453, time 1145, kf 1197}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1407,7 +1407,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
      "func_8007FB94(player, extra, ANIM_STATUS(225, true)): sharedFunc_800CDAA8_0_s02.h:1625",
      "map-table row 15 {status 0x6B6A, status_2 451, time 1087, kf 1110}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1422,7 +1422,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
      "func_8007FB94(player, extra, ANIM_STATUS(225, true)): sharedFunc_800CDAA8_0_s02.h:1625",
      "map-table row 15 {status 0x6B6A, status_2 451, time 1087, kf 1110}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1455,7 +1455,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1595,7 +1595,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 13 {status 0x6766, status_2 400, time 910, kf 913}: MAP7_S02.BIN .data at offset 0x1C4C8 (sym.map7_s02.txt g_MapHeaderTable_38 = 0x800E5A40; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1663,7 +1663,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 13 {status 0x6766, status_2 400, time 910, kf 913}: MAP7_S02.BIN .data at offset 0x1C4C8 (sym.map7_s02.txt g_MapHeaderTable_38 = 0x800E5A40; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1719,7 +1719,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:865",
      "func_8007FB94(player, extra, ANIM_STATUS(195, true)): sharedFunc_800CDAA8_0_s02.h:866",
      "map-table row 2 {status 0x5150, status_2 391, time 699, kf 783}: MAP3_S00.BIN .data at offset 0x88FC (sym.map3_s00.txt g_MapHeaderTable_38 = 0x800D1E74; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1734,7 +1734,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 3 {status 0x5352, status_2 400, time 784, kf 787}: MAP3_S00.BIN .data at offset 0x88FC (sym.map3_s00.txt g_MapHeaderTable_38 = 0x800D1E74; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1749,7 +1749,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
      "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:769",
      "map-table row 1 {status 0x4F4E, status_2 340, time 678, kf 698}: MAP3_S00.BIN .data at offset 0x88FC (sym.map3_s00.txt g_MapHeaderTable_38 = 0x800D1E74; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1764,7 +1764,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 3 {status 0x5352, status_2 400, time 784, kf 787}: MAP3_S00.BIN .data at offset 0x88FC (sym.map3_s00.txt g_MapHeaderTable_38 = 0x800D1E74; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1838,7 +1838,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1088",
      "func_8007FC48(player, extra, ANIM_STATUS(196, true)): sharedFunc_800CDAA8_0_s02.h:1089",
      "map-table row 2 {status 0x5150, status_2 393, time 723, kf 762}: MAP3_S06.BIN .data at offset 0x86F8 (sym.map3_s06.txt g_MapHeaderTable_38 = 0x800D1C70; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1853,7 +1853,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 3 {status 0x5352, status_2 400, time 763, kf 766}: MAP3_S06.BIN .data at offset 0x86F8 (sym.map3_s06.txt g_MapHeaderTable_38 = 0x800D1C70; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 + 1 = 83 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1868,7 +1868,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1070",
      "func_8007FB94(player, extra, ANIM_STATUS(193, true)): sharedFunc_800CDAA8_0_s02.h:1071",
      "map-table row 1 {status 0x4F4E, status_2 387, time 678, kf 722}: MAP3_S06.BIN .data at offset 0x86F8 (sym.map3_s06.txt g_MapHeaderTable_38 = 0x800D1C70; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -1936,7 +1936,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 14 {status 0x6968, status_2 400, time 984, kf 987}: MAP3_S04.BIN .data at offset 0xB0C0 (sym.map3_s04.txt g_MapHeaderTable_38 = 0x800D4638; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -1951,7 +1951,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:939",
      "func_8007FC48(player, extra, ANIM_STATUS(201, false)): sharedFunc_800CDAA8_0_s02.h:940",
      "map-table row 15 {status 0x6B6A, status_2 402, time 988, kf 1104}: MAP3_S04.BIN .data at offset 0xB0C0 (sym.map3_s04.txt g_MapHeaderTable_38 = 0x800D4638; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A + 1 = 107 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A + 1 = 107 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2007,7 +2007,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1088",
      "func_8007FC48(player, extra, ANIM_STATUS(196, true)): sharedFunc_800CDAA8_0_s02.h:1089",
      "map-table row 1 {status 0x4F4E, status_2 393, time 678, kf 701}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2022,7 +2022,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1153",
      "func_8007FC48(player, extra, ANIM_STATUS(205, false)): sharedFunc_800CDAA8_0_s02.h:1154",
      "map-table row 4 {status 0x5554, status_2 410, time 748, kf 763}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2060,7 +2060,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 2 {status 0x5150, status_2 400, time 718, kf 721}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2075,7 +2075,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1131",
      "func_8007FB94(player, extra, ANIM_STATUS(204, true)): sharedFunc_800CDAA8_0_s02.h:1132",
      "map-table row 3 {status 0x5352, status_2 409, time 722, kf 747}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2090,7 +2090,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1131",
      "func_8007FB94(player, extra, ANIM_STATUS(204, true)): sharedFunc_800CDAA8_0_s02.h:1132",
      "map-table row 3 {status 0x5352, status_2 409, time 722, kf 747}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2105,7 +2105,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 2 {status 0x5150, status_2 400, time 718, kf 721}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2134,7 +2134,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 2 {status 0x5150, status_2 400, time 718, kf 721}: MAP4_S04.BIN .data at offset 0x9AE8 (sym.map4_s04.txt g_MapHeaderTable_38 = 0x800D3060; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2196,7 +2196,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1153",
      "func_8007FC48(player, extra, ANIM_STATUS(205, false)): sharedFunc_800CDAA8_0_s02.h:1154",
      "map-table row 1 {status 0x4F4E, status_2 410, time 678, kf 693}: MAP7_S00.BIN .data at offset 0x96AC (sym.map7_s00.txt g_MapHeaderTable_38 = 0x800D2C24; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2211,7 +2211,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1163",
      "func_8007FB94(player, extra, ANIM_STATUS(205, true)): sharedFunc_800CDAA8_0_s02.h:1164",
      "map-table row 2 {status 0x5150, status_2 411, time 694, kf 710}: MAP7_S00.BIN .data at offset 0x96AC (sym.map7_s00.txt g_MapHeaderTable_38 = 0x800D2C24; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2226,7 +2226,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1173",
      "func_8007FB94(player, extra, ANIM_STATUS(206, false)): sharedFunc_800CDAA8_0_s02.h:1174",
      "map-table row 3 {status 0x5352, status_2 412, time 711, kf 727}: MAP7_S00.BIN .data at offset 0x96AC (sym.map7_s00.txt g_MapHeaderTable_38 = 0x800D2C24; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2241,7 +2241,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1183",
      "func_8007FB94(player, extra, ANIM_STATUS(206, true)): sharedFunc_800CDAA8_0_s02.h:1184",
      "map-table row 4 {status 0x5554, status_2 413, time 728, kf 747}: MAP7_S00.BIN .data at offset 0x96AC (sym.map7_s00.txt g_MapHeaderTable_38 = 0x800D2C24; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2256,7 +2256,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1194",
      "func_8007FC48(player, extra, ANIM_STATUS(207, false)): sharedFunc_800CDAA8_0_s02.h:1195",
      "map-table row 5 {status 0x5756, status_2 414, time 748, kf 769}: MAP7_S00.BIN .data at offset 0x96AC (sym.map7_s00.txt g_MapHeaderTable_38 = 0x800D2C24; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x56 + 1 = 87 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x56 + 1 = 87 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2326,7 +2326,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1246",
      "func_8007FC48(player, extra, ANIM_STATUS(209, true)): sharedFunc_800CDAA8_0_s02.h:1247",
      "map-table row 15 {status 0x6B6A, status_2 419, time 967, kf 1073}: MAP7_S02.BIN .data at offset 0x1C4C8 (sym.map7_s02.txt g_MapHeaderTable_38 = 0x800E5A40; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A + 1 = 107 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A + 1 = 107 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2357,7 +2357,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1351",
      "func_8007FB94(player, extra, ANIM_STATUS(214, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1352",
      "map-table row 9 {status 0x5F5E, status_2 428, time 816, kf 836}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5E = 94 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5E = 94 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2372,7 +2372,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:255",
      "func_8007FB94(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:267",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C = 92 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C = 92 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2387,7 +2387,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
      "func_8007FB94(player, extra, ANIM_STATUS(171, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:570",
      "map-table row 7 {status 0x5B5A, status_2 342, time 801, kf 811}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5A = 90 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5A = 90 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2403,7 +2403,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2418,7 +2418,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1588",
      "func_8007FB94(player, extra, ANIM_STATUS(223, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1589",
      "map-table row 11 {status 0x6362, status_2 446, time 937, kf 960}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2499,7 +2499,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2515,7 +2515,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2530,7 +2530,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1588",
      "func_8007FB94(player, extra, ANIM_STATUS(223, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1589",
      "map-table row 11 {status 0x6362, status_2 446, time 937, kf 960}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2545,7 +2545,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2668,7 +2668,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1696",
      "func_8007FC48(player, extra, ANIM_STATUS(228, true)): sharedFunc_800CDAA8_0_s02.h:1697",
      "map-table row 21 {status 0x7776, status_2 457, time 1358, kf 1374}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x76 + 1 = 119 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x76 + 1 = 119 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2683,7 +2683,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1704",
      "func_8007FC48(player, extra, ANIM_STATUS(229, false)): sharedFunc_800CDAA8_0_s02.h:1705",
      "map-table row 22 {status 0x7978, status_2 458, time 1375, kf 1452}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x78 + 1 = 121 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x78 + 1 = 121 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2698,7 +2698,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1614",
      "func_8007FC48(player, extra, ANIM_STATUS(224, true)): sharedFunc_800CDAA8_0_s02.h:1615",
      "map-table row 14 {status 0x6968, status_2 449, time 1071, kf 1086}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2713,7 +2713,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1659",
      "func_8007FB94(player, extra, ANIM_STATUS(227, false)): sharedFunc_800CDAA8_0_s02.h:1671",
      "map-table row 18 {status 0x7170, status_2 454, time 1198, kf 1249}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x70 = 112 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x70 = 112 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2728,7 +2728,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
      "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1680",
      "map-table row 19 {status 0x7372, status_2 455, time 1250, kf 1265}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2743,7 +2743,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1678",
      "func_8007FB94(player, extra, ANIM_STATUS(227, true)): sharedFunc_800CDAA8_0_s02.h:1680",
      "map-table row 19 {status 0x7372, status_2 455, time 1250, kf 1265}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2758,7 +2758,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1687",
      "func_8007FC48(player, extra, ANIM_STATUS(228, false)): sharedFunc_800CDAA8_0_s02.h:1689",
      "map-table row 20 {status 0x7574, status_2 456, time 1266, kf 1357}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x74 + 1 = 117 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x74 + 1 = 117 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2852,7 +2852,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2868,7 +2868,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2884,7 +2884,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1551",
      "func_8007FB94(player, extra, ANIM_STATUS(218, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1552",
      "map-table row 10 {status 0x6160, status_2 437, time 837, kf 936}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x60 = 96 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x60 = 96 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2929,7 +2929,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:633",
      "func_8007FB94(player, extra, ANIM_STATUS(180, true)): sharedFunc_800CDAA8_0_s02.h:634",
      "map-table row 14 {status 0x6968, status_2 361, time 949, kf 960}: MAP1_S01.BIN .data at offset 0x10DA8 (sym.map1_s01.txt g_MapHeaderTable_38 = 0x800DA320; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x68 = 104 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x68 = 104 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -2944,7 +2944,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:917",
      "func_8007FB94(player, extra, ANIM_STATUS(199, false)): sharedFunc_800CDAA8_0_s02.h:919",
      "map-table row 15 {status 0x6B6A, status_2 398, time 961, kf 990}: MAP1_S01.BIN .data at offset 0x10DA8 (sym.map1_s01.txt g_MapHeaderTable_38 = 0x800DA320; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -2989,7 +2989,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
      "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:570",
      "map-table row 32 {status 0x8D8C, status_2 342, time 682, kf 692}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x8C = 140 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x8C = 140 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3020,7 +3020,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 13 {status 0x6766, status_2 400, time 975, kf 978}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3035,7 +3035,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
      "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:769",
      "map-table row 12 {status 0x6564, status_2 340, time 954, kf 974}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x64 = 100 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x64 = 100 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3050,7 +3050,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 13 {status 0x6766, status_2 400, time 975, kf 978}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3065,7 +3065,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1379",
      "func_8007FB94(player, extra, ANIM_STATUS(215, false)): sharedFunc_800CDAA8_0_s02.h:1380",
      "map-table row 17 {status 0x6F6E, status_2 430, time 678, kf 732}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3115,7 +3115,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1390",
      "func_8007FB94(player, extra, ANIM_STATUS(215, true)): sharedFunc_800CDAA8_0_s02.h:1391",
      "map-table row 18 {status 0x7170, status_2 431, time 733, kf 792}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x70 = 112 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x70 = 112 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3130,7 +3130,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1401",
      "func_8007FB94(player, extra, ANIM_STATUS(216, false)): sharedFunc_800CDAA8_0_s02.h:1402",
      "map-table row 19 {status 0x7372, status_2 432, time 793, kf 833}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3145,7 +3145,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1412",
      "func_8007FB94(player, extra, ANIM_STATUS(216, true)): sharedFunc_800CDAA8_0_s02.h:1413",
      "map-table row 20 {status 0x7574, status_2 433, time 834, kf 884}: MAP7_S01.BIN .data at offset 0x15CA0 (sym.map7_s01.txt g_MapHeaderTable_38 = 0x800DF218; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x74 = 116 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x74 = 116 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3183,7 +3183,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3198,7 +3198,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
      "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1080",
      "map-table row 21 {status 0x7776, status_2 389, time 1084, kf 1105}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x76 = 118 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x76 = 118 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3229,7 +3229,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1351",
      "func_8007FB94(player, extra, ANIM_STATUS(214, false)): sharedFunc_800CDAA8_0_s02.h:1352",
      "map-table row 13 {status 0x6766, status_2 428, time 889, kf 909}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 = 102 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 = 102 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3244,7 +3244,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
      "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:570",
      "map-table row 11 {status 0x6362, status_2 342, time 874, kf 884}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x62 = 98 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3259,7 +3259,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1482",
      "func_8007FB94(player, extra, ANIM_STATUS(230, true)): sharedFunc_800CDAA8_0_s02.h:1483",
      "map-table row 17 {status 0x6F6E, status_2 461, time 899, kf 909}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3274,7 +3274,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1492",
      "func_8007FC48(player, extra, ANIM_STATUS(219, true)): sharedFunc_800CDAA8_0_s02.h:1493",
      "map-table row 14 {status 0x6968, status_2 439, time 923, kf 952}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x68 + 1 = 105 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3289,7 +3289,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1525",
      "func_8007FB94(player, extra, ANIM_STATUS(220, true)): sharedFunc_800CDAA8_0_s02.h:1526",
      "map-table row 16 {status 0x6D6C, status_2 441, time 976, kf 1007}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3304,7 +3304,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 12 {status 0x6564, status_2 400, time 885, kf 888}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x64 + 1 = 101 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x64 + 1 = 101 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3319,7 +3319,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:588",
      "func_8007FB94(player, extra, ANIM_STATUS(170, true)): sharedFunc_800CDAA8_0_s02.h:589",
      "map-table row 10 {status 0x6160, status_2 341, time 853, kf 873}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x60 = 96 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x60 = 96 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3334,7 +3334,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 12 {status 0x6564, status_2 400, time 885, kf 888}: MAP5_S02.BIN .data at offset 0xDC30 (sym.map5_s02.txt g_MapHeaderTable_38 = 0x800D71A8; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x64 + 1 = 101 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x64 + 1 = 101 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3448,7 +3448,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:947",
      "func_8007FC48(player, extra, ANIM_STATUS(201, true)): sharedFunc_800CDAA8_0_s02.h:948",
      "map-table row 17 {status 0x6F6E, status_2 403, time 980, kf 1001}: MAP6_S00.BIN .data at offset 0x24004 (sym.map6_s00.txt g_MapHeaderTable_38 = 0x800ED57C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6E + 1 = 111 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6E + 1 = 111 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3463,7 +3463,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1122",
      "func_8007FB94(player, extra, ANIM_STATUS(204, false)): sharedFunc_800CDAA8_0_s02.h:1123",
      "map-table row 19 {status 0x7372, status_2 408, time 1039, kf 1048}: MAP6_S00.BIN .data at offset 0x24004 (sym.map6_s00.txt g_MapHeaderTable_38 = 0x800ED57C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x72 = 114 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3478,7 +3478,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:856",
      "func_8007FB94(player, extra, ANIM_STATUS(195, false)): sharedFunc_800CDAA8_0_s02.h:857",
      "map-table row 16 {status 0x6D6C, status_2 390, time 956, kf 979}: MAP6_S00.BIN .data at offset 0x24004 (sym.map6_s00.txt g_MapHeaderTable_38 = 0x800ED57C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x6C = 108 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3493,7 +3493,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:956",
      "func_8007FC48(player, extra, ANIM_STATUS(202, false)): sharedFunc_800CDAA8_0_s02.h:957",
      "map-table row 18 {status 0x7170, status_2 404, time 1002, kf 1038}: MAP6_S00.BIN .data at offset 0x24004 (sym.map6_s00.txt g_MapHeaderTable_38 = 0x800ED57C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x70 + 1 = 113 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x70 + 1 = 113 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3524,7 +3524,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
      "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1080",
      "map-table row 3 {status 0x5352, status_2 389, time 700, kf 721}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3539,7 +3539,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 4 {status 0x5554, status_2 400, time 722, kf 725}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3554,7 +3554,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:569",
      "func_8007FB94(player, extra, ANIM_STATUS(171, false)): sharedFunc_800CDAA8_0_s02.h:570",
      "map-table row 1 {status 0x4F4E, status_2 342, time 678, kf 688}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x4E = 78 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3569,7 +3569,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 4 {status 0x5554, status_2 400, time 722, kf 725}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3584,7 +3584,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
      "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1080",
      "map-table row 3 {status 0x5352, status_2 389, time 700, kf 721}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3599,7 +3599,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:255",
      "func_8007FB94(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:267",
      "map-table row 4 {status 0x5554, status_2 400, time 722, kf 725}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3614,7 +3614,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:580",
      "func_8007FC48(player, extra, ANIM_STATUS(171, true)): sharedFunc_800CDAA8_0_s02.h:581",
      "map-table row 2 {status 0x5150, status_2 343, time 689, kf 699}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 + 1 = 81 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3629,7 +3629,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
      "map-table row 4 {status 0x5554, status_2 400, time 722, kf 725}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 + 1 = 85 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3644,7 +3644,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1079",
      "func_8007FB94(player, extra, ANIM_STATUS(194, true)): sharedFunc_800CDAA8_0_s02.h:1080",
      "map-table row 3 {status 0x5352, status_2 389, time 700, kf 721}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x52 = 82 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3659,7 +3659,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:255",
      "func_8007FB94(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:267",
      "map-table row 4 {status 0x5554, status_2 400, time 722, kf 725}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x54 = 84 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3671,10 +3671,10 @@
     "cites": [
      "driver SetState: src/maps/map6_s01/map6_s01_2.c:480",
      "state 132 = PlayerState_Unk132 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:974",
-     "func_8007FB94(player, extra, 343): sharedFunc_800CDAA8_0_s02.h:974",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:975",
+     "func_8007FB94(player, extra, 343): sharedFunc_800CDAA8_0_s02.h:975",
      "map-table row 2 {status 0x5150, status_2 343, time 689, kf 699}: MAP6_S01.BIN .data at offset 0x9FC4 (sym.map6_s01.txt g_MapHeaderTable_38 = 0x800D353C; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x50 = 80 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -3754,7 +3754,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:930",
      "func_8007FC48(player, extra, ANIM_STATUS(200, true)): sharedFunc_800CDAA8_0_s02.h:931",
      "map-table row 9 {status 0x5F5E, status_2 401, time 846, kf 966}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x5E + 1 = 95 (func_8007FC48; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x5E + 1 = 95 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -3769,7 +3769,7 @@
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1351",
      "func_8007FB94(player, extra, ANIM_STATUS(214, false)): sharedFunc_800CDAA8_0_s02.h:1352",
      "map-table row 13 {status 0x6766, status_2 428, time 1036, kf 1056}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x66 = 102 (func_8007FB94; player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+     "anim.status (u8) = 0x66 = 102 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -4023,7 +4023,7 @@
    ],
    "terminatorRow": 20,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..19 = anims 38..57, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP1_S01": {
    "bin": "MAP1_S01.BIN",
@@ -4187,7 +4187,7 @@
    ],
    "terminatorRow": 17,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..16 = anims 38..54, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP1_S03": {
    "bin": "MAP1_S03.BIN",
@@ -4423,7 +4423,7 @@
    ],
    "terminatorRow": 25,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..24 = anims 38..62, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP2_S01": {
    "bin": "MAP2_S01.BIN",
@@ -4479,7 +4479,7 @@
    ],
    "terminatorRow": 5,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..4 = anims 38..42, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP3_S00": {
    "bin": "MAP3_S00.BIN",
@@ -4535,7 +4535,7 @@
    ],
    "terminatorRow": 5,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..4 = anims 38..42, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP3_S02": {
    "bin": "MAP3_S02.BIN",
@@ -4663,7 +4663,7 @@
    ],
    "terminatorRow": 13,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..12 = anims 38..50, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP3_S04": {
    "bin": "MAP3_S04.BIN",
@@ -4827,7 +4827,7 @@
    ],
    "terminatorRow": 17,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..16 = anims 38..54, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP3_S06": {
    "bin": "MAP3_S06.BIN",
@@ -4883,7 +4883,7 @@
    ],
    "terminatorRow": 5,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..4 = anims 38..42, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP4_S01": {
    "bin": "MAP4_S01.BIN",
@@ -5029,7 +5029,7 @@
    ],
    "terminatorRow": 15,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..14 = anims 38..52, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP4_S04": {
    "bin": "MAP4_S04.BIN",
@@ -5094,7 +5094,7 @@
    ],
    "terminatorRow": 6,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..5 = anims 38..43, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP4_S05": {
    "bin": "MAP4_S05.BIN",
@@ -5213,7 +5213,7 @@
    ],
    "terminatorRow": 12,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..11 = anims 38..49, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP5_S01": {
    "bin": "MAP5_S01.BIN",
@@ -5377,7 +5377,7 @@
    ],
    "terminatorRow": 17,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..16 = anims 38..54, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP5_S02": {
    "bin": "MAP5_S02.BIN",
@@ -5559,7 +5559,7 @@
    ],
    "terminatorRow": 19,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..18 = anims 38..56, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP5_S03": {
    "bin": "MAP5_S03.BIN",
@@ -5705,7 +5705,7 @@
    ],
    "terminatorRow": 15,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..14 = anims 38..52, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP6_S00": {
    "bin": "MAP6_S00.BIN",
@@ -5905,7 +5905,7 @@
    ],
    "terminatorRow": 21,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..20 = anims 38..58, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP6_S01": {
    "bin": "MAP6_S01.BIN",
@@ -5970,7 +5970,7 @@
    ],
    "terminatorRow": 6,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..5 = anims 38..43, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP6_S02": {
    "bin": "MAP6_S02.BIN",
@@ -6170,7 +6170,7 @@
    ],
    "terminatorRow": 21,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..20 = anims 38..58, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP6_S04": {
    "bin": "MAP6_S04.BIN",
@@ -6523,7 +6523,7 @@
    ],
    "terminatorRow": 38,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..37 = anims 38..75, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP7_S00": {
    "bin": "MAP7_S00.BIN",
@@ -6606,7 +6606,7 @@
    ],
    "terminatorRow": 8,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..7 = anims 38..45, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP7_S01": {
    "bin": "MAP7_S01.BIN",
@@ -6815,7 +6815,7 @@
    ],
    "terminatorRow": 22,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..21 = anims 38..59, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP7_S02": {
    "bin": "MAP7_S02.BIN",
@@ -7042,7 +7042,7 @@
    ],
    "terminatorRow": 24,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..23 = anims 38..61, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   },
   "MAP7_S03": {
    "bin": "MAP7_S03.BIN",
@@ -7278,7 +7278,7 @@
    ],
    "terminatorRow": 25,
    "rowOrdinalLaw": "consecutive from base 38 (rows 0..24 = anims 38..62, low byte = ANIM_STATUS(base+rowIdx, false))",
-   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8895 (func_8007FB94 / func_8007FC48))"
+   "engineScan": "func_8007FB94/FC48 walk rows 0..39, first status_2 == key wins (player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
   }
  }
 }

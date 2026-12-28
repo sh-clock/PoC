@@ -19,7 +19,9 @@ THE LAW (silent-hill-decomp, read LIVE below — never hardcoded):
                     The follow state (the D_800EBB7C Q8 write inside the
                     fn, map6_s04_2.c:3996-4007) targets the LAST
                     stage-0/1 bone — the MSB offsets [0,-656,-336] for
-                    stages 0/2 and [0,224,320] for 1/2 (source order).
+                    stages 0/2 and [0,-224,320] for 1/2 (source order; the ICU
+                    Y is NEGATIVE — 0xFFF2 as s16 = -14 Q8, x16 = -224,
+                    map6_s04_2.c:4000; the W205 sign-flip fix).
 
 THE PORT: the smokeStage rows (tools/gen_driver_semantics.py's
 extraction -> tools/driver_semantics.json -> the compiled table) +
@@ -116,10 +118,10 @@ def main():
           "(step/stage/repeat)", got == want, f"got {got}")
     offs = [tuple(r.get("offQ12", [])) for r in rows]
     check("B2 the follow-state offsets (the D_800EBB7C source-order "
-          "derivation: MSB [0,-656,-336] for 0/2, [0,224,320] for 1/2, "
-          "[0,0,0] for the 3s)",
-          offs == [(0, -656, -336), (0, -656, -336), (0, 224, 320),
-                   (0, 224, 320), (0, 0, 0), (0, 0, 0)], f"got {offs}")
+          "derivation: MSB [0,-656,-336] for 0/2, [0,-224,320] for 1/2 "
+          "(the W205 sign fix: the ICU Y is -224), [0,0,0] for the 3s)",
+          offs == [(0, -656, -336), (0, -656, -336), (0, -224, 320),
+                   (0, -224, 320), (0, 0, 0), (0, 0, 0)], f"got {offs}")
     cites = [r.get("cite", "") for r in rows]
     check("B3 every row carries its live decomp cite",
           all("map6_s04_2.c" in c for c in cites) and len(cites) == 6)

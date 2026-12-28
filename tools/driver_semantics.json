@@ -7250,7 +7250,7 @@
      "kind": "smokeStage",
      "offQ12": [
       0,
-      224,
+      -224,
       320
      ],
      "overlay": "MAP6_S04",
@@ -7266,7 +7266,7 @@
      "kind": "smokeStage",
      "offQ12": [
       0,
-      224,
+      -224,
       320
      ],
      "overlay": "MAP6_S04",
