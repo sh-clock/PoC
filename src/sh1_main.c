@@ -1079,6 +1079,11 @@ static int live_cutscene_arm(LiveApp *A, const char *path, const char *name) {
         sh1_smoke_cutscene_hold();
         smoke_reset(&A->smoke);
     }
+    /* W199: the UFO family's re-arm hold — the same law the boot arm
+     * applies (any armed cutscene in a UFO room stands the room-level
+     * cadence down). */
+    if (A->sc && A->sc->sh1x.ufoOverlay >= 0)
+        sh1_ufo_cutscene_hold();
     return 1;
 }
 
@@ -7392,6 +7397,15 @@ int main(int argc, char **argv) {
      * documented approximation, sh1_fire.c's boot note). */
     if (ovr.cut && sc.sh1x.fireOverlay == 2)
         sh1_fire_cutscene_hold();
+    /* W199: the UFO family's own armed-cutscene hold — ANY cutscene armed
+     * in a Channeling-Stone room stands the room-level POST-event
+     * cadence down (the engine NEVER spawns the family outside the five
+     * drivers' spawn steps, ufo.c:10-11; the non-UFO cutscenes in these
+     * rooms have no saucers either — the engine's own law). The five UFO
+     * drivers' own arm (the emitter seeding) rides the walk's
+     * sh1_dms_driver_attach; this is the room-level gate alone. */
+    if (ovr.cut && sc.sh1x.ufoOverlay >= 0)
+        sh1_ufo_cutscene_hold();
     g_fireSeed = fireSeed;
     fire_init(&A.fire, sc.sh1x.fireOverlay);
     A.fire.enabled = sc.sh1x.hasEnvEffects && sc.sh1x.envFlagIsFire &&
@@ -7601,7 +7615,7 @@ int main(int argc, char **argv) {
            A.ufo.beam ? "on (the close-up arg3&1 variant)" : "off",
            A.ufo.atSet ? "(debug --ufo-at origin)" :
            A.ufo.nEmitters > 0 && A.ufo.em[0].binOnly ?
-           "(BINARY-ONLY .data origin — the documented (0,0,0) stand-in)" :
+           "(.data origin recovered from the disc BIN — W199)" :
            "(the verbatim decomp emitter origin)");
     else
     LOG_INFO("[ufo] disabled (overlay=%s)\n",

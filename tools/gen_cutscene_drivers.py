@@ -885,6 +885,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup, mode, cfg; }"
                " Sh1SemCFireStart;")
     out.append("typedef struct { int16_t step, fnGroup; } Sh1SemCFireKill;")
+
     out.append("/* W197 (vfxwire audit): THE CUTSCENE SMOKE STAGE rows --")
     out.append(" * func_800E7944(N) (map6_s04_2.c:3981-4066), the AMUSE1")
     out.append(" * parasite-smoke family: stage 0 = the START (the")
@@ -910,6 +911,23 @@ def emit_w2a(out, tab, files, anim):
     out.append("                 const char *dmsChara;")
     out.append("                 int32_t offXQ12, offYQ12, offZQ12; }")
     out.append("    Sh1SemCSmokeStage;")
+
+    out.append("/* W199 (the UFO spawn audit): THE PER-FRAME SAUCER ROWS --")
+    out.append(" * the five Channeling-Stone drivers' Particle_UfoSpawn")
+    out.append(" * sites (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so")
+    out.append(" * the case body re-spawns every game frame the step holds).")
+    out.append(" * sizeQ12 = arg1 (the sprite size), jitterQ12 = arg2 (the")
+    out.append(" * 3D scatter half-range), flags = the arg3 form (0 none /")
+    out.append(" * 1 the full-screen beam / 2 the i == 0 first-saucer beam")
+    out.append(" * -- map6_s01_2.c:795), emitters = the loop's saucer count")
+    out.append(" * (UFO4's ARRAY_SIZE(D_800D4174) = 5, UFO5's literal 15). The")
+    out.append(" * tail=1 rows are UFO5's POST-SWITCH block (map6_s02_2.c")
+    out.append(" * :578-592, held under steps 10/12/13) -- the walk's own")
+    out.append(" * accumulator law (D_800D3C8C) + the per-saucer skip gate")
+    out.append(" * (D_800D3C2C[i]) ride them. */")
+    out.append("typedef struct { int16_t step, fnGroup, sizeQ12, jitterQ12,"
+               " flags, emitters, tail; } Sh1SemCUfoSpawn;")
+
     out.append("/* W181 (blood audit): THE CUTSCENE BLOOD FAMILY -- the")
     out.append(" * case bodies' func_8005F6B0 splash / func_800625F4 pool")
     out.append(" * / func_8005E70C clear rows (env_effects.c:782-1089 /")
@@ -1424,6 +1442,7 @@ def emit_w2a(out, tab, files, anim):
             {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0)}
             for r in _dedupe(e.get("fireKills") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step"]))]
+
         # W197 (vfxwire audit): the cutscene smoke stage rows -- the
         # func_800E7944 family (AMUSE1's parasite smoke). Per-STEP rows
         # keyed (fnGroup, step, stage); repeat 1 = the per-tick stage-2
@@ -1441,6 +1460,22 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("smokeStages") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "stage"]))]
+
+        # W199 (the UFO spawn audit): the per-frame saucer rows -- the
+        # spawn args + the emitter count + the tail flag (the full row
+        # identity; the dedupe key mirrors the runtime loader's)
+        rows["ufoSpawns"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "sizeQ12": r.get("sizeQ12", 0),
+             "jitterQ12": r.get("jitterQ12", 0),
+             "flags": r.get("flags", 0), "emitters": r.get("emitters", 1),
+             "tail": r.get("tail", 0)}
+            for r in _dedupe(e.get("ufoSpawns") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "sizeQ12", "jitterQ12",
+                                                   "flags", "emitters",
+                                                   "tail"]))]
+
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C; the cites in the Sh1SemCBloodSplash block)
@@ -1882,6 +1917,7 @@ def emit_w2a(out, tab, files, anim):
               [r for n in sem_rows for r in sem_rows[n]["fireKills"]],
               "{ %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0)))
+
     # W197 (vfxwire): THE CUTSCENE SMOKE STAGE ROWS (map6_s04_2.c:2515/
     # :2521/:2528/:2534/:2543/:2657 -- the AMUSE1 parasite smoke)
     emit_rows("Sh1SemCSmokeStage", "k_semCSmokeStages",
@@ -1892,6 +1928,17 @@ def emit_w2a(out, tab, files, anim):
                          r.get("dmsChara", ""),
                          r.get("offXQ12", 0), r.get("offYQ12", 0),
                          r.get("offZQ12", 0)))
+
+    # W199: THE PER-FRAME SAUCER ROWS (ufo.c:13-29 -- the five
+    # Channeling-Stone drivers' 20 sites + the UFO5 tail fan-out)
+    emit_rows("Sh1SemCUfoSpawn", "k_semCUfoSpawns",
+              [r for n in sem_rows for r in sem_rows[n]["ufoSpawns"]],
+              "{ %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sizeQ12", 0), r.get("jitterQ12", 0),
+                         r.get("flags", 0), r.get("emitters", 1),
+                         r.get("tail", 0)))
+
     # W181: THE CUTSCENE BLOOD ROWS (env_effects.c:782-1089/:1861-1882/
     # :311-344 -- the splash/pool/clear of the corpus's 4 driver sites)
     emit_rows("Sh1SemCBloodSplash", "k_semCBloodSplashes",
@@ -2188,7 +2235,8 @@ def emit_w2a(out, tab, files, anim):
     # then the two new pools) — the struct and the initializer stay in
     # lockstep (the sentinel's arity derives from the row's own text).
     out.append("  const Sh1SemCFlagWrite *flagWrites; int nFlagWrites;")
-    out.append("  const Sh1SemCEventArm *eventArms; int nEventArms; }"
+    out.append("  const Sh1SemCEventArm *eventArms; int nEventArms;")
+    out.append("  const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -2228,6 +2276,7 @@ def emit_w2a(out, tab, files, anim):
              "fireStarts", "fireKills", "smokeStages",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
+             "ufoSpawns",
              "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -2274,7 +2323,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCBloodPools + %d, %d,'
                    ' k_semCBloodClears + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d,'
-                   ' k_semCFlagWrites + %d, %d, k_semCEventArms + %d, %d },'
+                   ' k_semCFlagWrites + %d, %d, k_semCEventArms + %d, %d,'
+                   ' k_semCUfoSpawns + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -2328,7 +2378,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "falls")], s.get("falls", 0),
                       off[(name, "vibPlays")], s.get("vibPlays", 0),
                       off[(name, "flagWrites")], s.get("flagWrites", 0),
-                      off[(name, "eventArms")], s.get("eventArms", 0)))
+                      off[(name, "eventArms")], s.get("eventArms", 0),
+                      off[(name, "ufoSpawns")], s.get("ufoSpawns", 0)))
     # W183 (the regeneration-proof law): the sentinel arity is DERIVED
     # from the LAST EMITTED ROW's own text — one " + " per family pair
     # (k_semCDisp + off, n, ...), so the count can never drift from the

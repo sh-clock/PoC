@@ -107,6 +107,40 @@ FIRE_CFG_BY_OVERLAY = {
     "MAP4_S01": "Map4S01",
 }
 
+# W199 (the UFO spawn audit): the decomp headers' extern array sizes --
+# the loop-form spawn sites carry ARRAY_SIZE(SYM) (UFO4's 5-ring,
+# map6_s01_2.c:775) and the size lives only in the header declaration
+# (extern VECTOR3 D_800D4174[5]; -- map6_s01.h:42). One lazy scan of
+# include/maps/*/*.h builds the map; D_800D3B78[] is declared UNSIZED
+# (map6_s02.h:60) so UFO5's loops carry the literal 15 in code instead.
+_ARRAY_SIZES = {}
+_ARRAY_SIZES_ROOT = None
+def array_sizes(decomp_root=None):
+    """the extern array sizes of the decomp headers, cached per root."""
+    global _ARRAY_SIZES_ROOT
+    if decomp_root is None:
+        return _ARRAY_SIZES
+    if _ARRAY_SIZES_ROOT == decomp_root and _ARRAY_SIZES:
+        return _ARRAY_SIZES
+    _ARRAY_SIZES.clear()
+    _ARRAY_SIZES_ROOT = decomp_root
+    inc = os.path.join(decomp_root, "include", "maps")
+    if os.path.isdir(inc):
+        for dirpath, _dirs, files in os.walk(inc):
+            for hf in files:
+                if not hf.endswith(".h"):
+                    continue
+                try:
+                    txt = open(os.path.join(dirpath, hf),
+                               encoding="utf-8", errors="replace").read()
+                except OSError:
+                    continue
+                for m in re.finditer(
+                        r"extern\s+\w+\s+(\w+)\s*\[\s*(\d+)\s*\]\s*;",
+                        txt):
+                    _ARRAY_SIZES.setdefault(m.group(1), int(m.group(2)))
+    return _ARRAY_SIZES
+
 CALL_PATTERNS = {
     # W171 (lens-flare audit): the case bodies' LENS-FLARE INHIBIT pair --
     # LensFlare_LensFlareDisable() / LensFlare_LensFlareEnable()
@@ -263,6 +297,34 @@ CALL_PATTERNS = {
     "bloodPosBuild": re.compile(
         r"pos\.(vx|vy|vz)\s*=\s*NPC_CHARA\(0\)\.position\."
         r"(?:vx|vy|vz)\s*\+\s*Q12\((-?[\d.]+)f\)"),
+    # W199 (the UFO cutscene spawn audit): the five Channeling-Stone
+    # drivers' per-frame saucer spawn -- Particle_UfoSpawn(pos, arg1,
+    # arg2, arg3) (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the
+    # drivers re-spawn EVERY game frame the step holds). The call
+    # forms in the corpus: the single-saucer site (&D_800E200C /
+    # &D_800D7D88 / &D_800F0180 -- steps 6/7/8/9 of UFO1/2/3,
+    # map1_s03.c:1523/1528/1534/1539, map4_s05.c:411/416/421/426,
+    # map5_s01.c:880/885/890/1015) and the LOOP forms -- UFO4's 5-ring
+    # (for (i = 0; i < ARRAY_SIZE(D_800D4174); i++), the steps 6/7/8/9
+    # sites map6_s01_2.c:775-779/784-788/793-797/821-825, arg3 the
+    # i == 0 close-up beam at step 8 :795) and UFO5's 15-saucer loops
+    # (steps 6/8/9 :471-474/:487-490/:495-499 + the POST-SWITCH tail
+    # block :578-592, held under `steps[0] == 10 || == 12 || == 13`
+    # :572-574 with the per-saucer skip gate `EventFlag_469 ||
+    # D_800D3C8C < D_800D3C2C[i]` :580 -- 20 sites over 5 driver fns,
+    # all unguarded-in-case except the tail). arg1 = the sprite size
+    # (Q12), arg2 = the 3D scatter half-range (Q12), arg3 bit 0 = the
+    # full-screen beam overlay.
+    "ufoSpawn": re.compile(
+        r"\bParticle_UfoSpawn\s*\(\s*&?(\w+)(?:\[\s*\w+\s*\])?"
+        r"\s*,\s*Q12\((\d+\.\d+)f\)\s*,\s*Q12\((\d+\.\d+)f\)"
+        r"\s*,\s*([^;)]+?)\s*\)"),
+    # W199: the loop heads enclosing the spawn calls (UFO4's
+    # ARRAY_SIZE(D_800D4174) ring + UFO5's literal-15 formations) --
+    # the emitter count rides the row.
+    "ufoLoopHead": re.compile(
+        r"for\s*\(\s*\w+\s*=\s*0\s*;\s*\w+\s*<\s*"
+        r"(?:ARRAY_SIZE\(\s*(\w+)\s*\)|(\d+))\s*;\s*\w+\++\s*\)"),
     "msg": re.compile(
         r"Event_DisplayMapMsgWithAudio\(\s*([^,]+?),\s*&(\w+)\s*,\s*"
         r"&?(\w+)\s*\)"),
@@ -2372,6 +2434,7 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # all-slot clear, fireKillHead here + the body line at the handler).
     fire_mode_by_case = {}
     fire_kill_pending = None
+
     # W197 (vfxwire): the smoke follow-state (the engine's D_800EBB7C
     # map-global, bss-zeroed: 0 = the MSB/Cybil back bone + SVECTOR(0,
     # 0xFFD7, -21) Q8, 1 = the ICU/parasite bone + SVECTOR(0, 0xFFF2, 20)
@@ -2379,6 +2442,35 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # re-anchor targets the LAST stage-0/1 bone. The offsets are carried
     # at Q12 (the engine's Q8 bone-local gte product * 16, :4015-4027).
     smoke_follow = ["MSB", (0, -656, -336)]
+
+    # W199 (the UFO spawn audit): the loop heads of the fn with their
+    # brace SCOPE (the emitter count of the loop-form spawn sites) --
+    # ARRAY_SIZE(SYM) resolves through the decomp headers' extern
+    # array declarations (D_800D4174[5], map6_s01.h:42; UFO5's loops
+    # carry the literal 15, map6_s02_2.c:471 -- D_800D3B78[] is
+    # declared UNSIZED, map6_s02.h:60, the literal is the only source).
+    # Each head's scope closes at its matching brace, so the handler
+    # resolves the ENCLOSING loop of every spawn call exactly.
+    ufo_loop_scopes = []      # [head_line, end_line, count, sym]
+    _us = array_sizes(os.path.abspath(os.path.join(
+        ov.dir, "..", "..", "..")))
+    for _hl, _l in body:
+        _mh = CALL_PATTERNS["ufoLoopHead"].search(_l)
+        if not _mh:
+            continue
+        _sym = _mh.group(1)
+        _n = int(_mh.group(2)) if _mh.group(2) else _us.get(_sym, 0)
+        _depth = _l.count("{") - _l.count("}")
+        _el = _hl
+        for _jl, _jl_line in body:
+            if _jl < _hl:
+                continue
+            _depth += _jl_line.count("{") - _jl_line.count("}")
+            if _jl > _hl and _depth <= 0:
+                _el = _jl
+                break
+        ufo_loop_scopes.append([_hl, _el, _n, _sym])
+
     for bl, l in body:
         mc = CALL_PATTERNS["timerC6Clamp"].search(l)
         if mc:
@@ -3677,6 +3769,60 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "cite": cite, "fn": fn})
             continue
 
+        # W199 (the UFO spawn audit): the per-frame saucer spawn — see
+        # the CALL_PATTERNS entry for the full law. The in-switch sites
+        # (UFO1-3's single calls, UFO4's 5-ring + i==0 beam at step 8,
+        # UFO5's 15-loops at steps 6/8/9) attribute to their case; the
+        # POST-SWITCH tail (UFO5 :578-592) rides the equality fan-out
+        # (the W180 range variant's sibling: the guard's
+        # `steps[0] == 10 || == 12 || == 13` -> one row per step, with
+        # the per-saucer skip gate carried as the row's guard text).
+        m = CALL_PATTERNS["ufoSpawn"].search(line)
+        if m:
+            arg3 = m.group(4).strip()
+            if arg3 == "0":
+                flags = 0
+            elif arg3 == "1":
+                flags = 1
+            elif arg3 == "i == 0":
+                flags = 2     # the step-8 close-up: ONLY saucer 0 beams
+            else:
+                raise ValueError(
+                    "[W199] Particle_UfoSpawn arg3 form %r not in the "
+                    "corpus law (0 / 1 / i == 0) at %s:%d"
+                    % (arg3, fname, lineno))
+            # the enclosing loop (the emitter count); the single sites
+            # (no loop in scope) are the one-saucer drivers UFO1/2/3
+            n = 1
+            for h, e, cnt, _sym in ufo_loop_scopes:
+                if h <= lineno <= e and cnt > 0:
+                    n = cnt
+            steps_out = [step]
+            is_tail = 0
+            if step == -2:
+                # the post-switch tail: the guard's step equalities
+                gs = guard or ""
+                eqs = sorted({int(x) for x in re.findall(
+                    r"sysStateSteps\[0\]\s*==\s*(\d+)", gs)})
+                if not eqs:
+                    print("[W199] post-switch ufo spawn at %s:%d with "
+                          "no step equality in guard %r — skipped"
+                          % (fname, lineno, gs))
+                    continue
+                steps_out = eqs
+                is_tail = 1
+            for st in steps_out:
+                row = {"kind": "ufoSpawn", "step": st,
+                       "emitters": n,
+                       "sizeQ12": q12_of(float(m.group(2))),
+                       "jitterQ12": q12_of(float(m.group(3))),
+                       "flags": flags,
+                       "cite": cite, "fn": fn}
+                if is_tail:
+                    row["guard"] = guard
+                    row["tail"] = 1
+                rows.append(row)
+            continue
         m = CALL_PATTERNS["dmsLoad"].search(line)
         if m:
             rows.append({"kind": "dmsLoad", "step": step,
@@ -4427,6 +4573,11 @@ def main():
                  # clear of the func_8005F6B0/func_800625F4/func_8005E70C
                  # family)
                  "bloodSplashes": [], "bloodPools": [], "bloodClears": [],
+                 # W199 (the UFO spawn audit): the five Channeling-Stone
+                 # drivers' per-frame saucer spawn rows (the per-step
+                 # sizes/jitter/arg3 form + the emitter count; the
+                 # UFO5 post-switch tail rows carry the skip gate)
+                 "ufoSpawns": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -4611,6 +4762,13 @@ def main():
                         r.get("growthArg"))
             if k == "bloodClear":
                 return (k, r["step"], r.get("filtered"))
+            # W199: the UFO spawn rows dedupe on the full site identity
+            # (the step + the args + the emitter count; the tail rows
+            # carry their step per the equality fan-out)
+            if k == "ufoSpawn":
+                return (k, r["step"], r.get("sizeQ12"),
+                        r.get("jitterQ12"), r.get("flags"),
+                        r.get("emitters"), r.get("tail", 0))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -4800,6 +4958,9 @@ def main():
                     entry["bloodPools"].append(r)
                 elif k == "bloodClear":
                     entry["bloodClears"].append(r)
+                # W199 (the UFO spawn audit): the per-frame saucer rows
+                elif k == "ufoSpawn":
+                    entry["ufoSpawns"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -5253,6 +5414,8 @@ def main():
             "bloodSplashes": len(entry["bloodSplashes"]),
             "bloodPools": len(entry["bloodPools"]),
             "bloodClears": len(entry["bloodClears"]),
+            # W199 (the UFO spawn audit): the per-frame saucer rows
+            "ufoSpawns": len(entry["ufoSpawns"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
@@ -5410,7 +5573,7 @@ def main():
                    "them back-to-back, so the compiled class is the "
                    "sequential hand-off (disp 0); chainLink{} carries "
                    "the link's flag + cites. "
-                   "W181 (sub-bug 3): a crossfades[] row may carry "
+                   "W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds — sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). ""W181 (sub-bug 3): a crossfades[] row may carry "
                    "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
                    "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
                    "MASTER class: the master's own crossfade past the "
