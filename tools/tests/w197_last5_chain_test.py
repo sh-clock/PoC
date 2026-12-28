@@ -206,6 +206,22 @@ def main():
     # 7. the END ----------------------------------------------------------
     check("the chain walk reaches its END (the DEFAULT clause)",
           "the DEFAULT clause — the cutscene END" in out)
+    # 8. W203: the default-clause HIDE rows --------------------------------
+    # the god-birth fn0's own `default:` body (map7_s03_3.c:7062-7068) runs
+    # `D_800F4805++; func_800E9490(&NPC_CHARA(1))` — the Dahlia HIDE —
+    # BEFORE the master advances to the farewell segment: she is GONE
+    # before "Thank you daddy" plays (the owner's "characters that are
+    # supposed to be visible only at a specific time never disappear"
+    # defect class; the 8-site family: LAST5 :7066, LAST3 :6574-6575,
+    # LAST4 :6925, LAST12 :5832, ENDAA/ENDAB :7601, ENDC :7985 — the
+    # W203 sem_default_spawns2_rows fire at the chain hand-off)
+    i_hide = out.find("[cutscene] step -1: func_800E9490(&NPC_CHARA(1))")
+    check("the fn0 default-clause Dahlia HIDE fires (the step -1 "
+          "spawns2 row, map7_s03_3.c:7066)", i_hide >= 0)
+    i_ep = out.find("msg 82 starts at step")
+    check("the HIDE precedes the farewell's first line (the engine's "
+          "sub-fn default -> master advance order)",
+          0 <= i_hide < i_ep if (i_hide >= 0 and i_ep >= 0) else False)
 
     print()
     print("log: %s" % os.path.join(tmp, "chain.log"))
