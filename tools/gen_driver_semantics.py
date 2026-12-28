@@ -617,6 +617,51 @@ CALL_PATTERNS = {
     # DIFFERENT family and stay in the decomp only.
     "lightIntensity": re.compile(
         r"\bg_SysWork\.lightIntensity\s*=\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*;"),
+    # W197-LIGHT (the lightSets audit): THE FIXED-POSE light writes — the
+    # case body's Math_Vector3Set(&g_SysWork.lightPosition, ...) + the
+    # paired Math_SetSVectorFast[Sum](&g_SysWork.lightRotation, ...) (or
+    # the SQSU direct struct writes). The pose HALF of the scripted
+    # light: the intensity half is the lightIntensity family above; the
+    # pose half reaches the render through the same NULL-bone world
+    # light (Gfx_FlashlightPositionUpdate coord1==NULL,
+    # bodyprog_80055028.c:254-259) with the rot feeding func_8003F4DC's
+    # Custom branch (effects.c:528-569: vy=-sin(vx), vz=cos(vx)cos(vy),
+    # vx=cos(vx)sin(vy)). 8 rows over 5 drivers: HSPTL6 case 0 + 18
+    # (map7_s00_2.c:149-150/:251-253), HSPTL4 case 0 (map4_s04_2.c:322-
+    # 324), HSPTL3 case 0 (map3_s04_2.c:296-298), AQRM fn2 case 0/9/21
+    # (map4_s01_2.c:850-852/:949-950/:1009-1010 — the case-21 write is
+    # the engine's own DEAD row: the post-switch DMS LIGHT block
+    # (:1097-1103, gated steps >= 21, timer3=Q12(217) set at :1013 the
+    # same tick) overwrites it within the one driver call; carried
+    # verbatim), SQSU case 0 (map4_s01_2.c:1176-1182, the struct-write
+    # form).
+    "lightSetPos": re.compile(
+        r"Math_Vector3Set\(\s*&\s*g_SysWork\.lightPosition\s*,"
+        r"\s*([^;]+)\)\s*;"),
+    "lightSetRot": re.compile(
+        r"Math_SetSVectorFast(?:Sum)?\(\s*&\s*g_SysWork\.lightRotation\s*,"
+        r"\s*([^;]+)\)\s*;"),
+    "lightSetPosW": re.compile(
+        r"g_SysWork\.lightPosition\.v([xyz])\s*=\s*([^;]+)\s*;"),
+    "lightSetRotW": re.compile(
+        r"g_SysWork\.lightRotation\.v([xyz])\s*=\s*([^;]+)\s*;"),
+    # W197-LIGHT: the AMUSE1 finale ORBIT's angle-state writes —
+    # D_800ED5B6 (the orbit angle, q3_12 turns), D_800EBA30 (the
+    # carousel base rate) and D_800ED5B4 (the extra rate). The update
+    # law lives in func_800E636C (map6_s04_2.c:3550-3551, called from
+    # Map_WorldObjectsUpdate every game frame, game_sys_states.c:137-139
+    # — AFTER the driver's own read):
+    #   D_800ED5B6 += Q12_MULT_PRECISE(g_DeltaTime, D_800EBA30);
+    #   D_800ED5B6  = Q12_ANGLE_NORM_U(Q12_MULT_PRECISE(g_DeltaTime,
+    #                                        D_800ED5B4) + D_800ED5B6);
+    # During the AMUSE1 cutscene base stays 0 (case 0 writes 0 and
+    # func_800E636C's controlState==1 ramp CLAMPs it back to 0 — Cybil's
+    # health is NO_VALUE=-1, so the `health > 0` test takes the += 50
+    # branch, clamped at 0), so the finale's rate is the extra term
+    # alone: -0x7A q3_12/s, set at case 21 (map6_s04_2.c:2612).
+    "lightOrbitParam": re.compile(
+        r"\b(D_800ED5B6|D_800EBA30|D_800ED5B4)\s*=\s*"
+        r"(-?0x[0-9A-Fa-f]+|-?\d+)\s*;"),
     "sfxPos": re.compile(
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\(\s*"
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
@@ -867,7 +912,12 @@ def q12_of(lit):
     """Q12(x) -> the q19_12 int, C-faithful: TO_FIXED(x, 12) =
     (s32)((x) * (1 << 12)) (fixed_point.h:30-31) — the float32 literal,
     an EXACT power-of-two scale, then the s32 cast TRUNCATES toward zero
-    (Q12(0.8f) = 3276, NOT round()=3277; Q12_ANGLE(11.3f) = 128)."""
+    (Q12(0.8f) = 3276, NOT round()=3277; Q12_ANGLE(11.3f) = 128).
+    W201: accepts the RAW REGEX GROUP STRING too (the lightOrbit row's
+    '0.2188' / '4.8' captures — the f-suffix, if the group carried one,
+    strips before the float32 round-trip)."""
+    if isinstance(lit, str):
+        lit = float(lit.rstrip("f"))
     return int(f32(lit) * 4096.0)
 
 
@@ -939,6 +989,64 @@ def parse_lit(tok):
         v = int(m.group(1), 16)
         return v / 4096.0, v, raw
     return None, None, raw
+
+
+# ------------------------------------------------- W197-LIGHT (lightSets) --
+# the lightSet argument evaluator: a Q12(x)/Q12_ANGLE(d)/bare-int/hex
+# literal, a sharedData_800D8568_1_s05.field_XX reference (resolved from
+# the SAME case body's own literal write — the AQRM fn2 case-0 form,
+# map4_s01_2.c:839-840 write field_20 = 0xB04B0 / field_24 = 0x132CE then
+# :850 reads them), or `field + Q12(x)` (the :850 vz form field_24 +
+# Q12(1.5f)). Returns the exact q19_12/q3_12 int the engine stores, or
+# None for a non-literal expression (the row is then NOT emitted — the
+# honest loud gap, never a guess).
+def lightset_arg(tok, shared_fields):
+    tok = tok.strip()
+    m = re.match(r"^(sharedData_\w+\.field_\w+)\s*\+\s*(.+)$", tok)
+    if m:
+        base = lightset_arg(m.group(1), shared_fields)
+        add = lightset_arg(m.group(2), shared_fields)
+        if base is None or add is None:
+            return None
+        return base + add
+    if tok in shared_fields:
+        return shared_fields[tok]
+    if re.fullmatch(r"-?\d+", tok):
+        return int(tok)
+    f, q, _raw = parse_lit(tok)
+    if q is not None:
+        return q
+    return None
+
+
+# the AMUSE1 finale ORBIT pose block — the post-switch
+# `if (g_SysWork.sysStateSteps[0] >= 22 && <= 27)` block whose
+# lightPosition/lightRotation ride the D_800ED5B6 orbit
+# (map6_s04_2.c:2670-2698). Whitespace-collapsed text (the call spans
+# 4 source lines); the ONE corpus site — a second match is the loud
+# reject.
+# W201 (the dead W197 agent's carry, FIXED): the WIP form never
+# matched — TWO defects: (a) the Cos-branch backrefs `Q12(\4)`/
+# `Q12(\5)` reproduced the capture WITHOUT its `f` suffix while the
+# source text carries `Q12(0.2188f)`/`Q12(4.8f)` (the f lives OUTSIDE
+# the capture group), so the backref could never see the real text;
+# (b) the joined fn text kept the lines' LEADING INDENT so every
+# multi-line joint ran many spaces where the pattern demanded one.
+# The fixes: the `f?` rides the BACKREF (outside \4/\5), and the
+# join strips each line first.
+LIGHT_ORBIT_BLOCK = re.compile(
+    r"if \(g_SysWork\.sysStateSteps\[0\] >= (\d+) && "
+    r"g_SysWork\.sysStateSteps\[0\] <= (\d+)\) \{ .*?"
+    r"Math_Vector3Set\(&g_SysWork\.lightPosition, "
+    r"FP_FROM\(Math_Sin\((\w+) - Q12\(([\d.]+)f?\)\) \* "
+    r"Q12\(([\d.]+)f?\), Q12_SHIFT\) \+ Q12\(([-\d.]+)f?\), "
+    r"Q12\(([-\d.]+)f?\), "
+    r"FP_FROM\(Math_Cos\(\3 - Q12\(\4f?\)\) \* Q12\(\5f?\), "
+    r"Q12_SHIFT\) "
+    r"\+ Q12\(([-\d.]+)f?\)\); .*?"
+    r"Math_SetSVectorFast\(&g_SysWork\.lightRotation, "
+    r"Q12_ANGLE\(([-\d.]+)f?\), \(\3 \+ Q12_ANGLE\(([-\d.]+)f?\)\), "
+    r"Q12_ANGLE\(([-\d.]+)f?\)\);", re.S)
 
 
 # ------------------------------------------------------------ W135-A2 --
@@ -2707,6 +2815,67 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         mg = CALL_PATTERNS["bloodRepeatGate"].search(l)
         if mg:
             blood_repeat_gate = float(mg.group(1))
+    # W197-LIGHT (lightSets audit): the sharedData literal map (the
+    # AQRM fn2 case-0 form — the case body writes
+    # sharedData_800D8568_1_s05.field_20 = 0xB04B0 / field_24 = 0x132CE
+    # at map4_s01_2.c:839-840, then the :850 Math_Vector3Set reads them)
+    # — a LINE-ORDERED pending list the main loop drains as it passes
+    # each write, so the resolution sees exactly the writes the engine
+    # has run at the read's own line. Plus the per-case lightSet
+    # partials (the pos/rot halves), and the AMUSE1 orbit-block scan.
+    ls_shared_pending = []
+    ls_shared_fields = {}
+    ls_partials = {}
+    _shared_w = re.compile(
+        r"^(sharedData_\w+\.field_\w+)\s*=\s*"
+        r"(-?0x[0-9A-Fa-f]+|-?\d+)\s*;")
+    for bl, l in body:
+        ms = _shared_w.match(l.strip())
+        if ms:
+            ls_shared_pending.append(
+                (bl, ms.group(1), int(ms.group(2), 0)))
+    ls_shared_idx = 0
+    # the ORBIT block (the AMUSE1 finale — the post-switch steps 22..27
+    # orbit whose pose rides D_800ED5B6, map6_s04_2.c:2685-2698). ONE
+    # corpus site: a second match anywhere is the loud reject.
+    orbit_row = None
+    # W201: STRIPPED lines — the multi-line Math_Vector3Set's joints run
+    # one space (the WIP's unstripped join ran the indent between the
+    # wrapped arg lists, so the single-space pattern never matched)
+    _fn_text = " ".join(l.strip() for _, l in body)
+    _mo = LIGHT_ORBIT_BLOCK.search(_fn_text)
+    if _mo:
+        orbit_row = {
+            "kind": "lightOrbit", "step": int(_mo.group(1)),
+            "stepLo": int(_mo.group(1)), "stepHi": int(_mo.group(2)),
+            "angleVar": _mo.group(3),
+            "phaseQ12": q12_of(_mo.group(4)),
+            "radiusQ12": q12_of(_mo.group(5)),
+            "cxQ12": q12_of(_mo.group(6)),
+            "cyQ12": q12_of(_mo.group(7)),
+            "czQ12": q12_of(_mo.group(8)),
+            "rotXQ12": q12_of(float(_mo.group(9)) / 360.0),
+            "rotYOffQ12": q12_of(float(_mo.group(10)) / 360.0),
+            "rotZQ12": q12_of(float(_mo.group(11)) / 360.0),
+            "cite": None, "fn": fn}
+        for bl, l in body:
+            if ("Math_Vector3Set(&g_SysWork.lightPosition, "
+                    "FP_FROM(Math_Sin(%s" % _mo.group(3)) in l:
+                # W201: POST-switch — the block sits AFTER the switch's
+                # closing brace (map6_s04_2.c:2670, the steps 22..27 gate
+                # reads the case body's own increment); the WIP mislabeled
+                # it "pre-switch"
+                orbit_row["cite"] = "src/maps/%s/%s:%d (%s, post-switch)" \
+                    % (ov.key.lower(), fname, bl, fn)
+                break
+        if orbit_row["cite"] is None:
+            orbit_row["cite"] = "src/maps/%s/%s (%s, post-switch)" % (
+                ov.key.lower(), fname, fn)
+        if LIGHT_ORBIT_BLOCK.search(_fn_text, _mo.end()):
+            raise SystemExit(
+                "gen_driver_semantics: %s carries a SECOND light-orbit "
+                "block — the one-row form needs the engine's own "
+                "single-site law" % fn)
     for lineno, line, case, guard in sweep_cases(
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
@@ -2721,6 +2890,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             stepc = "case %d" % case
         cite = "src/maps/%s/%s:%d (%s, %s)" % (
             ov.key.lower(), fname, lineno, fn, stepc)
+        # W197-LIGHT: drain the sharedData writes this fn has run so far
+        # (the line-ordered pending — the read at :850 sees :839-840)
+        while (ls_shared_idx < len(ls_shared_pending) and
+                ls_shared_pending[ls_shared_idx][0] <= lineno):
+            _f, _v = ls_shared_pending[ls_shared_idx][1:3]
+            ls_shared_fields[_f] = _v
+            ls_shared_idx += 1
 
         m = CALL_PATTERNS["msg"].search(line)
         if m:
@@ -3555,6 +3731,66 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "valueQ12": q12_of(v), "valueF": v,
                          "cite": cite, "fn": fn})
             continue
+        # W197-LIGHT (lightSets audit): the FIXED-POSE writes. The
+        # position + rotation halves accumulate into the case's partial
+        # (the Math_Vector3Set / SetSVectorFast[Sum] pair and the SQSU
+        # struct-write form all land in the same slots); the row is
+        # emitted at the sweep's end when the case's position half is
+        # complete. The engine runs the pair ONCE per entry
+        # (game.h:506-514) — the same one-shot law as lightIntensity.
+        if case is not None:
+            m = CALL_PATTERNS["lightSetPos"].search(line)
+            if m:
+                args = split_args(m.group(1))
+                vals = [lightset_arg(a, ls_shared_fields)
+                        for a in args[:3]]
+                if len(vals) == 3 and all(v is not None for v in vals):
+                    p = ls_partials.setdefault(
+                        case, {"pos": [None] * 3, "rot": [None] * 3,
+                               "posCite": cite, "rotCite": None})
+                    p["pos"] = vals
+                    p["posCite"] = cite
+                continue
+            m = CALL_PATTERNS["lightSetRot"].search(line)
+            if m:
+                args = split_args(m.group(1))
+                vals = [lightset_arg(a, ls_shared_fields)
+                        for a in args[:3]]
+                if len(vals) == 3 and all(v is not None for v in vals):
+                    p = ls_partials.setdefault(
+                        case, {"pos": [None] * 3, "rot": [None] * 3,
+                               "posCite": None, "rotCite": cite})
+                    p["rot"] = vals
+                    p["rotCite"] = cite
+                continue
+            m = CALL_PATTERNS["lightSetPosW"].search(line)
+            if m:
+                v = lightset_arg(m.group(2), ls_shared_fields)
+                if v is not None:
+                    p = ls_partials.setdefault(
+                        case, {"pos": [None] * 3, "rot": [None] * 3,
+                               "posCite": cite, "rotCite": None})
+                    p["pos"]["xyz".index(m.group(1))] = v
+                    p["posCite"] = p["posCite"] or cite
+                continue
+            m = CALL_PATTERNS["lightSetRotW"].search(line)
+            if m:
+                v = lightset_arg(m.group(2), ls_shared_fields)
+                if v is not None:
+                    p = ls_partials.setdefault(
+                        case, {"pos": [None] * 3, "rot": [None] * 3,
+                               "posCite": None, "rotCite": cite})
+                    p["rot"]["xyz".index(m.group(1))] = v
+                    p["rotCite"] = p["rotCite"] or cite
+                continue
+            # W197-LIGHT: the orbit angle-state writes (one-shot rows —
+            # the AMUSE1/PARK-death case-0 resets and the case-21 rate)
+            m = CALL_PATTERNS["lightOrbitParam"].search(line)
+            if m:
+                rows.append({"kind": "lightOrbitParam", "step": step,
+                             "var": m.group(1), "value": int(m.group(2), 0),
+                             "cite": cite, "fn": fn})
+                continue
         # W127/F8: Event_CharaAnimPlayToEnd(&chara, animState) — the
         # SetState + await-End sub-machine (events_util.c:715-731).
         m = CALL_PATTERNS["playtoend"].search(line)
@@ -4206,6 +4442,24 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         hum["cite"] = hum["sites"][0]
         hum["fn"] = fn
         rows.append(hum)
+    # W197-LIGHT (lightSets audit): the emission — one lightSet row per
+    # case whose POSITION half completed (the rotation half rides along;
+    # hasRot marks it — every corpus site writes both halves). A partial
+    # whose position half did not resolve (a non-literal arg) is the
+    # honest loud gap: no row, never a guess.
+    for case in sorted(ls_partials):
+        p = ls_partials[case]
+        if any(v is None for v in p["pos"]):
+            continue
+        has_rot = all(v is not None for v in p["rot"])
+        rows.append({"kind": "lightSet",
+                     "step": step_label(case),
+                     "posQ12": list(p["pos"]),
+                     "rotQ12": list(p["rot"]) if has_rot else [0, 0, 0],
+                     "hasRot": 1 if has_rot else 0,
+                     "cite": p["posCite"] or p["rotCite"], "fn": fn})
+    if orbit_row is not None:
+        rows.append(orbit_row)
     return rows, resets, None
 
 
@@ -4832,6 +5086,12 @@ def main():
                 # g_SysWork.lightIntensity = Q12(x) writes — the WORLD
                 # LIGHT multiplier (effects.c:476-478)
                 "lightIntensities": [],
+                # W197-LIGHT (lightSets audit): the case bodies' FIXED
+                # light-pose writes (Math_Vector3Set/SetSVectorFast pairs
+                # + the SQSU struct form), the AMUSE1 finale ORBIT's
+                # angle-state writes and its one orbit-pose row
+                "lightSets": [], "lightOrbitParams": [],
+                "lightOrbits": [],
                  # W148: the per-tick SubCharacter fade factor rows
                  # (timer_C6 — the WorldGfx_CharaDraw dim law)
                  "timerC6s": [],
@@ -5175,6 +5435,13 @@ def main():
                     entry["awaitAnims"].append(r)
                 elif k == "timerSet":
                     entry["timerSets"].append(r)
+                # W197-LIGHT (lightSets audit): the three families
+                elif k == "lightSet":
+                    entry["lightSets"].append(r)
+                elif k == "lightOrbitParam":
+                    entry["lightOrbitParams"].append(r)
+                elif k == "lightOrbit":
+                    entry["lightOrbits"].append(r)
                 elif k == "animTimerClamp":
                     entry.setdefault("_animTimerClamps", []).append(r)
                 elif k == "lightIntensity":

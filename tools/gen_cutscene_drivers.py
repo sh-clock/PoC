@@ -815,6 +815,27 @@ def emit_w2a(out, tab, files, anim):
                " engine stores (Q12(x) truncates, fixed_point.h:30-31). */")
     out.append("typedef struct { int16_t step, fnGroup;"
                " int32_t valueQ12; } Sh1SemCLightInt;")
+    # W201 (lightSets audit): the three POSE families -- the fixed-pose
+    # rows (Math_Vector3Set + Math_SetSVectorFast[Sum] pairs + the SQSU
+    # struct-write form; the NULL-bone world-light carrier,
+    # Gfx_FlashlightPositionUpdate coord1==NULL
+    # bodyprog_80055028.c:254-259 + func_8003F4DC's Custom branch
+    # effects.c:528-569), the orbit's one-shot angle-state writes
+    # (var: 0 = D_800ED5B6 the angle, 1 = D_800EBA30 the base rate,
+    # 2 = D_800ED5B4 the extra rate -- the func_800E636C advance state,
+    # map6_s04_2.c:3550-3551), and the ONE orbit-pose row (the
+    # post-switch steps 22..27 block, map6_s04_2.c:2670-2698:
+    # pos = (sin(angle-phase)*radius >> 12) + cx, cy,
+    #        (cos(angle-phase)*radius >> 12) + cz;
+    #  rot = (rotX, angle + rotYOff, rotZ)).
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t posQ12[3], rotQ12[3]; int8_t hasRot; }"
+               " Sh1SemCLightSet;")
+    out.append("typedef struct { int16_t step, fnGroup, var;"
+               " int32_t value; } Sh1SemCLightOrbitParam;")
+    out.append("typedef struct { int16_t fnGroup, stepLo, stepHi;"
+               " int32_t phaseQ12, radiusQ12, cxQ12, cyQ12, czQ12,"
+               " rotXQ12, rotYOffQ12, rotZQ12; } Sh1SemCLightOrbit;")
     out.append("/* W171 (lens-flare audit): the case body's LENS-FLARE"
                " INHIBIT write -- LensFlare_LensFlareDisable() /"
                " LensFlare_LensFlareEnable() (lens_flare.c:36-44:"
@@ -1433,6 +1454,58 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lightIntensities") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "valueQ12"]))]
+        # W201 (lightSets audit): THE FIXED light-POSE rows -- the case
+        # bodies' Math_Vector3Set(&g_SysWork.lightPosition, ...) +
+        # Math_SetSVectorFast[Sum](&g_SysWork.lightRotation, ...) pairs
+        # and the SQSU struct-write form. 8 rows over 5 drivers. The
+        # pose reaches the render through the NULL-bone world light
+        # (Gfx_FlashlightPositionUpdate coord1==NULL,
+        # bodyprog_80055028.c:254-259) with the rot feeding
+        # func_8003F4DC's Custom branch (effects.c:528-569).
+        rows["lightSets"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "posQ12": list(r.get("posQ12") or [0, 0, 0]),
+             "rotQ12": list(r.get("rotQ12") or [0, 0, 0]),
+             "hasRot": 1 if r.get("hasRot") else 0}
+            for r in _dedupe(e.get("lightSets") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "posQ12", "rotQ12",
+                                                   "hasRot"]))]
+        # W201: the AMUSE1 finale ORBIT's angle-state writes -- the
+        # one-shot D_800ED5B6/D_800EBA30/D_800ED5B4 assignments (the
+        # AMUSE1 + PARK case-0 resets + the case-21 extra rate -0x7A).
+        # var: 0 = D_800ED5B6 (the orbit angle), 1 = D_800EBA30 (the
+        # carousel base rate), 2 = D_800ED5B4 (the extra rate) -- the
+        # func_800E636C advance state (map6_s04_2.c:3550-3551).
+        _orbit_var = {"D_800ED5B6": 0, "D_800EBA30": 1, "D_800ED5B4": 2}
+        rows["lightOrbitParams"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "var": _orbit_var.get(r.get("var"), -1),
+             "value": r.get("value", 0)}
+            for r in _dedupe(e.get("lightOrbitParams") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step", "var",
+                                                   "value"]))]
+        # W201: the AMUSE1 finale ORBIT pose row -- ONE per driver at
+        # most (the extractor's own second-match loud reject enforces
+        # the single-site law; the post-switch steps 22..27 block whose
+        # light pose rides D_800ED5B6, map6_s04_2.c:2670-2698).
+        _lor = e.get("lightOrbits") or []
+        if len(_lor) > 1:
+            raise SystemExit(
+                "gen_cutscene_drivers: %s carries %d lightOrbit rows -- "
+                "the one-row form needs the extractor's own single-site "
+                "law" % (name, len(_lor)))
+        rows["lightOrbits"] = [{
+            "fnGroup": r.get("fnGroup", 0),
+            "stepLo": r.get("stepLo", 0), "stepHi": r.get("stepHi", 0),
+            "phaseQ12": r.get("phaseQ12", 0),
+            "radiusQ12": r.get("radiusQ12", 0),
+            "cxQ12": r.get("cxQ12", 0), "cyQ12": r.get("cyQ12", 0),
+            "czQ12": r.get("czQ12", 0),
+            "rotXQ12": r.get("rotXQ12", 0),
+            "rotYOffQ12": r.get("rotYOffQ12", 0),
+            "rotZQ12": r.get("rotZQ12", 0)}
+            for r in _lor]
         # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
         # Disable/Enable rows -- per-STEP rows (a driver may Disable at
         # case 0 and Enable again mid-cutscene: GARAGE1 11/29, NURSE2
@@ -1945,6 +2018,37 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("valueQ12", 0)))
 
+    # W201: THE FIXED light-POSE ROWS (map7_s00_2.c:149-150/:251-253,
+    # map4_s04_2.c:322-324, map3_s04_2.c:296-298, map4_s01_2.c:850-852/
+    # :949-950/:1009-1010/:1176-1182 -- the one-shot per step entry,
+    # game.h:506-514)
+    emit_rows("Sh1SemCLightSet", "k_semCLightSets",
+              [r for n in sem_rows for r in sem_rows[n]["lightSets"]],
+              "{ %d, %d, { %d, %d, %d }, { %d, %d, %d }, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r["posQ12"][0], r["posQ12"][1], r["posQ12"][2],
+                         r["rotQ12"][0], r["rotQ12"][1], r["rotQ12"][2],
+                         r.get("hasRot", 0)))
+    # W201: the ORBIT's one-shot angle-state writes (map6_s04_2.c:2453-
+    # 2454/:2612 + PARK's :2309-2310)
+    emit_rows("Sh1SemCLightOrbitParam", "k_semCLightOrbitParams",
+              [r for n in sem_rows
+               for r in sem_rows[n]["lightOrbitParams"]],
+              "{ %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("var", 0), r.get("value", 0)))
+    # W201: the ONE orbit-pose row (the AMUSE1 finale, map6_s04_2.c:
+    # 2670-2698)
+    emit_rows("Sh1SemCLightOrbit", "k_semCLightOrbits",
+              [r for n in sem_rows for r in sem_rows[n]["lightOrbits"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("fnGroup", 0), r.get("stepLo", 0),
+                         r.get("stepHi", 0), r.get("phaseQ12", 0),
+                         r.get("radiusQ12", 0), r.get("cxQ12", 0),
+                         r.get("cyQ12", 0), r.get("czQ12", 0),
+                         r.get("rotXQ12", 0), r.get("rotYOffQ12", 0),
+                         r.get("rotZQ12", 0)))
+
     # W171: THE LENS-FLARE INHIBIT ROWS (lens_flare.c:36-44)
     emit_rows("Sh1SemCLensFlare", "k_semCLensFlares",
               [r for n in sem_rows for r in sem_rows[n]["lensFlares"]],
@@ -2324,6 +2428,14 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns;")
     out.append("  const Sh1SemCHumLoop *humLoops; int nHumLoops; }"
                " Sh1SemCDriver;")
+    out.append("  const Sh1SemCEventArm *eventArms; int nEventArms; ")
+    # W201: the lightSets family's three row sets (the fixed poses +
+    # the orbit state writes + the one orbit-pose row)
+    out.append("  const Sh1SemCLightSet *lightSets; int nLightSets;")
+    out.append("  const Sh1SemCLightOrbitParam *lightOrbitParams;"
+               " int nLightOrbitParams;")
+    out.append("  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; }")
+    out.append("                     Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
     out.append("static const int8_t k_semCDisp[] = {")
@@ -2362,9 +2474,9 @@ def emit_w2a(out, tab, files, anim):
              "fireStarts", "fireKills", "smokeStages",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
-             "ufoSpawns",
-             "humLoops",
-             "falls", "vibPlays"):
+             "ufoSpawns", "humLoops",
+             "falls", "vibPlays",
+             "lightSets", "lightOrbitParams", "lightOrbits"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
             n = spans[name].get(k, 0)
@@ -2412,7 +2524,10 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d,'
                    ' k_semCFlagWrites + %d, %d, k_semCEventArms + %d, %d,'
                    ' k_semCUfoSpawns + %d, %d,'
-                   ' k_semCHumLoops + %d, %d },'
+                   ' k_semCHumLoops + %d, %d,'
+                   ' k_semCLightSets + %d, %d,'
+                   ' k_semCLightOrbitParams + %d, %d,'
+                   ' k_semCLightOrbits + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -2468,7 +2583,11 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "flagWrites")], s.get("flagWrites", 0),
                       off[(name, "eventArms")], s.get("eventArms", 0),
                       off[(name, "ufoSpawns")], s.get("ufoSpawns", 0),
-                      off[(name, "humLoops")], s.get("humLoops", 0)))
+                      off[(name, "humLoops")], s.get("humLoops", 0),
+                      off[(name, "lightSets")], s.get("lightSets", 0),
+                      off[(name, "lightOrbitParams")],
+                      s.get("lightOrbitParams", 0),
+                      off[(name, "lightOrbits")], s.get("lightOrbits", 0)))
     # W183 (the regeneration-proof law): the sentinel arity is DERIVED
     # from the LAST EMITTED ROW's own text — one " + " per family pair
     # (k_semCDisp + off, n, ...), so the count can never drift from the
