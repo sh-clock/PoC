@@ -1421,6 +1421,12 @@ typedef struct Sh1DmsPlayer {
     unsigned char   semS2AGateFired[SH1_DMS_SEM_A7ROWS];
     int             semMsgIdx;
     int             semAudioIdx;
+    /* W197-1: the split-second-half boot's audio-cursor seed latch —
+     * consumed ONCE at the walk's first tick (never re-armed by a
+     * sh1_dms_sem_reset: the E-SPLIT re-arm and the scrub-back keep
+     * their own cursor laws; only sh1_dms_player_init clears it, so a
+     * K_R restart re-seeds exactly like a fresh boot) */
+    int             semAudioSeedDone;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
@@ -1558,6 +1564,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
+    p->semAudioSeedDone = 0;   /* W197-1: the boot seed runs at the first walk tick */
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
@@ -3955,6 +3962,122 @@ static int sh1_dms_sem_has_step(const Sh1SemCDriver *d, int step) {
     SEM_HAS(d->timerSets, d->nTimerSets);
     #undef SEM_HAS
     return 0;
+}
+
+/* ==================================================================== */
+/* W197-1: THE SPLIT-SECOND-HALF AUDIO-CURSOR SEED                        */
+/* ==================================================================== */
+/* The standalone boot of a container-swap successor (AMUSE2B.DMS — the
+ * corpus's ONE member: the engine's func_800E3EF4 (map6_s04_2.c:2719) is
+ * ONE state machine over FS_BUFFER_14 and the extractor splits its
+ * schedule at the case-43 swap (:3018), so the second half's own
+ * compiled entry starts at its case-45 stepInc — the walk boots
+ * mid-machine and fast-forwards to it). THE ENGINE LAW: the ONE
+ * driver's audioIdx D_800ED5AC resets ONLY at case 0 (`D_800ED5AC = 0`,
+ * map6_s04_2.c:2752 — the AMUSE2 half's boot case; NOTHING resets it at
+ * the swap: case 43 (:3011-3024) only re-points the container), so at
+ * the AMUSE2B half's first message row (case 47, :3051) the cursor has
+ * already consumed the AMUSE2 half's 13 fires (idx 0-12: msg42@4's 5
+ * pages + the six 1-page rows + msg52@42's 2) — the first AMUSE2B-phase
+ * fire is audioCmds[13] = 4656, NOT [0] = 4633. The CONTINUATION walk
+ * already carries this (sh1_dms_split_enter preserves semAudioIdx — the
+ * hand-off's own law); the STANDALONE boot armed at cursor 0 and fired
+ * the WRONG 22 lines (idx 0-21, values 4633..4632 — the W188 census's
+ * "AMUSE2B 22/34 fired, 12 missing (idx 22-33)" row: the array values
+ * past idx 21 never played in that walk).
+ *
+ * THE SEED (the walk's first tick, once per boot): if the armed entry
+ * is a continuation-split successor (its own first step PAST the
+ * predecessor's dmsLoads row — sh1_dms_swap_handoff's own rule) whose
+ * message rows stage the SAME audioCmds array as the predecessor's
+ * (the ONE machine's own &D_800EBA64 at every site, map6_s04_2.c:2795/
+ * :3051 — the OTHER swap families' per-fn cursors never qualify: the
+ * finale's LAST12 rows pass g_Cutscene_MapMsgAudioIdx + D_800ED768
+ * while LAST5's own pass D_800ED88C/D_800ED898, different variables, a
+ * fresh 0 each), seed the cursor with the predecessor's fire count:
+ * per message row nPages minus the ~J2 (VoiceStream) successors whose
+ * chain advance returns Idle BEFORE the fire (map_msg.c:271-275 — the
+ * mapmsg_j2_scan test the walk's own advance carries, sh1_mapmsg.c).
+ * The AMUSE2 half: 5+1+1+1+1+1+1+2 = 13 (BOTH msg47 rows are FRESH
+ * instances — the 1-page ~J0(1.0) message finishes ~1.7 s in, before
+ * the case-7 timer's 1.0->39.0 at 10 DMS-frames/s auto-advance at
+ * 3.8 s (Event_CutsceneTimerAdvance.h:28-42), so case 9's call
+ * re-INITs and fires again — the activeMapMsgIdx equal + isMsgStringSet
+ * false path, map_msg.c:74-77/:79-120).
+ *
+ * DOCUMENTED BOUND (the honest limit): the static seed counts every
+ * predecessor row as a fresh INIT. A predecessor whose LATER
+ * same-msgIdx row is a live-instance CONTINUATION (the AMUSE2B half's
+ * own msg54@49/msg71@57 class — a row whose case runs while the prior
+ * instance is still mid-page: the case-47 timer's 0->10 at 10/s = 1 s
+ * beats the 2-page message's ~5.5 s, map_msg.c:74-77 leaves the
+ * instance live, NO re-INIT fire) would overcount. No such pair exists
+ * in any predecessor half of the corpus (AMUSE2B is the ONLY
+ * continuation-split successor), and the gate
+ * (tools/tests/w197_amuse2_chain_test.py) pins the derived sequence
+ * against BOTH the decomp law and the continuation walk's own measured
+ * fires. */
+static int sem_split_same_audio(const Sh1SemCDriver *a,
+                                const Sh1SemCDriver *b) {
+    /* the same audioCmds array: the same u16 values over the same
+     * count (the compiled pool spans differ per entry — the VALUES are
+     * the machine's own &D_800EBA64 both halves stage) */
+    if (a->nMsgs <= 0 || b->nMsgs <= 0) return 0;
+    const Sh1SemCMsg *ma = &a->msgs[0], *mb = &b->msgs[0];
+    if (ma->nAudio <= 0 || ma->nAudio != mb->nAudio) return 0;
+    for (int c = 0; c < ma->nAudio; c++)
+        if (k_semCmdPool[ma->cmdsFirst + c] !=
+            k_semCmdPool[mb->cmdsFirst + c])
+            return 0;
+    return 1;
+}
+
+/* the entry's own audioCmd fire count: one INIT fire per message row
+ * (events_util.c:575-579 + map_msg.c:118-120) + one fire per chain
+ * advance into a NON-~J2 successor (map_msg.c:277-283; the ~J2
+ * successor's advance returns Idle BEFORE the stop and the fire,
+ * map_msg.c:271-275) = nPages minus the ~J2 successors */
+static int sem_entry_msg_fires(const Sh1SemCDriver *d) {
+    int fires = 0;
+    for (int i = 0; i < d->nMsgs; i++) {
+        const Sh1SemCMsg *m = &d->msgs[i];
+        fires += m->nPages;
+        for (int g = 1; g < m->nPages; g++)
+            if (mapmsg_j2_scan(k_semPagePool[m->pagesFirst + g]))
+                fires--;   /* map_msg.c:271-275 — the Idle-class advance */
+    }
+    return fires;
+}
+
+/* the boot seed itself — the walk's first tick, once per player init */
+static void sem_boot_audio_seed(Sh1DmsPlayer *p) {
+    const Sh1SemCDriver *succ = sem_cdrv(p);
+    if (!succ || p->semChain) return;
+    if (sh1_dms_sem_min_step(succ) <= 0) return;   /* not a split 2nd half */
+    for (int k = 0; k_semCDrivers[k].name; k++) {
+        const Sh1SemCDriver *pre = &k_semCDrivers[k];
+        if (pre == succ) continue;
+        for (int i = 0; i < pre->nDmsLoads; i++) {
+            const Sh1SemCDmsLoad *r = &pre->dmsLoads[i];
+            if (r->step <= 0) continue;
+            if (sh1_dms_semc_find(r->file) != succ) continue;
+            /* sh1_dms_swap_handoff's own continuation rule: the
+             * successor's own schedule starts PAST the swap row */
+            if (sh1_dms_sem_min_step(succ) <= r->step) continue;
+            /* the ONE machine's own array (the per-fn cursor families
+             * never qualify — see the block banner) */
+            if (!sem_split_same_audio(pre, succ)) continue;
+            int seed = sem_entry_msg_fires(pre);
+            p->semAudioIdx = seed;
+            LOG_INFO("[cutscene] the split-second-half boot: the "
+                   "audioCmds cursor seeded at %d (the %s half's %d "
+                   "fires carry — the engine's ONE D_800ED5AC never "
+                   "resets at the swap, map6_s04_2.c:2752; the first "
+                   "fire is audioCmds[%d])\n",
+                   seed, pre->name, seed, seed);
+            return;
+        }
+    }
 }
 
 /* the state the ONE machine carries from one half of a split schedule into
@@ -8480,6 +8603,15 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
      * ended) both re-arm the walk through the SAME flag, so a replay
      * re-enters exactly as before. */
     if (p->ended) return;
+    /* W197-1: the split-second-half boot's audio-cursor seed — ONCE per
+     * player init (the latch lives HERE, not in sh1_dms_sem_reset: the
+     * E-SPLIT re-arm and the scrub-back keep their own cursor laws).
+     * Runs before any step dispatch, so the seed is in place before the
+     * walk's first fire. */
+    if (!p->semAudioSeedDone) {
+        p->semAudioSeedDone = 1;
+        sem_boot_audio_seed(p);
+    }
     /* W187: THE SPAWN-PENDING PASS — every kind-0 row's chara starts
      * despawned: the engine's NPC slot is Chara_None until the driver's
      * own Chara_Spawn writes it (spawn.c:95 — Game_NpcUpdate skips the
