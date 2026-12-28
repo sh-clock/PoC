@@ -2367,6 +2367,173 @@ def compute_case_falls(ov, fname, fn, enums):
     return rows
 
 
+def sweep_hum_loop(body, fname, fn):
+    """W201 (hum): THE SAUCER-HUM FAMILY — the five Channeling-Stone
+    drivers' looping Sfx_Unk1467 hum (the ENBAN saucers' engine drone),
+    driven per-tick by Sd_SfxAttributesUpdate (sd_call.c:502-583).
+
+    The engine law (every line re-read live at extraction time):
+      key-on      SD_Call(Sfx_Unk1467) (map1_s03.c:1485, map4_s05.c:366,
+                  map5_s01.c:836, map6_s01_2.c:729, map6_s02_2.c:430 —
+                  already carried by sfxCalls[]) then the INITIAL
+                  attenuation update (Sd_SfxAttributesUpdate(1467, 0,
+                  Q8_CLAMPED(1.0f) | 255, 0) — attenuation 255 = SILENT,
+                  the fade-in start point).
+      envelope    steps 1..9 (steps[0] > 0): vol += dt*Q12(0.25f),
+                  cap Q12(0.9961f)=4080; the fade branch: UFO1-4
+                  steps[0] >= 10, UFO5 steps[0] == 11 || == 13:
+                  vol -= dt*Q12(0.5f), floor 0; the update passes
+                  ~(vol >> 4) — the u8 one's complement of the natural
+                  Q8 volume (att 0 = FULL, 255 = SILENT).
+      wobble      the per-driver pitch composition (sin/cos of the
+                  D_800xxxxx timer, >> 9 or >> 8) — see the forms below.
+      key-off     Sd_SfxStop(Sfx_Unk1467) in the default clause —
+                  PRESENT for UFO1 (:1573) / UFO3 (map5_s01.c:1036) /
+                  UFO4 (map6_s01_2.c:849) / UFO5's non-469 default
+                  (map6_s02_2.c:567); ABSENT for UFO2 (map4_s05.c:475-489
+                  — the hum fades to register 0 and the voice leaks
+                  SILENTLY, the engine's own law) and UFO5's EventFlag_469
+                  default (:554-558).
+
+    STRICT VERIFICATION: every composite (the key-on pair, both envelope
+    branches with their exact rates/caps, the wobble form, the timer
+    advance position) must match the corpus law exactly — any deviation
+    is a LOUD skip (no row emitted; never an unverified row)."""
+    HUM_SFX = "Sfx_Unk1467"
+    if not any("SD_Call(%s)" % HUM_SFX in l for _, l in body):
+        return None                       # not a saucer-hum driver
+    text_lines = [l for _, l in body]
+    joined = "\n".join(text_lines)
+    row = {"kind": "humLoop", "sfxId": 1467, "sfxEnum": HUM_SFX,
+           "step": 0, "initAtt": 255,
+           "rampUpRateQ12": 1024, "rampUpCapQ12": 4080,
+           "rampDownRateQ12": 2048}
+    sites = []
+    # -- 1. the key-on + the INITIAL attenuation update (<= 3 lines apart)
+    ko = None
+    for i, l in enumerate(text_lines):
+        if "SD_Call(%s)" % HUM_SFX in l:
+            ko = i
+            break
+    if ko is None:                        # unreachable (guard above)
+        return None
+    sites.append("%s:%d (%s, the SD_Call key-on)" % (fname, body[ko][0], fn))
+    init = None
+    for j in range(ko + 1, min(ko + 4, len(text_lines))):
+        if "Sd_SfxAttributesUpdate(%s" % HUM_SFX in text_lines[j]:
+            m = re.search(r"Sd_SfxAttributesUpdate\(\s*%s\s*,\s*0\s*,"
+                          r"\s*(Q8_CLAMPED\(1\.0f\)|255)\s*,\s*0\s*\)"
+                          % HUM_SFX, text_lines[j])
+            if not m:
+                print("[W201] hum initial-update form deviates at %s:%d "
+                      "— skipped" % (fname, body[j][0]))
+                return None
+            init = j
+            break
+    if init is None:
+        print("[W201] hum key-on at %s:%d has no initial attenuation "
+              "update — skipped" % (fname, body[ko][0]))
+        return None
+    sites.append("%s:%d (%s, the initial attenuation 255 = the "
+                 "fade-in start)" % (fname, body[init][0], fn))
+    # -- 2. the fade-out branch guard: >= 10 (UFO1-4) or == 11 || == 13
+    #    (UFO5, map6_s02_2.c:391)
+    if re.search(r"sysStateSteps\[0\]\s*==\s*11\s*\|\|\s*"
+                 r"g_SysWork\.sysStateSteps\[0\]\s*==\s*13", joined):
+        row["fadeForm"] = "eq11eq13"
+    elif re.search(r"sysStateSteps\[0\]\s*>=\s*10", joined):
+        row["fadeForm"] = "ge10"
+    else:
+        print("[W201] hum fade-branch guard deviates in %s:%s — skipped"
+              % (fname, fn))
+        return None
+    # -- 3. the two envelope branches + their exact rates/caps
+    #    (UFO4's map6_s01_2.c:706/715 carries the ~Q12_TO_Q8(var) form —
+    #    the Q12>>4 fold written as the macro, fixed_point.h:399-400)
+    env_sites = [(i, l) for i, l in enumerate(text_lines)
+                 if re.search(r"Sd_SfxAttributesUpdate\(\s*%s\s*,\s*0"
+                              r"\s*,\s*~(?:\(|Q12_TO_Q8\()" % HUM_SFX, l)]
+    if len(env_sites) != 2:
+        print("[W201] hum envelope site count %d != 2 in %s:%s — skipped"
+              % (len(env_sites), fname, fn))
+        return None
+    vm = re.search(r"Sd_SfxAttributesUpdate\(\s*%s\s*,\s*0\s*,"
+                   r"\s*~(?:\(\s*(\w+)\s*>>\s*4|Q12_TO_Q8\((\w+)\))"
+                   % HUM_SFX, env_sites[0][1])
+    if not vm:
+        print("[W201] hum envelope vol form unrecognized in %s:%s "
+              "— skipped" % (fname, fn))
+        return None
+    volvar = vm.group(1) or vm.group(2)
+    for i, l in env_sites:
+        # the branch label: the volvar's own advance (the -= of the fade
+        # branch / the += of the ramp-in) sits within the enclosing block
+        is_fade = False
+        for j in range(max(0, i - 8), i):
+            if re.search(r"%s\s*-=" % volvar, text_lines[j]):
+                is_fade = True
+                break
+            if re.search(r"%s\s*\+=" % volvar, text_lines[j]):
+                break
+        sites.append("%s:%d (%s, the %s branch)"
+                     % (fname, body[i][0], fn,
+                        "fade-out" if is_fade else "ramp-in"))
+    # the advance lines for volvar (the <= / += with the exact rates;
+    # the Q12_MULT / Q12_MULT_PRECISE / Q12_MULT_FLOAT_PRECISE spellings
+    # all carry the same Q12 constant)
+    dn = re.search(r"%s\s*-=\s*Q12_MULT(?:_PRECISE|_FLOAT_PRECISE)?"
+                   r"\(\s*g_DeltaTime"
+                   r"\s*,\s*(?:Q12\(0\.5f\)|0\.5f)\s*\)" % volvar,
+                   joined)
+    up = re.search(r"%s\s*\+=\s*Q12_MULT(?:_PRECISE|_FLOAT_PRECISE)?"
+                   r"\(\s*g_DeltaTime"
+                   r"\s*,\s*(?:Q12\(0\.25f\)|0\.25f)\s*\)" % volvar,
+                   joined)
+    cap = re.search(r"%s\s*>\s*(?:Q12\(0\.9961f\)|4080)" % volvar, joined)
+    if not (dn and up and cap):
+        print("[W201] hum envelope rate/cap deviates in %s:%s "
+              "(dn %s, up %s, cap %s) — skipped"
+              % (fname, fn, bool(dn), bool(up), bool(cap)))
+        return None
+    # -- 4. the wobble form (the pitch composition at the fn head)
+    if "Math_Cos(Math_Sin(tmp1 * 2))" in joined:
+        row["wobble"] = "ufo1"             # map1_s03.c:1448-1450, >> 9
+        row["timerPhase"] = 1              # the += at the FN END (:1577)
+        row["doubleDt"] = 0
+    elif "Math_Cos(Math_Cos(tmp1))" in joined:
+        row["wobble"] = "ufo2"             # map4_s05.c:322-330, >> 9
+        row["timerPhase"] = 0              # the += BEFORE the if-chain
+        row["doubleDt"] = 0
+    elif "Math_Sin(Math_Cos(tmp0 >> 4))" in joined:
+        row["wobble"] = "ufo3"             # map5_s01.c:797-804, >> 8
+        row["timerPhase"] = 0
+        row["doubleDt"] = 0
+    elif "pitchDiv512" in joined:
+        row["wobble"] = "ufo5"             # map6_s02_2.c:378-385, >> 9
+        row["timerPhase"] = 0
+        row["doubleDt"] = 1                # the DOUBLE += dt (:386-387)
+    elif re.search(r"Sd_SfxAttributesUpdate\(\s*%s\s*,\s*0\s*,\s*"
+                   r"~Q12_TO_Q8" % HUM_SFX, joined):
+        row["wobble"] = "ufo4"             # map6_s01_2.c:692-715: the
+        row["timerPhase"] = 0              # pitch math is DEAD CODE (the
+        row["doubleDt"] = 0                # results discarded) — pitch 0
+    else:
+        print("[W201] hum wobble form unrecognized in %s:%s — skipped"
+              % (fname, fn))
+        return None
+    # -- 5. the key-off (the default clause's Sd_SfxStop)
+    row["keyOff"] = 1 if re.search(r"Sd_SfxStop\(\s*%s\s*\)" % HUM_SFX,
+                                   joined) else 0
+    if row["keyOff"]:
+        for i, l in enumerate(text_lines):
+            if "Sd_SfxStop(%s)" % HUM_SFX in l:
+                sites.append("%s:%d (%s, the key-off)"
+                             % (fname, body[i][0], fn))
+                break
+    row["sites"] = sites
+    return row
+
+
 def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                  state_res=None,
                  sub_driver_fns=None, chain_mode=False):
@@ -4030,6 +4197,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             r["class"] = "playing"
         else:
             r["class"] = "notXaPlaying"
+    # W201 (hum): the saucer-hum family — the strict-composite scan of
+    # the five Channeling-Stone drivers' Sd_SfxAttributesUpdate envelope
+    # (the key-on pair + both branches + the wobble form + the key-off).
+    # A deviation is a LOUD skip (never an unverified row).
+    hum = sweep_hum_loop(body, fname, fn)
+    if hum is not None:
+        hum["cite"] = hum["sites"][0]
+        hum["fn"] = fn
+        rows.append(hum)
     return rows, resets, None
 
 
@@ -4632,6 +4808,11 @@ def main():
                  # sizes/jitter/arg3 form + the emitter count; the
                  # UFO5 post-switch tail rows carry the skip gate)
                  "ufoSpawns": [],
+                 # W201 (hum): the five Channeling-Stone drivers' looping
+                 # Sfx_Unk1467 saucer-hum rows (the per-tick
+                 # Sd_SfxAttributesUpdate envelope + wobble + the
+                 # key-off verdict; ONE row per driver fn)
+                 "humLoops": [],
                  # W135-A6: the ending family's second Bgm row class +
                  # the pad-vibration rows
                  "newSongs": [], "rumbles": [], "vibPlays": [],
@@ -4823,6 +5004,14 @@ def main():
                 return (k, r["step"], r.get("sizeQ12"),
                         r.get("jitterQ12"), r.get("flags"),
                         r.get("emitters"), r.get("tail", 0))
+            # W201: the hum rows dedupe on the full law identity (the
+            # envelope constants + the wobble form + the key-off)
+            if k == "humLoop":
+                return (k, r.get("sfxId"), r.get("fadeForm"),
+                        r.get("wobble"), r.get("keyOff"),
+                        r.get("initAtt"), r.get("rampUpRateQ12"),
+                        r.get("rampUpCapQ12"), r.get("rampDownRateQ12"),
+                        r.get("timerPhase"), r.get("doubleDt"))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -5015,6 +5204,9 @@ def main():
                 # W199 (the UFO spawn audit): the per-frame saucer rows
                 elif k == "ufoSpawn":
                     entry["ufoSpawns"].append(r)
+                # W201 (hum): the saucer-hum envelope rows (one per fn)
+                elif k == "humLoop":
+                    entry["humLoops"].append(r)
                 # W134-A7: the new classes
                 elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                            "slotDespawn"):
@@ -5470,6 +5662,8 @@ def main():
             "bloodClears": len(entry["bloodClears"]),
             # W199 (the UFO spawn audit): the per-frame saucer rows
             "ufoSpawns": len(entry["ufoSpawns"]),
+            # W201 (hum): the saucer-hum envelope rows
+            "humLoops": len(entry["humLoops"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------

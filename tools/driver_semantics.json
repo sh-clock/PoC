@@ -6495,6 +6495,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2619 (func_800E3244, case 21)",
@@ -8462,6 +8463,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2767 (func_800E3EF4, case 0)",
@@ -10478,6 +10480,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3164 (func_800E3EF4, default)",
@@ -12396,6 +12399,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:856 (func_800D3420, case 0)",
@@ -14107,6 +14111,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:387 (func_800D2408, case 0)",
@@ -17735,6 +17740,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -20090,6 +20096,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "lookAtPointAlts": [],
@@ -21095,6 +21102,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -22724,6 +22732,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -23146,6 +23155,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map3_s02/map3_s02_2.c:329 (func_800D0608, case 0)",
@@ -24851,6 +24861,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -26623,6 +26634,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "lookAtPointAlts": [],
@@ -28072,6 +28084,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -29362,6 +29375,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "lookAtPointAlts": [],
@@ -30722,6 +30736,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -31743,6 +31758,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:406 (func_800D1AF8, case 11)",
@@ -33121,6 +33137,7 @@
      "valueF": 16.88
     }
    ],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2222 (func_800DF21C, default)",
@@ -34269,6 +34286,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1839 (func_800DE1FC, case 0)",
@@ -35431,6 +35449,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -37458,6 +37477,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -39042,6 +39062,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:300 (func_800D2668, case 0)",
@@ -40688,6 +40709,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:326 (func_800D1910, case 0)",
@@ -42012,6 +42034,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:480 (func_800D23E4, case 0)",
@@ -43698,6 +43721,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:151 (func_800D0B64, case 0)",
@@ -45076,6 +45100,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -47148,6 +47173,7 @@
    ],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -50625,6 +50651,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -53907,6 +53934,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -56323,6 +56351,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -57602,6 +57631,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -58361,6 +58391,7 @@
      "valueF": 22.5
     }
    ],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -59487,6 +59518,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [
     {
@@ -61588,6 +61620,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:445 (func_800D7A60, case 4)",
@@ -62663,6 +62696,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -63877,6 +63911,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2104 (func_800E219C, default)",
@@ -65345,6 +65380,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:518 (MapEvent_KaufmannBarFightCutscene, case 0)",
@@ -66850,6 +66886,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -68390,6 +68427,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:269 (func_800D13D8, case 0)",
@@ -71654,6 +71692,7 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [],
    "lensFlares": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1173 (func_800D4410, case 0)",
@@ -72427,6 +72466,34 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [
+    {
+     "cite": "map1_s03.c:1485 (func_800DCDDC, the SD_Call key-on)",
+     "doubleDt": 0,
+     "fadeForm": "ge10",
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "initAtt": 255,
+     "keyOff": 1,
+     "kind": "humLoop",
+     "overlay": "MAP1_S03",
+     "rampDownRateQ12": 2048,
+     "rampUpCapQ12": 4080,
+     "rampUpRateQ12": 1024,
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "sites": [
+      "map1_s03.c:1485 (func_800DCDDC, the SD_Call key-on)",
+      "map1_s03.c:1486 (func_800DCDDC, the initial attenuation 255 = the fade-in start)",
+      "map1_s03.c:1460 (func_800DCDDC, the fade-out branch)",
+      "map1_s03.c:1470 (func_800DCDDC, the ramp-in branch)",
+      "map1_s03.c:1573 (func_800DCDDC, the key-off)"
+     ],
+     "step": 0,
+     "timerPhase": 1,
+     "wobble": "ufo1"
+    }
+   ],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -72983,6 +73050,33 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [
+    {
+     "cite": "map4_s05.c:366 (func_800D6BC0, the SD_Call key-on)",
+     "doubleDt": 0,
+     "fadeForm": "ge10",
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "initAtt": 255,
+     "keyOff": 0,
+     "kind": "humLoop",
+     "overlay": "MAP4_S05",
+     "rampDownRateQ12": 2048,
+     "rampUpCapQ12": 4080,
+     "rampUpRateQ12": 1024,
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "sites": [
+      "map4_s05.c:366 (func_800D6BC0, the SD_Call key-on)",
+      "map4_s05.c:367 (func_800D6BC0, the initial attenuation 255 = the fade-in start)",
+      "map4_s05.c:340 (func_800D6BC0, the fade-out branch)",
+      "map4_s05.c:350 (func_800D6BC0, the ramp-in branch)"
+     ],
+     "step": 0,
+     "timerPhase": 0,
+     "wobble": "ufo2"
+    }
+   ],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -73568,6 +73662,34 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [
+    {
+     "cite": "map5_s01.c:836 (func_800EC42C, the SD_Call key-on)",
+     "doubleDt": 0,
+     "fadeForm": "ge10",
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "initAtt": 255,
+     "keyOff": 1,
+     "kind": "humLoop",
+     "overlay": "MAP5_S01",
+     "rampDownRateQ12": 2048,
+     "rampUpCapQ12": 4080,
+     "rampUpRateQ12": 1024,
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "sites": [
+      "map5_s01.c:836 (func_800EC42C, the SD_Call key-on)",
+      "map5_s01.c:837 (func_800EC42C, the initial attenuation 255 = the fade-in start)",
+      "map5_s01.c:813 (func_800EC42C, the fade-out branch)",
+      "map5_s01.c:823 (func_800EC42C, the ramp-in branch)",
+      "map5_s01.c:1036 (func_800EC42C, the key-off)"
+     ],
+     "step": 0,
+     "timerPhase": 0,
+     "wobble": "ufo3"
+    }
+   ],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -74125,6 +74247,34 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [
+    {
+     "cite": "map6_s01_2.c:729 (func_800D2658, the SD_Call key-on)",
+     "doubleDt": 0,
+     "fadeForm": "ge10",
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "initAtt": 255,
+     "keyOff": 1,
+     "kind": "humLoop",
+     "overlay": "MAP6_S01",
+     "rampDownRateQ12": 2048,
+     "rampUpCapQ12": 4080,
+     "rampUpRateQ12": 1024,
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "sites": [
+      "map6_s01_2.c:729 (func_800D2658, the SD_Call key-on)",
+      "map6_s01_2.c:730 (func_800D2658, the initial attenuation 255 = the fade-in start)",
+      "map6_s01_2.c:706 (func_800D2658, the fade-out branch)",
+      "map6_s01_2.c:715 (func_800D2658, the ramp-in branch)",
+      "map6_s01_2.c:849 (func_800D2658, the key-off)"
+     ],
+     "step": 0,
+     "timerPhase": 0,
+     "wobble": "ufo4"
+    }
+   ],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
@@ -75231,6 +75381,34 @@
    "fxFlags": [],
    "gaps": [],
    "heroRotYs": [],
+   "humLoops": [
+    {
+     "cite": "map6_s02_2.c:430 (func_800CFC34, the SD_Call key-on)",
+     "doubleDt": 1,
+     "fadeForm": "eq11eq13",
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "initAtt": 255,
+     "keyOff": 1,
+     "kind": "humLoop",
+     "overlay": "MAP6_S02",
+     "rampDownRateQ12": 2048,
+     "rampUpCapQ12": 4080,
+     "rampUpRateQ12": 1024,
+     "sfxEnum": "Sfx_Unk1467",
+     "sfxId": 1467,
+     "sites": [
+      "map6_s02_2.c:430 (func_800CFC34, the SD_Call key-on)",
+      "map6_s02_2.c:431 (func_800CFC34, the initial attenuation 255 = the fade-in start)",
+      "map6_s02_2.c:398 (func_800CFC34, the fade-out branch)",
+      "map6_s02_2.c:407 (func_800CFC34, the ramp-in branch)",
+      "map6_s02_2.c:567 (func_800CFC34, the key-off)"
+     ],
+     "step": 0,
+     "timerPhase": 0,
+     "wobble": "ufo5"
+    }
+   ],
    "lensFlares": [],
    "lightIntensities": [],
    "loadBranches": [],
