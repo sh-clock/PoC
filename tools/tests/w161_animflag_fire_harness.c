@@ -205,3 +205,12 @@ int main(int argc, char **argv) {
     }
     return 0;
 }
+
+/* W197 (vfxwire): the cutscene smoke seams (sh1_smoke.c) — the inert
+ * stub form (the smoke rows' own driver — AMUSE1 — is not this
+ * harness's schedule). */
+void sh1_smoke_cutscene_hold(void) {}
+void sh1_smoke_cutscene_stage(int overlay, int stage,
+                              int32_t x, int32_t y, int32_t z) {
+    (void)overlay; (void)stage; (void)x; (void)y; (void)z;
+}

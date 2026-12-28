@@ -151,6 +151,27 @@ void sh1_fire_kill(void) {
     g_w179FireKills++;
     printf("FIREKILL\n");
 }
+/* W197 (vfxwire): the cutscene smoke seams (sh1_smoke.c — the stubs
+ * RECORD the walk's row firings: SMOKESTAGE stage=<n> at=<x,y,z> Q12 /
+ * SMOKEHOLD, the same recording law as the fire pair above — the
+ * AMUSE1 walk fires stage 0 at case 6, the per-tick stage-2 re-anchors
+ * at cases 7/9, stage 1 at case 8, the stage-3 kills at case 10 + the
+ * default) */
+int g_w197SmokeStages[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+int g_w197SmokeStageCount = 0;
+int g_w197SmokeHold = 0;
+void sh1_smoke_cutscene_hold(void) {
+    g_w197SmokeHold = 1;
+    printf("SMOKEHOLD\n");
+}
+void sh1_smoke_cutscene_stage(int overlay, int stage,
+                              int32_t x, int32_t y, int32_t z) {
+    (void)overlay;
+    if (g_w197SmokeStageCount < 8)
+        g_w197SmokeStages[g_w197SmokeStageCount] = stage;
+    g_w197SmokeStageCount++;
+    printf("SMOKESTAGE stage=%d at=%d,%d,%d\n", stage, x, y, z);
+}
 /* W181 (blood audit): the cutscene blood seams (sh1_blood.c — this
  * harness holds the walk only; the stubs RECORD the walk's row
  * firings: BLOODSPLASH size=<n> type=<n> / BLOODPOOL r=<n> c=<n>

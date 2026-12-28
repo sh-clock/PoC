@@ -876,6 +876,20 @@ extern void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
                                      int32_t radius, int32_t colorArg,
                                      int32_t growthArg);
 extern void sh1_blood_cutscene_clear(int filtered);
+/* W197 (vfxwire audit): THE CUTSCENE SMOKE STAGES — the AMUSE1
+ * parasite-smoke family's own driver fn func_800E7944
+ * (map6_s04_2.c:3981-4066), fired through the module's pending-request
+ * carrier (the fire family's own W179 discipline): hold = the armed
+ * cutscene's boot-suppression in the smoke-lit room (the engine's
+ * MAP6_S04 never starts the family itself — the ONE
+ * sharedFunc_800CB7F4_1_s01 call is the stage-0 block, :4044), stage =
+ * the walk's row (0 the start, 1 the shrink + the follow switch,
+ * 2 the per-tick re-anchor, 3 the kill) + the re-anchored emitter
+ * origin (the DMS-track stand-in for the engine's bone probe, Q12
+ * decomp-frame). The overlay arg is the family binding (1 = MAP6_S04). */
+extern void sh1_smoke_cutscene_hold(void);
+extern void sh1_smoke_cutscene_stage(int overlay, int stage,
+                                     int32_t x, int32_t y, int32_t z);
 extern void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
                                       int32_t z);
 /* W155: the positional SFX (sh1_audio.c — Sfx_WithFlagsPlay, sfx.c:151-204:
@@ -1225,6 +1239,17 @@ typedef struct { int step, fnGroup, radius, colorArg, growthArg;
 #define SH1_DMS_SEM_BLOODPOOLS 8
 typedef struct { int step, fnGroup, filtered; } Sh1DmsSemBloodClear;
 #define SH1_DMS_SEM_BLOODCLEARS 4
+/* W197 (vfxwire): the smoke stage rows (the func_800E7944 family —
+ * AMUSE1's parasite smoke). stage 0/1/2/3, repeat 0 = the step-entry
+ * one-shot / 1 = per-tick (the stage-2 re-anchor of the case-7/9
+ * timer-advance steps); dmsChara = the emitter's DMS track (MSB =
+ * Cybil, ICU = the parasite, map6_s04_2.c:2703-2704) + the bone offset
+ * in world space at Q12 (the engine's Q8 SVECTOR * 16, :3998-4007).
+ * The corpus max is 6 rows on one driver; 8 is the loud-reject bound. */
+typedef struct { int step, fnGroup, stage, repeat;
+                 char dmsChara[8]; int32_t offXQ12, offYQ12, offZQ12; }
+    Sh1DmsSemSmokeStage;
+#define SH1_DMS_SEM_SMOKESTAGES 8
 typedef struct { int step, fnGroup, kind, slot, guard;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1367,6 +1392,11 @@ typedef struct Sh1DmsPlayer {
     int                   semBloodClearsN;
     int32_t               semBloodAccQ12;
     uint32_t              semBloodRng;
+    /* W197 (vfxwire): the smoke stage rows (the func_800E7944 family —
+     * AMUSE1's parasite smoke: the start/re-anchor/shrink/kill stages
+     * the engine's driver fires at its own case steps) */
+    Sh1DmsSemSmokeStage   semSmokeStages[SH1_DMS_SEM_SMOKESTAGES];
+    int                   semSmokeStagesN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -2191,6 +2221,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semBloodClearsN = 0;
                 p->semBloodAccQ12 = 0;
                 p->semBloodRng = 1u;
+                p->semSmokeStagesN = 0;  /* W197: the smoke rows re-arm
+                                          * with the rest */
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
                 memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
@@ -3228,6 +3260,64 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         r->fnGroup = fg;
                         r->filtered = filt;
                     }
+                    /* W197 (vfxwire): THE CUTSCENE SMOKE STAGE ROWS —
+                     * the func_800E7944 family (AMUSE1's parasite
+                     * smoke). Same embed-first law as every family: the
+                     * GLB's own rows serve, the compiled k_semCSmokeStages
+                     * twins are the no-embed fallback. repeat is the
+                     * extractor's own string ("entry"/"tick"); the
+                     * offsets ride as Q12 ints. */
+                    {
+                        const JValue *smJ = jarr(drv, "smokeStages");
+                        for (int i = 0; i < jcount(smJ); i++) {
+                            const JValue *rv = jat(smJ, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semSmokeStagesN >=
+                                SH1_DMS_SEM_SMOKESTAGES)
+                                break;
+                            int step = jint(rv, "step", 0);
+                            int fg = jint(rv, "fnGroup", 0);
+                            Sh1DmsSemSmokeStage cand;
+                            memset(&cand, 0, sizeof(cand));
+                            cand.step = step;
+                            cand.fnGroup = fg;
+                            cand.stage = jint(rv, "stage", 0);
+                            cand.repeat = strcmp(jstr(rv, "repeat",
+                                                      "entry"),
+                                                 "tick") ? 0 : 1;
+                            snprintf(cand.dmsChara,
+                                     sizeof(cand.dmsChara), "%s",
+                                     jstr(rv, "dmsChara", ""));
+                            const JValue *of = jarr(rv, "offQ12");
+                            cand.offXQ12 = (jcount(of) > 0 &&
+                                          jat(of, 0) &&
+                                          jat(of, 0)->type == JV_NUM) ?
+                                         jd2i(jat(of, 0)->num) : 0;
+                            cand.offYQ12 = (jcount(of) > 1 &&
+                                          jat(of, 1) &&
+                                          jat(of, 1)->type == JV_NUM) ?
+                                         jd2i(jat(of, 1)->num) : 0;
+                            cand.offZQ12 = (jcount(of) > 2 &&
+                                          jat(of, 2) &&
+                                          jat(of, 2)->type == JV_NUM) ?
+                                         jd2i(jat(of, 2)->num) : 0;
+                            /* the dup key = the GENERATOR's own row
+                             * identity (fnGroup/step/stage) */
+                            int dup = 0;
+                            for (int e = 0;
+                                 e < p->semSmokeStagesN && !dup; e++) {
+                                const Sh1DmsSemSmokeStage *q =
+                                    &p->semSmokeStages[e];
+                                if (q->step == cand.step &&
+                                    q->fnGroup == cand.fnGroup &&
+                                    q->stage == cand.stage)
+                                    dup = 1;
+                            }
+                            if (dup) continue;
+                            p->semSmokeStages[p->semSmokeStagesN++] =
+                                cand;
+                        }
+                    }
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
@@ -3713,6 +3803,13 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semFireKills[i].step)
                             mx[p->semFireKills[i].fnGroup] =
                                 p->semFireKills[i].step;
+                    /* W197: the smoke rows bound the walk the same way */
+                    for (int i = 0; i < p->semSmokeStagesN; i++)
+                        if (FGOK(p->semSmokeStages[i].fnGroup) &&
+                            mx[p->semSmokeStages[i].fnGroup] <
+                            p->semSmokeStages[i].step)
+                            mx[p->semSmokeStages[i].fnGroup] =
+                                p->semSmokeStages[i].step;
                     for (int i = 0; i < p->semStepResetN; i++)
                         if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] <
                             p->semStepReset[i].step)
@@ -4635,6 +4732,23 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->fnGroup = d->bloodClears[i].fnGroup;
         t->filtered = d->bloodClears[i].filtered;
     }
+    /* W197 (vfxwire): the smoke stage rows (k_semCSmokeStages — the
+     * compiled twins of the embed's smokeStages[]) */
+    for (int i = 0; i < d->nSmokeStages &&
+         p->semSmokeStagesN < SH1_DMS_SEM_SMOKESTAGES; i++) {
+        Sh1DmsSemSmokeStage *t =
+            &p->semSmokeStages[p->semSmokeStagesN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->smokeStages[i].step;
+        t->fnGroup = d->smokeStages[i].fnGroup;
+        t->stage = d->smokeStages[i].stage;
+        t->repeat = d->smokeStages[i].repeat;
+        snprintf(t->dmsChara, sizeof(t->dmsChara), "%s",
+                 d->smokeStages[i].dmsChara);
+        t->offXQ12 = d->smokeStages[i].offXQ12;
+        t->offYQ12 = d->smokeStages[i].offYQ12;
+        t->offZQ12 = d->smokeStages[i].offZQ12;
+    }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
      * 1250-1292; LAST5 fn1 case 6's NPC4 grow 0.25/s cap 1.0 = the
@@ -4738,6 +4852,11 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             if (FGOK(p->semFireKills[i].fnGroup) &&
                 mx[p->semFireKills[i].fnGroup] < p->semFireKills[i].step)
                 mx[p->semFireKills[i].fnGroup] = p->semFireKills[i].step;
+        /* W197: the smoke rows bound the walk the same way */
+        for (int i = 0; i < p->semSmokeStagesN; i++)
+            if (FGOK(p->semSmokeStages[i].fnGroup) &&
+                mx[p->semSmokeStages[i].fnGroup] < p->semSmokeStages[i].step)
+                mx[p->semSmokeStages[i].fnGroup] = p->semSmokeStages[i].step;
         for (int i = 0; i < p->semStepResetN; i++)
             if (FGOK(p->semStepReset[i].fnGroup) && mx[p->semStepReset[i].fnGroup] < p->semStepReset[i].step)
                 mx[p->semStepReset[i].fnGroup] = p->semStepReset[i].step;
@@ -6904,6 +7023,104 @@ static void sem_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W197 (vfxwire audit): THE CUTSCENE SMOKE STAGE FIRE — the row's
+ * emitter origin + the family binding. The engine's func_800E7944
+ * re-anchors the emitter through the FOLLOW BONE's world matrix (the
+ * npcBoneCoordBuffer ring buffer — bone [1] = Cybil's back under
+ * D_800EBB7C == 0, bone [0x1F] = the parasite under 1,
+ * map6_s04_2.c:3996-4007); the walk has NO bone pipeline (the blood
+ * family's own documented deviation, sem_blood_pos), so the origin
+ * rides in WORLD space on the row's DMS track sample (MSB = Cybil,
+ * ICU = the parasite — the driver's own Dms_CharacterTransformGet
+ * reads, map6_s04_2.c:2703-2704) + the bone offset (the engine's Q8
+ * SVECTOR * 16 = Q12). overlay 1 = the port's smoke MAP6_S04 binding
+ * (the module's own family assertion, the fire's cfg law). */
+static void sem_smoke_stage_apply(Sh1DmsPlayer *p, int step,
+                                  const char *dmsChara,
+                                  int32_t ox, int32_t oy, int32_t oz,
+                                  int stage, const char *src) {
+    int32_t pos[3] = { 0, 0, 0 }, rot[3];
+    if (dmsChara[0]) {
+        int32_t pp[3];
+        if (!dms_character_transform_get(pp, rot, dmsChara, p->timerQ12,
+                                         &p->dms)) {
+            /* no track: the world origin stands in (the row still fires) */
+            pp[0] = pp[1] = pp[2] = 0;
+        }
+        pos[0] = pp[0] + ox;
+        pos[1] = pp[1] + oy;
+        pos[2] = pp[2] + oz;
+    }
+    sh1_smoke_cutscene_stage(1 /* the MAP6_S04 smoke binding */, stage,
+                             pos[0], pos[1], pos[2]);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: func_800E7944(%d) — the smoke %s "
+               "(the emitter re-anchored to %s + Q12(%d, %d, %d); %s)\n",
+               step, stage,
+               stage == 0 ? "start — the verbatim config + the 28-slot "
+                            "seeded emitter start" :
+               stage == 1 ? "shrink + the parasite follow switch" :
+               stage == 2 ? "re-anchor (the per-tick bone follow)" :
+                            "kill — every 13/14 slot freed",
+               dmsChara[0] ? dmsChara : "-", ox, oy, oz, src);
+}
+
+/* the ONE-SHOT smoke rows — the stages 0/1/3 at their step entry (the
+ * engine's once-per-visit case law: those case bodies increment the
+ * same tick, map6_s04_2.c:2507-2544) */
+static void sem_smoke_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semSmokeStagesN > 0) {
+        for (int i = 0; i < p->semSmokeStagesN; i++) {
+            const Sh1DmsSemSmokeStage *r = &p->semSmokeStages[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->repeat) continue;      /* the per-tick rows ride the tick */
+            sem_smoke_stage_apply(p, step, r->dmsChara,
+                                  r->offXQ12, r->offYQ12, r->offZQ12,
+                                  r->stage, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nSmokeStages; i++) {
+            const Sh1SemCSmokeStage *r = &cd->smokeStages[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->repeat) continue;
+            sem_smoke_stage_apply(p, step, r->dmsChara,
+                                  r->offXQ12, r->offYQ12, r->offZQ12,
+                                  r->stage, "the compiled row");
+        }
+    }
+}
+
+/* the PER-TICK smoke re-anchor — the stage-2 rows of the case-7/9
+ * timer-advance steps (the engine's case body runs EVERY tick the step
+ * holds: Event_CutsceneTimerAdvance + func_800E7944(2) + break,
+ * map6_s04_2.c:2519-2522/:2531-2535 — the emitter follows the chara
+ * every tick, the live puffs get the vy half-follow inside the module) */
+static void sem_smoke_tick(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semSmokeStagesN > 0) {
+        for (int i = 0; i < p->semSmokeStagesN; i++) {
+            const Sh1DmsSemSmokeStage *r = &p->semSmokeStages[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (!r->repeat) continue;     /* the one-shots ride the entry */
+            sem_smoke_stage_apply(p, step, r->dmsChara,
+                                  r->offXQ12, r->offYQ12, r->offZQ12,
+                                  r->stage, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nSmokeStages; i++) {
+            const Sh1SemCSmokeStage *r = &cd->smokeStages[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (!r->repeat) continue;
+            sem_smoke_stage_apply(p, step, r->dmsChara,
+                                  r->offXQ12, r->offYQ12, r->offZQ12,
+                                  r->stage, "the compiled row");
+        }
+    }
+}
+
 /* W181 (blood audit): THE CUTSCENE BLOOD FIRE — the row's spawn
  * position + the emitter-chara stand-in. The engine's AMUSE1 form
  * rotates SVECTOR(10,-17,30) Q8 through HarryBone_RightHand's world
@@ -7248,6 +7465,10 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
      * start) / kill (the all-slot clear) — the engine's ONLY MAP4_S01
      * fire path */
     sem_fire_group(p, step);
+    /* W197 (vfxwire): the case body's own smoke stage (the AMUSE1
+     * parasite smoke's start/re-anchor/shrink/kill — the engine's own
+     * func_800E7944 case calls) */
+    sem_smoke_group(p, step);
     /* W183-E1b: the case body's own Savegame_EventFlagSet/Clear sites
      * (the E-SPLIT chain's own writes — AQRM fn1's EventFlag_312 at its
      * case 0, PARK fn1's EventFlag_461 at its case 0) */
@@ -8288,6 +8509,41 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (fired)
             LOG_INFO("[cutscene] the END: the default clause's fire-kill "
                    "row fired (map4_s01_2.c:1062-1065)\n");
+    }
+
+    /* 7d. W197 (vfxwire): THE DRIVER'S DEFAULT-CLAUSE SMOKE KILL — the
+     *     AMUSE1 default clause's func_800E7944(3) (map6_s04_2.c:2657:
+     *     D_800C4414 &= ~(1 << 1) + every 13/14 slot freed — the case-10
+     *     kill's own form, run again on the cutscene's end/skip path).
+     *     Fire the driver's own step==-1 smokeStage rows; a driver with
+     *     none leaves the family as its last case set it. */
+    {
+        int fired = 0;
+        if (p->semSmokeStagesN > 0) {
+            for (int i = 0; i < p->semSmokeStagesN; i++) {
+                const Sh1DmsSemSmokeStage *r = &p->semSmokeStages[i];
+                if (r->step != -1) continue;
+                sem_smoke_stage_apply(p, -1, r->dmsChara,
+                                      r->offXQ12, r->offYQ12, r->offZQ12,
+                                      r->stage,
+                                      "the driver's own default clause");
+                fired = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nSmokeStages; i++) {
+                const Sh1SemCSmokeStage *r = &cd->smokeStages[i];
+                if (r->step != -1) continue;
+                sem_smoke_stage_apply(p, -1, r->dmsChara,
+                                      r->offXQ12, r->offYQ12, r->offZQ12,
+                                      r->stage,
+                                      "the driver's own default clause");
+                fired = 1;
+            }
+        }
+        if (fired)
+            LOG_INFO("[cutscene] the END: the default clause's smoke-kill "
+                   "row fired (map6_s04_2.c:2657)\n");
     }
 
     /* 8. LensFlare_LensFlareEnable() — lens_flare.c:41-44 — as the
@@ -9441,6 +9697,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * re-reads the claimed NPC's position every tick,
          * env_effects.c:526-534). */
         sem_blood_tick(p, step, dt);
+        /* (b1.45b) W197 (vfxwire): THE PER-TICK SMOKE RE-ANCHOR — the
+         * stage-2 rows of the case-7/9 timer-advance steps re-run every
+         * tick the step holds (the engine's own case body order,
+         * map6_s04_2.c:2519-2522/:2531-2535). */
+        sem_smoke_tick(p, step);
         /* (b1.46) W189: THE AUDIO-GATE SPAWNS2 POLL — the class-3 rows
          * (LAST3 case 36's EndingDahlia load, ENDAA case 13's
          * BloodyIncubator slotSpawn) sit inside `if
