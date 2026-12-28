@@ -121,8 +121,10 @@ def _log_setup(argv):
 
 _argv = _log_setup(sys.argv[1:])
 DEC = (_argv[0] if len(_argv) > 0 else
-       os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/decomp"))
-CHECK = "--check" in _argv
+       os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/silent-hill-decomp"))
+# NOTE: --check must be read from the RAW argv — _log_setup filters it out of
+# _argv, so `"--check" in _argv` could never be true (the dead-agent bug).
+CHECK = "--check" in sys.argv
 
 PLAYER_CONTROL = os.path.join(DEC, "src/bodyprog/player/player_control.c")
 SHARED = "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h"
