@@ -106,7 +106,13 @@ check("compiled table: CHRC waits",
        for r in rows("k_semCWaits")]
       == truth["waits"])
 check("compiled table: CHRC animation states",
-      [(int(r[0]), r[3], int(r[2])) for r in rows("k_semCStates")]
+      # W175 (f32f17c) inserted int8_t playbackGate as field 4 of
+      # Sh1SemCState (src/sh1_dms_dr_tab.h:1032-1034: {int16 step,
+      # fnGroup, state; int8_t playbackGate; char target[12]}) — the
+      # target moved from r[3] to r[4]; this reader was never re-pointed
+      # and the gate went RED at every HEAD since (r[3] read the gate
+      # byte 0, never "PLAYER"/"NPC0").
+      [(int(r[0]), r[4], int(r[2])) for r in rows("k_semCStates")]
       == truth["charaStates"])
 
 # no other driver has an in-case row stranded before its switch
