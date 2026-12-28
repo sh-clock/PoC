@@ -19985,3 +19985,64 @@ THE 4-AGENT IMPLEMENTATION FLEET (launched from main da8e4346, push-only, IN FLI
 THE NEXT QUEUE: (1) review/merge the four fleet branches when they land; (2) the corpus re-rip with the audio bed (GLBFACT's validated command) + camtrack_audio_audit 30/30; (3) the remaining W205-era families: the XA key-on EnableAudio anchor, the END-family weather wiring, the glass SFX extraction (D_800E1504 BIN 0x17F8C), the twin carries (wallpaper + lively); (4) stress-test the merged anim/SFX families.
 
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
+
+## SESSION W206 CONTINUATION RECORD (2026-12-29) — THE FLEET RETURNS: ALL FOUR BRANCHES REVIEWED, VERIFIED, AND MERGED (#1076-#1079)
+
+THE FLEET'S RETURN (the 4 implementation agents launched at the step cutoff — their work recovered from the
+worktrees/local branches; three of the four pushes had FAILED silently, the commits sat stacked on the local
+w206-record branch):
+
+1. **#1076 LIGHTCON MERGED (the primary finished the agent's unfinished consumer)**: the agent's uncommitted
+   worktree /tmp/w206lc carried the w201-light extraction merge with 5 conflicts resolved BUT three
+   syntax/struct corruptions (the missing quote at the struct-format tail, the misplaced tuple close, the
+   duplicated Sh1SemCDriver struct tail) — all repaired; the regen verified BOTH families byte-exact
+   (humLoops == main, light families == w201-light, checked programmatically). THE PRIMARY'S OWN LAW
+   RE-VERIFICATION found the agent had MISSED the orbit-vs-LIGH interplay: the per-tick LIGH/L_INT sampling
+   block (map6_s04_2.c:2700-2715) OVERWRITES the orbit block's light writes (:2682-2698) in the same fn —
+   BUT case 21 sets `g_Cutscene_Timer = NO_VALUE` (:2617), so the `> Q12(0)` gate is DEAD during the orbit
+   window (steps 22..27) and THE ORBIT IS THE FINALE'S ONLY LIGHT WRITER (the DMS LIGHT track is a static
+   (16,-3,100/101) pose — proven with the port's own --cutscene-light-dump). The consumer implemented: the
+   embed loader + the compiled fallback + the fires at sem_enter_step + the func_800E636C advance twin
+   (`angle += (s64)dt*base >> 12; angle = (((s64)dt*extra >> 12) + angle) & 4095`, the RAW unwrapped rotY =
+   angle+2080) + the sh1_cutscene_light_fixed_pose carrier (the s_cutLightBoot arm/restore discipline) + the
+   embed writer (incl. the humLoops family glb_dms_embed.py NEVER carried — a #1051 gap found this session).
+   GATE w206_lightcon_test.py 25/25: the law vs the live decomp (the f32-truncating Q12/Q12_ANGLE oracle),
+   the regen idempotence, the wiring, THE LIVE E2E (the standalone DMS walks — NO GLB fixtures needed):
+   HSPTL6's step-0 trace (18.7,-1.9,-137.8), AMUSE1's 1037 orbit ticks on the radius-4.8 circle (worst
+   radial delta 0.0073 m), the wrap-aware -5/tick advance. Regressions: hum/playersfx/footstep/driver_
+   semantics/W112/lightning ALL PASS, build 0 warnings.
+2. **#1077 SEEDADV MERGED (the agent's commit, the primary's review)**: the fc48 seed split (lisa.c:140
+   KeyframeSet vs :144 plain Set — the primary re-verified the model.h:129-136/:144-151 macros live), the
+   LisaControl_7 kf-72 auto-advance, the PuppetNurse spawn seeds, the NPC AnimLock rows. The 28MB .w95p2_tmp
+   fixture GLBs the commit swept in DROPPED (regenerable debris). Gate ALL PASS, animstatus/hum regressions
+   green, build 0 warnings.
+3. **#1078 GLBFACT MERGED (the agent's two fixes, the primary's live re-verification)**: the camtrack
+   player's SPU-rate floor fallback (WebAudio's 3 kHz decode floor silently dropped THRF905's W115-swept
+   1680 Hz drone — the k-fold sample-and-hold upsample, every seconds-domain law exact) + the stale 1-row
+   THRF905 gate updated to the 2-row W115 truth. THE PRIMARY re-ran every key gate LIVE against fresh
+   CDN-rip emissions: camtrack_audio_audit 33/33, camtrack_ambient_embed 15/15, sfx_dispatch 63/63. The
+   11-room battery + determinism + the HERO 786-animation census ride the validation doc. THE CORPUS
+   RE-RIP IS NOW FULLY JUSTIFIED (the validated command line: --audio all + ilm2gltf --all-chara +
+   glb_rowanims_embed + glb_dms_embed).
+4. **#1079 INCUBUS MERGED (the agent's commit, rebased over the fleet merges)**: func_800DEE90's pre/post
+   transition gate (:954/:960-964) + func_800DDB68's Sfx_WithFlagsPlay fire + the two tables. THE PRIMARY
+   independently re-extracted BOTH tables from MAP7_S03.BIN at the VA-0x800C9578 law (the s_SfxVolume
+   {u16 id; u16 vol} layout): ids 1676/1677/1678x3/1680-1687 (1679 ABSENT), vol 255, the u8 bands {0-4,13}.
+   Gate ALL PASS (the C transition census == the python-derived BIN census, 8 fires); the rebase conflict
+   (the tests README row) resolved keeping all rows; the lightcon gate re-run green on the merged branch.
+
+THE CONCURRENT W207 BRANCH NOTICED (w207-xaanchor, CI green, NOT this session's work — the xaanchor family
+from the W205 queue; its session owns it).
+
+THE REMAINS (the next queue): (1) the 493-room corpus re-rip with --audio all (glbfact's validated command)
++ the glbs_v33 60-room refresh to carry SH1X.audio + the ERFBFC/BOS/LISA fixture staging (closes the
+playersfx/incubus/seedadv E2E fixtures); (2) the W201 audit's controller-arm rows (the incubus PR-1/2/3 —
+the anim drivers that would drive the incubus in walks); (3) the XA key-on EnableAudio anchor + the
+END-family weather wiring + the glass SFX extraction (D_800E1504 @BIN 0x17F8C); (4) the wallpaper/lively
+twin carries of the W206 wave (the lightcon/seedadv/incubus families are PoC-only so far); (5) the
+lightning_table_check.py hardcoded-rip-path fix (the pre-existing authoring-machine path).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO
+FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY;
+VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
+THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
