@@ -833,6 +833,11 @@ typedef struct {
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted
  * above the first use at the sem-slot walk; W127 seam fix) */
 extern void sh1_anm_npc_set_status(const char *charaName, int packedStatus);
+/* W206: the seed variant — the fc48 split (seed only at the
+ * Model_AnimStatusKeyframeSet sites; seedFrom from k_npcStateMap). */
+extern void sh1_anm_npc_set_status_seed(const char *charaName,
+                                        int packedStatus, int seedFrom);
+extern void sh1_anm_npc_set_unlock(const char *charaName, int set);
 extern void sh1_anm_npc_set_control_state(const char *charaName, int controlState);
 extern void sh1_anm_npc_status_increment(const char *charaName);
 extern const char *sh1_anm_dms_chara_name(const char *dmsName);
@@ -6784,6 +6789,67 @@ int sh1_dms_player_step_status(Sh1DmsPlayer *p, int keyframeIdx, int *steps, int
  * spawn timeline + the dmsReads seeds) — the DMS roster order stays the
  * documented FALLBACK only (the old law). The chara's OWN controller maps
  * the control state to the anim (k_npcStateMap). */
+/* W206: the state-map row's seedFrom for a fired SetState (the fc48
+ * split — Model_AnimStatusKeyframeSet sites seed, plain Set sites do
+ * not; -1 = the status-only write). */
+static int npc_state_map_seed_from(const char *charaName, int state) {
+    for (int t = 0; t < K_NPC_STATE_MAP_N; t++)
+        if (!strcmp(k_npcStateMap[t].chara, charaName) &&
+            k_npcStateMap[t].control == state)
+            return k_npcStateMap[t].seedFrom;
+    return -1;
+}
+
+/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 6 NPC-targeted
+ * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
+ * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
+ * The map6_s04_2.c:2263/:2268 rows (the func_800E2950 driver) have NO
+ * port cutscene (not in the corpus tables) — a REMAIN. lock=1 clears
+ * AnimFlag_Unlocked (the timestep-0 pose freeze), lock=0 restores. */
+typedef struct { const char *cut; int16_t step, fnGroup; uint8_t lock; } Sh1SemCNpcAnimLock;
+static const Sh1SemCNpcAnimLock k_semCNpcAnimLocks[] = {
+    { "HSPTL5",  2, 0, 1 },  /* map4_s04_2.c:498  (Lisa, NPC0) */
+    { "HSPTL5",  3, 0, 0 },  /* map4_s04_2.c:503 */
+    { "LAST12",  2, 0, 1 },  /* map7_s03_3.c:5753 (EndingCybil, NPC0, the prelude fn) */
+    { "LAST12",  4, 0, 0 },  /* map7_s03_3.c:5761 */
+};
+
+static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    for (int i = 0; i < (int)(sizeof(k_semCNpcAnimLocks) /
+                             sizeof(k_semCNpcAnimLocks[0])); i++) {
+        const Sh1SemCNpcAnimLock *r = &k_semCNpcAnimLocks[i];
+        if (strcmp(r->cut, cd->name) != 0 || r->step != step) continue;
+        if (r->fnGroup != p->semFnIdx) continue;
+        /* the NPC0 slot -> the roster chara (the sem_animflag_fire law) */
+        char roster[17][5];
+        int n = sh1_dms_chara_roster(p, roster, 16);
+        const char *charaName = sem_slot_chara(p, 0);
+        if (!charaName) {
+            int npcSeen = -1;
+            for (int q = 0; q < n && npcSeen < 0; q++) {
+                const char *c = sh1_anm_dms_chara_name(roster[q]);
+                if (!c || strcmp(c, "Harry") == 0) continue;
+                npcSeen++;
+                if (npcSeen == 0) charaName = c;
+            }
+        }
+        if (!charaName) {
+            fprintf(stderr, "[cutscene] %s step %d: NPC0 "
+                    "Chara_Anim%s — the slot has no attributed chara\n",
+                    r->cut, step, r->lock ? "Lock" : "Unlock");
+            continue;
+        }
+        sh1_anm_npc_set_unlock(charaName, !r->lock);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] %s step %d: %s Chara_Anim%s — the NPC "
+                    "AnimFlag_Unlocked write (the pose freeze, "
+                    "anim.c:22-28)\n", r->cut, step, charaName,
+                    r->lock ? "Lock" : "Unlock");
+    }
+}
+
 static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
                                int state) {
     if (strncmp(target, "NPC", 3) == 0) {
@@ -6846,7 +6912,7 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
                 "state: the engine's own runtime owns it)" : ""),
                mapped >= 0 ? (cite ? cite : "") : "");
         if (mapped >= 0)
-            sh1_anm_npc_set_status(charaName, mapped);
+            sh1_anm_npc_set_status_seed(charaName, mapped, npc_state_map_seed_from(charaName, state));
         else if (charaName)
             LOG_WARN("[cutscene] step %d: %s (%s) SetState %d: "
                     "no controller-map row (k_npcStateMap + the W130 "
@@ -8220,6 +8286,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     p->semAtStep = step;   /* W137: this case's body runs now */
     sem_player_calls(p, step, 1);
     sem_animflag_fire(p, step);   /* W155: the AnimFlag_Visible draw gate */
+    sem_npcanimlock_fire(p, step);  /* W206: the NPC Chara_AnimLock/Unlock pose freeze */
     sem_sfxpos_fire(p, step);     /* W155: the Sfx_WithFlagsPlay rows */
     /* W171: the case body's LensFlare_LensFlareDisable/Enable write */
     sem_lensflare_fire_group(p, step);
@@ -11442,7 +11509,7 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                         "no-map)" : ""),
                        mapped >= 0 ? (cite ? cite : "") : "");
                 if (mapped >= 0 && chara)
-                    sh1_anm_npc_set_status(chara, mapped);
+                    sh1_anm_npc_set_status_seed(chara, mapped, npc_state_map_seed_from(chara, npcRows[row].state));
                 else if (chara)
                     LOG_WARN("[cutscene] NPC%d (%s) SetState %d: no "
                             "controller-map row (k_npcStateMap + the W130 "
