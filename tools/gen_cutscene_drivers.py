@@ -1302,7 +1302,17 @@ def emit_w2a(out, tab, files, anim):
              # -impossible state: 469-true forces case 10 -> 12, the walk
              # took the flags-false 10 -> 11). The same guard_class law
              # the other families compile (the branch law :436).
-             "guard": guard_class(r.get("guard"))}
+             "guard": guard_class(r.get("guard")),
+             # W201: the `steps != N` STEP-EXIT TAIL rows (UFO5's 412 at
+             # map6_s02_2.c:505, PARK fn2's 463 at map6_s04_2.c:2376) —
+             # the write rides the tick the step is LEFT (the at_exit
+             # law, gen_driver_semantics.py's extractor); the k_semCExits
+             # compile below turns them into kind-3 rows and the walk's
+             # entry fire skips them (sem_exit_call). `cite` rides along
+             # for that compile's own row comment (the C table keeps its
+             # 5-field shape).
+             "atExit": 1 if r.get("atExit") else 0,
+             "cite": r.get("cite", "")}
             for r in _dedupe(e.get("flagWrites") or [],
                             lambda r: _rowkey(r, ["fnGroup", "step",
                                                   "flag", "op"]))]
@@ -2402,7 +2412,12 @@ def emit_w2a(out, tab, files, anim):
     out.append(" * tick the step is left. kind 0 = SD_Call(id), 1 ="
                " SetState(target, id),")
     out.append(" * 2 = SysWork_StateStepReset() (the default clause runs"
-               " next). The")
+               " next),")
+    out.append(" * 3 = Savegame_EventFlag Set/Clear of flag id (W201: the"
+               " `steps != N`")
+    out.append(" * flagwrite tail — UFO5's EventFlag_412, PARK's 463;"
+               " target carries the")
+    out.append(" * op: \"set\"/\"clear\"). The")
     out.append(" * same calls are among the step rows above;"
                " sem_enter_step skips them. */")
     out.append("typedef struct { const char *name; int16_t fnGroup, step,"
@@ -2410,13 +2425,20 @@ def emit_w2a(out, tab, files, anim):
     out.append("static const Sh1SemCExit k_semCExits[] = {")
     for name in sorted(sem_rows.keys()):
         for kind, key, idk in ((0, "sfx", "sfxId"), (1, "states", "state"),
-                               (2, "stepReset", None)):
+                               (2, "stepReset", None),
+                               (3, "flagWrites", "flagIdx")):
             for r in sem_rows[name][key]:
                 if r.get("atExit"):
+                    # W201: kind 3's target carries the flagwrite op
+                    # ("set"/"clear") — the Sh1SemCExit target slot, the
+                    # same field kind 1's chara name rides.
+                    tgt = r.get("target", "")
+                    if kind == 3:
+                        tgt = "clear" if r.get("op") == 1 else "set"
                     out.append('    { "%s", %d, %d, %d, %d, "%s" },'
                                '   /* %s */'
                                % (name, r["fnGroup"], r["step"], kind,
-                                  r[idk] if idk else 0, r.get("target", ""),
+                                  r[idk] if idk else 0, tgt,
                                   r["cite"].split(" ")[0]))
     out.append("    { NULL, 0, 0, 0, 0, NULL }")
     out.append("};")

@@ -6937,6 +6937,35 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
             if (sh1_dms_step_trace()) printf("[cutscene] step %d left: SysWork_StateStepReset()\n",
                    from);
             p->semStep = -1;      /* NO_VALUE: the default clause is next */
+        } else if (x->kind == 3) {
+            /* W201: THE FLAGWRITE EXIT — the case's own
+             * `if (g_SysWork.sysStateSteps[0] != N) { Set(flag); }`
+             * tail. The engine law (re-derived live): the tail's hold
+             * call is what ADVANCES the step on its expiry/completion
+             * tick (Event_WaitTimer's `delay < stepData[1]` ->
+             * Event_SysStateStepIncrement, events_util.c:88-95 — UFO5's
+             * case 9 after the Q12(2.5) hold, map6_s02_2.c:501-506;
+             * Event_DisplayMapMsg's `mapMsgState > Idle` completion ->
+             * the same increment, events_util.c:185-198 — PARK fn2's
+             * case 7 behind msg 41, map6_s04_2.c:2370-2378), so the
+             * `!= N` test is TRUE exactly on that tick and the write
+             * lands on the tick the step is LEFT, AFTER the counter
+             * already moved — never at the case's entry. The walk fires
+             * it here (the leave — the same W137/W190 crossing law every
+             * exit row rides: whatever moved the step IS the crossing),
+             * and the entry fire skips the row (sem_exit_call). The op
+             * rides the target slot ("set"/"clear"); id = the flag. */
+            if (!strcmp(x->target, "clear"))
+                sh1x_event_flag_clear(x->id);
+            else
+                sh1x_event_flag_set(x->id);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d left: "
+                       "Savegame_EventFlag%s(EventFlag_%d) — the "
+                       "`steps != %d` tail's own write (the compiled "
+                       "kind-3 row)\n", from,
+                       strcmp(x->target, "clear") ? "Set" : "Clear",
+                       x->id, from);
         } else {
             sem_setstate_apply(p, from, x->target, x->id);
         }
@@ -7893,6 +7922,15 @@ static void sem_flagwrite_fire_group(Sh1DmsPlayer *p, int step) {
     for (int i = 0; cd && i < cd->nFlagWrites; i++) {
         const Sh1SemCFlagWrite *r = &cd->flagWrites[i];
         if (r->fnGroup != p->semFnIdx || r->step != step) continue;
+        /* W201: the `steps != N` STEP-EXIT TAIL — the row belongs to the
+         * k_semCExits kind-3 family (the extractor's at_exit law): the
+         * engine fires it on the tick the step is LEFT (sem_leave_step's
+         * kind-3 fire — the tail's hold call advanced the counter first),
+         * so the entry fire must NEVER take it. The op-derived target
+         * string is the same key sem_exit_call matches kind 3 on. */
+        if (sem_exit_call(p, step, 3, r->flagIdx,
+                          r->op == 1 ? "clear" : "set"))
+            continue;
         /* W199b: the row's own guard — the W183-E1b compile dropped it,
          * so the guarded writes fired unconditionally (UFO5 case 0's
          * EventFlag_469 under the four-stone conjunction,

@@ -42,7 +42,9 @@ tab = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
            encoding="utf-8", errors="ignore").read()
 rows = re.findall(r'\{ "(\w+)", \d+, (\d+), (\d), (\d+), "(\w*)" \},'
                   r'   /\* (\S+):(\d+) \*/', tab)
-check("the step-exit table: 8 rows", len(rows) == 8, "got %d" % len(rows))
+# W201: the kind-3 flagwrite exit rows joined the family (UFO5's 412,
+# PARK fn2's 463) — 10 rows now.
+check("the step-exit table: 10 rows", len(rows) == 10, "got %d" % len(rows))
 if os.path.isdir(os.path.join(DECOMP, "src")):
     bad = []
     for name, step, kind, ident, _tgt, path, line in rows:
@@ -51,6 +53,8 @@ if os.path.isdir(os.path.join(DECOMP, "src")):
         i = int(line) - 1
         call = ("SD_Call(%s)" % ident if kind == "0" else
                 "SysWork_StateStepReset()" if kind == "2" else
+                "Savegame_EventFlagSet(EventFlag_%s)" % ident
+                if kind == "3" else
                 "CharaAnimCmd_SetState")
         guard = "if (g_SysWork.sysStateSteps[0] != %s)" % step
         if call not in L[i] or guard not in " ".join(L[i - 3:i]):

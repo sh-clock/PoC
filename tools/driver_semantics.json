@@ -63763,6 +63763,7 @@
      "step": -1
     },
     {
+     "atExit": true,
      "cite": "src/maps/map6_s04/map6_s04_2.c:2376 (MapEvent_CutsceneCybilDeath, case 7)",
      "flag": "EventFlag_463",
      "fn": "MapEvent_CutsceneCybilDeath",
@@ -75105,6 +75106,7 @@
      "step": 0
     },
     {
+     "atExit": true,
      "cite": "src/maps/map6_s02/map6_s02_2.c:505 (func_800CFC34, case 9)",
      "flag": "EventFlag_412",
      "fn": "func_800CFC34",
