@@ -1139,7 +1139,7 @@
     ]
    },
    {
-    "at": 180.0,
+    "at": 178.0,
     "state": 111,
     "status": 78,
     "form": "fb94",
@@ -1147,6 +1147,7 @@
     "cites": [
      "driver SetState: src/maps/map2_s01/map2_s01_2.c:394",
      "state 111 = PlayerState_Unk111 (player.h)",
+     "timer 178 = the case-22 WaitTimer race (map2_s01_2.c:376-391): the floor write Q12(166.0f) (:388), the 15/s advance (:381, cap 180), and Event_WaitTimer(Q12(0.8f)) (:377) racing it \u2014 the step advances to case 23 when the accumulated raw delta first exceeds 0.8s (events_util.c:88-95), i.e. 24 advancing ticks at 30 Hz = 166 + 15*0.8 = 178 exactly (48 ticks at 60 Hz = the same 178.0); the SetState (:394) fires mid-window, not at the 180 cap",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1070",
      "func_8007FB94(player, extra, ANIM_STATUS(193, true)): sharedFunc_800CDAA8_0_s02.h:1070",
      "map-table row {status 0x4F4E, status_2 387}: src/maps/map2_s01/map2_s01_anim_info.c (g_MapHeaderTable_38)",
