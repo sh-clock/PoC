@@ -3455,7 +3455,19 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
             uint8_t *buf = c->anmRaw;
             c->anmRaw = NULL;
             if (!sh1_anm_load_buf(&c->anm, buf, c->anmRawSize, anmUse)) {
-                c->anmRaw = buf;   /* restore for the shutdown free */
+                /* W198-G F2: sh1_anm_load_buf's OWN ownership law freed
+                 * `buf` on every reject (its :177/:197/:206/:214/:237
+                 * paths) — the old `c->anmRaw = buf` restore re-stored
+                 * the FREED pointer into the never-counted slot (the
+                 * count happens only at the success tail): a dead store
+                 * today (the shutdown loop visits only i <
+                 * g_anmCharaCount), a DOUBLE-FREE the moment the slot
+                 * ever got counted (the shutdown's free(c->anmRaw) at
+                 * :5528). The reject returns with anmRaw NULL — the
+                 * freed pointer is never re-stored, nothing dangling is
+                 * left in the slot. The same law the alias caller
+                 * already spells (:1344-1347): "the parse's own loud
+                 * reject freed the buffer — the entry is skipped". */
                 return -1;
             }
             c->anmRawSize = 0;
