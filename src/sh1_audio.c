@@ -2758,7 +2758,15 @@ static int sfx_pitch_keyon_dispatch(int sfxId, int sdVol, int balance,
     }
     const Sh1VabInfoRow *row = &SH1_VAB_INFO[idx];
     int type = row->progType >> 8;                /* sd_call.c:606 */
-    int prog = row->progType & 0x7F;              /* sd_call.c:607 */
+    int prog = row->progType & 0xFF;              /* sd_call.c:607 — the
+                                                  * VERBATIM 0xFF form (a
+                                                  * prog >= 128 row then
+                                                  * falls to SdUtKeyOnV's
+                                                  * own >= 0x80 gate below,
+                                                  * exactly as the engine;
+                                                  * no real row carries it —
+                                                  * max prog of the 420 rows
+                                                  * is 4) */
     int tone = row->tone;                         /* the DIRECT tone :608 */
     /* the note + fine law (:609-618) — (s8) TRUNCATES toward zero */
     int note = row->note + (int)((signed char)((pitch * 5) / 127));
