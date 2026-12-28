@@ -806,7 +806,12 @@ def q12_of(lit):
     """Q12(x) -> the q19_12 int, C-faithful: TO_FIXED(x, 12) =
     (s32)((x) * (1 << 12)) (fixed_point.h:30-31) — the float32 literal,
     an EXACT power-of-two scale, then the s32 cast TRUNCATES toward zero
-    (Q12(0.8f) = 3276, NOT round()=3277; Q12_ANGLE(11.3f) = 128)."""
+    (Q12(0.8f) = 3276, NOT round()=3277; Q12_ANGLE(11.3f) = 128).
+    W201: accepts the RAW REGEX GROUP STRING too (the lightOrbit row's
+    '0.2188' / '4.8' captures — the f-suffix, if the group carried one,
+    strips before the float32 round-trip)."""
+    if isinstance(lit, str):
+        lit = float(lit.rstrip("f"))
     return int(f32(lit) * 4096.0)
 
 
@@ -911,9 +916,18 @@ def lightset_arg(tok, shared_fields):
 # the AMUSE1 finale ORBIT pose block — the post-switch
 # `if (g_SysWork.sysStateSteps[0] >= 22 && <= 27)` block whose
 # lightPosition/lightRotation ride the D_800ED5B6 orbit
-# (map6_s04_2.c:2685-2698). Whitespace-collapsed text (the call spans
+# (map6_s04_2.c:2670-2698). Whitespace-collapsed text (the call spans
 # 4 source lines); the ONE corpus site — a second match is the loud
 # reject.
+# W201 (the dead W197 agent's carry, FIXED): the WIP form never
+# matched — TWO defects: (a) the Cos-branch backrefs `Q12(\4)`/
+# `Q12(\5)` reproduced the capture WITHOUT its `f` suffix while the
+# source text carries `Q12(0.2188f)`/`Q12(4.8f)` (the f lives OUTSIDE
+# the capture group), so the backref could never see the real text;
+# (b) the joined fn text kept the lines' LEADING INDENT so every
+# multi-line joint ran many spaces where the pattern demanded one.
+# The fixes: the `f?` rides the BACKREF (outside \4/\5), and the
+# join strips each line first.
 LIGHT_ORBIT_BLOCK = re.compile(
     r"if \(g_SysWork\.sysStateSteps\[0\] >= (\d+) && "
     r"g_SysWork\.sysStateSteps\[0\] <= (\d+)\) \{ .*?"
@@ -921,7 +935,8 @@ LIGHT_ORBIT_BLOCK = re.compile(
     r"FP_FROM\(Math_Sin\((\w+) - Q12\(([\d.]+)f?\)\) \* "
     r"Q12\(([\d.]+)f?\), Q12_SHIFT\) \+ Q12\(([-\d.]+)f?\), "
     r"Q12\(([-\d.]+)f?\), "
-    r"FP_FROM\(Math_Cos\(\3 - Q12\(\4\)\) \* Q12\(\5\), Q12_SHIFT\) "
+    r"FP_FROM\(Math_Cos\(\3 - Q12\(\4f?\)\) \* Q12\(\5f?\), "
+    r"Q12_SHIFT\) "
     r"\+ Q12\(([-\d.]+)f?\)\); .*?"
     r"Math_SetSVectorFast\(&g_SysWork\.lightRotation, "
     r"Q12_ANGLE\(([-\d.]+)f?\), \(\3 \+ Q12_ANGLE\(([-\d.]+)f?\)\), "
@@ -2514,7 +2529,10 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # orbit whose pose rides D_800ED5B6, map6_s04_2.c:2685-2698). ONE
     # corpus site: a second match anywhere is the loud reject.
     orbit_row = None
-    _fn_text = " ".join(l for _, l in body)
+    # W201: STRIPPED lines — the multi-line Math_Vector3Set's joints run
+    # one space (the WIP's unstripped join ran the indent between the
+    # wrapped arg lists, so the single-space pattern never matched)
+    _fn_text = " ".join(l.strip() for _, l in body)
     _mo = LIGHT_ORBIT_BLOCK.search(_fn_text)
     if _mo:
         orbit_row = {
@@ -2533,11 +2551,15 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         for bl, l in body:
             if ("Math_Vector3Set(&g_SysWork.lightPosition, "
                     "FP_FROM(Math_Sin(%s" % _mo.group(3)) in l:
-                orbit_row["cite"] = "src/maps/%s/%s:%d (%s, pre-switch)" \
+                # W201: POST-switch — the block sits AFTER the switch's
+                # closing brace (map6_s04_2.c:2670, the steps 22..27 gate
+                # reads the case body's own increment); the WIP mislabeled
+                # it "pre-switch"
+                orbit_row["cite"] = "src/maps/%s/%s:%d (%s, post-switch)" \
                     % (ov.key.lower(), fname, bl, fn)
                 break
         if orbit_row["cite"] is None:
-            orbit_row["cite"] = "src/maps/%s/%s (%s, pre-switch)" % (
+            orbit_row["cite"] = "src/maps/%s/%s (%s, post-switch)" % (
                 ov.key.lower(), fname, fn)
         if LIGHT_ORBIT_BLOCK.search(_fn_text, _mo.end()):
             raise SystemExit(

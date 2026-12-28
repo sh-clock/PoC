@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/decomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -6579,7 +6579,27 @@
      "var": "D_800ED5B4"
     }
    ],
-   "lightOrbits": [],
+   "lightOrbits": [
+    {
+     "angleVar": "D_800ED5B6",
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2693 (func_800E3244, post-switch)",
+     "cxQ12": 81920,
+     "cyQ12": -4096,
+     "czQ12": 409600,
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "lightOrbit",
+     "overlay": "MAP6_S04",
+     "phaseQ12": 896,
+     "radiusQ12": 19660,
+     "rotXQ12": -448,
+     "rotYOffQ12": 2080,
+     "rotZQ12": 0,
+     "step": 22,
+     "stepHi": 27,
+     "stepLo": 22
+    }
+   ],
    "lightSets": [],
    "loadBranches": [],
    "lookAtPointAlts": [],
