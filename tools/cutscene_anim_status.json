@@ -687,7 +687,7 @@
     ]
    },
    {
-    "at": 56.0,
+    "at": 59.0,
     "state": 72,
     "status": 80,
     "form": "fb94",
@@ -695,6 +695,7 @@
     "cites": [
      "driver SetState: src/maps/map4_s01/map4_s01_2.c:513",
      "state 72 = PlayerState_Unk72 (player.h)",
+     "timer 59 = the case-22 direct write g_Cutscene_Timer0 = Q12(59.0f) (map4_s01_2.c:498), held through the msg/wait cases 23-24 -- the SetState (case 25, :513) fires at 59, not the case-13 window cap 56 (:455)",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:768",
      "func_8007FB94(player, extra, ANIM_STATUS(170, false)): sharedFunc_800CDAA8_0_s02.h:768",
      "map-table row 2 {status 0x5150, status_2 340, time 692, kf 712}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
@@ -717,7 +718,7 @@
     ]
    },
    {
-    "at": 83.0,
+    "at": 87.0,
     "state": 140,
     "status": 99,
     "form": "fc48",
@@ -725,6 +726,7 @@
     "cites": [
      "driver SetState: src/maps/map4_s01/map4_s01_2.c:541",
      "state 140 = PlayerState_Unk140 (player.h)",
+     "timer 87 = the case-28 direct write g_Cutscene_Timer0 = Q12(87.0f) (map4_s01_2.c:531), held through case 29's message -- the SetState (case 30, :541) fires at 87, not the case-27 window cap 83 (:522)",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1204",
      "func_8007FC48(player, extra, ANIM_STATUS(207, true)): sharedFunc_800CDAA8_0_s02.h:1204",
      "map-table row 11 {status 0x6362, status_2 415, time 982, kf 1015}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
@@ -732,7 +734,7 @@
     ]
    },
    {
-    "at": 121.0,
+    "at": 122.0,
     "state": 51,
     "status": 93,
     "form": "fc48",
@@ -740,6 +742,7 @@
     "cites": [
      "driver SetState: src/maps/map4_s01/map4_s01_2.c:568",
      "state 51 = PlayerState_Unk51 (player.h)",
+     "timer 122 = the case-35 direct write g_Cutscene_Timer0 = Q12(122.0f) (map4_s01_2.c:564) preceding the same case's SetState (:568) -- not the case-33/34 window cap 121 (:556/:560)",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
      "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:229",
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
@@ -747,7 +750,7 @@
     ]
    },
    {
-    "at": 121.0,
+    "at": 122.0,
     "state": 130,
     "status": 97,
     "form": "fc48",
@@ -755,6 +758,7 @@
     "cites": [
      "driver SetState: src/maps/map4_s01/map4_s01_2.c:580",
      "state 130 = PlayerState_Unk130 (player.h)",
+     "timer 122 = the case-35 direct write g_Cutscene_Timer0 = Q12(122.0f) (map4_s01_2.c:564), held through the msg cases 36-37 -- the SetState (case 38, :580) fires at 122, not the case-33/34 window cap 121 (:556/:560)",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:965",
      "func_8007FC48(player, extra, ANIM_STATUS(203, true)): sharedFunc_800CDAA8_0_s02.h:965",
      "map-table row 10 {status 0x6160, status_2 407, time 967, kf 981}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
