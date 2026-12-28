@@ -3680,7 +3680,18 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         int incPrevIdx = -1;
         if (!c->isPlayer) {
             const char *rowNm = sh1_anm_row_name(c, inst->idRow);
-            if (rowNm && strcmp(rowNm, "Incubus") == 0)
+            /* W207's liveness gate (credited from the #1071 variant):
+             * the tables are the MAP7_S03 OVERLAY's own .data — an
+             * Incubus-named row booted under a different overlay's
+             * compile would read a table the engine never loads there;
+             * no overlay known -> run (the row identity + the finale's
+             * own charaId binding still gate; the weather family's
+             * binding law, sh1_rain.c). */
+            int incOvOk = !(g_anmHostScene &&
+                           g_anmHostScene->sh1x.envOverlay[0]) ||
+                          !strcmp(g_anmHostScene->sh1x.envOverlay,
+                                  "MAP7_S03");
+            if (rowNm && strcmp(rowNm, "Incubus") == 0 && incOvOk)
                 incPrevIdx = anm_incubus_sfx_prev(inst);
         }
         /* 2. the ANM playback (Anim_CharaUpdate per tick — the anim runs
