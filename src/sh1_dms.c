@@ -150,7 +150,8 @@ static void dms_entry_view_init(DmsEntryView *e, const uint8_t *buf, size_t size
  * The engine's own load path the embed replaces: Fs_QueueStartRead
  * (FILE_ANIM_<NAME>_DMS, FS_BUFFER_n) at the driver's boot site (e.g.
  * src/maps/map0_s00/map0_s00_2.c:109 Fs_QueueStartRead(FILE_ANIM_OPEN_
- * DMS, FS_BUFFER_16); include/main/file_enum.USA.inc:147 the file index)
+ * DMS, FS_BUFFER_16); include/main/file_enum.USA.inc:149 —
+ * FILE_ANIM_OPEN_DMS = 147, the file index)
  * then Dms_HeaderFixOffsets (src/bodyprog/chara/dms.c:16) — the PoC
  * ports the async queue as a synchronous read of the SAME bytes from
  * the embed (tools/glb_dms_embed.py; each node's .law note carries the
@@ -392,7 +393,7 @@ static int sh1_dms_parse_buf(Sh1Dms *d, uint8_t *buf, size_t sz,
         int32_t end = s + c;
         if (end > d->totalFrames) d->totalFrames = end;
     }
-    /* the camera entry is INLINE at 0x1C (dms.h:64 — a value member of the
+    /* the camera entry is INLINE at 0x1C (dms.h:63 — a value member of the
      * header, not a pointer); its own holdRanges/keyframes are REL offsets */
     dms_entry_view_init(&d->camera, b, d->size, 0x1C, 1);
     d->charaCount = chrN;
@@ -534,7 +535,8 @@ static void sh1_dms_free(Sh1Dms *d) {
     d->buf = NULL;
 }
 
-/* ---- the verbatim sampling pipeline (dms.c:256-323) ------------------- */
+/* ---- the verbatim sampling pipeline (dms.c:54-323: the transform
+ * getters :54-218 + the segment/interp/hold-range samplers :220-323) --- */
 
 /* dms.c:285-318 — walk the hold ranges: freeze inside, compress after. */
 static int32_t dms_keyframe_idx_get(int32_t frameIdx, const DmsEntryView *e,
@@ -1530,7 +1532,7 @@ typedef struct Sh1DmsPlayer {
      * never re-arms past it); semDmsOff = the NO_VALUE sentinel latch
      * (a timerSets row with raw "NO_VALUE" — the DMS-off window,
      * A1 §6 D-10: the per-tick body gates on g_Cutscene_Timer >= 0,
-     * map0_s00_2.c:226 — the samplers FREEZE, the timer is never
+     * map0_s00_2.c:227 — the samplers FREEZE, the timer is never
      * floored to 0; the next >= 0 write ends the window). */
     const Sh1SemCDriver *semC;
     const Sh1SemCChain  *semChain;
