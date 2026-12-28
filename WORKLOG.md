@@ -19589,6 +19589,138 @@ Run 52210536556 (the v33.366 pipeline, cache-miss): glb-factory **completed succ
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.**
 
 
+## SESSION W201 RECORD (2026-12-28) — THE AUDIT-AGENT WAVE: THE RANDOMIZED-ORDER LINE-BY-LINE AUDITS (snow+rain / mapmsg / inflate), THE OPEN #1036/#1038, THE 30-BRANCH CLEANUP, THE DEFERRED-FINDINGS LEDGER
+
+THE METHOD (the owner's standing order for this agent): the randomized chunk
+order (OS-entropy shuffle of the 43 src chunks) — this session drew
+**sh1_snow.c(+sh1_rain.c driver) → sh1_mapmsg.c → sh1_inflate.c**; each
+chunk audited by a dedicated line-by-line agent against a fresh decomp
+clone, EVERY finding independently re-verified by the lead against the
+verbatim decomp before any fix; separate PR per issue; fixes engine-cited.
+
+CHUNK 1 — THE SNOW WEATHER SYSTEM (sh1_snow.c + the snow half of sh1_rain.c
+vs particle.c/rng.c): verdict EXCEPTIONALLY FAITHFUL (RNG stream alignment,
+all constants 20480/24576/100/-24576/136/76/151/512/-819/32768/48/600/30,
+the TS30 forms, the ABS_ADD boundary, the u8 wraps, the two-pass bank
+structure, the sine cross-fade (byte-identical table), the D0B18 alchemy —
+all verbatim). THE SHIPPED WAVE:
+- **#1028 (MERGED)**: the K_W runtime switch — the engine's case-0 arm
+  zeroes ONLY PrevPosition.vx/vz (particle.c:406-407; PrevRotationY's sole
+  writer is the per-tick tail :1424) and SnowInit draws from the LIVE
+  kernel stream (:745): the old shared snow_reset re-seeded to 1 + zeroed
+  the yaw → identical flake pattern per press + a spurious camMoved at
+  yaw>45° re-randomizing every out-of-box flake one tick (engine: mirror
+  + hide). Fix: snow_reset_switch (the 3-line carry); fresh-session sites
+  keep snow_reset. Gate w200_snow_switch_carry_test.py 30/30 (CONTROL:
+  FAILS on pre-fix main, verified on a pristine worktree).
+- **#1029 (MERGED)**: the rain ground-contact comment now states the
+  verbatim law — movement.vx = surface.floorType is stored UNCONDITIONALLY
+  (particle.c:3330-3331), only the FloorType_11 drip conversion is
+  conditional (:3333-3339); mv[0]=0 is the no-IPD-materials stand-in gap.
+- **#1030 (MERGED)**: the header's boot wind-flag cite — E0CAC boots at 1
+  (case 2's var_s0, particle.c:3774-3778 + the :3826 write), not 0; 0 and
+  1 are both wind-off (ramp needs >=2 :892, rest drift needs 3 :3371).
+THE SNOW DEFERRED LEDGER (verified latent/grounded — NO PR, by design):
+800DD591 rest/draw gate family (unmodeled — the street never enters room
+3 / z>200; model it IF the bridge is ever ported); E0CBA write (no reader
+in the MAP0_S00 build); E32CC rain-sound ramp (no weather audio in the
+PoC); the pause (DD584) gating (the PoC never ticks paused); the map-point
+density override (game_sys_states.c:637-641 — needs room transitions);
+the dt=204 3-vblank stall case (documented W189-E approximation);
+enablePlayerMatchAnim rain tints (particle.c:2822-2830/:3009-3017 —
+deferred to the sh1_water.c chunk audit where the rain draw lives; the
+flag is the match-intro-only state, sharedFunc_800CDAA8_0_s02.h:621).
+
+CHUNK 2 — THE MAP-MESSAGE SYSTEM (sh1_mapmsg.c vs map_msg.c/text_draw.c):
+verdict SUBSTANTIVELY FAITHFUL with one law-level gap + a slipped comment
+record. THE SHIPPED WAVE:
+- **#1031 (MERGED, BEHAVIORAL)**: sh1_mapmsg_input_advance now models the
+  engine's TWO-PHASE input law — phase 1: a pre-latch skip only
+  fast-forwards (displayLength=400; map_msg.c:165-166 the gate, :286-292
+  the else) → return 2; phase 2: the unskippable flag (bit 0 — ~J0=1,
+  ~J2=3 VoiceStream carry it, map_msg.h:4/:66-72) gates the transition
+  (:178-179 finish / :229-230 chain) — only the timer's zero ends those.
+  The DMS take is 3-way (r==2 = hold continues). CONSEQUENCE documented:
+  the 9-~N cap form is now the engine's true dead end (unreachable — max
+  2 ~N driver / 8 map). Two gates re-derived FROM THE ENGINE (not the
+  code): chain_bound (the interleaved-tick form) + walk_forms F3 (the
+  TWO static 400-writes — :157 clamp + :290 skip flood). The full battery
+  byte-identical baseline vs branch (the 12 pre-existing fails are
+  environmental fixture gaps, identical both sides). NOTE: draft #1005
+  (W195 DMS 30-tick take) ASSUMES exactly this module-side gate — they
+  are complementary; finish #1005 next.
+- **#1032 (MERGED)**: j2_scan cites re-pointed (~E :535-537, ~N j++ :531,
+  switch-tail :562, walk-through-arg :550-553).
+- **#1033 (MERGED)**: the ~J-arm-tail census — 1462 forms = 1444 '\t' +
+  12 ' ' + 6 '\n' (VER_USA '\n' class is 5 rows + the NTSCJ
+  map1_s02.c:102); INDEPENDENTLY REPRODUCED by the primary's W200 check.
+- **#1034 (MERGED)**: the rollout-complete law is STRICTLY GREATER
+  (text_draw.c:951-958 — displayLength <= 0 early return; the >= header
+  claim contradicted the PoC's own :758 code and V47 comment).
+- **#1035 (MERGED)**: lines advance ONLY at ~N — the widths pass IGNORES
+  '\t'/'\n'/' ' (text_draw.c:505-511), the draw pass has no '\n' case
+  (falls to the default glyph :894-896).
+- **#1036 (OPEN)**: the three comment precision fixes (the early-latch
+  units 1/60 s per unit / 1/30 s worst case; the forever-display is the
+  AUTO path only — the skip still finishes a ~J-less page; the (40,160)
+  base is unconditionally overwritten by text_draw.c:729/:697-718).
+THE MAPMSG DEFERRED LEDGER: the defensive arg clamps (~J arg range
+check, '(' check, ~C clamp — F6: corpus-safe, documented-defensive
+class); the ~S walk-stop (F7: the driver corpus is C/D/E/J/N only — the
+350 ~S rows are the unported selection-dialog family, scope-documented);
+the XA-hold draw gate (F8: NEEDS-CHECK resolved by the LEAD as
+UNREACHABLE — the hold window is structurally within freshText on both
+sides: the engine's audio fires only at page transitions, the S+7-tick
+load walk runs entirely inside the lead window; no mid-page blank exists
+to model — NOT a bug, no PR). FOLLOW-UP flagged by the fix agent: the
+old wrong 1484 census also lives in mapmsg_j_skip_test.py:13 +
+mapmsg_walk_forms_test.py:74, and the stale j2_scan cites in
+mapmsg_j2_chain_test.py J4 — the next mapmsg pass should sweep the GATE
+files' own comment records.
+
+CHUNK 3 — THE INFLATE+PNG DECODER (sh1_inflate.c vs puff.c/RFC
+1950/1951/2083 — host-side, no decomp counterpart): verdict **PASS — NO
+DECODE-CORRECTNESS BUG**: the core is bit-identical to puff.c (23,789,205
+exhaustive W111 fast-table/walk equivalence tests incl. every 15-bit
+pattern × avail 0-15 + 120 random complete trees; 68 valid streams
+(levels 0-9 × 5 strategies × 1B-300KB); 5,339 bit-flip corruptions — 0
+divergences; 17 crafted law cases); LEN/DIST tables byte-identical to
+RFC 1951 §3.2.5; CRC-32/Adler-32 verified vs python zlib; the PNG
+unfilter (Paeth tie law incl.) matches an independent reference on a
+100+ image matrix; ALL 65 shipped PNGs (THRF9FD 29 + DRU0100 11 +
+SPU0401 25, all depth-8 ctype-6) decode byte-identically; ASan/UBSan
+clean over corpus + 800 hostile streams + 14 hostile PNGs.
+- **#1038 (OPEN)**: the header's stale "26 small room textures" → the
+  real 65-PNG workload record.
+THE INFLATE DEFERRED LEDGER (all LOW/INFO, NO PR by design): CINFO
+unchecked (the LEAD verified puff.c has NO zlib wrapper at all — the
+PoC's wrapper is its own; CINFO is purely informational, deflate caps
+distances at 32768, no misdecode possible — NOT a bug); bytes between
+the deflate end and the adler trailer ignored (matches zlib caller-side
+law); the ILP32-only chunk-bounds/stride wrap (unreachable — both
+Makefiles are 64-bit); the over-subscribed tree's fast[] left
+uninitialized on the early return (unreachable — every caller rejects
+err<0 before decoding); the PNG acceptance set wider than RFC 2083 on
+ancillary edges (missing IEND, non-consecutive IDATs, multi-IHDR,
+PLTE>768 clamp, palette-index>=palN→palette[0], tRNS color-key for
+ctypes 0/2, 1/2/4-bit + 16-bit + Adam7 rejected) — no shipped asset
+hits any of them (100% depth-8 ctype-6 non-interlaced); the unbounded
+pre-unfilter inflate (decompression-bomb surface, own-corpus threat
+model, W198 OOM path verified clean); the inf_bits dead store.
+
+THE BRANCH CLEANUP (the owner's standing final order): **30 excess
+branches DELETED** — all verified closed-PR heads with no open PR (the
+full 1031-closed-PR pagination, branch-by-branch API check; the 6
+open-PR branches and the no-PR work branches — including the 4 preserved
+W197 WIPs (amuse1/footstep/light/playersfx) — untouched): the 8 merged
+audit/w200-* fix branches, audit/w195-worklog-record, the 7 merged
+w197-*, the 10 merged w198-*, and the 3 merged w199*/*-reland.
+
+THE NEXT AUDIT QUEUE (this agent's randomized order, resuming at #4):
+sh1_fog.c, sh1_camera.c, sh1_lightning.c, sh1_audio.c, sh1_raster.c,
+sh1_smoke.c (NOTE: the smoke chunk should check particle.c:1793's
+enablePlayerMatchAnim-gated RNG law — flagged in the snow audit),
+sh1_glass.c, sh1_camdat.c, sh1_anm.c, then the tail per the shuffle.
 ## SESSION W202 RECORD (2026-12-28) — THE RANDOMIZED CAMTRACK AUDIT WAVE (5 PRs: the bedgain RED gate + the W137 stream-CC7 carry + the kind gate + the CLI mirror + the SHUI cite refresh)
 
 THE MANDATE (the cron audit loop, Job 582558): the sequential workflow — commandments + worklog tail + open-PR state first (main d3408a5 = v33.368; 7 open PRs mapped: #1039 the W201 record, #1038 inflate texcount, #1036 mapmsg comment nits, #1013 HELD per the W198 PRV-Q verdict, #1004/#1005/#1006 the W195 do-not-merge drafts), then the randomized chunk order (OS-entropy): **camtrack.html -> sh1_mapdata.c -> sh1_billboard.c -> sh1_lens_flare.c -> wallpaper(repo) -> sh1_worldobj.c -> sh1_glass.c -> sh1_fog.c -> sh1_acid.c -> sh1_env.c** — this wave took CHUNK 1 (camtrack.html, one of the mandate's three explicit targets).
