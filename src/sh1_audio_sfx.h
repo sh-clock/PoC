@@ -108,6 +108,26 @@ void sh1_audio_sfx_listener_view(double colX, double colY, double colZ);
  * g_Sd_AudioPlayingIdxList, sd_call.c:477-484). */
 void sh1_audio_sfx_stop(int sfxId);
 
+/* W201 (hum): Sd_SfxAttributesUpdate (sd_call.c:502-583) — the per-tick
+ * attribute update of a STILL-KEYED-ON looping voice (the saucer hums'
+ * volume envelope + pitch wobble; the loop itself is the VAG sample's
+ * own — key-on was the driver's SD_Call, key-off the driver's default
+ * clause's Sd_SfxStop).
+ *   sfxId    1281..1699 (1280 rejects)
+ *   balance  the q0_7 stereo arg (the hums pass 0)
+ *   vol      the q0_8 SUBTRACTED attenuation (0 = full, 255 = silent —
+ *            the map sites pass ~(volQ12 >> 4), the one's complement of
+ *            the natural Q8 volume, convertedVol = (127+volumeMin) -
+ *            ((127+volumeMin) * vol) / 255, sd_call.c:557-559)
+ *   pitch    the s8 wobble additive (audioPitch = the KEY-ON pitch +
+ *            pitch*2, :555-556 — relative to the key-on base, never
+ *            cumulative)
+ * Returns 1 when a bound voice was updated, 0 when the sfx is not
+ * keyed on (the engine's last-match scan no-op, :533-544). */
+int sh1_audio_sfx_attributes_update(int sfxId, int balance, int vol,
+                                    int pitch);
+
+
 /* Sd_LastSfxStop (sd_call.c:653-656 = SdUtKeyOffV(23)): releases the
  * RADIO-STATIC reserved voice (Sfx_RadioStaticLoop 1322; the special-case
  * key-on at sd_call.c:463-469 binds voice 23), NOT the last fired sfx. */

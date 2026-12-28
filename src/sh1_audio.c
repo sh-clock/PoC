@@ -2062,7 +2062,16 @@ static int sfx_keyon_volume(const Sh1VabBankDb *bank, int prog,
  * records the new voice. The stop family (Sd_SfxStopStep -> SdVoKeyOff,
  * sd_call.c:663-678) keys off the voices bound to the id. */
 #define SH1_AUDIO_MAX_SFX_BIND 96
-static struct { int sfxId; int voiceIdx; } g_sfxBind[SH1_AUDIO_MAX_SFX_BIND];
+/* W201 (hum): the twin carries the key-on pitch — the engine's
+ * g_Sd_AudioPlayingPitchList[voiceIdx] (sd_call.c:497-499: captured at
+ * Sd_SfxPlay time via SpuGetVoiceAttr — the register just written,
+ * i.e. the Note2Pitch value of the fired tone, possibly clamped
+ * 0x3FFF, spu.cpp:1400). Sd_SfxAttributesUpdate (:556) reads it as the
+ * PER-UPDATE pitch BASE (audioPitch = list[voiceIdx] + pitch*2) and
+ * NEVER writes it back — every attribute update is relative to the
+ * KEY-ON pitch, not the previous update's (no cumulative drift). */
+static struct { int sfxId; int voiceIdx; unsigned keyOnPitch; }
+    g_sfxBind[SH1_AUDIO_MAX_SFX_BIND];
 static int g_sfxBindN = 0;
 
 /* the W123 SFX extension: the cutscene bed rows suppressed because the
@@ -2071,12 +2080,13 @@ static int g_csSup[SH1_AUDIO_MAX_BED];
 
 static void sfx_bind_reset(void) { g_sfxBindN = 0; }
 
-static void sfx_bind_record(int sfxId, int voiceIdx) {
+static void sfx_bind_record(int sfxId, int voiceIdx, unsigned keyOnPitch) {
     for (int i = 0; i < g_sfxBindN; i++)
         if (g_sfxBind[i].sfxId == sfxId) g_sfxBind[i].voiceIdx = -1;
     if (g_sfxBindN >= SH1_AUDIO_MAX_SFX_BIND) return;   /* the cap */
     g_sfxBind[g_sfxBindN].sfxId = sfxId;
     g_sfxBind[g_sfxBindN].voiceIdx = voiceIdx;
+    g_sfxBind[g_sfxBindN].keyOnPitch = keyOnPitch;
     g_sfxBindN++;
 }
 
@@ -2287,7 +2297,7 @@ static int sfx_keyon_dispatch(int sfxId, int sdVol, int balance) {
         v->reverbOn = (atr[1] & 4) ? 1 : 0;           /* smf_snd.c:1520-1527 */
         sh1_adsr_key_on(&v->adsr);
         g_active = 1;
-        sfx_bind_record(sfxId, g_voiceCount);
+        sfx_bind_record(sfxId, g_voiceCount, pitch);
         spu24_bind(rvc, g_voiceCount, sfxId);          /* voiceIdx 22/23 */
         g_voiceCount++;
         LOG_DBG("[sfx] %d: the DIRECT radio form — SPU voice %d, tone %d "
@@ -2434,7 +2444,7 @@ static int sfx_keyon_dispatch(int sfxId, int sdVol, int balance) {
                                                      * (smf_snd.c:1520-1527) */
         sh1_adsr_key_on(&v->adsr);                  /* spu.cpp:986 */
         g_active = 1;
-        sfx_bind_record(sfxId, g_voiceCount);
+        sfx_bind_record(sfxId, g_voiceCount, pitch);
         spu24_bind(vc, g_voiceCount, sfxId);          /* smf_port bind :1456-1467 */
         g_voiceCount++;
         fired++;
@@ -2470,6 +2480,113 @@ static int sfx_keyon_dispatch(int sfxId, int sdVol, int balance) {
  * index — the port fires every in-range tone). */
 int sh1_audio_sfx_play(int sfxId, int sdVol, int balance) {
     return sfx_keyon_dispatch(sfxId, sdVol, balance);
+}
+
+/* ==================================================================== */
+/* W201 (hum): Sd_SfxAttributesUpdate — THE LOOPING-VOICE ATTRIBUTE     */
+/* UPDATE (sd_call.c:502-583, 0x800463C0) — the per-tick envelope law    */
+/* of the 33-map-site family (the five Channeling-Stone saucer hums of   */
+/* this PR + the mapped-only ambient loops of the record).               */
+/*                                                                      */
+/* THE ENGINE LAW (every line re-read live this session):                */
+/*   Sd_SfxAttributesUpdate(sfxId, balance, vol, pitch):                */
+/*   - sfxId == Sfx_Base -> return (:512-515).                           */
+/*   - audioIdx = sfxId - Sfx_Base; volumeLeft = volumeSe(127) +          */
+/*     g_Vab_InfoTable[audioIdx].volumeMin (:518-519).                    */
+/*   - the two radio loops take their FIXED voices (22/23, :521-531) —   */
+/*     not the hum's path.                                               */
+/*   - ELSE: voiceIdx = the LAST g_Sd_AudioPlayingIdxList[i] == sfxId    */
+/*     over the 24-voice scan (:533-540); NO match -> RETURN — the       */
+/*     update is a NO-OP when the sfx is not already keyed on (it never  */
+/*     key-ons: the loop is the SAMPLE's own VAG loop, key-on was the    */
+/*     driver's SD_Call).                                                */
+/*   - audioPitch = g_Sd_AudioPlayingPitchList[voiceIdx] + (pitch * 2)   */
+/*     (:555-556) — the KEY-ON pitch base (never written back), the      */
+/*     per-update wobble additive scaled 2.                             */
+/*   - convertedVol = volumeLeft; convertedVol = volumeLeft -           */
+/*     ((volumeLeft * vol) / 255) (:557-559) — vol is the SUBTRACTED      */
+/*     attenuation in u8: 0 = full, 255 = silent (the map sites pass the */
+/*     ~(volQ12 >> 4) one's-complement of the natural Q8 volume).        */
+/*   - SharedVolSet both channels (:561), then the stereo balance       */
+/*     subtraction (balance < 0 -> volumeRight -= (convertedVol *       */
+/*     |balance|) >> 7; else volumeLeft -= ... :563-572; enableStereo    */
+/*     false skips it — the hums all pass balance 0), then the >= 0      */
+/*     clamps (:581-587).                                                */
+/*   - attr.volume.left = Sd_SeVolumeGet(volumeLeft << 7)                */
+/*     (= (volumeLeft * 128 * 127) >> 7 = volumeLeft * 127, the boot      */
+/*     globalVolumeSe 127, sd_call.c:1178-1180), same right;            */
+/*     attr.pitch = audioPitch; SpuSetVoiceAttr (:589-597) — the LIVE    */
+/*     register write on the STILL-KEYED-ON voice: no key-off, no        */
+/*     restart.                                                          */
+/*   THE KEY-OFF LAW: Sd_SfxStop(sfxId) -> SdVoKeyOff (sd_call.c:657-    */
+/*   678) — the driver's default clause (UFO1 map1_s03.c:1597, UFO3      */
+/*   map5_s01.c:1031, UFO4 map6_s01_2.c:850, UFO5's non-469 default      */
+/*   map6_s02_2.c:567). UFO2 (map4_s05.c:475-489) and UFO5's EventFlag_  */
+/*   469 default (:549-560) have NO stop — the hum fades to register 0   */
+/*   and the voice LEAKS SILENTLY (the engine's own law, not a bug).     */
+/*                                                                      */
+/* PORT NOTES: the port's voice is mono (the (lv+rv)>>1 collapse the     */
+/* key-on path uses, smf_snd.c:1503-1508) so the twin collapses the L/R */
+/* pair the same way; the register write maps onto v->gain/v->pitch/    */
+/* v->rate live. The bind table is the g_Sd_AudioPlayingIdxList twin    */
+/* (the last-match scan; the cleared -1 entries skip).                  */
+/* ==================================================================== */
+int sh1_audio_sfx_attributes_update(int sfxId, int balance, int vol,
+                                    int pitch) {
+    if (g_disabled) return 0;
+    if (sfxId == 1280) return 0;              /* Sfx_Base (:512-515) */
+    int idx = sfxId - 1280;
+    if (idx < 0 || idx >= 420) return 0;       /* the table's own domain */
+    /* the LAST-match voice scan (:533-540) — the bind twin's cleared
+     * entries (voiceIdx -1) are the engine's overwritten list slots */
+    int bi = -1;
+    for (int i = 0; i < g_sfxBindN; i++)
+        if (g_sfxBind[i].sfxId == sfxId && g_sfxBind[i].voiceIdx >= 0)
+            bi = i;
+    if (bi < 0) {
+        LOG_DBG("[sfx] attr-update %d NO-OP: not keyed on (the last-match "
+               "scan found no voice, sd_call.c:533-544)\n", sfxId);
+        return 0;
+    }
+    Sh1AudioVoice *v = &g_voices[g_sfxBind[bi].voiceIdx];
+
+    /* the volume chain (:518-519, :557-561) — volMin from the verbatim
+     * g_Vab_InfoTable row; the SUBTRACTED attenuation law */
+    const int volumeMin = SH1_VAB_INFO[idx].volMin;
+    int volumeLeft = 127 + volumeMin;         /* volumeSe = 127 */
+    int convertedVol = volumeLeft;
+    convertedVol = volumeLeft - ((volumeLeft * vol) / 255);
+    volumeLeft = convertedVol;
+    int volumeRight = convertedVol;           /* Sd_SharedVolSet */
+    /* the stereo balance subtraction (:563-572) — the port's stereo bus
+     * is on (the engine's g_Sd_AudioWork.enableStereo true form) */
+    if (balance < 0)      volumeRight -= (convertedVol * (-balance)) >> 7;
+    else if (balance > 0) volumeLeft -= (convertedVol * balance) >> 7;
+    if (volumeLeft < 0) volumeLeft = 0;       /* :581-587 */
+    if (volumeRight < 0) volumeRight = 0;
+
+    /* Sd_SeVolumeGet(volumeLeft << 7) = volumeLeft * 127 (117-118) */
+    int attrL = (volumeLeft << 7) * 127 >> 7;
+    int attrR = (volumeRight << 7) * 127 >> 7;
+    if (attrL > 0x3FFF) attrL = 0x3FFF;    /* the register domain */
+    if (attrR > 0x3FFF) attrR = 0x3FFF;
+    int mono = (attrL + attrR) >> 1;      /* the port's mono collapse */
+
+    /* audioPitch = keyOnPitch + pitch*2 (:555-556), the register cap */
+    int audioPitch = (int)g_sfxBind[bi].keyOnPitch + pitch * 2;
+    if (audioPitch < 0) audioPitch = 0;
+    if (audioPitch > 0x3FFF) audioPitch = 0x3FFF;
+
+    v->gain = (float)mono / 16383.0f;
+    v->pitch = (unsigned)audioPitch;
+    v->rate = (int)((44100LL * (long long)audioPitch + 0x800LL) /
+                    0x1000LL);
+    LOG_DBG("[sfx] attr-update %d: vol att %d -> L %d R %d (reg %d/%d), "
+           "pitch %d + %d*2 -> 0x%X (Sd_SfxAttributesUpdate, "
+           "sd_call.c:502-583)\n", sfxId, vol, volumeLeft, volumeRight,
+           attrL, attrR, (int)g_sfxBind[bi].keyOnPitch, pitch,
+           audioPitch);
+    return 1;
 }
 
 /* the positional form — Sfx_WithFlagsPlay (sfx.c:151-204): the 2^-x
