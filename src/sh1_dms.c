@@ -6853,6 +6853,17 @@ int sh1_dms_sfx_listeners(const Sh1DmsPlayer *p,
     return 1;
 }
 
+/* W197 (the player-half anim SFX): PLAYER_EXTRA().state as the walk holds
+ * it — the sem walk's SetState rows (sem_setstate_apply -> sem_player_
+ * state), the freeze fire (sem_player_freeze_arm_fire, the state-52 law)
+ * and the unfreeze (-> 0) are its writers.  The func_B8 twin
+ * (sharedFunc_800CDAA8_0_s02) switches on this word; the player anim-SFX
+ * gate (sh1_anm.c's anm_player_sfx_gate) reads it through this accessor
+ * to pick its row.  0 = PlayerState_None (no cutscene state armed). */
+int sh1_dms_player_state(const Sh1DmsPlayer *p) {
+    return p ? p->semPlState : 0;
+}
+
 static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
     if (!cd) return;
