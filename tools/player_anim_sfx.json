@@ -1,0 +1,494 @@
+{
+ "law": {
+  "cite": "src/bodyprog/player/player_control.c:817-878",
+  "fn": "func_80071620",
+  "latch": "PlayerFlag_SfxActive = 1 << 13 (player.h:47)",
+  "latchWord": "PLAYER_PROPS().flags (properties.player.flags)",
+  "volumeArms": [
+   {
+    "cite": "player_control.c:833-841",
+    "field10C": 64,
+    "flagName": "SfxFlag_None",
+    "flags": 0,
+    "sfxIds": [
+     "Sfx_Stumble0",
+     "Sfx_Unk1316",
+     "Sfx_Unk1318",
+     "Sfx_Unk1319",
+     "Sfx_Stumble1"
+    ],
+    "volQ8": 128
+   },
+   {
+    "cite": "player_control.c:842-846",
+    "field10C": 0,
+    "flagName": "SfxFlag_NoDistAtten",
+    "flags": 2,
+    "sfxIds": [
+     "Sfx_Unk1283"
+    ],
+    "volQ8": 200
+   },
+   {
+    "cite": "player_control.c:847-850",
+    "field10C": -1,
+    "flagName": "SfxFlag_Mono",
+    "flags": 1,
+    "sfxIds": [
+     "Sfx_Unk1628"
+    ],
+    "volQ8": 64
+   },
+   {
+    "cite": "player_control.c:851-854",
+    "field10C": -1,
+    "flagName": "SfxFlag_Mono",
+    "flags": 1,
+    "sfxIds": [
+     "Sfx_Unk1626"
+    ],
+    "volQ8": 255
+   },
+   {
+    "cite": "player_control.c:855-858",
+    "field10C": -1,
+    "flagName": "SfxFlag_NoDistAtten",
+    "flags": 2,
+    "sfxIds": [
+     "Sfx_Unk1638"
+    ],
+    "volQ8": 255
+   },
+   {
+    "cite": "player_control.c:859-878",
+    "field10C": 0,
+    "flagName": "SfxFlag_NoDistAtten",
+    "flags": 2,
+    "sfxIds": [
+     "default:",
+     "Sfx_HarryHeavyBreath",
+     "Sfx_DoorJammed"
+    ],
+    "volQ8": 64
+   }
+  ]
+ },
+ "notes": [
+  "the gameplay 8 run ONLY under !g_Player_DisableControl (player_control.c:909-911); a cutscene freezes control at the driver's case 0 (Player_ControlFreeze, player.c:257) \u2014 during every DMS cutscene the func_B8 branch (:913-915) runs instead",
+  "the cutscene 16 live in the func_B8's SECOND switch (the per-state SFX switch), per-map #ifdef HAS_PlayerState guarded",
+  "Q12(0.4f) as an sfxId arg IS Sfx_Unk1638 (TO_FIXED truncation)",
+  "the Unk149 ladder's third arm (mark base+3, Sfx_Unk1627) is the engine's own DEAD arm on a monotonic pass \u2014 the 1638 fire at base+6 latches and the base+3 mark can never re-arm below it"
+ ],
+ "schema": "w197-player-anim-sfx/1",
+ "sites": {
+  "cutscene": [
+   {
+    "activeGate": 1,
+    "base": 827,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1821",
+    "conds": [
+     [
+      "kf_lt",
+      31,
+      1
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 1,
+    "overlay": "MAP0_S01",
+    "sfx": "Sfx_Unk1386",
+    "sfxId": 1386,
+    "state": "PlayerState_Unk76"
+   },
+   {
+    "activeGate": 1,
+    "base": 827,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1825",
+    "conds": [
+     [
+      "kf_lt",
+      31,
+      0
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 33,
+    "overlay": "MAP0_S01",
+    "sfx": "Sfx_Unk1369",
+    "sfxId": 1369,
+    "state": "PlayerState_Unk76"
+   },
+   {
+    "activeGate": 1,
+    "base": 1055,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1878",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 6,
+    "overlay": "MAP0_S01",
+    "sfx": "Sfx_Unk1385",
+    "sfxId": 1385,
+    "state": "PlayerState_Unk93"
+   },
+   {
+    "activeGate": 0,
+    "base": 1062,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1911",
+    "conds": [],
+    "corpusDriver": 0,
+    "family": "cutscene",
+    "markOff": 26,
+    "overlay": "MAP1_S02",
+    "sfx": "Sfx_Unk1456",
+    "sfxId": 1456,
+    "state": "PlayerState_Unk97"
+   },
+   {
+    "activeGate": 1,
+    "base": 750,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2002",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 9,
+    "overlay": "MAP4_S01",
+    "sfx": "Sfx_Unk1539",
+    "sfxId": 1539,
+    "state": "PlayerState_Unk118"
+   },
+   {
+    "activeGate": 0,
+    "base": 953,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2370",
+    "conds": [],
+    "corpusDriver": 0,
+    "family": "cutscene",
+    "markOff": 5,
+    "overlay": "MAP5_S02",
+    "sfx": "Sfx_Unk1283",
+    "sfxId": 1283,
+    "state": "PlayerState_Unk165"
+   },
+   {
+    "activeGate": 0,
+    "base": 728,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2153",
+    "conds": [
+     [
+      "kf_lt",
+      2,
+      1
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 0,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1626",
+    "sfxId": 1626,
+    "state": "PlayerState_Unk149"
+   },
+   {
+    "activeGate": 0,
+    "base": 728,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2159",
+    "conds": [
+     [
+      "kf_lt",
+      2,
+      0
+     ],
+     [
+      "kf_lt",
+      8,
+      1
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 6,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1638",
+    "sfxId": 1638,
+    "state": "PlayerState_Unk149"
+   },
+   {
+    "activeGate": 0,
+    "base": 728,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2168",
+    "conds": [
+     [
+      "kf_lt",
+      2,
+      0
+     ],
+     [
+      "kf_lt",
+      8,
+      0
+     ],
+     [
+      "kf_lt",
+      41,
+      1
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 3,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1627",
+    "sfxId": 1627,
+    "state": "PlayerState_Unk149"
+   },
+   {
+    "activeGate": 0,
+    "base": 728,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2172",
+    "conds": [
+     [
+      "kf_lt",
+      2,
+      0
+     ],
+     [
+      "kf_lt",
+      8,
+      0
+     ],
+     [
+      "kf_lt",
+      41,
+      0
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 42,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1628",
+    "sfxId": 1628,
+    "state": "PlayerState_Unk149"
+   },
+   {
+    "activeGate": 0,
+    "base": 793,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2190",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 21,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1638",
+    "sfxId": 1638,
+    "state": "PlayerState_Unk150"
+   },
+   {
+    "activeGate": 1,
+    "base": 1106,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2217",
+    "conds": [
+     [
+      "base_ge",
+      7,
+      1
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 7,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1619",
+    "sfxId": 1619,
+    "state": "PlayerState_Unk151"
+   },
+   {
+    "activeGate": 1,
+    "base": 1106,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2221",
+    "conds": [
+     [
+      "base_ge",
+      7,
+      0
+     ]
+    ],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 11,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1619",
+    "sfxId": 1619,
+    "state": "PlayerState_Unk151"
+   },
+   {
+    "activeGate": 1,
+    "base": 1237,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2356",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 60,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1623",
+    "sfxId": 1623,
+    "state": "PlayerState_Unk162"
+   },
+   {
+    "activeGate": 0,
+    "base": 1411,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2431",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 7,
+    "overlay": "MAP6_S04",
+    "sfx": "Sfx_Unk1629",
+    "sfxId": 1629,
+    "state": "PlayerState_Unk170"
+   },
+   {
+    "activeGate": 1,
+    "base": 837,
+    "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:2354",
+    "conds": [],
+    "corpusDriver": 1,
+    "family": "cutscene",
+    "markOff": 60,
+    "overlay": "MAP7_S03",
+    "sfx": "Sfx_Unk1671",
+    "sfxId": 1671,
+    "state": "PlayerState_Unk162"
+   }
+  ],
+  "gameplay": [
+   {
+    "activeGate": 1,
+    "base": -1,
+    "branch": "runtime-time",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2284",
+    "family": "gameplay",
+    "fn": "Player_LogicUpdate",
+    "markIsRuntimeBase": 1,
+    "markOff": 12,
+    "sfx": "Sfx_Unk1318",
+    "sfxId": 1318,
+    "state": "PlayerState_Unk36",
+    "status": -1
+   },
+   {
+    "activeGate": 1,
+    "base": -1,
+    "branch": "runtime-time",
+    "branchArm": 1,
+    "cite": "src/bodyprog/player/player_control.c:2288",
+    "family": "gameplay",
+    "fn": "Player_LogicUpdate",
+    "markIsRuntimeBase": 1,
+    "markOff": 30,
+    "sfx": "Sfx_Unk1319",
+    "sfxId": 1319,
+    "state": "PlayerState_Unk36",
+    "status": -1
+   },
+   {
+    "activeGate": 1,
+    "base": -1,
+    "branch": "runtime-time",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2316",
+    "family": "gameplay",
+    "fn": "Player_LogicUpdate",
+    "markIsRuntimeBase": 1,
+    "markOff": 12,
+    "sfx": "Sfx_Unk1318",
+    "sfxId": 1318,
+    "state": "PlayerState_Death",
+    "status": -1
+   },
+   {
+    "activeGate": 1,
+    "base": -1,
+    "branch": "runtime-time",
+    "branchArm": 1,
+    "cite": "src/bodyprog/player/player_control.c:2320",
+    "family": "gameplay",
+    "fn": "Player_LogicUpdate",
+    "markIsRuntimeBase": 1,
+    "markOff": 32,
+    "sfx": "Sfx_Unk1319",
+    "sfxId": 1319,
+    "state": "PlayerState_Death",
+    "status": -1
+   },
+   {
+    "activeGate": 0,
+    "base": 0,
+    "branch": "none",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2705",
+    "family": "gameplay",
+    "fn": "Player_UpperBodyUpdate",
+    "markIsRuntimeBase": 0,
+    "markOff": 551,
+    "sfx": "Sfx_HarryHeavyBreath",
+    "sfxId": 1320,
+    "sfxIsFloorTypePick": 0,
+    "state": "PlayerUpperBodyState_None",
+    "status": 55
+   },
+   {
+    "activeGate": 0,
+    "base": 0,
+    "branch": "none",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2709",
+    "family": "gameplay",
+    "fn": "Player_UpperBodyUpdate",
+    "markIsRuntimeBase": 0,
+    "markOff": 173,
+    "sfx": "stumbleSfxId",
+    "sfxId": -1,
+    "sfxIsFloorTypePick": 1,
+    "state": "PlayerUpperBodyState_LowerBodyStumble",
+    "status": 23
+   },
+   {
+    "activeGate": 0,
+    "base": 0,
+    "branch": "none",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2716",
+    "family": "gameplay",
+    "fn": "Player_UpperBodyUpdate",
+    "markIsRuntimeBase": 0,
+    "markOff": 340,
+    "sfx": "stumbleSfxId",
+    "sfxId": -1,
+    "sfxIsFloorTypePick": 1,
+    "state": "PlayerUpperBodyState_RunLeftStumble",
+    "status": 39
+   },
+   {
+    "activeGate": 0,
+    "base": 0,
+    "branch": "none",
+    "branchArm": 0,
+    "cite": "src/bodyprog/player/player_control.c:2723",
+    "family": "gameplay",
+    "fn": "Player_UpperBodyUpdate",
+    "markIsRuntimeBase": 0,
+    "markOff": 369,
+    "sfx": "stumbleSfxId",
+    "sfxId": -1,
+    "sfxIsFloorTypePick": 1,
+    "state": "PlayerUpperBodyState_SidestepRightStumble",
+    "status": 43
+   }
+  ]
+ }
+}

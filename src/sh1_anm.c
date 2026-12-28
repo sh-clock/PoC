@@ -1013,6 +1013,13 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
 #include "sh1_npc_anim_sfx.h"
 #include "sh1_npc_footstep.h"   /* W197: the footstep law table (GENERATED) */
 
+/* W197 (the player-half twin): the PLAYER per-keyframe animation SFX law
+ * table — GENERATED (tools/gen_player_anim_sfx.py; never hand-edit).
+ * func_80071620's own volume arms + the CUTSCENE-half site rows (the
+ * frozen player's func_B8, sharedFunc_800CDAA8_0_s02's per-state SFX
+ * switch); consumed by anm_player_sfx_gate below. */
+#include "sh1_player_anim_sfx.h"
+
 /* the chara's own NPC table (NULL = the synthetic PlayLoop class) */
 static const AnmInfo *sh1_anm_npc_table(const char *charaName, int *countOut) {
     if (countOut) *countOut = 0;
@@ -1314,6 +1321,14 @@ typedef struct {
      * on (the #802/#896 law's missing runtime half). */
     int      npcControlState;
     uint32_t npcFlags;
+    /* W197 (the player-half anim SFX): the SubCharacter's PLAYER props
+     * flags word — the engine's PLAYER_PROPS().flags (properties.player
+     * .flags), of which the runtime models the ONE bit func_80071620
+     * rides: PlayerFlag_SfxActive = 1 << 13 (player.h:47), the shared
+     * once-per-pass latch (set on fire, player_control.c:867; cleared
+     * only by a below-the-mark tick of the SELECTED arm's own mark,
+     * :872).  PLAYER-only (the NPC twin is npcFlags above). */
+    uint32_t plFlags;
 } AnmCharaInst;
 
 static AnmChara     g_anmCharas[ANM_MAX_CHARAS];
@@ -2969,6 +2984,143 @@ static void anm_npc_footstep_gate(AnmCharaInst *inst,
     }
 }
 
+/* ==================================================================== */
+/* W197: THE PLAYER PER-KEYFRAME ANIMATION SFX GATE — func_80071620's    */
+/* runtime twin (player_control.c:817-878), consuming the generated law  */
+/* table (src/sh1_player_anim_sfx.h, tools/gen_player_anim_sfx.py).      */
+/*                                                                        */
+/* THE ENGINE LAW (verbatim, player_control.c:817-878):                   */
+/*   if (player->model.anim.status == animStatus)                    :819 */
+/*       if (player->model.anim.keyframeIdx >= keyframeIdx)          :824 */
+/*           if (!(PLAYER_PROPS().flags & PlayerFlag_SfxActive))     :826 */
+/*               switch (sfxId) { the volume arms }            :831-865 */
+/*               PLAYER_PROPS().flags |= PlayerFlag_SfxActive;       :867 */
+/*               return true;                                        :868 */
+/*       else PLAYER_PROPS().flags &= ~PlayerFlag_SfxActive;         :872 */
+/*                                                                        */
+/* PlayerFlag_SfxActive = 1 << 13 (include/bodyprog/player/player.h:47).  */
+/* The CUTSCENE CALLERS are the FROZEN player's own controller — every    */
+/* cutscene freezes control at its driver's case 0 (Player_ControlFreeze, */
+/* player.c:245-293: g_Player_DisableControl = true, :257), and the       */
+/* func_B8 branch of Player_Update (player_control.c:913-915) then runs   */
+/* the overlay's sharedFunc_800CDAA8_0_s02 (wired as .func_B8 by every    */
+/* map overlay header) EVERY tick (Player_Update itself runs from         */
+/* GameState_InGame_Update's common tail, game_sys_states.c:161).  Its    */
+/* per-state SFX switch (the SECOND switch, after Collision_SurfaceGet/   */
+/* Player_FootstepSfxGet, sharedFunc :1751-1754) calls func_80071620      */
+/* once per tick — the case's own if/else ladder picks the one arm — and  */
+/* runs BEFORE Player_AnimUpdate (Player_Update:927), so the gate reads   */
+/* the keyframeIdx the PREVIOUS tick advanced (the #943 lesson, the       */
+/* engine's own ControlUpdate-before-AnimUpdate order).                   */
+/*                                                                        */
+/* The port's twin order: sh1_cutscene_anim_script_tick (the walk's       */
+/* SetState -> p->semPlState + the status write) runs BEFORE              */
+/* sh1_chara_tick (sh1_main.c:686-688) — the gate here sits after the     */
+/* TRS sample and before anm_player_two_pass, the same slot the NPC gate  */
+/* occupies.  The fire is Sfx_WithFlagsPlay(sfxId, &player->position,     */
+/* vol, flags) — the sh1_audio_sfx_play_at_world twin (the source is the  */
+/* player's CURRENT TRS sample, the listeners the DMS HERO + camera —     */
+/* the engine's source IS PLAYER_CHARA().position, so the distance is 0   */
+/* and the volume law reduces to the arm's own Q8 value).                 */
+/* ==================================================================== */
+
+/* PLAYER_EXTRA().state as the walk sets it (the Sh1DmsPlayer's semPlState
+ * twin — sh1_dms.c's sem_player_state/sem_player_freeze_arm_fire) */
+extern int sh1_dms_player_state(const Sh1DmsPlayer *p);
+
+#define ANM_PL_SFX_LATCH (1u << 13)   /* PlayerFlag_SfxActive, player.h:47 */
+
+/* func_80071620's own volume switch (player_control.c:831-865): the arm
+ * for sfxId, the default arm Q8(0.25)/SfxFlag_NoDistAtten/field_10C=0
+ * (:859-864) for an id with no row */
+static void anm_player_sfx_vol(int sfxId, int *volQ8, int *flags) {
+    for (int i = 0; i < k_playerSfxVolCount; i++)
+        if (k_playerSfxVol[i].sfxId == sfxId) {
+            *volQ8 = k_playerSfxVol[i].volQ8;
+            *flags = k_playerSfxVol[i].flags;
+            return;
+        }
+    *volQ8 = K_PLAYER_SFX_VOL_DEFAULT_Q8;
+    *flags = K_PLAYER_SFX_VOL_DEFAULT_FLAGS;
+}
+
+static void anm_player_sfx_gate(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
+    if (!cut || !inst->c || !inst->c->isPlayer) return;
+    /* PLAYER_EXTRA().state — no cutscene state, no site (the rows are the
+     * per-map case labels themselves; a state with no row writes nothing,
+     * the engine's own no-case law) */
+    const int state = sh1_dms_player_state(cut);
+    if (state <= 0) return;
+    /* the ACTIVE overlay — the case's own #ifdef HAS_PlayerState guard
+     * (the shared function is compiled per map; the port's row set was
+     * preprocessed per overlay, so a row match IS the guard's truth) */
+    const char *overlay =
+        (g_anmHostScene && g_anmHostScene->sh1x.envOverlay[0])
+            ? g_anmHostScene->sh1x.envOverlay : NULL;
+    if (!overlay) return;
+    const int kf = (int)inst->lower.anim.keyframeIdx;
+    const int status = (int)inst->lower.anim.status;
+    for (int t = 0; t < k_playerAnimSfxCount; t++) {
+        const Sh1PlayerAnimSfxRow *r = &k_playerAnimSfx[t];
+        if (r->state != state || !overlay || strcmp(r->overlay, overlay))
+            continue;
+        /* the case's own ladder: the FULL condition path of this arm
+         * (the engine calls func_80071620 at most ONCE per tick — the
+         * first arm whose path holds is THE call of the tick) */
+        int hold = 1;
+        for (int k = 0; k < 3 && hold; k++) {
+            if (!r->condKind[k]) break;
+            int cond;
+            if (r->condKind[k] == 1)        /* `kf < base+arg` */
+                cond = kf < r->base + r->condArg[k];
+            else                            /* `base+arg >= kf` */
+                cond = r->base + r->condArg[k] >= kf;
+            if (r->condSense[k]) hold = cond;
+            else                hold = !cond;
+        }
+        if (!hold) continue;
+        /* the case's ANIM_STATUS_IS_ACTIVE wrap (status & 1, anim.h:66-67):
+         * the anim must be in its PLAYBACK phase (the blend's linkStatus
+         * landed), not the blend-in */
+        if (r->activeGate && !(status & 1)) continue;
+        /* THE GATE (player_control.c:819-877, verbatim structure; the
+         * sites pass player->model.anim.status as the animStatus arg, so
+         * the :819 status test is a tautology at every cutscene site) */
+        if (kf >= r->base + r->markOff) {                            /* :824 */
+            if (!(inst->plFlags & ANM_PL_SFX_LATCH)) {               /* :826 */
+                int volQ8, sfxFlags;
+                anm_player_sfx_vol(r->sfxId, &volQ8, &sfxFlags);
+                int32_t pp[3], cp[3];
+                int32_t sx = inst->posQ12[0], sy = inst->posQ12[1],
+                        sz = inst->posQ12[2];
+                if (!sh1_dms_sfx_listeners(cut, pp, cp)) {
+                    /* no listener feed: the source stands in (the engine
+                     * always has PLAYER_CHARA() — and here the source IS
+                     * the player, so the distances collapse either way) */
+                    pp[0] = sx; pp[1] = sy; pp[2] = sz;
+                    cp[0] = sx; cp[1] = sy; cp[2] = sz;
+                }
+                sh1_audio_sfx_play_at_world(
+                    r->sfxId, volQ8,
+                    sx / 4096.0, sy / 4096.0, sz / 4096.0,
+                    pp[0] / 4096.0, pp[1] / 4096.0, pp[2] / 4096.0,
+                    cp[0] / 4096.0, cp[1] / 4096.0, cp[2] / 4096.0,
+                    sfxFlags);
+                inst->plFlags |= ANM_PL_SFX_LATCH;                   /* :867 */
+                if (getenv("FOGPOC_STEPTRACE"))
+                    printf("[anm-sfx] t%03d PLAYER func_80071620: "
+                           "Sfx_Unk%d at kf %d (state %d, status %d, "
+                           "vol Q8 %d, flags %d) — %s\n",
+                           g_anmTick, r->sfxId, kf, state, status,
+                           volQ8, sfxFlags, r->cite);
+            }
+        } else {
+            inst->plFlags &= ~(uint32_t)ANM_PL_SFX_LATCH;            /* :872 */
+        }
+        return;   /* the one call of the tick */
+    }
+}
+
 /* W187-CULL2 (sh1_dms.c :9746): the DMS camera position sample — the
  * driver's vcUserCamTarget feed (map7_s03_3.c:5236-5238), the port's
  * vwGetViewPosition while a cutscene camera runs. */
@@ -3342,6 +3494,14 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
              * right after the SfxPlay twin with the same tick's kf. */
             anm_npc_footstep_gate(inst, cut);
         }
+        /* 1b-W197: THE PLAYER PER-KEYFRAME ANIMATION SFX GATE — the frozen
+         * player's func_B8 (sharedFunc_800CDAA8_0_s02) runs its per-state
+         * SFX switch in the SAME slot the NPC controller runs Npc_SfxPlay:
+         * after the TRS sample, BEFORE the AnimUpdate (Player_Update:915
+         * func_B8 -> :927 Player_AnimUpdate) — the gate reads the PREVIOUS
+         * tick's keyframeIdx (the #943 lesson's player twin). */
+        else
+            anm_player_sfx_gate(inst, cut);
         /* 2. the ANM playback (Anim_CharaUpdate per tick — the anim runs
          * even at dt=0, the engine's own Creeper_Update discipline:
          * control at g_DeltaTime!=0, the anim ALWAYS, creeper.c:24-31) */
