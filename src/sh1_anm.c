@@ -3331,6 +3331,69 @@ static int sh_cull_npc_enemy(AnmCharaInst *inst, const Sh1DmsPlayer *cut,
     return 0;
 }
 
+/* ==================================================================== */
+/* W206 — THE CONTROL-STATE AUTO-ADVANCE ROWS (the fc48 family, anim      */
+/* audit #3/#4): the engine controllers' own control-state advances,      */
+/* driven by the live anim keyframe. Verbatim rows:                        */
+/*   lisa.c:158-161 — LisaControl_7: `if (lisa->model.anim.keyframeIdx == */
+/*   72) { lisaProps.controlState = LisaControl_20; lisa->model.stateStep */
+/*   = 0; }` (LisaAnim_4 PlayOnce 59..72, the lisa.h:73 row).             */
+/* The puppet-nurse twin is the INIT family (puppet_nurse.c:113-142, the  */
+/* ANM_SPAWN_SEEDS rows — the spawn seed at kf 459), not a kf advance.    */
+/* ==================================================================== */
+#include "sh1_npc_state_map.h"
+static const struct { const char *chara; int fromCtl, atKf, toCtl; }
+ANM_NPC_AUTOADV[] = {
+    { "Lisa", 7, 72, 20 },  /* lisa.c:158-161 (map3_s04_2.c:335 fires 7) */
+};
+
+/* W206: the new control state's one-shot anim write — the stateStep==0
+ * gate the engine re-arms at the advance (lisa.c:161), resolved through
+ * the state map's own seed/seedFrom (the fc48 split). */
+void sh1_anm_npc_state_apply(const char *charaName, int controlState) {
+    for (int t = 0; t < K_NPC_STATE_MAP_N; t++)
+        if (!strcmp(k_npcStateMap[t].chara, charaName) &&
+            k_npcStateMap[t].control == controlState) {
+            sh1_anm_npc_set_status_seed(charaName,
+                                        k_npcStateMap[t].status,
+                                        k_npcStateMap[t].seedFrom);
+            return;
+        }
+}
+
+/* W206: THE NPC ANIM LOCK/UNLOCK — Chara_AnimLock/Unlock (chara_util.c:
+ * 72-85: `flags &= ~AnimFlag_Unlocked` / `|= AnimFlag_Unlocked`). The
+ * effect is Anim_TimestepGet's zero (anim.c:22-28) — the POSE FREEZE
+ * (time stops; the bones keep updating at the frozen frame — the draw
+ * gate anim.c:267/332/387/451 passes on Visible). The corpus rows:
+ * map4_s04_2.c:498/:503 (HSPTL5, Lisa), map6_s04_2.c:2263/:2268 (the
+ * func_800E2950 driver — not in the port corpus), map7_s03_3.c:5753/:5761
+ * (the LAST12 prelude, EndingCybil). */
+void sh1_anm_npc_set_unlock(const char *charaName, int set) {
+    if (!charaName || !charaName[0]) return;
+    int row = -1;
+    AnmChara *c = sh1_anm_chara_find(charaName, &row);
+    if (!c) {
+        LOG_DBG("[anm-chara] %s: Chara_Anim%s — no staged instance\n",
+               charaName, set ? "Unlock" : "Lock");
+        return;
+    }
+    int written = 0;
+    for (int k = 0; k < g_anmInstCount; k++) {
+        if (g_anmInsts[k].c != c || g_anmInsts[k].idRow != row) continue;
+        if (set)
+            g_anmInsts[k].lower.flags |= AnmFlag_Unlocked;
+        else
+            g_anmInsts[k].lower.flags &= ~(uint32_t)AnmFlag_Unlocked;
+        written++;
+    }
+    if (written && sh1_dms_step_trace())
+        printf("[cutscene] %s: Chara_Anim%s — AnimFlag_Unlocked %s "
+               "(the timestep 0 pose freeze, anim.c:22-28)\n",
+               charaName, set ? "Unlock" : "Lock",
+               set ? "set" : "cleared");
+}
+
 static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
     if (g_anmInstCount == 0) return;
     if (getenv("FOGPOC_NPCULL_TRACE"))
@@ -3493,6 +3556,35 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
              * families' calls — cybil.c:403-404), so the gate runs
              * right after the SfxPlay twin with the same tick's kf. */
             anm_npc_footstep_gate(inst, cut);
+            /* W206: THE CONTROL-STATE AUTO-ADVANCE — the engine's
+             * controller reads the anim keyframe EVERY tick (the control
+             * switch runs before the AnimUpdate, lisa.c:34-36 — the
+             * PREVIOUS tick's kf, the same slot the SFX gates read) and
+             * advances the controlState: LisaControl_7's
+             * `if (lisa->model.anim.keyframeIdx == 72) { controlState =
+             * LisaControl_20; stateStep = 0; }` (lisa.c:158-161 —
+             * LisaAnim_4's PlayOnce end kf 72, the lisa.h:73 row). The
+             * port has no per-tick controller switch, so the rows fire
+             * here; the engine's stateStep=0 re-arm is the immediate
+             * one-shot anim write of the NEW state (sh1_anm_npc_state_
+             * apply, the state-map row's own seed/seedFrom law — for 20
+             * that is the status-only lisa.c:144 form). */
+            if (inst->npcControlState > 0) {
+                for (int t = 0; t < (int)(sizeof(ANM_NPC_AUTOADV) /
+                                         sizeof(ANM_NPC_AUTOADV[0])); t++) {
+                    if (inst->npcControlState != ANM_NPC_AUTOADV[t].fromCtl)
+                        continue;
+                    if (strcmp(c->name, ANM_NPC_AUTOADV[t].chara) != 0)
+                        continue;
+                    if (inst->lower.anim.keyframeIdx != ANM_NPC_AUTOADV[t].atKf)
+                        continue;
+                    sh1_anm_npc_set_control_state(
+                        ANM_NPC_AUTOADV[t].chara, ANM_NPC_AUTOADV[t].toCtl);
+                    sh1_anm_npc_state_apply(ANM_NPC_AUTOADV[t].chara,
+                                            ANM_NPC_AUTOADV[t].toCtl);
+                    break;
+                }
+            }
         }
         /* 1b-W197: THE PLAYER PER-KEYFRAME ANIMATION SFX GATE — the frozen
          * player's func_B8 (sharedFunc_800CDAA8_0_s02) runs its per-state
@@ -4887,7 +4979,8 @@ void sh1_anm_player_follow(const char *charaName, int npcStartKf) {
  * set path alike — the primary rows, the alias rows, and the swapped
  * *_LAST sets (the row's table family is the same across the swap:
  * A3 Q-2). */
-void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
+void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
+                                  int seedFrom) {
     if (!charaName || !charaName[0] || packedStatus < 0) return;
     int row = -1;
     AnmChara *c = sh1_anm_chara_find(charaName, &row);
@@ -4921,11 +5014,21 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
                 "refused\n", charaName, packedStatus, infoCount);
         return;
     }
-    /* the fc48 time seed (Model_AnimStatusKeyframeSet, model.h:129-136) */
-    const AnmInfo *ai = &infos[packedStatus];
+    /* W206: THE fc48 SEED SPLIT — the seed applies ONLY at the
+     * controller's Model_AnimStatusKeyframeSet sites (model.h:129-136:
+     * status + anim.time = Q12(animInfos[status + offset].startKeyframeIdx)
+     * + anim.keyframeIdx); the plain Model_AnimStatusSet sites (model.h:
+     * 144-151) write the status ONLY — the anim continues from the live
+     * pose (lisa.c:140 [LisaControl_5, SEEDED] vs lisa.c:144
+     * [LisaControl_20, status-only] is THE split; the table's seed/seedFrom
+     * columns carry the form — seedFrom -1 = status-only, seedFrom =
+     * status + the animInfosOffset of the one offset site cybil.c:154).
+     * The old always-seed form mis-seeded every plain-Set control row. */
+    const AnmInfo *ai = (seedFrom >= 0 && seedFrom < infoCount)
+                        ? &infos[seedFrom] : NULL;
     int32_t seedTime = 0, seedKf = 0;
     int haveSeed = 0;
-    if (ai->startKeyframeIdx != ANM_NO_VALUE) {
+    if (ai && ai->startKeyframeIdx != ANM_NO_VALUE) {
         seedTime = ANM_Q12((float)ai->startKeyframeIdx);
         seedKf   = ai->startKeyframeIdx;
         haveSeed = 1;
@@ -4951,6 +5054,13 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     LOG_DBG("[anm-chara] %s: driver SetState -> anim status %d "
            "(%d instance%s%s)\n", charaName, packedStatus,
            written, written == 1 ? "" : "s", seedNote);
+}
+
+/* the legacy form — the CHARA:STATUS debug override (sh1_main.c) keeps the
+ * row-own seed (the pre-W206 behavior); the sem walk uses the seed variant
+ * with the table's seed/seedFrom (the fc48 split). */
+void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
+    sh1_anm_npc_set_status_seed(charaName, packedStatus, packedStatus);
 }
 
 /* W187 (the #896 table's runtime hook, step 2 of #802): THE CONTROL-STATE
@@ -5665,6 +5775,15 @@ static const struct { const char *chara; int stateStep; int status;
     { "Bloodsucker",    17, ANIM_STATUS(7,  true), 81  }, /* bloodsucker.c:120-123 */
     { "Parasite",       -1, ANIM_STATUS(1,  true), 0   }, /* parasite.c:9-14 */
     { "MonsterCybil",   -1, ANIM_STATUS(9,  false), -1 }, /* monster_cybil.c:259-263 */
+    /* W206: PuppetNurse_Init (puppet_nurse.c:113-167) — the spawn-seed
+     * family: (stateStep-1)/3/3 = charaQuery -> PuppetNurseControl_11/10/9
+     * (the auto-advance rows :138-160, ALL with model.stateStep = 0), and
+     * the UNCONDITIONAL anim seed :143-144/:150-151/:157-158
+     * anim.time = Q12(459), keyframeIdx = 459 + the init status write
+     * :164-165 anim.status = ANIM_STATUS(PuppetNurseAnim_17, false).
+     * The doctor twin rides the same Init (:115, isDoctor). */
+    { "PuppetNurse",    -1, ANIM_STATUS(17, false), 459 }, /* puppet_nurse.c:143-144/:164-165 */
+    { "PuppetDoctor",   -1, ANIM_STATUS(17, false), 459 }, /* puppet_nurse.c:115+PuppetNurse_Init */
     { "Cat",            -1, ANIM_STATUS(3,  true), 7   }, /* cat.c:16-26 */
     { NULL, 0, 0, 0 }
 };
