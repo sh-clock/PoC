@@ -1144,6 +1144,26 @@ def semantics_fields(name, sem):
                           "cite": r["cite"], "fn": r["fn"],
                           "overlay": r["overlay"]}
                          for r in entry.get("smokeStages", [])],
+        # W207 (ENDSNOW): the cutscene weather rows -- the END family's
+        # pre-switch EnvironmentSet(2,127) + the per-tick SystemUpdate
+        # >= window (map7_s03_3.c:7258-7266/:7665-7673) + RSU's recipe
+        # switches incl. the D0B18(6) cross-fade (map6_s00.c:184-186/
+        # :236-237/:303-304). form "envSet"(arg0,arg1) / "sysUpdate"
+        # (arg3: 0 the case-0 re-init at entry, "ne"+stepGe the per-tick
+        # window arg3 = step != stepGe) / "target"(arg0 the D0B18);
+        # overlay = the driver fn's compile overlay (the family binding).
+        "weathers": [{"step": r.get("step", 0),
+                       "fnGroup": r.get("fnGroup", 0),
+                       "form": r.get("form", "envSet"),
+                       "arg0": r.get("arg0", 0),
+                       "arg1": r.get("arg1", 0),
+                       "stepGe": r.get("stepGe", -1),
+                       "repeat": r.get("repeat", "entry"),
+                       "arg3": r.get("arg3", 0),
+                       "arg3ne": 1 if r.get("arg3ne") else 0,
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"]}
+                      for r in entry.get("weathers", [])],
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C, env_effects.c:782-1089/:1861-1882/:311-344). The
@@ -1307,7 +1327,7 @@ def family_census(driver_node):
             "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",
 
-            "fireStarts", "fireKills", "smokeStages",
+            "fireStarts", "fireKills", "smokeStages", "weathers",
 
             "fireStarts", "fireKills",
             "ufoSpawns",
