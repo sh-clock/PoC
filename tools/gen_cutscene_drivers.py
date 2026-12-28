@@ -967,7 +967,8 @@ def emit_w2a(out, tab, files, anim):
     # reads, game_sys_states.c:805-813). flagIdx -1 = a NAMED flag token
     # (never set in the fresh session); 0 = EventFlag_None.
     out.append("typedef struct { int16_t fnGroup, step;"
-               " int8_t op; int32_t flagIdx; } Sh1SemCFlagWrite;")
+               " int8_t op; int32_t flagIdx; int8_t guard; }"
+               " Sh1SemCFlagWrite;")
     out.append("typedef struct { int16_t fnGroup, eventParam;")
     out.append("  int32_t requiredFlagIdx, completeFlagIdx;")
     out.append("  int8_t triggerType, activationType, mapPointIdx;"
@@ -1274,7 +1275,16 @@ def emit_w2a(out, tab, files, anim):
         rows["flagWrites"] = [
             {"fnGroup": r.get("fnGroup", 0), "step": r.get("step", 0),
              "op": 1 if r.get("op") == "clear" else 0,
-             "flagIdx": _flag_idx(r.get("flag"))}
+             "flagIdx": _flag_idx(r.get("flag")),
+             # W199b: the row's guard class — the W183-E1b compile DROPPED
+             # the guard text, so a guarded write fired unconditionally
+             # (UFO5 case 0's EventFlag_469 under the four-stone
+             # conjunction, map6_s02_2.c:416-420 — set at step 0 in the
+             # headless walk where every stone flag is FALSE, an engine
+             # -impossible state: 469-true forces case 10 -> 12, the walk
+             # took the flags-false 10 -> 11). The same guard_class law
+             # the other families compile (the branch law :436).
+             "guard": guard_class(r.get("guard"))}
             for r in _dedupe(e.get("flagWrites") or [],
                             lambda r: _rowkey(r, ["fnGroup", "step",
                                                   "flag", "op"]))]
@@ -1911,8 +1921,9 @@ def emit_w2a(out, tab, files, anim):
     # W183-E1b (the E-SPLIT surface): the two map-event row pools
     emit_rows("Sh1SemCFlagWrite", "k_semCFlagWrites",
               [r for n in sem_rows for r in sem_rows[n]["flagWrites"]],
-              "{ %d, %d, %d, %d }",
-              lambda r: (r["fnGroup"], r["step"], r["op"], r["flagIdx"]))
+              "{ %d, %d, %d, %d, %d }",
+              lambda r: (r["fnGroup"], r["step"], r["op"],
+                         r["flagIdx"], r["guard"]))
     emit_rows("Sh1SemCEventArm", "k_semCEventArms",
               [r for n in sem_rows for r in sem_rows[n]["eventArms"]],
               "{ %d, %d, %d, %d, %d, %d, %d, %d }",
