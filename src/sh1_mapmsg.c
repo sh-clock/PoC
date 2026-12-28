@@ -277,13 +277,13 @@ static Sh1MapMsg *g_mapMsg = NULL;
  * (map_msg.c:248), whose ~J case sets g_MapMsg_AudioType =
  * MapMsgAudioType_VoiceStream when posIdx == 2 (text_draw.c:543-547)
  * — the widths-pass walk THROUGH the arg to the next ' '/'\t'
- * (:545-547), then the switch-tail mapMsg++ (:560). This scan mirrors
+ * (:550-553), then the switch-tail mapMsg++ (:562). This scan mirrors
  * that pass's ~-code arithmetic AND its terminations exactly: the
  * loop head's j < FONT_12X16_LINE_COUNT_MAX cap (nine ~N's exit the
- * walk, :533-534), ~E's j = LINE_COUNT_MAX (:552-554), marker+code+
- * arg+tail for the plain codes, and the walk-to-space/tab for ~J —
- * the drive-by test the engine performs before the :271 VoiceStream
- * branch. */
+ * walk — the ~N case's j++ at :531), ~E's j = LINE_COUNT_MAX
+ * (:535-537), marker+code+arg+tail for the plain codes, and the
+ * walk-to-space/tab for ~J — the drive-by test the engine performs
+ * before the :271 VoiceStream branch. */
 static int mapmsg_j2_scan(const char *p)
 {
     int lineCount = 0;                     /* the widths pass's j            */
