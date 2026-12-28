@@ -19825,3 +19825,32 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; ENGLISH ONLY.**
+
+## SESSION W203 CLOSING ADDENDUM (2026-12-28) — THE HUM LAW LANDED (#1057) + THE RACING-#1049 LESSON
+
+- **#1057 MERGED (123612d98): THE HUM LAW** — Sd_SfxAttributesUpdate (sd_call.c:502-592
+  VERBATIM: the no-op-if-not-playing bind scan, volumeLeft=127+volMin, the INVERTED
+  attenuation convertedVol=VL-(VL*vol)/255, the key-on-latched base pitch + pitch*2, the
+  balance + clamps, SeVolumeGet(L<<7)=L*127 -> the mono gain) + UFO2's envelope+wobble
+  (map4_s05.c:323-390 VERBATIM) + THE STANDALONE-WALK semSegDms FIX (arms at the compiled
+  load — the W183 ln hooks for standalone LAST5 boots were also dead). Gate w203_hum_law
+  ALL PASS (the LIVE UFO2 E2E: 582 updates, mute-start 255, fade-in, the faint 17/127
+  floor, fade-out to muted-forever, 60 distinct wobble pitches). The remaining four
+  drivers (UFO1/3/4/5) follow — note the CONCURRENT session's #1051 (w201-hum, the full
+  five-driver family via the generated-tables route) is OPEN and overlaps this core; its
+  primary reconciles.
+- **THE RACING-MERGE LESSON**: my merge call raced the concurrent session — #1049
+  (w201-ufo3timer, the W199 queue's UFO3 timerSetBare fix) was merged by number-assumption
+  instead of my own PR. RETRO-VERIFIED personally post-merge: the runtime hunk is
+  comment-only (the entry-ON count 26->27), the regenerated tables pass their census
+  (driver_semantics 46 ok/0 FAIL), the decomp cites verify live (map5_s01.c:857 the bare
+  g_Cutscene_Timer=0, map3_s04_2.c:304), w199_ufo_rows 0 FAIL, build 0 warnings. NO
+  revert needed. THE LAW: pin the PR number from the API response before the merge call —
+  never assume the sequence.
+- The XA_stitched set now carries the complete 30-file CDN corpus (the local XA dir had
+  2 files; the SIBYL stitch + the voiceline payloads close with it).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE
+PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD;
+VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
