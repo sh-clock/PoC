@@ -183,6 +183,14 @@ enum {
 };
 int sh1_audio_dialogue_xa_check(void);
 
+/* W197-XABOOT: the dialogue XA drive's standing BOOT form — SD_Init's
+ * own XA block (sd_call.c:306-380; volumeXa = 84 at :374). Called at
+ * every fresh-session re-entry (cutscene_rewind: the K_R restart's W137
+ * contract + the multi-shot loop's V47 contract) so the replay's walk
+ * equals the fresh boot's — the first dialogue fire's stop walk queues
+ * from the STANDING volumeXa (sd_call.c:838-842). */
+void sh1_audio_dialogue_xa_boot_form(void);
+
 /* ---- THE W155 LAZY-VOICE SCAN CONTROL ---------------------------------
  * --scan-all: force the UNFILTERED chara-GLB corpus sweep (the pre-W155
  * behavior on demand — the targeted scan is the default; the sweep stays

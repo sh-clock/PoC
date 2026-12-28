@@ -1012,6 +1012,19 @@ static void cutscene_rewind(void) {
                         ? (double)g_cutPlayer.rateQ12 / 4096.0 : 1.0);
     g_cutPlayer.rateScaleQ12 = scale;
     sh1_dms_driver_attach(&g_cutPlayer);
+    /* W197-XABOOT: the dialogue XA drive returns to its STANDING BOOT
+     * form with the walk — every caller of cutscene_rewind is a
+     * fresh-session re-entry (the K_R restart's W137 "restart ==
+     * fresh-session" contract; the multi-shot loop's V47 "shot i must
+     * match a fresh --shot run"), and the walk's msg holds ride the
+     * drive state: a replay that carries the previous run's last-line
+     * serial volume (the load walk's Initialize write, sd_call.c:900-
+     * 901) or its still-streaming clock holds its first pages LONGER
+     * than the fresh boot (measured: HSPTL2's replay +4 ticks at step
+     * 4's msg-15 page — the carried-84 stop walk vs the zeroed boot's;
+     * cutscene_restart_test's HSPTL2 row, first=71). SD_Init's own XA
+     * block (sd_call.c:306-380) is the form — volumeXa = 84 (:374). */
+    sh1_audio_dialogue_xa_boot_form();
 }
 
 /* the runtime arm (the Z key / the browser rows): load the file into the
