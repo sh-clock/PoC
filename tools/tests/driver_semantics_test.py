@@ -856,7 +856,8 @@ def main():
             # path no longer couples the committed JSON to one machine).
             def _norm(p):
                 b = open(p, "rb").read()
-                return re.sub(b'"decomp": "[^"]*"', b'"decomp": <path>', b)
+                return re.sub(b'"(decomp|ripRoot)": "[^"]*"',
+                              b'"\\1": <path>', b)
             same = (r.returncode == 0 and os.path.isfile(out)
                     and _norm(out) == _norm(SEM))
             ok("gen_driver_semantics.py regenerates driver_semantics.json "

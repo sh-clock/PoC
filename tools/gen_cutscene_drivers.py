@@ -928,6 +928,42 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup, sizeQ12, jitterQ12,"
                " flags, emitters, tail; } Sh1SemCUfoSpawn;")
 
+    out.append("/* W201 (hum): THE SAUCER-HUM ENVELOPE ROWS -- the five")
+    out.append(" * Channeling-Stone drivers' looping Sfx_Unk1467 drone,")
+    out.append(" * driven per-tick by Sd_SfxAttributesUpdate (sd_call.c:")
+    out.append(" * 502-583; the loop is the VAG sample's own -- key-on is")
+    out.append(" * the driver's case-0 SD_Call (already a sfxCalls[]")
+    out.append(" * row), key-off the default clause's Sd_SfxStop). The")
+    out.append(" * envelope: steps>0 ramp vol += dt*Q12(0.25f) capped")
+    out.append(" * Q12(0.9961f)=4080; the fade branch (fadeForm 0: steps")
+    out.append(" * >= 10 (UFO1-4, map1_s03.c:1452/map4_s05.c:332/map5_s01")
+    out.append(" * .c:805/map6_s01_2.c:699) / fadeForm 1: steps == 11 ||")
+    out.append(" * == 13 (UFO5, map6_s02_2.c:391)) vol -= dt*Q12(0.5f)")
+    out.append(" * floored 0; the update passes ~(vol >> 4) -- the u8")
+    out.append(" * one's complement (att 0 = FULL, 255 = SILENT;")
+    out.append(" * convertedVol = (127+volumeMin) - ((127+volumeMin)*att)/")
+    out.append(" * 255, sd_call.c:557-559). initAtt = the case-0 initial")
+    out.append(" * attenuation (255 = silent, the fade-in start). wobble:")
+    out.append(" * 0 = UFO1 (map1_s03.c:1444-1452, >> 9, cos(sin((t>>2)*2)),")
+    out.append(" * timer += at the FN END :1577 = timerPhase 1) / 1 = UFO2")
+    out.append(" * (map4_s05.c:318-330, cos(cos(t>>1))) / 2 = UFO3")
+    out.append(" * (map5_s01.c:796-804, sin(cos(t>>4)), >> 8) / 3 = UFO4")
+    out.append(" * (map6_s01_2.c:686-695: the pitch math is DEAD CODE --")
+    out.append(" * results discarded, pitch 0 always) / 4 = UFO5")
+    out.append(" * (map6_s02_2.c:375-385, sin(cos(t>>4)) >> 9, the DOUBLE")
+    out.append(" * timer advance :386-387 = doubleDt). keyOff: 1 = the")
+    out.append(" * default clause keys the hum off (UFO1 :1573, UFO3")
+    out.append(" * map5_s01.c:1036, UFO4 map6_s01_2.c:849, UFO5's non-469")
+    out.append(" * default map6_s02_2.c:567); 0 = NO stop (UFO2")
+    out.append(" * map4_s05.c:475-489 -- the hum fades to register 0 and")
+    out.append(" * the voice leaks SILENTLY, the engine's own law). The")
+    out.append(" * _pad keeps the struct 16-bit field aligned. */")
+    out.append("typedef struct { int16_t step, fnGroup, sfxId, initAtt,")
+    out.append("                 rampUpRateQ12, rampUpCapQ12,")
+    out.append("                 rampDownRateQ12, fadeForm, wobble,")
+    out.append("                 timerPhase, doubleDt, keyOff, _pad; }")
+    out.append("    Sh1SemCHumLoop;")
+
     out.append("/* W181 (blood audit): THE CUTSCENE BLOOD FAMILY -- the")
     out.append(" * case bodies' func_8005F6B0 splash / func_800625F4 pool")
     out.append(" * / func_8005E70C clear rows (env_effects.c:782-1089 /")
@@ -1486,6 +1522,30 @@ def emit_w2a(out, tab, files, anim):
                                                    "flags", "emitters",
                                                    "tail"]))]
 
+        # W201 (hum): the saucer-hum envelope rows -- ONE per driver fn
+        # (the key-on pair + both branches + the wobble form + the
+        # key-off verdict; the extractor's own strict-composite law).
+        # fadeForm: 0 = "ge10" (UFO1-4) / 1 = "eq11eq13" (UFO5); wobble:
+        # 0 ufo1 / 1 ufo2 / 2 ufo3 / 3 ufo4 (the dead-code form, pitch 0)
+        # / 4 ufo5; timerPhase: 1 = the wobble timer's += at the FN END
+        # (map1_s03.c:1577), 0 = before the if-chain.
+        rows["humLoops"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "sfxId": r.get("sfxId", 1467),
+             "initAtt": r.get("initAtt", 255),
+             "rampUpRateQ12": r.get("rampUpRateQ12", 1024),
+             "rampUpCapQ12": r.get("rampUpCapQ12", 4080),
+             "rampDownRateQ12": r.get("rampDownRateQ12", 2048),
+             "fadeForm": {"ge10": 0, "eq11eq13": 1}.get(
+                 r.get("fadeForm", "ge10"), 0),
+             "wobble": {"ufo1": 0, "ufo2": 1, "ufo3": 2, "ufo4": 3,
+                        "ufo5": 4}.get(r.get("wobble", "ufo1"), 0),
+             "timerPhase": r.get("timerPhase", 0),
+             "doubleDt": r.get("doubleDt", 0),
+             "keyOff": r.get("keyOff", 0)}
+            for r in _dedupe(e.get("humLoops") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "sfxId"]))]
+
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C; the cites in the Sh1SemCBloodSplash block)
@@ -1949,6 +2009,21 @@ def emit_w2a(out, tab, files, anim):
                          r.get("flags", 0), r.get("emitters", 1),
                          r.get("tail", 0)))
 
+    # W201: THE SAUCER-HUM ENVELOPE ROWS (sd_call.c:502-583 -- the five
+    # Channeling-Stone drivers' looping Sfx_Unk1467 per-tick
+    # Sd_SfxAttributesUpdate law; ONE row per driver fn)
+    emit_rows("Sh1SemCHumLoop", "k_semCHumLoops",
+              [r for n in sem_rows for r in sem_rows[n]["humLoops"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sfxId", 1467), r.get("initAtt", 255),
+                         r.get("rampUpRateQ12", 1024),
+                         r.get("rampUpCapQ12", 4080),
+                         r.get("rampDownRateQ12", 2048),
+                         r.get("fadeForm", 0), r.get("wobble", 0),
+                         r.get("timerPhase", 0), r.get("doubleDt", 0),
+                         r.get("keyOff", 0), 0))
+
     # W181: THE CUTSCENE BLOOD ROWS (env_effects.c:782-1089/:1861-1882/
     # :311-344 -- the splash/pool/clear of the corpus's 4 driver sites)
     emit_rows("Sh1SemCBloodSplash", "k_semCBloodSplashes",
@@ -2246,7 +2321,8 @@ def emit_w2a(out, tab, files, anim):
     # lockstep (the sentinel's arity derives from the row's own text).
     out.append("  const Sh1SemCFlagWrite *flagWrites; int nFlagWrites;")
     out.append("  const Sh1SemCEventArm *eventArms; int nEventArms;")
-    out.append("  const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns; }"
+    out.append("  const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns;")
+    out.append("  const Sh1SemCHumLoop *humLoops; int nHumLoops; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
@@ -2287,6 +2363,7 @@ def emit_w2a(out, tab, files, anim):
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
              "ufoSpawns",
+             "humLoops",
              "falls", "vibPlays"):
         off[k] = 0
         for name in sorted(sem_rows.keys()):
@@ -2334,7 +2411,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCBloodClears + %d, %d,'
                    ' k_semCFalls + %d, %d, k_semCVibPlays + %d, %d,'
                    ' k_semCFlagWrites + %d, %d, k_semCEventArms + %d, %d,'
-                   ' k_semCUfoSpawns + %d, %d },'
+                   ' k_semCUfoSpawns + %d, %d,'
+                   ' k_semCHumLoops + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
                       off[(name, "states")], s.get("states", 0),
@@ -2389,7 +2467,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "vibPlays")], s.get("vibPlays", 0),
                       off[(name, "flagWrites")], s.get("flagWrites", 0),
                       off[(name, "eventArms")], s.get("eventArms", 0),
-                      off[(name, "ufoSpawns")], s.get("ufoSpawns", 0)))
+                      off[(name, "ufoSpawns")], s.get("ufoSpawns", 0),
+                      off[(name, "humLoops")], s.get("humLoops", 0)))
     # W183 (the regeneration-proof law): the sentinel arity is DERIVED
     # from the LAST EMITTED ROW's own text — one " + " per family pair
     # (k_semCDisp + off, n, ...), so the count can never drift from the
