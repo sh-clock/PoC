@@ -21,9 +21,11 @@ int sh1_anm_item_abr_override(int vbase);
  * clut WATER_CLUT (224,0) = DR_WAVE row 0) re-drawn every frame into
  * the 32x32 live water tile (the write area D_800AFDA4 {832,224,32,32}):
  *   poly[0] OPAQUE: window (u 0..31, v (ctr>>1)&0x1F .. +31), prim
- *   (128,128,128) = the identity modulation (t5*128>>7 = t5);
+ *   (128,128,128) — the BARE modulation is the identity (t5*128>>7 =
+ *   t5), but the STORE is not (see the W198 note below: the DTE);
  *   poly[1] SEMI: window (u ((ctr+1)>>2)&0x1F .. +31, v 8..39),
- *   ADDITIVE over poly[0] (B5+F5 clamped 31 — PSX ABR mode 1).
+ *   ADDITIVE over poly[0] (B5+F5 clamped 31 — PSX ABR mode 1; B5 is
+ *   poly[0]'s DITHERED stored value, F5 is dithered BEFORE the blend).
  * ctr = D_800AFDAC, ++ per non-zero dt while the light is inside a water
  * zone (the fx_pass water-shimmer branch advances g_flaresys.counter).
  * Sampled from the embedded DR_WAVE left 64x64 (the scroll source).
@@ -31,7 +33,16 @@ int sh1_anm_item_abr_override(int vbase);
  * only sets the enable bit (libgpu.h:253-254); the ABR mode lives in
  * the TPAGE field bits 5-6 (getTPage, libgpu.h:259-261) and 45 = mode 1
  * = ADDITIVE. Draw order poly[0] then poly[1]-on-top stands (AddPrim
- * head-insert chain). */
+ * head-insert chain).
+ * W198 (audit D F1): both quads are textured non-raw POLY_FT4s, so
+ * under the engine's dtd=1 (GsInitGraph2 dith=1, draw.c:38; every
+ * SetDrawMode site passes dtd=1 — the W88-h law at the blitters below)
+ * EVERY pass goes through the PS1 DTE before it lands in VRAM: the
+ * modulated texel rides the ordered-dither LUT, THEN the ABR blend
+ * (5-bit exact, no second dither) — see fx_water_tile_update's own
+ * note for the per-pass formula. The v32..v45 claim that the composite
+ * is the raw tA+tB end-to-end was wrong: the engine tile is 1-2/31
+ * DARKER on the 8 negative-matrix cells of every 4x4 block. */
 /* v33 (S20): the RGBA view of the live DR_WAVE tile the water-floor
  * materials sample (MaterialInfo.waterLive). Updated from the same
  * composite fx_water_tile_update writes (RGB + opaque alpha).
@@ -180,9 +191,36 @@ static void fx_water_tile_update(int ctr) {
             unsigned iB = g_drWaveIdx[8 + y][uB + x];
             unsigned short cB = g_drWaveClut[0][iB];
             int rB = cB & 31, gB = (cB >> 5) & 31, bB = (cB >> 10) & 31;
-            int r5 = rA + rB; if (r5 > 31) r5 = 31;
-            int g5 = gA + gB; if (g5 > 31) g5 = 31;
-            int b5 = bA + bB; if (b5 > 31) b5 = 31;
+            /* W198 (audit D F1): BOTH passes are textured non-raw
+             * POLY_FT4s under the engine's dtd=1 (GsInitGraph2 dith=1,
+             * draw.c:38; every SetDrawMode site passes dtd=1 — the
+             * file's own W88-h law below), so EVERY store rides the
+             * PS1 DTE: the modulated foreground goes through the
+             * ordered-dither LUT BEFORE the ABR blend — quantize8((
+             * t5*prim8)>>4, 1, x, y) >> 3 IS swanstation's
+             * s_dither_lut[dy][dx][(t5*prim8)>>4] = clamp5((v+D)>>3)
+             * (gpu_sw_backend.cpp:60-77/:133-139; the sh1_raster.c
+             * helper is reached through the unity TU order, the same
+             * lift sh1_lens_flare.c/sh1_tvnoise.c use). The dither
+             * indices are the DEST texel coords (x,y) — the write-area
+             * origin (832,224) is 4-aligned, so the tile's (x,y) gives
+             * the same (x&3,y&3). The blend itself is 5-bit exact with
+             * NO second dither (the blended value is stored verbatim,
+             * gpu_sw_backend.cpp:154-216): pass 0 stores DQ(tA); pass 1
+             * adds DQ(tB) over that stored B. With the identity prim
+             * 128 (v = t5*8) the net per-pass law is DQ(t) = t-1 on
+             * the 8 negative DITHER4 cells (clamped at 0), t on the
+             * other 8 — the old raw tA+tB was 1-2/31 too bright on
+             * half the texels of every 4x4 block. */
+            int rA5 = quantize8((rA * 128) >> 4, 1, x, y) >> 3;
+            int gA5 = quantize8((gA * 128) >> 4, 1, x, y) >> 3;
+            int bA5 = quantize8((bA * 128) >> 4, 1, x, y) >> 3;
+            int rB5 = quantize8((rB * 128) >> 4, 1, x, y) >> 3;
+            int gB5 = quantize8((gB * 128) >> 4, 1, x, y) >> 3;
+            int bB5 = quantize8((bB * 128) >> 4, 1, x, y) >> 3;
+            int r5 = rA5 + rB5; if (r5 > 31) r5 = 31;
+            int g5 = gA5 + gB5; if (g5 > 31) g5 = 31;
+            int b5 = bA5 + bB5; if (b5 > 31) b5 = 31;
             g_waterTile15[y][x] = (unsigned short)((r5 & 31) | ((g5 & 31) << 5) |
                                                    ((b5 & 31) << 10));
             g_waterTileRGB[y][x][0] = (unsigned char)((r5 << 3) | (r5 >> 2));
