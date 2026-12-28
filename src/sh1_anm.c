@@ -1012,6 +1012,7 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
  * volume switch k_npcSfxVol; consumed by anm_npc_sfx_gate below. */
 #include "sh1_npc_anim_sfx.h"
 #include "sh1_npc_footstep.h"   /* W197: the footstep law table (GENERATED) */
+#include "sh1_incubus_anim_sfx.h" /* W206: the Incubus anim-SFX tables (GENERATED) */
 
 /* W197 (the player-half twin): the PLAYER per-keyframe animation SFX law
  * table — GENERATED (tools/gen_player_anim_sfx.py; never hand-edit).
@@ -2985,6 +2986,78 @@ static void anm_npc_footstep_gate(AnmCharaInst *inst,
 }
 
 /* ==================================================================== */
+/* W206: THE INCUBUS ANIM-SFX GATE — func_800DEE90's runtime twin        */
+/* (incubus.c:945-967), consuming the generated tables                   */
+/* (src/sh1_incubus_anim_sfx.h, tools/gen_incubus_sfx.py).               */
+/*                                                                        */
+/* THE ENGINE LAW (verbatim — the ONLY enemy-SFX family that runs in     */
+/* BOTH branches of its Update, incubus.c:1048 live AND :1056 frozen):  */
+/*   :954 prevSfxIdx = func_800DDBA4(FP_FROM(anim.time, Q12_SHIFT))       */
+/*          = D_800EC8FC[anim.time >> 12]   — read BEFORE the playback    */
+/*                                            advance (:954)             */
+/*   :955-958 if (anim.status != ANIM_STATUS(IncubusAnim_Still, false))   */
+/*              playbackFunc(&incubus->model, anmHdr, boneCoords, ...)    */
+/*   :960 sfxIdx = D_800EC8FC[anim.time >> 12]  — read AFTER the advance  */
+/*   :961-964 if (sfxIdx != 13 && sfxIdx != prevSfxIdx)                  */
+/*              func_800DDB68(incubus, sfxIdx)                            */
+/*   func_800DDB68 (:129-132): Sfx_WithFlagsPlay(D_800EC8C8[idx].id,      */
+/*     &incubus->position, D_800EC8C8[idx].volume_2.val16, SfxFlag_None)  */
+/*                                                                        */
+/* No latch word exists (unlike the Npc_SfxPlay family): the fire IS the */
+/* transition detector — the band read before the tick's playback       */
+/* advance vs after it; a band crossing fires the NEW band's row ONCE,  */
+/* the silent band 13 never fires, and a still anim.time never fires.    */
+/* The two reads wrap the playback advance exactly as func_800DEE90     */
+/* wraps its own playbackFunc call — the PREV read (this function's     */
+/* anm_incubus_sfx_prev) sits BEFORE sh1_chara_tick's playback exec,     */
+/* the FIRE (anm_incubus_sfx_fire below) AFTER it.  The controller is    */
+/* the Incubus row's own (charaUpdateFuncs[Chara_Incubus] =              */
+/* Incubus_Update, map7_s03/header.c:147-153) — LittleIncubus and the   */
+/* incubator twins run OTHER controllers with no D_800EC8FC read.       */
+/* ==================================================================== */
+
+/* the :954 read — the band at the CURRENT anim keyframe (pre-advance).
+ * Returns -1 when the keyframe is past the 340-row table (the engine's
+ * own D_800EC8FC[idx] read is unguarded, but BOS.ANM's keyframes span
+ * 0..338 — the port's reject-not-crash guard, never taken in practice). */
+static int anm_incubus_sfx_prev(const AnmCharaInst *inst) {
+    int32_t kf = inst->lower.anim.time >> 12;   /* FP_FROM(_, Q12_SHIFT) */
+    if (kf < 0 || kf >= K_INCUBUS_SFX_BANDS_N) return -1;
+    return k_incubusSfxBands[kf];
+}
+
+/* the :960-964 half — the post-advance read + the transition fire */
+static void anm_incubus_sfx_fire(AnmCharaInst *inst, const Sh1DmsPlayer *cut,
+                                int prevSfxIdx) {
+    if (prevSfxIdx < 0) return;
+    int32_t kf = inst->lower.anim.time >> 12;   /* FP_FROM(_, Q12_SHIFT) */
+    if (kf < 0 || kf >= K_INCUBUS_SFX_BANDS_N) return;
+    int sfxIdx = k_incubusSfxBands[kf];
+    if (sfxIdx == K_INCUBUS_SFX_SILENT || sfxIdx == prevSfxIdx)
+        return;                                     /* :961 */
+    const Sh1IncubusSfxRow *row = &k_incubusSfx[sfxIdx];
+    /* func_800DDB68 — Sfx_WithFlagsPlay(id, &pos, vol, SfxFlag_None):
+     * the source is the boss's CURRENT TRS sample, the volume the table's
+     * own val16 (q23_8), the flags word 0 */
+    int32_t pp[3], cp[3];
+    int32_t sx = inst->posQ12[0], sy = inst->posQ12[1], sz = inst->posQ12[2];
+    if (!cut || !sh1_dms_sfx_listeners(cut, pp, cp)) {
+        pp[0] = sx; pp[1] = sy; pp[2] = sz;
+        cp[0] = sx; cp[1] = sy; cp[2] = sz;
+    }
+    sh1_audio_sfx_play_at_world(
+        row->id, row->volQ8,
+        sx / 4096.0, sy / 4096.0, sz / 4096.0,
+        pp[0] / 4096.0, pp[1] / 4096.0, pp[2] / 4096.0,
+        cp[0] / 4096.0, cp[1] / 4096.0, cp[2] / 4096.0,
+        0);                                          /* SfxFlag_None */
+    if (getenv("FOGPOC_STEPTRACE"))
+        printf("[anm-incubus] t%03d Incubus func_800DEE90: sfx %d at kf "
+               "%d (band %d, prev band %d, vol Q8 %d)\n",
+               g_anmTick, row->id, kf, sfxIdx, prevSfxIdx, row->volQ8);
+}
+
+/* ==================================================================== */
 /* W197: THE PLAYER PER-KEYFRAME ANIMATION SFX GATE — func_80071620's    */
 /* runtime twin (player_control.c:817-878), consuming the generated law  */
 /* table (src/sh1_player_anim_sfx.h, tools/gen_player_anim_sfx.py).      */
@@ -3502,6 +3575,22 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
          * tick's keyframeIdx (the #943 lesson's player twin). */
         else
             anm_player_sfx_gate(inst, cut);
+        /* 1c. W206: THE INCUBUS ANIM-SFX PREV READ — func_800DEE90's :954
+         * half (incubus.c): the D_800EC8FC band at the anim keyframe BEFORE
+         * this tick's playback advance.  The engine's Incubus_Update wraps
+         * its own playbackFunc inside func_800DEE90 between the two band
+         * reads (:954 prev, :960 cur) — the fire half (2b below) completes
+         * the same wrap around sh1_chara_tick's playback exec.  The
+         * controller is the Incubus row's own (charaUpdateFuncs
+         * [Chara_Incubus] = Incubus_Update, map7_s03/header.c:147-153);
+         * the gate runs in BOTH engine branches (:1048 live, :1056
+         * frozen) — the port's tick runs the playback at dt=0 too. */
+        int incPrevIdx = -1;
+        if (!c->isPlayer) {
+            const char *rowNm = sh1_anm_row_name(c, inst->idRow);
+            if (rowNm && strcmp(rowNm, "Incubus") == 0)
+                incPrevIdx = anm_incubus_sfx_prev(inst);
+        }
         /* 2. the ANM playback (Anim_CharaUpdate per tick — the anim runs
          * even at dt=0, the engine's own Creeper_Update discipline:
          * control at g_DeltaTime!=0, the anim ALWAYS, creeper.c:24-31) */
@@ -3590,6 +3679,13 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
                 }
             }
         }
+        /* 2b. W206: THE INCUBUS ANIM-SFX FIRE — func_800DEE90's :960-964
+         * half: the post-advance band read + `if (sfxIdx != 13 && sfxIdx
+         * != prevSfxIdx) func_800DDB68(incubus, sfxIdx)` — the
+         * Sfx_WithFlagsPlay fire at the boss's position with the table's
+         * own id/volume (anm_incubus_sfx_fire, the func_800DDB68 twin). */
+        if (incPrevIdx >= 0)
+            anm_incubus_sfx_fire(inst, cut, incPrevIdx);
         /* 3. the skinned write */
         anm_inst_skin_write(inst);
         /* 3b. W97: the post-skin world-vertex audit rows */
