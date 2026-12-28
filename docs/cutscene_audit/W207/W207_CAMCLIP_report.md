@@ -1,5 +1,6 @@
 # W207 CAMCLIP — the camtrack editor's near-clip law (the three.js near plane vs the PS1's clip law)
 
+PR: **#1070** (https://github.com/sh-clock/PoC/pull/1070, DRAFT).
 Agent: W207-CAMCLIP (branch `w207-camclip`, base origin/main @ 80132d4, v33.376).
 Block: the W203 record's remains item 7 — "THE CAMTRACK NEAR-CLIP (the three.js
 0.05 near plane — the real clipping bug)" — the camtrack half of the owner's bug
@@ -116,8 +117,8 @@ engine surface — changing it has no engine justification.
 
 | # | engine law (cite) | port site (pristine) | verdict | fix | gate | PR |
 |---|---|---|---|---|---|---|
-| 1 | No near plane; the clamped-32 quad is drawn stretched (decomp bodyprog_80056D8C.c:721-728; swanstation gte.cpp:353-399/414-420; C twin sh1_render.c:1217-1254, sh1_water.c:5782-5794) | camtrack.html frameModel `pipCam.near = orbitCam.near` (= max(diag/2000, 0.005)) — the faithful RT pass's hero camera | **DEFECT** (diag > 281.25 m class; THRF9FD near 0.15013 > the 9/64 m min slab → the min-slab quads dropped whole) | `pipCam.near = 1/32` decoupled from the orbit camera + the derivation comment | w207_camclip_test.py A/B1/C | this PR |
-| 2 | The OT bucket grid (Q8>>3, 32 buckets/m) + the flat per-quad OTZ (bodyprog_80056D8C.c:706-738) — the bucket-order visibility contract (the C twin sh1_raster.c:626-646 W128-D) | the same old law's 0.005 small-room floor | **DEFECT** (below the 0.0070718 m precision floor — adjacent-bucket collisions at the far cull; the z-fight class) | the same constant 1/32 (4.42 ULP gap) | w207_camclip_test.py C2/C3 | this PR |
+| 1 | No near plane; the clamped-32 quad is drawn stretched (decomp bodyprog_80056D8C.c:721-728; swanstation gte.cpp:353-399/414-420; C twin sh1_render.c:1217-1254, sh1_water.c:5782-5794) | camtrack.html frameModel `pipCam.near = orbitCam.near` (= max(diag/2000, 0.005)) — the faithful RT pass's hero camera | **DEFECT** (diag > 281.25 m class; THRF9FD near 0.15013 > the 9/64 m min slab → the min-slab quads dropped whole) | `pipCam.near = 1/32` decoupled from the orbit camera + the derivation comment | w207_camclip_test.py A/B1/C | **#1070** |
+| 2 | The OT bucket grid (Q8>>3, 32 buckets/m) + the flat per-quad OTZ (bodyprog_80056D8C.c:706-738) — the bucket-order visibility contract (the C twin sh1_raster.c:626-646 W128-D) | the same old law's 0.005 small-room floor | **DEFECT** (below the 0.0070718 m precision floor — adjacent-bucket collisions at the far cull; the z-fight class) | the same constant 1/32 (4.42 ULP gap) | w207_camclip_test.py C2/C3 | **#1070** |
 | 3 | The 0.05 near discard is --modern-ONLY (sh1_water.c:5792-5794 `!R->opts.ps1 && z <= 0.05`) | camtrack.html SH_FRAG `if (uPsx < 0.5 && depth <= 0.05) discard;` | FAITHFUL (no change) | — | w128_d3_camtrack_audit 21/21 | — |
 | 4 | The GTE outputs are the authoritative screen position (W130) — the slab-w construction | camtrack.html SH_VERT + perVertexPass walk | FAITHFUL (no change; the near fix rides ON this law) | — | w128_d3 + w130_gte_gate + w130_texwin | — |
 | 5 | — | the rtCam/pipCam construction constants 0.05 | NOT a defect (0.05 < 9/64; safe) — but not the derived value | aligned to 1/32 for one visible law | w207_camclip_test.py B1 | this PR |
