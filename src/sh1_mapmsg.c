@@ -50,7 +50,10 @@
  *                    a PoC path — see the walk's own case comment);
  *    every drawn glyph consumes 1 of displayLength; spaces/'_'/'\t' do
  *    NOT consume (text_draw.c:752-761 + :896). The walk reaching ~E or '\0'
- *    with the budget still >= the glyph count = the rollout complete;
+ *    with the budget STRICTLY GREATER than the glyph count = the rollout
+ *    complete — after each drawn glyph the walk early-returns when
+ *    displayLength <= 0 (text_draw.c:951-958), so at budget == glyph count
+ *    the walk returns None mid-string and map_msg.c:297 never latches;
  *    SelectionUpdate then reports menuSelection == NO_VALUE (the ~E form)
  *    or Terminate (the '\0' form, = 1) — EITHER sets rolloutState =
  *    NO_VALUE on the NEXT tick's curRolloutState read (map_msg.c:294-300
