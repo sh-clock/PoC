@@ -1062,7 +1062,7 @@
     ]
    },
    {
-    "at": 52.0,
+    "at": 53.0,
     "state": 53,
     "status": 4,
     "form": "direct",
@@ -1070,6 +1070,7 @@
     "cites": [
      "driver SetState: src/maps/map0_s01/map0_s01_events.c:659",
      "state 53 = PlayerState_WalkForward (player.h)",
+     "timer 53 = the case-10 MAX lift g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(53.0f)) (map0_s01_events.c:651) -- the case-11 SetState (:659) fires at 53 (the 1.5s WaitTimer :655 never touches the timer), not the case-9 MIN cap 52 (:643)",
      "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
      "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
      "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
