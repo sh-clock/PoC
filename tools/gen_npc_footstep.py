@@ -110,6 +110,7 @@ Exit:  0 ok, 1 drift/unparsable
 import json
 import logging
 import os
+import subprocess
 import re
 import sys
 
@@ -134,6 +135,15 @@ DECOMP = (_argv[0] if len(_argv) > 0 else
           os.environ.get("SH1_DECOMP",
                           "/home/z/my-project/repos/silent-hill-decomp"))
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DECOMP_PIN = "unpinned"
+try:  # the decomp checkout's own SHA — the stable machine-independent pin
+    _sha = subprocess.check_output(["git", "-C", DECOMP, "rev-parse",
+                                     "--short", "HEAD"], text=True,
+                                    stderr=subprocess.DEVNULL).strip()
+    if _sha:
+        DECOMP_PIN = "git " + _sha
+except Exception:
+    pass
 
 CHARS_DIR = os.path.join(DECOMP, "src", "maps", "common", "characters")
 INC_DIR = os.path.join(DECOMP, "include", "maps", "common", "characters")
@@ -1086,7 +1096,8 @@ def main():
     # the evidence JSON
     ev = {
         "schema": "SH1X-NPCFOOTSTEP",
-        "decomp": os.path.abspath(DECOMP),
+        "decomp": "silent-hill-decomp (" +
+                 (DECOMP_PIN) + ")",
         "law": "Npc_FootstepSoundPlay (chara_util.c:425-464): the "
                "animStatus/two-mark/two-latch gate, the fixed Q8(0.5f) "
                "volume, the Sfx_WithPitchPlay fire",

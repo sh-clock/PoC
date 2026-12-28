@@ -631,7 +631,7 @@ WALK = ("THR0006", 300)
 FS_RE = re.compile(
     r"\[anm-footstep\] t(\d+) (\w+) Npc_FootstepSoundPlay: "
     r"sfx (\d+) at kf (\d+) \(control (\d+), status (-?\d+), vol Q8 "
-    r"(\d+), pitch (-?\d+) in \[(-?\d+)\.\.(-?\d]+)\]")
+    r"(\d+), pitch (-?\d+) in \[(-?\d+)\.\.(-?\d+)\]")
 
 
 def stage(glbs):
@@ -702,15 +702,27 @@ def section_e(glbs):
                 int(f[2]) == sfx and int(f[3]) == kf]
         ok = (len(hits) == 1 and int(hits[0][4]) == 6 and
               int(hits[0][5]) == 15 and int(hits[0][6]) == 128 and
-              int(hits[0][9]) == -16 and int(hits[0][10]) == 15)
+              int(hits[0][8]) == -16 and int(hits[0][9]) == 15)
         check("E %s Sfx %d at kf %d — EXACTLY once, control 6, status "
               "15, vol Q8 128, the default pitch group (cybil.c:403)"
               % (chara, sfx, kf), ok, "hits=%s" % (hits,))
-    want = {("Cybil", "1311", "83"), ("Cybil", "1311", "86")}
-    got = {(f[1], f[2], f[3]) for f in fires}
-    check("E4 the full footstep fire set is EXACTLY the two marks (no "
-          "spurious site, no double-fire of a latched mark)", want == got,
-          "got=%s" % (sorted(got),))
+    # the W203 live-walk correction: the CAFE walk ALSO fires the
+    # cybil.c:383 rows (CybilControl_1 / CybilAnim_3's kf0=32 mark —
+    # t2814 + t3532, one fire per anim traversal, the anim crosses it
+    # twice) — the engine's law fires whatever row the WALKED status
+    # carries; the author's original two-mark set was incomplete (the
+    # E2E never ran in the authoring sandbox, so the typo + the missing
+    # rows survived). The multiset law below is the live walk's truth.
+    from collections import Counter
+    got_m = Counter((f[1], f[2], f[3]) for f in fires)
+    want_m = Counter({("Cybil", "1311", "83"): 1,
+                      ("Cybil", "1311", "86"): 1,
+                      ("Cybil", "1311", "32"): 2})
+    check("E4 the full footstep fire set is EXACTLY the engine's "
+          "(cybil.c:403 kf 83/86 once each + cybil.c:383 kf 32 twice "
+          "— the two anim traversals; no spurious site, no double-fire "
+          "of a latched mark)", got_m == want_m,
+          "got=%s" % (sorted(got_m.items()),))
 
 
 def main():
