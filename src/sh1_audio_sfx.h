@@ -213,4 +213,13 @@ void sh1_audio_dialogue_xa_boot_form(void);
  * or is still missing after the targeted pass). */
 void sh1_audio_scan_all_set(int on);
 
+
+/* W203-B: Sd_SfxAttributesUpdate (sd_call.c:502-592) — the LIVE-voice
+ * attribute write: the bind-table voice lookup (the no-op-if-not-playing
+ * law), the key-on-latched base pitch + pitch*2, the inverted-attenuation
+ * volume (vol=255 MUTE, vol=0 full), the stereo balance, the SPU-domain
+ * mono gain + the pitch/rate writes. The UFO hum family's core. */
+int sh1_audio_sfx_attributes_update(int sfxId, int balance, int vol,
+                                     int pitch);
+
 #endif /* SH1_AUDIO_SFX_H */

@@ -2060,9 +2060,13 @@ static int sfx_keyon_volume(const Sh1VabBankDb *bank, int prog,
 /* sd_call.c:477-484: the engine clears the prior list entries of the
  * same sfxId (the voices keep sounding — only the tracking drops) and
  * records the new voice. The stop family (Sd_SfxStopStep -> SdVoKeyOff,
- * sd_call.c:663-678) keys off the voices bound to the id. */
+ * sd_call.c:663-678) keys off the voices bound to the id. W203-B: the
+ * record also latches the voice's key-on pitch — the engine's own base
+ * capture (Sd_SfxPlay, sd_call.c:486-497: SpuGetVoiceAttr's attr.pitch
+ * into g_Sd_AudioPlayingPitchList[voiceIdx] — Sd_SfxAttributesUpdate's
+ * relative-pitch law reads it back, :548-549). */
 #define SH1_AUDIO_MAX_SFX_BIND 96
-static struct { int sfxId; int voiceIdx; } g_sfxBind[SH1_AUDIO_MAX_SFX_BIND];
+static struct { int sfxId; int voiceIdx; int basePitch; } g_sfxBind[SH1_AUDIO_MAX_SFX_BIND];
 static int g_sfxBindN = 0;
 
 /* the W123 SFX extension: the cutscene bed rows suppressed because the
@@ -2077,6 +2081,9 @@ static void sfx_bind_record(int sfxId, int voiceIdx) {
     if (g_sfxBindN >= SH1_AUDIO_MAX_SFX_BIND) return;   /* the cap */
     g_sfxBind[g_sfxBindN].sfxId = sfxId;
     g_sfxBind[g_sfxBindN].voiceIdx = voiceIdx;
+    g_sfxBind[g_sfxBindN].basePitch =
+        (voiceIdx >= 0 && voiceIdx < g_voiceCount) ?
+            (int)g_voices[voiceIdx].pitch : 0x1000;   /* the key-on latch */
     g_sfxBindN++;
 }
 
@@ -2086,6 +2093,72 @@ static void sfx_bind_record(int sfxId, int voiceIdx) {
 static void sfx_bind_clear(int sfxId) {
     for (int i = 0; i < g_sfxBindN; i++)
         if (g_sfxBind[i].sfxId == sfxId) g_sfxBind[i].voiceIdx = -1;
+}
+
+/* W203-B: Sd_SfxAttributesUpdate (sd_call.c:502-592, 0x800463C0) — the
+ * LIVE-voice attribute write, VERBATIM:
+ *   - sfxId == Sfx_Base (1280) -> the silent return (the guard :505-508);
+ *   - audioIdx = sfxId - Sfx_Base; volumeLeft = gSDVolConfig.volumeSe
+ *     (=127) + g_Vab_InfoTable[audioIdx].volumeMin (:515);
+ *   - the voice lookup: the g_Sd_AudioPlayingIdxList scan (:524-541) —
+ *     the engine's loop takes the LAST hit; ABSENT -> the no-op RETURN
+ *     (the no-op-if-not-playing law; the radio loops' fixed 22/23 ride
+ *     the bind table the same way — spu24_bind covers them);
+ *   - audioPitch = the key-on-latched base pitch + pitch*2 (:548-549);
+ *   - convertedVol = volumeLeft - (volumeLeft*vol)/255 (:550-553 — the
+ *     INVERTED attenuation: vol=255/Q8_CLAMPED(1.0) MUTE, vol=0 full);
+ *   - Sd_SharedVolSet(L=R=convertedVol) + the stereo balance (:553-567)
+ *     + the >=0 clamps (:570-577);
+ *   - attr.volume = Sd_SeVolumeGet(L<<7) = Q7_MULT(L<<7, globalVolumeSe
+ *     =127) = L*127 (the SPU register domain) — the PoC's mono form:
+ *     ((L+R)*127)>>1, v->gain = mono/16383.0f (the established domain);
+ *   - attr.pitch = audioPitch (mask 0x1F — the vol L/R + the pitch);
+ *     v->pitch = audioPitch (the 0..0x3FFF register domain, the
+ *     spu.cpp:1400 cap), v->rate = the key-on's own rate law.
+ * The first caller: the UFO2 hum envelope (the W203-B sem_hum law in
+ * sh1_dms.c — the remaining four drivers follow the same twin). */
+int sh1_audio_sfx_attributes_update(int sfxId, int balance, int vol,
+                                     int pitch) {
+    if (g_disabled) return 0;
+    if (sfxId == 1280) return 0;                    /* Sfx_Base :505-508 */
+    int idx = sfxId - 1280;
+    if (idx < 0 || idx >= 420) return 0;
+    const Sh1VabInfoRow *row = &SH1_VAB_INFO[idx];
+    /* the playing-list scan — the LAST binding wins (the engine's own
+     * loop order); absent -> the no-op return (:524-541) */
+    int voiceIdx = -1, basePitch = 0x1000;
+    for (int i = g_sfxBindN - 1; i >= 0; i--) {
+        if (g_sfxBind[i].sfxId == sfxId && g_sfxBind[i].voiceIdx >= 0) {
+            voiceIdx = g_sfxBind[i].voiceIdx;
+            basePitch = g_sfxBind[i].basePitch;
+            break;
+        }
+    }
+    if (voiceIdx < 0 || voiceIdx >= g_voiceCount) return 0;
+    Sh1AudioVoice *v = &g_voices[voiceIdx];
+    int volumeLeft = 127 + row->volMin;             /* :515 */
+    int audioPitch = basePitch + pitch * 2;          /* :548-549 */
+    if (audioPitch < 0) audioPitch = 0;
+    if (audioPitch > 0x3FFF) audioPitch = 0x3FFF;
+    int convertedVol = volumeLeft - (volumeLeft * vol) / 255;   /* :550-553 */
+    int volL = convertedVol, volR = convertedVol;    /* Sd_SharedVolSet */
+    if (balance < 0)
+        volR -= (convertedVol * (-balance)) >> 7;    /* :558-560 */
+    else if (balance > 0)
+        volL -= (convertedVol * balance) >> 7;       /* :562-564 */
+    if (volL < 0) volL = 0;                          /* :570-577 */
+    if (volR < 0) volR = 0;
+    int mono = ((volL + volR) * 127) >> 1;           /* Sd_SeVolumeGet(L<<7) */
+    if (mono > 0x3FFF) mono = 0x3FFF;
+    v->gain = (float)mono / 16383.0f;
+    v->pitch = (unsigned)audioPitch;
+    v->rate = (int)((44100LL * (long long)(unsigned)audioPitch +
+                     0x800LL) / 0x1000LL);
+    LOG_DBG("[sfx] %d attributes: vol arg %d -> converted %d (L %d R %d)"
+           ", gain %.3f, pitch %d (base %d + %d*2)\n",
+           sfxId, vol, convertedVol, volL, volR, (double)v->gain,
+           audioPitch, basePitch, pitch);
+    return 1;
 }
 
 /* the row's loop verdict — the ripper's own classification (the decomp
