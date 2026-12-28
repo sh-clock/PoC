@@ -5656,6 +5656,18 @@ static void sem_spawn2_fire(Sh1DmsPlayer *p, int step, int kind, int slot,
          * it the slot is a NAME only: the SetState writes and
          * the *_LAST swap rebind 0 instances (the W134 tail). */
         sh1_anm_chara_slot_spawn(chara);
+        /* W205: the 9444 CONTROLLER SEED — the engine's first tick after
+         * the zeroed spawn dispatches the chara's OWN controller
+         * (Game_NpcUpdate -> charaUpdateFuncs[charaId], npc_main.c:356),
+         * whose Init writes the anim seed (incubus.c:115,
+         * little_incubus.c:16 — the finale trio; incubator.c:66-69 and
+         * bloody_incubator.c:127-130 write NOTHING at controlState None —
+         * the no-row honest print). The walk/embed class carries the
+         * chara's DEFAULT controller (header.c:149-153 — the twin never
+         * swaps on a walk row: the func_800E9498 sites are only the chain
+         * case-8/default no-vial bodies, map7_s03_3.c:5454/:5504). The
+         * bzeroed stateStep 0 rides the -1 (stateStep-agnostic) rows. */
+        sh1_anm_chara_spawn_seed(chara, chara, 0);
         break;
     }
     case 2:   /* the slotDespawn — func_800E9490 */
@@ -5807,6 +5819,29 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
         if (r->a >= 0 && r->a < SH1_DMS_SEM_SLOTS)
             snprintf(p->semSlots[r->a], sizeof(p->semSlots[0]), "%s",
                      spawnChara);
+        /* W205: the 9444 CONTROLLER SEED with the func_800E9498 TWIN —
+         * the chain's case-8 rows are the ending handoff's own bodies
+         * (func_800E3390, map7_s03_3.c:5380-5522): the vial branch spawns
+         * Chara_Incubus into NPC2 + arms DD9B0 (:5415-5416 — the Incubus
+         * Init consumes the armed stateStep, the seed unconditional,
+         * incubus.c:103-115); the ELSE branch spawns Chara_Incubator into
+         * NPC4 AND swaps its controller in the same case body
+         * (func_800E9498() at :5454 — charaUpdateFuncs[Chara_Incubator]
+         * = MonsterIncubator_Update, map7_s03_3.c:8092-8095), so the
+         * god's first tick runs MonsterIncubator_Init and the seed is the
+         * MonsterIncubator row's (Anim_2@115, monster_incubator.c:468)
+         * — while the WRITE TARGET stays the spawn row's own "Incubator"
+         * alias-row instances the slot_spawn rebind took (the wrong-twin
+         * SetState resolution is that front's own). The walk/embed fires
+         * (LAST12 :6007 / LAST3 :6271 — the vial-path embryo, no swap)
+         * consult the "Incubator" name: no row, the honest print —
+         * incubator.c:66-69 writes no anim at controlState None. */
+        {
+            const char *seedCtl = spawnChara;
+            if (strcmp(spawnChara, "Incubator") == 0)
+                seedCtl = "MonsterIncubator";
+            sh1_anm_chara_spawn_seed(spawnChara, seedCtl, 0);
+        }
         break;
     }
     case 6:   /* the slotDespawn (slot -1 = ALL — func_800E9490's loop) */

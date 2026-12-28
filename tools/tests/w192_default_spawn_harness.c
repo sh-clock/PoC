@@ -47,6 +47,12 @@
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
 
+/* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
+void sh1_anm_chara_spawn_seed(const char *charaName,
+                              const char *controllerName, int stateStep) {
+    (void)charaName; (void)controllerName; (void)stateStep;
+}
+
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
 int sh1_log_verbose(void) { return 0; }
