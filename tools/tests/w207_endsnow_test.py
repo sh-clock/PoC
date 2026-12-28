@@ -78,9 +78,11 @@ def stage_corpus():
         return
     glbs_all = os.path.dirname(GLB)
     os.makedirs(glbs_all, exist_ok=True)
+    rip = os.environ.get(
+        "SH1_ASSETS", "/home/z/my-project/sh1_assets")
     r = subprocess.run([sys.executable,
                         os.path.join(REPO, "tools", "ipd2gltf.py"),
-                        "--input", "/home/z/my-project/sh1_assets",
+                        "--input", rip,
                         "--output", glbs_all, "--rooms", "ER03FD",
                         "--audio", "all"], capture_output=True, text=True)
     if r.returncode:
@@ -255,7 +257,14 @@ def main():
                   "(>= 100 fires in the window)",
                   len(sysN) >= 100, f"n={len(sysN)}")
             # the OLD-code discriminator: pristine main fires ZERO
-            if os.path.isfile(MAIN_BIN):
+            # (MAIN_BIN is a SIBLING pristine checkout — when it resolves
+            # to THIS tree's own binary (the same real path) there is no
+            # pristine reference on this machine: SKIP, not FAIL)
+            _cur = os.path.abspath(os.path.join(REPO, "fog_poc"))
+            _have_pristine = (os.path.isfile(MAIN_BIN) and
+                             os.path.realpath(MAIN_BIN) !=
+                             os.path.realpath(_cur))
+            if _have_pristine:
                 with tempfile.NamedTemporaryFile(
                         prefix="w207es_main_", suffix=".log",
                         delete=False) as mf:
