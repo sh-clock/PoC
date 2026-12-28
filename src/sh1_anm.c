@@ -1012,6 +1012,10 @@ static const AnmInfo NPC_LISA_ANIM_INFOS[] = {
  * volume switch k_npcSfxVol; consumed by anm_npc_sfx_gate below. */
 #include "sh1_npc_anim_sfx.h"
 #include "sh1_npc_footstep.h"   /* W197: the footstep law table (GENERATED) */
+#include "sh1_incubus_sfx.h"   /* W207: the Incubus anim-SFX tables (GENERATED
+                                * by tools/gen_incubus_sfx.py — the BIN-only
+                                * D_800EC8C8[13] + D_800EC8FC[340], extracted
+                                * from VIN/MAP7_S03.BIN at VA-0x800C9578) */
 
 /* the chara's own NPC table (NULL = the synthetic PlayLoop class) */
 static const AnmInfo *sh1_anm_npc_table(const char *charaName, int *countOut) {
@@ -2808,6 +2812,135 @@ static void anm_npc_sfx_gate(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
 }
 
 /* ==================================================================== */
+/* W207: THE INCUBUS ANIM-SFX DISPATCH — func_800DEE90's runtime twin     */
+/* (incubus.c:945-967), the finale boss's OWN sound path: a             */
+/* keyframe-index-change gate over the BIN-only tables, NOT the         */
+/* Npc_SfxPlay latch law of anm_npc_sfx_gate above (a DIFFERENT gate —  */
+/* derived, not assumed).                                                */
+/*                                                                       */
+/* THE ENGINE LAW (verbatim, incubus.c:945-967):                         */
+/*   prevSfxIdx = D_800EC8FC[anim.time >> 12];                    :954   */
+/*   if (status != ANIM_STATUS(IncubusAnim_Still, false))        :955   */
+/*       playbackFunc(&model, anmHdr, boneCoords, &playbackFunc);:957   */
+/*   sfxIdx = D_800EC8FC[anim.time >> 12];                        :960   */
+/*   if (sfxIdx != 13 && sfxIdx != prevSfxIdx)                    :961   */
+/*       func_800DDB68(incubus, sfxIdx);   // Sfx_WithFlagsPlay(  :963   */
+/*       D_800EC8C8[sfxIdx].id, &incubus->position,              :131   */
+/*       D_800EC8C8[sfxIdx].volume_2.val16, SfxFlag_None);              */
+/*                                                                       */
+/* The index is the INTEGER keyframe of the anim's own Q19.12 time      */
+/* (FP_FROM(x, Q12_SHIFT) = x >> 12, fixed_point.h:39-40; func_800DDBA4 */
+/* = `return D_800EC8FC[idx];`, incubus.c:134-137), read BEFORE and     */
+/* AFTER the playback: a sound fires exactly at the tick whose advance  */
+/* crosses into a new non-13 run.  13 is BOTH the sentinel and the      */
+/* status table's length (an out-of-range index — the engine's own      */
+/* bound).  The fire's volume rides the STATUS table's own              */
+/* volume_2.val16 (255 = Q8(1.0f) on every row) — NOT the Npc_SfxPlay    */
+/* per-overlay switch (chara_util.c:474-550); SfxFlag_None throughout.  */
+/*                                                                       */
+/* THE CALLERS (incubus.c:1036-1061, Incubus_Update): BOTH arms —        */
+/* :1048 the g_DeltaTime != 0 chain, :1056 the frozen-frame keep-alive   */
+/* (g_DeltaTime == 0 still runs the dispatch; with time frozen the      */
+/* playback advances nothing, prev == new, no fire — the port's tick    */
+/* runs the same pair at every dt, the equivalent keep-alive).          */
+/*                                                                       */
+/* THE LIVENESS GATES (the no-false-positives law):                      */
+/*  * the identity row must be "Incubus" — charaUpdateFuncs[Chara_       */
+/*    Incubus = 22] = Incubus_Update and NOTHING else routes there      */
+/*    (map7_s03/header.c:147-153, the port's k_charaIds {"Incubus", 22});*/
+/*  * the active overlay must be MAP7_S03 — the tables + the dispatch    */
+/*    are the map7_s03 OVERLAY's own .data (the USA sym map's            */
+/*    INCUBUS_ANIM_INFOS gap); no overlay known -> skip, never assume.  */
+/*  * the PRE-playback status == ANIM_STATUS(IncubusAnim_Still, false)   */
+/*    (= 0) means the engine SKIPS the playback (:955) — prev == new by  */
+/*    construction, NO fire is possible; the pre hook returns the       */
+/*    Still-skip marker and the post stands down (the port's status-0    */
+/*    row is a 0-duration self-blend — the same observable no-advance —  */
+/*    but the gate carries the engine's own explicit skip).             */
+/* ==================================================================== */
+#define ANM_INCUBUS_SFX_STILL_SKIP (-2)   /* status 0: the :955 playback skip */
+
+static int anm_incubus_sfx_pre(AnmCharaInst *inst) {
+    const AnmChara *c = inst->c;
+    if (!c || !c->hasAnm || c->isPlayer) return -1;
+    /* charaUpdateFuncs[22] = Incubus_Update — the one row (no twins) */
+    const char *name = sh1_anm_row_name(c, inst->idRow);
+    if (!name || strcmp(name, "Incubus") != 0) return -1;
+    /* the tables are the map7_s03 overlay's own .data */
+    if (!g_anmHostScene || !g_anmHostScene->sh1x.envOverlay[0] ||
+        strcmp(g_anmHostScene->sh1x.envOverlay, "MAP7_S03") != 0)
+        return -1;
+    /* :955 — the Still skip: the engine runs no playback, prev == new */
+    if (inst->lower.anim.status == 0)
+        return ANM_INCUBUS_SFX_STILL_SKIP;
+    /* :954 — prevSfxIdx = D_800EC8FC[anim.time >> 12].  The engine reads
+     * the byte RAW (no bound); its own INCUBUS_ANIM_INFOS rows keep the
+     * index <= 338 (max endKeyframeIdx 338, the loop wrap at 339).  The
+     * port guards the read (C has no lucky OOB) — a past-domain index
+     * is a table/anim mismatch and is the loud skip, never a fire. */
+    int32_t idx = inst->lower.anim.time >> 12;
+    if (idx < 0 || idx >= K_INCUBUS_SFX_KEYFRAME_N) {
+        static int s_warned = 0;
+        if (!s_warned) {
+            s_warned = 1;
+            LOG_WARN("[anm-sfx] Incubus: anim kf %d past the D_800EC8FC "
+                    "domain [0,%d) — the engine's own rows never reach "
+                    "it; skipped\n",
+                    (int)idx, K_INCUBUS_SFX_KEYFRAME_N);
+        }
+        return ANM_INCUBUS_SFX_STILL_SKIP;
+    }
+    return k_incubusSfxKeyframes[idx];
+}
+
+static void anm_incubus_sfx_post(AnmCharaInst *inst, const Sh1DmsPlayer *cut,
+                                  int prevSfxIdx) {
+    if (prevSfxIdx < 0) return;   /* not the incubus / no overlay / skip */
+    /* :960 — sfxIdx = D_800EC8FC[anim.time >> 12] AFTER the playback */
+    int32_t idx = inst->lower.anim.time >> 12;
+    if (idx < 0 || idx >= K_INCUBUS_SFX_KEYFRAME_N) {
+        static int s_warned2 = 0;
+        if (!s_warned2) {
+            s_warned2 = 1;
+            LOG_WARN("[anm-sfx] Incubus: post-playback kf %d past the "
+                    "D_800EC8FC domain — skipped\n", (int)idx);
+        }
+        return;
+    }
+    int sfxIdx = k_incubusSfxKeyframes[idx];
+    /* :961 — the fire gate: a NEW non-sentinel index (the sentinel 13 is
+     * the status table's own length — an out-of-range index by design) */
+    if (sfxIdx == K_INCUBUS_SFX_NONE || sfxIdx == prevSfxIdx) return;
+    /* :963 + :129-132 — Sfx_WithFlagsPlay(D_800EC8C8[sfxIdx].id,
+     * &incubus->position, D_800EC8C8[sfxIdx].volume_2.val16,
+     * SfxFlag_None): the table's OWN volume (255 = Q8(1.0f) on every
+     * row), no per-overlay switch, no latch — the index-change law IS
+     * the once-per-crossing latch */
+    int volQ8 = k_incubusSfxStatus[sfxIdx].volQ8;
+    int32_t pp[3], cp[3];
+    int32_t sx = inst->posQ12[0], sy = inst->posQ12[1], sz = inst->posQ12[2];
+    if (!cut || !sh1_dms_sfx_listeners(cut, pp, cp)) {
+        /* no cutscene feed: the source stands in for both listeners (the
+         * anm_npc_sfx_gate form — the engine always has PLAYER_CHARA()) */
+        pp[0] = sx; pp[1] = sy; pp[2] = sz;
+        cp[0] = sx; cp[1] = sy; cp[2] = sz;
+    }
+    sh1_audio_sfx_play_at_world(
+        k_incubusSfxStatus[sfxIdx].id, volQ8,
+        sx / 4096.0, sy / 4096.0, sz / 4096.0,
+        pp[0] / 4096.0, pp[1] / 4096.0, pp[2] / 4096.0,
+        cp[0] / 4096.0, cp[1] / 4096.0, cp[2] / 4096.0,
+        0);   /* SfxFlag_None */
+    if (getenv("FOGPOC_STEPTRACE"))
+        printf("[anm-sfx] t%03d Incubus func_800DEE90: Sfx_Unk%d at kf %d "
+               "(prev %d -> %d, vol Q8 %d, flags 0) — incubus.c:961/:963 "
+               "(D_800EC8C8[%d] = id %d, vol %d)\n",
+               g_anmTick, k_incubusSfxStatus[sfxIdx].id, (int)idx,
+               prevSfxIdx, sfxIdx, volQ8, sfxIdx,
+               k_incubusSfxStatus[sfxIdx].id, volQ8);
+}
+
+/* ==================================================================== */
 /* W197/FOOTSTEP: THE Npc_FootstepSoundPlay RUNTIME HOOK — the #943      */
 /* twin for the footstep family (chara_util.c:425-464, the generated     */
 /* law table src/sh1_npc_footstep.h).                                    */
@@ -3345,6 +3478,11 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         /* 2. the ANM playback (Anim_CharaUpdate per tick — the anim runs
          * even at dt=0, the engine's own Creeper_Update discipline:
          * control at g_DeltaTime!=0, the anim ALWAYS, creeper.c:24-31) */
+        /* W207: the Incubus dispatch's PRE read — func_800DEE90's own
+         * prevSfxIdx (:954), captured BEFORE the playback exactly as the
+         * engine computes it at the dispatch's head; -1 = the instance is
+         * not the Incubus/not under MAP7_S03, -2 = the :955 Still skip */
+        int incubusPrevSfx = anm_incubus_sfx_pre(inst);
         /* W134-A3: the instance's CURRENT ANM set — the per-instance
          * "current set" pointer (the CHARA_FILE_INFOS[.animFileIdx]
          * indirection; -1 = the host's primary parse, k = the k'th
@@ -3430,6 +3568,13 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
                 }
             }
         }
+        /* 2b. W207: the Incubus dispatch's POST read — func_800DEE90's
+         * sfxIdx (:960) AFTER the playback + the :961 fire gate.  The
+         * engine wraps its playbackFunc call inside func_800DEE90 itself
+         * (incubus.c:954-963); the pre/post pair here straddles the
+         * port's playback at the same tick — the frozen-frame keep-alive
+         * (:1056) is the same pair at dtQ12 == 0 (no advance, no fire). */
+        anm_incubus_sfx_post(inst, cut, incubusPrevSfx);
         /* 3. the skinned write */
         anm_inst_skin_write(inst);
         /* 3b. W97: the post-skin world-vertex audit rows */
