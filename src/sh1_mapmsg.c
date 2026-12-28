@@ -70,9 +70,15 @@
  *
  *  THE DRAW (map_msg.c:141-144+295 + text_draw.c): the driver messages draw
  *  WHITE (Gfx_StringColorSet(StringColorId_White)=7, map_msg.c:141) at
- *  Gfx_StringPositionSet(SCREEN_WIDTH/8, (SCREEN_HEIGHT/3)*2) = (40,160)
- *  (map_msg.c:144 — top-left pixels of the 320x224 raster, the glyph
- *  module's documented position law), ~N lines pitch 16px down
+ *  Gfx_MapMsg_StringDraw's (40,160) base (Gfx_StringPositionSet(
+ *  SCREEN_WIDTH/8, (SCREEN_HEIGHT/3)*2), map_msg.c:144 — top-left pixels
+ *  of the 320x224 raster, the glyph module's documented position law)
+ *  — a base that is OVERWRITTEN before any glyph is drawn (text_draw.c:
+ *  729 the vx re-center on the longest line; the anchor switch :697-718
+ *  the vy, keyed on g_MapMsg_ActiveLine.positionIdx — the full POSITION
+ *  LAW note at the draw itself, sh1_mapmsg_draw_fb's V47 (W10-E F-N3) +
+ *  W102 A7-F2 block),
+ *  ~N lines pitch 16px down
  *  (text_draw.c:793, the ~N case; a raw '\n' is a default-case glyph),
  *  glyphs via the FONT16 atlas (sh1_glyph.c —
  *  the text_draw.c:894-959 default branch port).
@@ -747,7 +753,12 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
      * displayLength <= 0 AFTER drawing a glyph (text_draw.c:950-959),
      * so the ~E/'\0' returnCode (-> rolloutState = NO_VALUE) fires only
      * when the budget survives the LAST glyph with a unit to spare.
-     * The old >= form latched one budget unit (1/15 s) early.           */
+     * The old >= form latched early by one budget unit — displayLength
+     * steps by 2 (ROLLOUT_ADVANCE, map_msg.c:46-47/:154), so one budget
+     * unit is HALF a tick = 1/60 s, and the worst-case early latch is
+     * ONE TICK = 1/30 s (reachable only for EVEN glyph counts:
+     * displayLength lands exactly on glyphCount; an odd count skips
+     * past it and both forms latch the same tick).           */
     /* W141-V1b F2/F3: the latch = the engine's `returnCode != None &&
      * returnCode < YesOrNo -> rolloutState = NO_VALUE` (map_msg.c:294-
      * 300). The cap form (endForm 2) returns None — NEVER latched. A ~D
@@ -766,9 +777,12 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
      * :230) — the decrement CLAMPs at 0 (:161-163, `CLAMP(mapMsgTimer,
      * Q12(0.0f), INT_MAX)` after the -= while > 0), so an ARMED timer
      * reaches exactly 0 and stays; the NO_VALUE (-1) a V54 chain leaves
-     * on a ~J-less successor NEVER satisfies == 0 — the engine displays
-     * it forever (its own quirk). The old <= 0 form treated NO_VALUE as
-     * expired and finished/chained after the rollout. */
+     * on a ~J-less successor NEVER satisfies == 0 — the engine's AUTO
+     * path displays it forever (its own quirk); the skip input still
+     * FINISHES a ~J-less page (map_msg.c:178-187 with skip, audioType
+     * == None — the input path, sh1_mapmsg_input_advance). The old
+     * <= 0 form treated NO_VALUE as expired and finished/chained after
+     * the rollout. */
     if (rolloutDonePrev && m->audioType != 0 && m->timerQ12 == 0) {
         /* V54: the '\0' (Terminate) CHAIN — map_msg.c:229-283. The walk's
          * end form discriminates: the ~E form (menuSelection NO_VALUE)
