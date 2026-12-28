@@ -150,8 +150,8 @@ def main():
                 okc = okc and r.returncode == 0 and os.path.isfile(out)
                 if okc:
                     outs.append(open(out, "rb").read())
-        norm = lambda b: re.sub(b'"decomp": "[^"]*"',
-                                b'"decomp": <path>', b)
+        norm = lambda b: re.sub(
+            b'"(decomp|ripRoot)": "[^"]*"', b'"\\1": <path>', b)
         check("C1 the two regens are byte-identical (idempotent)",
               okc and len(outs) == 2 and norm(outs[0]) == norm(outs[1]))
         semj = open(os.path.join(REPO, "tools",
