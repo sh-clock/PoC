@@ -19825,3 +19825,115 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; ENGLISH ONLY.**
+
+## SESSION W204 RECORD (2026-12-28, concurrent with W203) — THE CUTSCENE DISPLAY PATH WAVE 7: THE WIP FINISHERS + THE HUM/UFO3/EXITS LANDINGS + THE ENEMY-AI AUDIT (7 PRs #1049-#1055, one closed as the #1047 duplicate, the light WIP preserved)
+
+THE MANDATE: the owner's standing focus — the cutscene display path, "assume ALL current
+code is incorrect", one PR per verified issue, no false positives, honest distance
+reporting. Base main d3408a52 (v33.368) at session start; the decomp ae9ba34f3. MAIN MOVED
+MID-SESSION (d3408a52 -> 8893f9be, the concurrent W203 session's 9-PR wave) — the duplicate
+handled below.
+
+### THE FLEET (8 parallel agents; the dispatcher returned "context deadline exceeded" for 7 of 8 — the W183 precedent: THE AGENTS RAN ANYWAY, worked ~50 minutes, died mid-flight; the W183-COORD salvage protocol executed)
+- **W201-FOOTSTEP (COMPLETED before dying)**: the finish of the W197 preserved WIP — the
+  audit record + the gate + the fixes (defect #3: progIdx & 0x7F -> & 0xFF, sd_call.c:607).
+  Branch w201-footstep. PR #1052 OPENED then CLOSED as the #1047 DUPLICATE — the W203
+  session landed the same lineage WITH gate corrections (the E2E regex bracket typo, the
+  phantom-group indices, the E4 multiset, the generator git-SHA pin). The merged #1047 is
+  the better version; the closure comment points there.
+- **W201-PLAYERSFX (died after the generator fix + the gate)**: salvaged by the coordinator
+  (verified, gated, committed). The dead `--check` flag fixed (`_log_setup` filters it out
+  of `_argv` — the flag could never be true). Lands W203's remains-queue item #4. PR #1053.
+- **W201-UFO3TIMER (died after the implementation)**: salvaged. THE BARE-INT TIMER WRITE —
+  the engine's only two `g_Cutscene_Timer = 0;` sites (UFO3's case 3 map5_s01.c:857 + HSPTL3's
+  case 0 map3_s04_2.c:304) never extracted (the pattern matched only Q12/NO_VALUE forms);
+  the DMS camera froze through UFO3's msg-18 scene. The timerSetBare pattern + the
+  regenerated tables; the E2E with the re-embedded room GLB (Harry's mean x -167.78 — the
+  feed restored; the stale-fixture CONTROL shows the freeze). Gate 23/23. PR #1049.
+- **W201-EXITS (died after the implementation)**: salvaged + the coordinator wrote the gate.
+  THE `steps != N` FLAGWRITE STEP-EXIT TAIL — UFO5's 412 (map6_s02_2.c:500-506) + PARK's
+  463 (map6_s04_2.c:2370-2378) fire on the LEAVING tick (the hold call increments FIRST:
+  events_util.c:88-95/:185-198); the port fired them one hold-length early. The other two
+  `!= N` sites are DIFFERENT laws (LAST3 case-21's always-true entry guard; the map3_s05
+  map-event) — verified NOT tagged. Gate ALL PASS. PR #1050.
+- **W201-HUM (died after the implementation, before the wiring)**: salvaged + the
+  coordinator wired the tick + wrote the gate + verified ALL FIVE wobble laws verbatim.
+  THE SAUCER-HUM FAMILY — the owner's "UFO2's hum at full volume forever" bug: the hum was
+  a TOTAL gap. The five UFO drivers' key-on/envelope/wobble/key-off (UFO1 map1_s03.c:1446-
+  1452, UFO2 map4_s05.c:317-345, UFO3 map5_s01.c:794-804, UFO4's pitch-0 dead form
+  map6_s01_2.c:700-731, UFO5's double-dt map6_s02_2.c:380-387) + the Sd_SfxAttributesUpdate
+  live-register twin (sd_call.c:502-583: the last-match scan, the NO-OP, the pitch*2, the
+  convertedVol). UFO2 + UFO5's 469-default NEVER stop the hum — the engine's own law (the
+  fade-to-register-0 leak). Gate 18/18. PR #1051. Lands W203's remains-queue item #1.
+- **W201-AMUSE1 (the prior session's gate finalized)**: the coordinator verified the five
+  pinned laws + ran the FULL E2E with the staged corpus (3028 ticks = 0.96x in band; msg 39
+  holds EXACTLY 1 tick — the abandon law; 23 audioCmd fires byte-for-byte). The 0.29x pacing
+  queue item CLOSED as a non-reproducing stale premise (the W181-S2 XA-load hold fixed it;
+  the W195 "hold msg 39 for 7.3 s" hypothesis was WRONG in both halves). PR #1055 (the
+  w200-amuse1 branch — the dead session's commit).
+- **W201-ENEMY (COMPLETED — audit-only)**: the enemy-AI in-cutscene map, 9 families / 43
+  laws, 410 lines (docs/cutscene_audit/W201/enemy_ai_audit.md). THE PREMISE CORRECTION: the
+  "never audited" window map7_s03_3.c:3618-3806 is the bolt-path machine (ALREADY ported
+  W134-A5). The REAL finds: the five controller-arm helpers (0 occurrences in the port —
+  the finale bosses' ONLY anim drivers), the incubus anim-SFX tables D_800EC8C8[13] +
+  D_800EC8FC[340] (the largest missing enemy-sounds body), the three spawn seeds, THE
+  WRONG-TWIN DEFECT (past the E9498 swap the port animates MAR through the Incubator
+  twin's rows — the engine writes NO anim), the LITL scale pulse. 11 PORTED / 2 PARTIAL /
+  9 MISSING / 7 N-A. The next-session PR queue (7 PRs, smallest-first) in the record. The
+  coordinator independently verified 5 premises live (the window, the incubus tables, the
+  twin swap, the zero-anim-writes, the dispatch form). PR #1054.
+- **W201-LIGHT (died mid-extraction — WIP PRESERVED, NO PR)**: the lightSets extraction
+  completed + verified (8 fixed-pose rows + the AMUSE1 finale orbit + PARK's params, every
+  value checked against the live decomp: Q12(18.7,-1.9,-137.8), the radius-4.8 -0.2188-lag
+  law, the -0x7A extra rate) — but the CONSUMER (the walk fire + the orbit tick + the render
+  write-through) is NOT implemented. Branch w201-light pushed with the honest record
+  (docs/cutscene_audit/W201/lightset_wip_record.md). THE NEXT SESSION'S FIRST ITEM.
+
+### THE COORDINATOR'S OWN VERIFICATIONS (zero false positives — every law re-read live)
+chara_util.c:425-464's fire chain (sd_call.c:594-651 verbatim, the & 0xFF law),
+player_control.c:817-878's ladder, map5_s01.c:857 + map3_s04_2.c:304 (the bare writes) + the
+four Q12 twins + the feed gates, map6_s02_2.c:500-506 + map6_s04_2.c:2370-2378 +
+events_util.c:88-95/:185-198 (the exit tails), ALL FIVE hum wobbles + the ramps +
+sd_call.c:502-583 + the key-on/off sites, map6_s04_2.c:2516-2521 (the msg-39 fall-through)
++ the message strings, map7_s00_2.c:149-150/:251-253 + map6_s04_2.c:2685-2696 + func_
+800E636C (the light laws), the enemy audit's five premises. The gates all carry the
+OLD-code discriminators (FAIL counts on pristine main proven per PR).
+
+### THE GATE-INVOCATION HAZARD (a lesson for the record): running gen_driver_semantics.py
+bare (no --decomp/--rip-root/--out) from the wrong cwd WRITES a collapsed stub over
+tools/driver_semantics.json (the coordinator hit this while gating the hum branch — the
+file was restored + regenerated with the CANONICAL invocation; the fix is committed in the
+gate's C-layer: the canonical form only, never the bare invocation).
+
+### THE STAGED ASSETS (this session's infrastructure): the decomp symlink at BOTH expected
+paths (/home/z/my-project/repos/silent-hill-decomp + /home/z/my-project/silent-hill-decomp),
+the CDN rip staged at /home/z/my-project/sh1_assets (1ST/ANIM/BG/CHARA/ITEM — the ufo3timer
+E2E's re-embed + the amuse1 full E2E used it), the 13-room corpus at
+/home/z/my-project/work/corpus/glbs_all. NOTE: these are sandbox-only (wipe-class) — the
+gates' SKIP disclosures cover their absence elsewhere.
+
+### THE HONEST DISTANCE-TO-ACCURACY (the owner's required verdict, updated)
+TRUE accurate cutscene playback is NOT reached. This session landed: the UFO saucer hum
+(the sharpest audible gap, W203's #1), the playersfx family (W203's #4), the UFO3/HSPTL3
+camera freeze, the flag-write exit timing, the AMUSE1 pacing verdict (the 0.29x form is
+dead; the residual is the documented no-CD XA-lead collapse). The remaining distance,
+largest first:
+1. THE LIGHTSETS CONSUMER (the WIP branch) — AMUSE1's finale orbit light, AQRM's, PARK's
+   still render at static boot poses (the owner's standing bug; the extraction is done,
+   the runtime half is not).
+2. THE ENEMY-AI MAPPING'S MISSING 9 LAWS (PR #1054's queue): the controller-arm rows, the
+   incubus anim-SFX tables, the spawn seeds, THE WRONG-TWIN FIX, the LITL pulse.
+3. THE NPC AnimLock/Unlock/Reset rows + the fc48 seed flag + the auto-advance rows (the
+   W203 anim audit's finds, unlanded).
+4. THE GLASS SFX EXTRACTION (6 sites, the W203 queue's #5).
+5. THE AUDIBLE XA EnableAudio anchor (the W122 collapse — standing), the FMV STR movies
+   (out of scope), the 4-program sync (another agent's front).
+The voiceline/pacing/anim-selection fronts the owner named are now in the corpus-stale
+class (W200-B/C's verdicts stand; the W203 #1048 fix closed the map-status write's root
+cause). The remaining audible gaps are the enemy-side SFX bodies above.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; ENGLISH ONLY.**
