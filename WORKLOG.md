@@ -19748,3 +19748,80 @@ THE BRANCH CLEANUP: the closed-PR branch sweep re-run (full pagination): ZERO cl
 THE NEXT QUEUE (the shuffle resumes at chunk 2): sh1_mapdata.c, then sh1_billboard.c, sh1_lens_flare.c (carries the dangling audit/w88 worldobjects.md cite — its own chunk's wave), the wallpaper repo (the W146 Java dup-key follow-up still open: the CamtrackJson last-wins vs the engine's first-wins — the endorsed V45/#358 mirror is the dup-key REFUSAL at CamtrackDoc.parse), sh1_worldobj.c, sh1_glass.c, sh1_fog.c, sh1_acid.c, sh1_env.c. The standing W197-B honest-remains queue unchanged (the lightsets pose family, the footsteps/player-SFX families, AMUSE1's pacing, the saucer-hum family, the KDT/VAB completion, the missed decomp adds, the 4-program twin sync — #1041's carry adds the wallpaper/lively BGM sync to that item).
 
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; ENGLISH ONLY.**
+
+## SESSION W203 RECORD (2026-12-28) — THE NEW-PR WAVE (9 MERGES) + THE OWNER'S THREE TOP DEFECT CLASSES FIXED AT ROOT CAUSE + THE 6-AGENT AUDIT FLEET
+
+THE WAVE (the owner's first order — correct AND complete only): #1036 (mapmsg comment nits — the
+ROLLOUT_ADVANCE=2 arithmetic verified at map_msg.c:46-47/:154, the skip-finish law at :178-187,
+the text_draw anchor switch :697-718/:729), #1038 (the 65-PNG count verified by signature count:
+THRF9FD 29 + DRU0100 11 + SPU0401 25), #1039 (the W201 record — the WORKLOG tail conflict
+resolved chronologically W200-C -> W201 -> W202, merged locally + pushed), #1040 (the bedgain
+FN_NAMES closure — the CONTROL crash reproduced live on main, 5/0 on branch), #1041 (the W137
+stream-CC7 carry into camtrack — every C cite re-verified site-for-site: sh1_bgm.c:741-747/
+:764-769/:1633-1636/:1674-1681/:1788-1792; the new gate 22/0), #1042 (the kind gate — the
+corpus census re-run: all 33 xa-voice rows are sfxId:null), #1043 (the CLI --weather mirror —
+sh1_main.c:3789-3792 + the decomp default-case==case-0 + the E0CBA write-never-read verified),
+#1044 (the SHUI cite refresh — all 22 cite lines verified against the decomp, the pairs match),
+#1045 (the W202 record). #1013 stays HELD (the W198 PRV-Q verdict); #1004-#1006 stay drafts.
+ISSUE #823: verified CLOSED by W200's triage (the residual 42 px are hardware-faithful).
+
+THE THREE ROOT-CAUSE FIXES (each PR'd + merged, each gate-verified):
+1. **#1046 — THE DEFAULT-CLAUSE HIDE ROWS (the "characters never disappear" complaint)**: the
+   ending family's 8 `default:` func_800E9490 hides (LAST5 fn0 :7066 Dahlia, LAST3 :6574-6575,
+   LAST4 :6925, LAST12 :5832, ENDAA/ENDAB :7601, ENDC :7985) were compiled but DEAD — no call
+   site could fire a step==-1 spawns2 row (sem_enter_step matches step>=0; sem_end fired every
+   other -1 family). The fix: sem_default_spawns2_rows + the three fire sites (the chain
+   hand-off, sem_end, the concat boundary). Dahlia now vanishes BEFORE the "Thank you daddy"
+   epilogue. Gate: w197_last5_chain 16/16 (the two new hide assertions: the print + the
+   ordering — the HIDE precedes msg 82).
+2. **#1047 — THE FOOTSTEP FAMILY (74 sites)**: the W201 preserved WIP landed — k_npcFootstep
+   112 rows, the runtime gate, the Sd_SfxWithPitchPlay twin. The W203 corrections: the E2E
+   regex bracket typo (findall always empty — the E2E never ran in the authoring sandbox), the
+   phantom-group indices, the E4 multiset (the LIVE CAFE walk fires cybil.c:383 kf-32 TWICE
+   beside the :403 marks — verified against the live walk), the generator's decomp-path -> the
+   stable git-SHA pin (the regen byte-stable law). The XA restore: the complete 30-file CDN
+   XA set re-downloaded (the local XA dir had 2 files — the SIBYL stitch failed with 372
+   missing sectors; the complete set closes it).
+3. **#1048 — THE PLAYER'S MAP-STATUS WRITE IS UNCONDITIONAL (the "default animations playing"
+   complaint)**: the cutscene tick gated the >=76 status write on the map-ANM payload load —
+   a chara GLB without the payload left the player on the base row for the WHOLE cutscene
+   (skip+latch, never retried). The engine: the info table arms at MAP BOOT from the overlay
+   header (player_control.c:8193-8205); the fb74/fc48 write is UNCONDITIONAL (:8800-8862);
+   only the raw bytes ride the Fs_QueueStartRead + wait. The fix: the write always lands; the
+   payload-miss arms the table from the compiled overlay rows + warns; the decode degrades to
+   the frozen pose. NURSE2 negative E2E: statuses 112 -> 114 LAND (previously skipped).
+
+THE 6-AGENT AUDIT FLEET (read-only; all six returned — the implementation agents timed out, the
+primary implements): (A-died, relaunched tight) the ANIM audit — found #1048's root cause +
+three more fronts below; (B) the LAST5 law (the 8 hide rows + the module-ported verdict); (C)
+the SFX inventory (the hum family spec, the footstep/playersfx branch states, the glass gap,
+the SND survey: COATION.VAB engine-dead, BASE.VAB loose-file law, the 7 weapon banks); (D)
+the raster law — the W75 "no-near-clip stretched polys" gap text was STALE, the law is fully
+implemented (UNR saturation -> PushSXY pins -> NCLIP-on-saturated -> MAX-SZ OT bucket ->
+1024x512 drop -> scissor); the REAL remaining clip bug is camtrack.html's three.js near clip;
+(E) the twin carry matrix (both twins at W197, 14 TUs + grafts, the corpus re-pin automatic);
+(F) the census design (47 records, the axes A-M, the fixture plan, the known-fails ledger).
+
+THE REMAINS (the queue, ranked):
+1. THE HUM LAW (audit C's spec): Sd_SfxAttributesUpdate (sd_call.c:502-592 — the inverted
+   attenuation, the no-op-if-not-playing, the pitch latch) + the five UFO hum hooks (the
+   envelope + wobble per driver; UFO2's no-stop full-volume loop is the loudest single bug).
+2. THE NPC AnimLock/Unlock/Reset rows (anim audit #1): zero modeling — the engine freezes NPC
+   poses at map4_s04_2.c:498, map6_s04_2.c:2263, map7_s03_3.c:5753.
+3. THE fc48 SEED FLAG + THE AUTO-ADVANCE ROWS (anim audit #3/#4): the seed applied only at
+   Model_AnimStatusKeyframeSet sites (lisa.c:140 vs :141-144 the split); the control-state
+   auto-advances (LisaControl_7's kf-72 -> 20, puppet_nurse.c:113-142).
+4. THE PLAYERSFX LANDING (w197-playersfx — 16 cutscene rows).
+5. THE GLASS SFX EXTRACTION (6 sites — the named-const regex + the D_800E1504 BIN recovery
+   at 0x17F8C).
+6. THE CENSUS HARNESS (audit F's design — the all-cutscene sequential sweep instrument).
+7. THE CAMTRACK NEAR-CLIP (the three.js 0.05 near plane — the real clipping bug).
+8. THE TWIN CARRIES (the 14 TU byte-copy + grafts per twin; wallpaper + lively).
+9. THE LENGTH/SPEED residual: no tick/frame mismatch exists (the anim audit's verdict); the
+   risk lives in the W181 cadence grid — re-verify against engine timing if symptoms persist.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; ENGLISH ONLY.**
