@@ -912,6 +912,25 @@ def emit_w2a(out, tab, files, anim):
     out.append("                 int32_t offXQ12, offYQ12, offZQ12; }")
     out.append("    Sh1SemCSmokeStage;")
 
+    out.append("/* W207 (ENDSNOW): THE CUTSCENE WEATHER ROWS -- the END")
+    out.append(" * family's pre-switch Particle_EnvironmentSet(2,127) + the")
+    out.append(" * per-tick WeatherParticle_SystemUpdate(0, mapIdx, steps !=")
+    out.append(" * N) window (map7_s03_3.c:7258-7266 ENDAA step 31 / :7665-")
+    out.append(" * 7673 ENDBA step 8 -- the endings map's ONLY weather path:")
+    out.append(" * GameState_InGame_Update skips the per-tick update for")
+    out.append(" * MapIdx_MAP7_S03, game_sys_states.c:166-169) + RSU's own")
+    out.append(" * recipe switches (map6_s00.c:184-186 case 0 the FULL")
+    out.append(" * switch + the D0B18(6) snow->rain cross-fade, :236-237")
+    out.append(" * case 10 + :303-304 default the INSTANT rain pair). form:")
+    out.append(" * 0 = envSet(arg0,arg1), 1 = sysUpdate, 2 = target(arg0)")
+    out.append(" * the D0B18 cross-fade; repeat 0 = the step-entry one-shot,")
+    out.append(" * 1 = the per-tick >= stepGe window (arg3 = step != stepGe);")
+    out.append(" * overlay = the driver fn's compile overlay (the family")
+    out.append(" * binding -- the engine's driver runs only on its map). */")
+    out.append("typedef struct { int16_t step, fnGroup, form, arg0, arg1,")
+    out.append("                 stepGe, repeat; const char *overlay; }")
+    out.append("    Sh1SemCWeather;")
+
     out.append("/* W199 (the UFO spawn audit): THE PER-FRAME SAUCER ROWS --")
     out.append(" * the five Channeling-Stone drivers' Particle_UfoSpawn")
     out.append(" * sites (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so")
@@ -1471,6 +1490,25 @@ def emit_w2a(out, tab, files, anim):
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "stage"]))]
 
+        # W207 (ENDSNOW): the cutscene weather rows -- the END family's
+        # EnvironmentSet/SystemUpdate pair + RSU's recipe switches (the
+        # cites in the Sh1SemCWeather block). Per-STEP rows keyed
+        # (fnGroup, step, form, args); form 0 envSet / 1 sysUpdate / 2
+        # target, repeat 1 = the per-tick >= stepGe window, overlay = the
+        # driver fn's compile overlay (the family binding).
+        rows["weathers"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "form": {"envSet": 0, "sysUpdate": 1,
+                      "target": 2}.get(r.get("form", ""), 0),
+             "arg0": r.get("arg0", 0), "arg1": r.get("arg1", 0),
+             "stepGe": r.get("stepGe", -1),
+             "repeat": 1 if r.get("repeat") == "tick" else 0,
+             "overlay": r.get("overlay", "")}
+            for r in _dedupe(e.get("weathers") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "form", "arg0", "arg1",
+                                                   "stepGe"]))]
+
         # W199 (the UFO spawn audit): the per-frame saucer rows -- the
         # spawn args + the emitter count + the tail flag (the full row
         # identity; the dedupe key mirrors the runtime loader's)
@@ -1939,6 +1977,16 @@ def emit_w2a(out, tab, files, anim):
                          r.get("offXQ12", 0), r.get("offYQ12", 0),
                          r.get("offZQ12", 0)))
 
+    # W207 (ENDSNOW): THE CUTSCENE WEATHER ROWS (map7_s03_3.c:7258-7266/
+    # :7665-7673 + map6_s00.c:184-186/:236-237/:303-304)
+    emit_rows("Sh1SemCWeather", "k_semCWeathers",
+              [r for n in sem_rows for r in sem_rows[n]["weathers"]],
+              '{ %d, %d, %d, %d, %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("form", 0), r.get("arg0", 0),
+                         r.get("arg1", 0), r.get("stepGe", -1),
+                         r.get("repeat", 0), r.get("overlay", "")))
+
     # W199: THE PER-FRAME SAUCER ROWS (ufo.c:13-29 -- the five
     # Channeling-Stone drivers' 20 sites + the UFO5 tail fan-out)
     emit_rows("Sh1SemCUfoSpawn", "k_semCUfoSpawns",
@@ -2232,6 +2280,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCFireStart *fireStarts; int nFireStarts;")
     out.append("  const Sh1SemCFireKill *fireKills; int nFireKills;")
     out.append("  const Sh1SemCSmokeStage *smokeStages; int nSmokeStages;")
+    out.append("  const Sh1SemCWeather *weathers; int nWeathers;")
     out.append("  const Sh1SemCBloodSplash *bloodSplashes;"
                " int nBloodSplashes;")
     out.append("  const Sh1SemCBloodPool *bloodPools; int nBloodPools;")
@@ -2283,7 +2332,7 @@ def emit_w2a(out, tab, files, anim):
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "worldEnvPairs",
              "charaTransparents", "charaMaterialSets",
-             "fireStarts", "fireKills", "smokeStages",
+             "fireStarts", "fireKills", "smokeStages", "weathers",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
              "ufoSpawns",
@@ -2329,6 +2378,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCFireStarts + %d, %d,'
                    ' k_semCFireKills + %d, %d,'
                    ' k_semCSmokeStages + %d, %d,'
+                   ' k_semCWeathers + %d, %d,'
                    ' k_semCBloodSplashes + %d, %d,'
                    ' k_semCBloodPools + %d, %d,'
                    ' k_semCBloodClears + %d, %d,'
@@ -2380,6 +2430,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "fireStarts")], s.get("fireStarts", 0),
                       off[(name, "fireKills")], s.get("fireKills", 0),
                       off[(name, "smokeStages")], s.get("smokeStages", 0),
+                      off[(name, "weathers")], s.get("weathers", 0),
                       off[(name, "bloodSplashes")],
                       s.get("bloodSplashes", 0),
                       off[(name, "bloodPools")], s.get("bloodPools", 0),

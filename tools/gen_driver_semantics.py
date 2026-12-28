@@ -254,6 +254,65 @@ CALL_PATTERNS = {
     # func_800D7308 (no DMS container -- the LOCKER.DMS driver
     # func_800D87C0 has no smoke call), never a row.
     "smokeStage": re.compile(r"\bfunc_800E7944\s*\(\s*(\d+)\s*\)\s*;"),
+    # W207 (ENDSNOW): THE CUTSCENE WEATHER WIRES -- the END-family
+    # drivers' Particle_EnvironmentSet / WeatherParticle_SystemUpdate
+    # pair. THE CALL-SITE LAW (why the pair exists at all): the in-game
+    # per-tick weather update GameState_InGame_Update runs
+    # g_MapOverlayHdr.weatherParticleSystemUpdate(0, mapIdx, 1) every
+    # tick for EVERY map EXCEPT MapIdx_MAP7_S03 (game_sys_states.c:
+    # 166-169) -- on the endings map the weather system is DORMANT (the
+    # boot's case-0/NO_VALUE arm seeds the bank but never updates or
+    # draws it; WeatherParticle_Update IS the draw, particle.c:625/
+    # :1406) until the END drivers' OWN calls take over. THE SITES (the
+    # whole corpus census, re-derived @ae9ba34f3):
+    #   ENDAA/ENDAB fn func_800E787C -- the PRE-SWITCH pair, BEFORE the
+    #     switch (map7_s03_3.c:7258-7266):
+    #       if (steps[0] == 31) Particle_EnvironmentSet(2, 127);
+    #       if (steps[0] >= 31) WeatherParticle_SystemUpdate(0, mapIdx,
+    #                                    steps[0] != 31);
+    #     step 31 holds ONE tick (the case-31 body increments the same
+    #     tick, :7560), so the == arm is a step-entry one-shot and the
+    #     >= arm is the per-tick window from 31 with arg3 = (step != 31)
+    #     -- arg3 0 at the entry tick (the case-0 re-init arm, particle.c
+    #     :186-423: E0CB8/E0CB6/E0CB4 = E0CB0, DD598 = 0, PrevPosition =
+    #     0, the lock re-armed, WeatherParticle_SnowInit re-runs -- NO
+    #     Update/draw that tick), arg3 1 every later tick (the default
+    #     case :425-635: the transition driver + WeatherParticle_Update
+    #     + the beyond-banks zero -- the DRAW). The ENDAA driverSteps
+    #     [[0,16],[20,22],[31,99]] own step 31; ENDAB's [[17,19],[23,30]]
+    #     never reach it (the per-DMS dsteps filter drops the rows).
+    #   ENDBA/ENDBB fn func_800E86BC -- the same pair at step 8
+    #     (map7_s03_3.c:7665-7673); ENDBA's [[0,3],[8,99]] own it.
+    #   RSU fn func_800EB11C (map6_s00, the resort stairs -- the per-tick
+    #     is NOT disabled there, the rows are the recipe switches):
+    #     case 0 (:184-186) the FULL runtime switch EnvironmentSet(2,127)
+    #     + SystemUpdate(0, mapIdx, 0) + sharedFunc_800D0B18_0_s00(6) (the
+    #     snow->rain sine cross-fade -- the ONLY corpus D0B18 site);
+    #     case 10 (:236-237) EnvironmentSet(6,127) + SystemUpdate(0) (the
+    #     INSTANT rain -- the re-init syncs E0CB6=E0CB4=E0CB0, aborting
+    #     any in-flight cross-fade); default (:303-304) the same instant
+    #     rain pair at the END.
+    #   OPEN's follow-on MapEvent_CutsceneCherylSpotted (map0_s00_2.c:501,
+    #     case 1 of ITS OWN switch, :478-505) calls SystemUpdate(0, mapIdx,
+    #     0) alone -- but that fn is g_MapEventFuncs[6] (map_events.c:71),
+    #     plays NO DMS (no Dms_* call in :409-571), and is NOT the OPEN
+    #     corpus driver (MapEvent_CutsceneOpening :72-234 is) -- CLASS (b),
+    #     never a row (the W207 re-derivation: the brief's pointer named it
+    #     under OPEN; the fn-boundary check reassigns it).
+    # The NON-CORPUS sites (never rows): map1_s02.c:288-289/:1436-1437
+    # (the g_MapEventFuncs[5]/[21] map-event fns) and map0_s00_2.c:1541
+    # (func_800DCC54's flag-gated D0B18 -- the cafe-street snow->rain
+    # event); the boot/load sites game_boot.c:268-269/:291 and
+    # load_screen.c:36 (the port's snow_init/boot recipes already model
+    # them); every header.c's .weatherParticleSystemUpdate/
+    # .particleEnviromentSet fn-pointer row (the wiring itself).
+    "weatherEnvSet": re.compile(
+        r"\bParticle_EnvironmentSet\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*;"),
+    "weatherSysUpdate": re.compile(
+        r"\bWeatherParticle_SystemUpdate\s*\(\s*0\s*,\s*"
+        r"g_SavegamePtr->mapIdx\s*,\s*([^;)]+?)\s*\)"),
+    "weatherTarget": re.compile(
+        r"\bsharedFunc_800D0B18_0_s00\s*\(\s*(\d+)\s*\)\s*;"),
     # W181 (S6, the blood audit): THE CUTSCENE BLOOD FAMILY -- the CS-P
     # audit's B.1 sites 4/6/7/8. The splash (func_8005F6B0,
     # env_effects.c:782-1089) appears in the corpus in TWO forms: the
@@ -3810,6 +3869,79 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "cite": cite, "fn": fn})
             continue
 
+        # W207 (ENDSNOW): THE CUTSCENE WEATHER WIRES -- see the
+        # CALL_PATTERNS["weatherEnvSet"] entry for the full call-site law.
+        # Two site classes: (a) IN-SWITCH (case is not None -- RSU's case
+        # 0/10/default: the literal-arg3-0 re-init forms, one-shot at the
+        # case entry, the case bodies increment the same tick); (b)
+        # PRE-SWITCH under a steps[0] == N / >= N guard (the ENDAA/ENDBA
+        # pair, case is None -- the guard's step resolves the row so the
+        # per-DMS dsteps filter keeps it for the DMS whose range owns the
+        # step: ENDAA's 31, ENDBA's 8). The >= arm's arg3 `steps[0] != N`
+        # is the per-tick window form (repeat tick, fires every tick from
+        # the gate step with arg3 = step != N).
+        m = CALL_PATTERNS["weatherEnvSet"].search(line)
+        if m:
+            if case is not None:
+                wstep = step
+            else:
+                gm = re.search(r"g_SysWork\.sysStateSteps\[0\]\s*==\s*(\d+)",
+                               guard or "")
+                if not gm:
+                    raise ValueError(
+                        "[W207] Particle_EnvironmentSet outside the switch "
+                        "with no step equality in guard %r at %s:%d"
+                        % (guard, fname, lineno))
+                wstep = int(gm.group(1))
+            rows.append({"kind": "weather", "form": "envSet",
+                         "step": wstep,
+                         "arg0": int(m.group(1)), "arg1": int(m.group(2)),
+                         "repeat": "entry", "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["weatherSysUpdate"].search(line)
+        if m:
+            arg3 = m.group(1).strip()
+            if arg3 == "0":
+                if case is None:
+                    raise ValueError(
+                        "[W207] WeatherParticle_SystemUpdate(0) outside the "
+                        "switch at %s:%d (not in the corpus law)"
+                        % (fname, lineno))
+                rows.append({"kind": "weather", "form": "sysUpdate",
+                             "step": step, "arg3": 0,
+                             "repeat": "entry", "cite": cite, "fn": fn})
+                continue
+            gm = re.match(
+                r"g_SysWork\.sysStateSteps\[0\]\s*!=\s*(\d+)$", arg3)
+            if not gm:
+                raise ValueError(
+                    "[W207] WeatherParticle_SystemUpdate arg3 form %r not "
+                    "in the corpus law (0 / steps[0] != N) at %s:%d"
+                    % (arg3, fname, lineno))
+            gate = int(gm.group(1))
+            # the >= window guard must name the SAME step the arg3 tests
+            gg = re.search(r"g_SysWork\.sysStateSteps\[0\]\s*>=\s*(\d+)",
+                           guard or "")
+            if case is not None or gg is None or int(gg.group(1)) != gate:
+                raise ValueError(
+                    "[W207] the per-tick SystemUpdate window at %s:%d is "
+                    "not the pre-switch `>= %d` form (case %r, guard %r)"
+                    % (fname, lineno, gate, case, guard))
+            rows.append({"kind": "weather", "form": "sysUpdate",
+                         "step": gate, "stepGe": gate, "arg3ne": 1,
+                         "repeat": "tick", "cite": cite, "fn": fn})
+            continue
+        m = CALL_PATTERNS["weatherTarget"].search(line)
+        if m:
+            if case is None:
+                raise ValueError(
+                    "[W207] sharedFunc_800D0B18_0_s00 outside the switch at "
+                    "%s:%d (not in the corpus law)" % (fname, lineno))
+            rows.append({"kind": "weather", "form": "target",
+                         "step": step, "arg0": int(m.group(1)),
+                         "repeat": "entry", "cite": cite, "fn": fn})
+            continue
+
         # W199 (the UFO spawn audit): the per-frame saucer spawn — see
         # the CALL_PATTERNS entry for the full law. The in-switch sites
         # (UFO1-3's single calls, UFO4's 5-ring + i==0 beam at step 8,
@@ -4623,6 +4755,10 @@ def main():
                  # W197 (vfxwire): the cutscene smoke stage rows (the
                  # func_800E7944 family -- AMUSE1's parasite smoke)
                  "smokeStages": [],
+                 # W207 (ENDSNOW): the cutscene weather rows (the END
+                 # family's EnvironmentSet/SystemUpdate pair + RSU's own
+                 # D0B18 cross-fade)
+                 "weathers": [],
                  # W181 (S6): the cutscene blood rows (the splash/pool/
                  # clear of the func_8005F6B0/func_800625F4/func_8005E70C
                  # family)
@@ -4805,6 +4941,12 @@ def main():
             # stage)
             if k == "smokeStage":
                 return (k, r["step"], r.get("stage"))
+            # W207 (ENDSNOW): the weather rows dedupe on the full site
+            # identity (the form + the step + the args — the twin-overlay
+            # drivers would double-carry the same fn's rows)
+            if k == "weather":
+                return (k, r["step"], r.get("form"), r.get("arg0"),
+                        r.get("arg1"), r.get("stepGe", -1))
             # W181 (S6): the blood rows dedupe on the full site identity
             # (the step + the args + the position semantics)
             if k == "bloodSplash":
@@ -5005,6 +5147,9 @@ def main():
                 # W197 (vfxwire): the cutscene smoke stage rows
                 elif k == "smokeStage":
                     entry["smokeStages"].append(r)
+                # W207 (ENDSNOW): the cutscene weather rows
+                elif k == "weather":
+                    entry["weathers"].append(r)
                 # W181 (S6): the cutscene blood family
                 elif k == "bloodSplash":
                     entry["bloodSplashes"].append(r)
@@ -5464,6 +5609,7 @@ def main():
             "fireStarts": len(entry["fireStarts"]),
             "fireKills": len(entry["fireKills"]),
             "smokeStages": len(entry["smokeStages"]),
+            "weathers": len(entry["weathers"]),
             # W181 (S6): the cutscene blood rows
             "bloodSplashes": len(entry["bloodSplashes"]),
             "bloodPools": len(entry["bloodPools"]),

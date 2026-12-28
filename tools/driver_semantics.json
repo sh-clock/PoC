@@ -7673,6 +7673,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AMUSE2": {
@@ -9933,6 +9934,7 @@
      "step": 34
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AMUSE2B": {
@@ -11535,6 +11537,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AQRM": {
@@ -13307,6 +13310,7 @@
      "step": 27
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:944 (func_800D3420, case 9)",
@@ -16870,6 +16874,7 @@
      "step": 32
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CAFE": {
@@ -19684,6 +19689,7 @@
      "step": 50
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CAFE2": {
@@ -20488,6 +20494,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CHRC": {
@@ -22357,6 +22364,7 @@
      "step": 30
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "DRIVR": {
@@ -22927,6 +22935,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "DWSTWY": {
@@ -23319,6 +23328,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map3_s02/map3_s02_2.c:330 (func_800D0608, case 0)",
@@ -25369,6 +25379,32 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7260 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "entry",
+     "step": 31
+    },
+    {
+     "arg3ne": 1,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7265 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "tick",
+     "step": 31,
+     "stepGe": 31
+    }
+   ],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7556 (func_800E787C, case 31)",
@@ -26849,6 +26885,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7481 (func_800E787C, case 23)",
@@ -28258,6 +28295,32 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7667 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "entry",
+     "step": 8
+    },
+    {
+     "arg3ne": 1,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7672 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "tick",
+     "step": 8,
+     "stepGe": 8
+    }
+   ],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7779 (func_800E86BC, case 8)",
@@ -29495,6 +29558,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "ENDC": {
@@ -31068,6 +31132,7 @@
      "step": 7
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "GARAGE1": {
@@ -32637,6 +32702,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HALLWAY": {
@@ -33811,6 +33877,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HIDDEN1": {
@@ -34693,6 +34760,7 @@
      "step": 7
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HP1F03": {
@@ -36799,6 +36867,7 @@
      "step": 35
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL2": {
@@ -38520,6 +38589,7 @@
      "step": 22
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL3": {
@@ -40305,6 +40375,7 @@
      "step": 21
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL4": {
@@ -41423,6 +41494,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:335 (func_800D1910, case 0)",
@@ -43125,6 +43197,7 @@
      "step": 13
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL6": {
@@ -44794,6 +44867,7 @@
      "step": 21
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "KITCHEN1": {
@@ -45237,6 +45311,7 @@
      "step": 9
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST12": {
@@ -48639,6 +48714,7 @@
      "step": 30
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST3": {
@@ -52287,6 +52363,7 @@
      "step": 34
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST4": {
@@ -54924,6 +55001,7 @@
      "step": 2
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST5": {
@@ -57202,6 +57280,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LOCKER": {
@@ -58100,6 +58179,7 @@
      "step": 19
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LOOKAR": {
@@ -58567,6 +58647,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "NURSE1": {
@@ -60841,6 +60922,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "NURSE2": {
@@ -62405,6 +62487,7 @@
      "step": 15
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "OPEN": {
@@ -63027,6 +63110,7 @@
      "step": 13
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "PARK": {
@@ -64481,6 +64565,7 @@
      "step": 5
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "POOL1": {
@@ -66412,6 +66497,7 @@
      "step": 40
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "RSU": {
@@ -67393,6 +67479,88 @@
      "seconds": 9011,
      "secondsF": 2.2,
      "step": 16
+    }
+   ],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:184 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:185 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg0": 6,
+     "cite": "src/maps/map6_s00/map6_s00.c:186 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "target",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg0": 6,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:236 (func_800EB11C, case 10)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 10
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:237 (func_800EB11C, case 10)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 10
+    },
+    {
+     "arg0": 6,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:303 (func_800EB11C, default)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": -1
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:304 (func_800EB11C, default)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": -1
     }
    ],
    "worldEnvPairs": []
@@ -71298,6 +71466,7 @@
      "step": 51
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:268 (func_800D13D8, case 0)",
@@ -72129,6 +72298,7 @@
      "step": 11
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1185 (func_800D4410, case 0)",
@@ -72706,6 +72876,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO2": {
@@ -73251,6 +73422,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO3": {
@@ -73848,6 +74020,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO4": {
@@ -74404,6 +74577,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO5": {
@@ -75883,6 +76057,7 @@
      "step": 22
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   }
  },
