@@ -3795,7 +3795,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             if stage == 0:
                 smoke_follow = ["MSB", (0, -656, -336)]
             elif stage == 1:
-                smoke_follow = ["ICU", (0, 224, 320)]
+                # the engine's ICU anchor is SVECTOR(0, 0xFFF2, 20) Q8
+                # (map6_s04_2.c:4000) — 0xFFF2 as s16 = -14, and the
+                # Q12 carry is the Q8 bone-local product * 16: the Y is
+                # -224, NOT +224 (the W205 audit's sign-flip fix; the
+                # MSB row's own -0x29 = -41 -> -656 is the same law).
+                smoke_follow = ["ICU", (0, -224, 320)]
             rows.append({"kind": "smokeStage", "step": step,
                          "stage": stage,
                          "dmsChara": "" if stage == 3 else smoke_follow[0],
