@@ -4562,6 +4562,14 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
                                       const Sh1SemCDriver *d) {
     if (!d) return;
     sh1_dms_sem_reset(p);
+    /* W203-B: the ACTIVE-DMS name arms at EVERY compiled load — the
+     * standalone walks previously left semSegDms EMPTY (only the chain
+     * hand-off, the fn-group switch and the container swap re-pointed
+     * it AFTER a load had cleared it), so the per-driver hooks gated
+     * on it (the W183 ln hooks for a standalone LAST5 boot, the W203-B
+     * hum) never matched. The chain/container paths re-point it per
+     * segment after their own loads. */
+    snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", d->name);
     p->semC = d;
     p->semFnGroups = d->nGroups < SH1_DMS_SEM_FNS ?
                      d->nGroups : SH1_DMS_SEM_FNS;
@@ -7555,6 +7563,69 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
  * per-driver latch twins (UFO2's D_800D7D95 vy-bob direction,
  * UFO3's D_800F035D teleport latch — one driver per arm, never both).
  */
+/* W203-B: THE SAUCER-HUM FAMILY — Sd_SfxAttributesUpdate's first walk
+ * caller: UFO2's hum (map4_s05.c func_800D6BC0, :323-390, VERBATIM —
+ * the envelope + wobble block runs at the fn TOP each call, BEFORE the
+ * switch):
+ *   tmp0 = D_800D7D6C (the wobble phase acc); tmp1 = tmp0 >> 1;
+ *   sin0 = Sin(tmp1); cos0 = Cos(tmp0 >> 4);
+ *   pitch = ((sin0*2) + cos0 + Cos(Cos(tmp1))) >> 9;
+ *   D_800D7D6C += g_DeltaTime;
+ *   steps >= 10: acc -= Q12_MULT_PRECISE(dt, Q12(0.5f)), floor 0,
+ *                update(1467, 0, ~(acc>>4), pitch);
+ *   steps > 0:    acc += Q12_MULT_PRECISE(dt, Q12(0.25f)), cap Q12(0.9961f)
+ *                = 4080, update(1467, 0, ~(acc>>4), pitch);
+ *   case 0 (the entry): SD_Call(1467) [the walk's own k_semCSfx row
+ *            fires it] + update(1467, 0, Q8_CLAMPED(1.0f) = 255 = MUTE,
+ *            0) + BOTH accs = 0.
+ *   NO stop site — the engine leaves the hum LOOPING but MUTED (the
+ *   fade-out's floor: acc=0 -> vol=~0=255 -> convertedVol=0).
+ *   The VOLUME law: volMin -110 -> volumeLeft = 17; the vol arg is the
+ *   u8 INVERTED form ~(acc>>4) — acc=0 -> 255 (MUTE) growing to acc=
+ *   4080 -> 0 (full): the fade-IN, and the >=10 ramp back to MUTE
+ *   (the engine's own muted-forever after the sighting). The pitch
+ *   wobble rides the update's relative law (base + pitch*2).
+ *   The remaining four drivers (UFO1/3/4/5) follow the same twin —
+ *   the next wave's rows (the W203 record's remains list). */
+static int32_t s_humWobbleQ12 = 0;   /* D_800D7D6C — the wobble phase */
+static int32_t s_humAccQ12 = 0;     /* D_800D7D70 — the envelope acc  */
+static int s_humLastStep = -1;
+static void sem_hum_tick(Sh1DmsPlayer *p, int step, double dt) {
+    if (!p->semSegDms[0] || strcmp(p->semSegDms, "UFO2") != 0) return;
+    const int32_t dtQ12 = DMS_DT_Q12(dt);
+    if (step != s_humLastStep) {
+        s_humLastStep = step;
+        if (step == 0) {
+            /* case 0's own pair: the SD_Call fires via the walk's
+             * k_semCSfx row; the MUTE call + both clears are here
+             * (map4_s05.c:360-366) */
+            sh1_audio_sfx_attributes_update(1467, 0, 255, 0);
+            s_humWobbleQ12 = 0;
+            s_humAccQ12 = 0;
+        }
+    }
+    /* the fn-TOP wobble block (every call — the phase advances before
+     * the envelope's update reads it, map4_s05.c:323-329) */
+    int32_t tmp0 = s_humWobbleQ12;
+    int32_t tmp1 = tmp0 >> 1;
+    int32_t sin0 = sh_math_sin(tmp1);
+    int32_t cos0 = sh_math_cos(tmp0 >> 4);
+    int32_t pitch = ((sin0 * 2) + cos0 +
+                     sh_math_cos(sh_math_cos(tmp1))) >> 9;
+    s_humWobbleQ12 += dtQ12;
+    if (step >= 10) {
+        s_humAccQ12 -= (int32_t)(((int64_t)dtQ12 * 2048) >> 12);  /* Q12(0.5) */
+        if (s_humAccQ12 < 0) s_humAccQ12 = 0;
+        sh1_audio_sfx_attributes_update(
+            1467, 0, (~(s_humAccQ12 >> 4)) & 0xFF, pitch);
+    } else if (step > 0) {
+        s_humAccQ12 += (int32_t)(((int64_t)dtQ12 * 1024) >> 12); /* Q12(0.25) */
+        if (s_humAccQ12 > 4080) s_humAccQ12 = 4080;  /* Q12(0.9961f) */
+        sh1_audio_sfx_attributes_update(
+            1467, 0, (~(s_humAccQ12 >> 4)) & 0xFF, pitch);
+    }
+}
+
 static void sem_ufo_tick(Sh1DmsPlayer *p, int step, double dt) {
     const int fn = p->semFnIdx;
     if (p->semUfoSpawnsN == 0) return;
@@ -10203,6 +10274,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * tick the step holds (the engine's own case body order,
          * map6_s04_2.c:2519-2522/:2531-2535). */
         sem_smoke_tick(p, step);
+
+        /* (b1.45b) W203-B: THE SAUCER-HUM ENVELOPE — the UFO drivers'
+         * fn-TOP Sd_SfxAttributesUpdate block (UFO2 first, the
+         * map4_s05.c:323-390 law; the fn-TOP block runs BEFORE the
+         * switch — placed before sem_ufo_tick's same-slot call). */
+        sem_hum_tick(p, step, dt);
 
         /* (b1.45b) W199: THE PER-FRAME SAUCER LOOP — the UFO drivers'
          * case bodies call Particle_UfoSpawn EVERY game frame the step
