@@ -6836,7 +6836,20 @@ window.SHUI = (function () {
      * resolving the camdat's own track/env value, :19902-19907). Emit the
      * flag only for a real authored 0..8. */
     if (resolvedWeather() >= 0) parts.push(`--weather-target ${resolvedWeather()}`);
-    if (U.bootWeather >= 0) parts.push(`--weather ${U.bootWeather}`);
+    /* W202: the --weather mirror must stay inside the CLI's own domain
+     * {0,1,2,5,6} (sh1_main.c:3789-3792 refuses everything else with
+     * exit 1 — the copied command must BOOT, not die). The hostile
+     * hand-edited camdat class (sanitizeEnv's -1..6 clamp keeps
+     * bootWeather 3/4, a camdat-LEGAL recipe: the C's recipe path passes
+     * it raw to particle_environment_set, sh1_main.c:7196-7204, and the
+     * engine's own switch boots NONE for it — the default case sets the
+     * same four values as case 0, particle.c:3790-3796; the stored
+     * recipe E0CBA is written but never read, extern-only in every
+     * consumer) mirrors EXACTLY to --weather 0: recipe 3/4 and CLI 0
+     * boot the same visible none. The panel select and the URL gate
+     * can never produce 3/4 — this is the hand-authored class only. */
+    if (U.bootWeather >= 0)
+      parts.push(`--weather ${U.bootWeather === 3 || U.bootWeather === 4 ? 0 : U.bootWeather}`);
     if (U.lensFlare !== 0) parts.push(`--lensflare ${U.lensFlare}`);
     if (ph ? U.phaseFlash === true : fx ? U.fxOffFlash : V.env.isFlashlightOn) parts.push('--flashlight');
     if (!V.psxWobble) parts.push('--modern');
