@@ -51,6 +51,22 @@
 #include "sh1_ufo.c"
 #include "sh1_dms.c"
 
+/* W205: the W206 cross-module stubs (sh1_dms.c's later-component
+ * externs — sh1_anm_npc_set_status_seed/set_unlock defined in sh1_anm.c,
+ * sh1_cutscene_light_fixed_pose in sh1_playback_selfview.c; this harness
+ * includes the real sh1_ufo.c so the UFO family needs no stub). */
+void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
+                                 int seedFrom) {
+    (void)charaName; (void)packedStatus; (void)seedFrom;
+}
+void sh1_anm_npc_set_unlock(const char *charaName, int set) {
+    (void)charaName; (void)set;
+}
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot) {
+    (void)posQ12; (void)rotQ12; (void)hasRot;
+}
+
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
 int sh1_log_verbose(void) { return 0; }
