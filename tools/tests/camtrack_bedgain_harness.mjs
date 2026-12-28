@@ -32,6 +32,20 @@
  * camtrack_audio_audit.mjs encode the same law but need the rip, absent
  * in this sandbox).
  *
+ * W202: the extraction list MUST carry the FULL dependency closure of
+ * sh1xAudioFromExtras. W183-AUD2 (6176aa7) added the ambient parse call
+ * inside sh1xAudioFromExtras (camtrack.html `ambient: sh1xAmbientFromExtras
+ * (aud)` — the C's ambient_embed_parse twin, sh1_audio.c:843-908), and this
+ * harness's FN_NAMES went stale: the eval'd sh1xAudioFromExtras threw
+ * ReferenceError: sh1xAmbientFromExtras is not defined at the first parse
+ * — the gate was RED at HEAD (the 12-23 harness predates the 12-27
+ * feature). The fix: sh1xAmbientB64 + sh1xAmbientFromExtras join the list
+ * (the ambient twin's own helper — atob is the only outer dependency,
+ * a Node global since 16). The gain battery below is UNCHANGED: the
+ * test rows carry no audio.ambient block, so the ambient leg returns null
+ * (the graceful-no-op law) and the verified law stays the W122/W106
+ * factor carry.
+ *
  * usage: node camtrack_bedgain_harness.mjs [camtrack.html]
  *   (default ../../tools/camtrack.html; run it against a pristine-main
  *    checkout to see the CONTROL — the raw-gain-only parse)
@@ -63,7 +77,8 @@ function extractFunction(name) {
   return html.slice(i, j + 1);
 }
 const FN_NAMES = ['sh1xJn', 'sh1xJi', 'sh1xJib', 'sh1xAudioB64Bytes',
-  'sh1xWavParse', 'sh1xAudioFromExtras'];
+  'sh1xWavParse', 'sh1xAmbientB64', 'sh1xAmbientFromExtras',
+  'sh1xAudioFromExtras'];
 let src = '';
 for (const n of FN_NAMES) {
   const t = extractFunction(n);
