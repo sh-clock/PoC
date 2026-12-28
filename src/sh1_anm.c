@@ -1314,6 +1314,15 @@ typedef struct {
      * on (the #802/#896 law's missing runtime half). */
     int      npcControlState;
     uint32_t npcFlags;
+    /* W207-SEEDADV: the PENDING control-state auto-advance — the engine's
+     * own two-tick form. The watch tick (the controller's case body
+     * rewriting properties.npc.controlState + model.stateStep = 0,
+     * lisa.c:158-162) and the ENTRY tick (the NEXT frame's case dispatch
+     * running the TO case's own Model_AnimStatusSet/KeyframeSet write)
+     * are one frame apart — the rewrite lands after this frame's switch
+     * already dispatched, so the TO site's write cannot run until the
+     * next frame. -1 = none pending; else the TO control state. */
+    int      npcAdvTo;
 } AnmCharaInst;
 
 static AnmChara     g_anmCharas[ANM_MAX_CHARAS];
@@ -2719,6 +2728,137 @@ static void anm_npc_sfx_vol(int sfxId, const char *overlay,
     *flags = K_NPC_SFX_VOL_DEFAULT_FLAGS;
 }
 
+/* ==================================================================== */
+/* W207-SEEDADV: THE CONTROL-STATE AUTO-ADVANCE ROWS                      */
+/*                                                                        */
+/* THE ENGINE LAW (re-derived verbatim, silent-hill-decomp @ ae9ba34f3):  */
+/* the NPC's controller runs EVERY FRAME — Game_NpcUpdate calls           */
+/* g_MapOverlayHdr.charaUpdateFuncs[curNpc->model.charaId](...)           */
+/* (npc_main.c:356), e.g. Lisa_Update (lisa.c:27-37):                    */
+/*     Lisa_AnimStateUpdate (the controlState switch)                     */
+/*   -> Lisa_MovementUpdate                                               */
+/*   -> Lisa_AnimUpdate (the playback)                                    */
+/* so a control case can watch the anim's keyframeIdx and rewrite the     */
+/* control state. THE CORPUS ROW (LisaControl_7, lisa.c:155-163):         */
+/*                                                                        */
+/*     case LisaControl_7:                                                */
+/*         Model_AnimStatusSet(&lisa->model, LisaAnim_4, false);          */
+/*         if (lisa->model.anim.keyframeIdx == 72)                        */
+/*         {                                                              */
+/*             lisaProps.controlState = LisaControl_20;                   */
+/*             lisa->model.stateStep  = 0;                                */
+/*         }                                                              */
+/*         break;                                                         */
+/*                                                                        */
+/* LisaAnim_4's active row is a PlayOnce over kf 59..72 with a SELF link  */
+/* (LISA_ANIM_INFOS[9], lisa.h:73), so the playback clamps at its end     */
+/* keyframe 72 and holds (Anim_PlayOnce anim.c:246-251 + :278-281) —      */
+/* the ==72 watch fires the frame AFTER the anim reaches its end. The     */
+/* TO site is the 5/20 SPLIT (lisa.c:138-145): LisaControl_5 seeds the    */
+/* walk (Model_AnimStatusKeyframeSet — anim.time = Q12(start kf),         */
+/* keyframeIdx = the same, model.h:129-136), but LisaControl_20 is the    */
+/* ELSE arm — the PLAIN Model_AnimStatusSet(&lisa->model, LisaAnim_1,     */
+/* true) (model.h:144-151): status ONLY, NO time/keyframe seed, so the    */
+/* walk loop (PlayLoop kf 0..9, lisa.h:67) picks the time up at 72.x and  */
+/* WRAPS it (Anim_PlayLoop anim.c:317-320: 72.167 - 7*10 = 2.167)         */
+/* instead of restarting at kf 0. The port's SetStatus heuristic          */
+/* (seed iff the row carries a startKeyframeIdx) is correct for every     */
+/* DRIVER-fired Lisa row of the corpus (HSPTL3/4/5/6 + NURSE1 controls   */
+/* 5/6/7/8/9/10/11/12/13/14/15/16/17/18/21) — control 20 is reached      */
+/* ONLY through this auto-advance, so the row carries its OWN site form   */
+/* (the plain Set: no seed).                                              */
+/* ==================================================================== */
+typedef struct {
+    const char *chara;   /* the controller's chara (k_npcStateMap's key) */
+    int fromControl;     /* the watched control state */
+    int kf;              /* the exact keyframeIdx the watch compares == */
+    int toControl;       /* the rewrite (properties.npc.controlState) */
+    int toStatus;        /* the TO site's own status write (packed) */
+    int seed;            /* the TO site's form: 1 = KeyframeSet (the
+                          * time/keyframe seed), 0 = plain Set (status
+                          * only) */
+    const char *cite;
+} Sh1NpcAdvanceRow;
+static const Sh1NpcAdvanceRow k_npcAdvance[] = {
+    { "Lisa", 7, 72, 20, ANIM_STATUS(1, 1), 0,
+      "lisa.c:155-163 (LisaControl_7: kf==72 -> LisaControl_20) + "
+      "lisa.c:138-145 (the 5/20 split: 20 is the PLAIN "
+      "Model_AnimStatusSet(LisaAnim_1, true), status only) + lisa.h:73 "
+      "(LisaAnim_4/true PlayOnce kf 59..72 self-link) + lisa.h:67 "
+      "(LisaAnim_1/true PlayLoop kf 0..9)" },
+    { 0, 0, 0, 0, 0, 0, 0 }
+};
+
+/* the controller-switch tick: the watch (the control rewrite) and the
+ * pending entry write, in the engine's own per-frame order. Runs BEFORE
+ * the playback — exactly where Lisa_AnimStateUpdate sits relative to
+ * Lisa_AnimUpdate (lisa.c:34-36) — so the watch reads the PREVIOUS
+ * frame's keyframeIdx, the same pre-playback read the SFX gates use. */
+static void anm_npc_advance_tick(AnmCharaInst *inst) {
+    const AnmChara *c = inst->c;
+    if (!c || !c->hasAnm || c->isPlayer) return;
+    const char *name = sh1_anm_row_name(c, inst->idRow);
+    if (!name || !name[0]) return;
+    if (inst->npcAdvTo >= 0) {
+        /* the ENTRY tick — the TO case body's own site write */
+        for (int t = 0; k_npcAdvance[t].chara; t++) {
+            const Sh1NpcAdvanceRow *r = &k_npcAdvance[t];
+            if (strcmp(r->chara, name) != 0) continue;
+            if (r->toControl != inst->npcAdvTo) continue;
+            /* the identity row's own anim-info table (the same
+             * resolution the playback's Anim_InfoGet takes) */
+            const AnmInfo *infos;
+            int cnt;
+            if (inst->idRow >= 0) {
+                infos = c->aliasRows[inst->idRow].infos;
+                cnt   = c->aliasRows[inst->idRow].infoCount;
+            } else {
+                infos = c->npcAnimInfos;
+                cnt   = c->npcAnimCount;
+            }
+            if (!infos || r->toStatus >= cnt) {
+                LOG_WARN("[anm-chara] %s: the auto-advance %d -> %d "
+                        "writes status %d past the chara's anim-info "
+                        "table (%d rows) — refused\n", name,
+                        r->fromControl, r->toControl, r->toStatus, cnt);
+                break;
+            }
+            inst->lower.anim.status = (uint8_t)r->toStatus;
+            if (r->seed) {
+                /* model.h:129-136 — the KeyframeSet form seeds the time
+                 * AND the keyframeIdx from the row's own start kf */
+                const AnmInfo *ai = &infos[r->toStatus];
+                if (ai->startKeyframeIdx != ANM_NO_VALUE) {
+                    inst->lower.anim.time =
+                        ANM_Q12((float)ai->startKeyframeIdx);
+                    inst->lower.anim.keyframeIdx = ai->startKeyframeIdx;
+                }
+            }
+            if (getenv("FOGPOC_STEPTRACE") || getenv("FOGPOC_ANM_TRACE"))
+                printf("[anm-adv] t%03d %s: control %d reached kf %d -> "
+                       "control %d, status %d (%s seed) — %s\n",
+                       g_anmTick, name, r->fromControl, r->kf,
+                       r->toControl, r->toStatus,
+                       r->seed ? "the KeyframeSet" : "the plain Set, no",
+                       r->cite);
+            break;
+        }
+        inst->npcAdvTo = -1;
+        return;
+    }
+    /* the WATCH tick — the control rewrite only (the TO case's site
+     * write is the NEXT frame's dispatch; lisa.c:158-162) */
+    for (int t = 0; k_npcAdvance[t].chara; t++) {
+        const Sh1NpcAdvanceRow *r = &k_npcAdvance[t];
+        if (strcmp(r->chara, name) != 0) continue;
+        if (r->fromControl != inst->npcControlState) continue;
+        if ((int)inst->lower.anim.keyframeIdx != r->kf) continue;
+        inst->npcControlState = r->toControl;
+        inst->npcAdvTo = r->toControl;
+        break;
+    }
+}
+
 static void anm_npc_sfx_gate(AnmCharaInst *inst, const Sh1DmsPlayer *cut) {
     const AnmChara *c = inst->c;
     if (!c || !c->hasAnm) return;
@@ -3334,6 +3474,11 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
          * after the actor TRS read (1) and before the playback (2), is
          * that exact order. */
         if (!c->isPlayer) {
+            /* W207-SEEDADV: the controller-switch tick FIRST — the
+             * engine's own order (Lisa_AnimStateUpdate's control switch
+             * before the SFX switch and the playback, lisa.c:34-36 +
+             * :234) */
+            anm_npc_advance_tick(inst);
             anm_npc_sfx_gate(inst, cut);
             /* W197/FOOTSTEP: the Npc_FootstepSoundPlay twin — the SAME
              * per-frame slot (the controller's second switch holds the
@@ -3813,6 +3958,7 @@ static int sh1_chara_add(const char *glbPath, const char *anmPath,
         inst->lower.isPlayer = c->isPlayer;
         inst->upper.isPlayer = c->isPlayer;
         inst->dmsIdx = -1;
+        inst->npcAdvTo = -1;   /* W207-SEEDADV: no pending advance */
         if (c->hasAnm) {
             anm_bones_init(&c->anm, inst->bones);
             /* the NPC's Chara_AnimSet seed: anim.time = Q12(kfStart),
@@ -4825,6 +4971,12 @@ void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
     for (int k = 0; k < g_anmInstCount; k++) {
         if (g_anmInsts[k].c != c || g_anmInsts[k].idRow != row) continue;
         g_anmInsts[k].npcControlState = controlState;
+        /* W207-SEEDADV: a driver SetState overwrites any pending
+         * auto-advance — the engine's Chara_AnimStateSet writes
+         * controlState + stateStep = 0 (chara_util.c:58-66), so the
+         * next frame's case dispatch runs the DRIVER's state, never a
+         * superseded advance target */
+        g_anmInsts[k].npcAdvTo = -1;
         written++;
     }
     LOG_DBG("[anm-chara] %s: driver SetState -> controlState %d "
@@ -5368,6 +5520,7 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
              * slot re-enters its controller at control 0, latch clear. */
             inst->npcControlState = 0;
             inst->npcFlags = 0;
+            inst->npcAdvTo = -1;
         }
         LOG_DBG("[anm-chara] slot spawn %s: the host primary already "
                 "staged — the identity row is the primary itself\n",
@@ -5393,6 +5546,7 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
          * zero with the rest of the SubCharacter). */
         inst->npcControlState = 0;
         inst->npcFlags = 0;
+        inst->npcAdvTo = -1;
     }
     if (ok)
         LOG_DBG("[anm-chara] slot spawn %s: the row-keyed rebind took the "
