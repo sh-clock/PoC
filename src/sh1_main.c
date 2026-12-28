@@ -913,7 +913,10 @@ static void cutscene_arm_loaded(CamOverrideFixed *ovr, double rate,
      * whole DMS-off window at the DMS row-0 fov where the engine holds
      * the standing SCREEN_GEOM_DIST 224). CAFE2's entry turns the timer
      * on at Q12(26.0) (map0_s01_events.c:599) — the boot frame samples
-     * THERE, exactly the engine's first feed tick. */
+     * THERE, exactly the engine's first feed tick. W201: HSPTL3's entry
+     * is ON at 0 too (the case-0 bare `g_Cutscene_Timer = 0;` write,
+     * map3_s04_2.c:304 — the raw q19_12 the extractor's timerSetBare
+     * form carries; previously mis-classed as a no-row entry). */
     {
         int32_t bootTimerQ12 = 0;
         int entryOn = sh1_dms_entry_timer_probe(&g_cutPlayer, &bootTimerQ12);
