@@ -2426,16 +2426,14 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCFlagWrite *flagWrites; int nFlagWrites;")
     out.append("  const Sh1SemCEventArm *eventArms; int nEventArms;")
     out.append("  const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns;")
-    out.append("  const Sh1SemCHumLoop *humLoops; int nHumLoops; }"
-               " Sh1SemCDriver;")
-    out.append("  const Sh1SemCEventArm *eventArms; int nEventArms; ")
+    out.append("  const Sh1SemCHumLoop *humLoops; int nHumLoops;")
     # W201: the lightSets family's three row sets (the fixed poses +
     # the orbit state writes + the one orbit-pose row)
     out.append("  const Sh1SemCLightSet *lightSets; int nLightSets;")
     out.append("  const Sh1SemCLightOrbitParam *lightOrbitParams;"
                " int nLightOrbitParams;")
-    out.append("  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; }")
-    out.append("                     Sh1SemCDriver;")
+    out.append("  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; }"
+               " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
     disp_pool = []
     out.append("static const int8_t k_semCDisp[] = {")

@@ -6975,12 +6975,10 @@ typedef struct { const char *name;
   const Sh1SemCFlagWrite *flagWrites; int nFlagWrites;
   const Sh1SemCEventArm *eventArms; int nEventArms;
   const Sh1SemCUfoSpawn *ufoSpawns; int nUfoSpawns;
-  const Sh1SemCHumLoop *humLoops; int nHumLoops; } Sh1SemCDriver;
-  const Sh1SemCEventArm *eventArms; int nEventArms; 
+  const Sh1SemCHumLoop *humLoops; int nHumLoops;
   const Sh1SemCLightSet *lightSets; int nLightSets;
   const Sh1SemCLightOrbitParam *lightOrbitParams; int nLightOrbitParams;
-  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; }
-                     Sh1SemCDriver;
+  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; } Sh1SemCDriver;
 static const int8_t k_semCDisp[] = {
     1,-1,1,-1,1,-1,1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,-1,0,-1,0,-1,0,-1,0,-1,
     1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,0,-1,0,-1,0,-1,0,0,-1,

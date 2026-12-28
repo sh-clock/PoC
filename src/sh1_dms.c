@@ -1255,6 +1255,32 @@ typedef struct { int step, fnGroup, sfxId, initAtt, rampUpRateQ12,
                  rampUpCapQ12, rampDownRateQ12, fadeForm, wobble,
                  timerPhase, doubleDt, keyOff; } Sh1DmsSemHumLoop;
 #define SH1_DMS_SEM_HUMLOOPS 4
+/* W206 (lightcon): THE LIGHTSETS POSE FAMILY — the case bodies' FIXED
+ * light writes (Math_Vector3Set(&g_SysWork.lightPosition, ...) +
+ * Math_SetSVectorFast(&g_SysWork.lightRotation, ...), the 8 corpus rows:
+ * HSPTL6 map7_s00_2.c:149-150/:251-253, AQRM fn2 map4_s01_2.c:839-852/
+ * :949-950/:1009-1010, HSPTL4 map4_s04_2.c:322-324, HSPTL3
+ * map3_s04_2.c:296-298, SQSU map4_s01_2.c:1176-1182) + the AMUSE1
+ * finale orbit's state writes (D_800ED5B6/D_800EBA30/D_800ED5B4 —
+ * PARK map6_s04_2.c:2309-2310, AMUSE1 :2453-2454/:2612) + the one
+ * orbit-pose row (map6_s04_2.c:2682-2698: pos = (sin(a-896)*19660>>12)
+ * +81920, -4096, (cos(a-896)*19660>>12)+409600; rot = (-448, a+2080, 0)
+ * — the per-tick steps-22..27 window; the LIGH block is NO_VALUE-dead
+ * there, case 21 sets g_Cutscene_Timer = NO_VALUE :2617, so the orbit
+ * is the ONLY light writer of the finale). var: 0 = the angle
+ * D_800ED5B6, 1 = the base rate D_800EBA30, 2 = the extra rate
+ * D_800ED5B4. The corpus max is 8/5/1 rows; the bounds are the loud
+ * rejects. */
+typedef struct { int step, fnGroup; int32_t posQ12[3], rotQ12[3];
+                 int hasRot; } Sh1DmsSemLightSet;
+typedef struct { int step, fnGroup, var; int32_t valueQ12;
+                 } Sh1DmsSemLightOrbitParam;
+typedef struct { int fnGroup, stepLo, stepHi; int32_t phaseQ12,
+                 radiusQ12, cxQ12, cyQ12, czQ12, rotXQ12, rotYOffQ12,
+                 rotZQ12; } Sh1DmsSemLightOrbit;
+#define SH1_DMS_SEM_LIGHTSETS 16
+#define SH1_DMS_SEM_LIGHTORBITPARAMS 16
+#define SH1_DMS_SEM_LIGHTORBITS 4
 /* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the case bodies'
  * func_8005F6B0 splash / func_800625F4 pool / func_8005E70C clear
  * rows (env_effects.c:782-1089/:1861-1882/:311-344). The corpus sites:
@@ -1460,6 +1486,26 @@ typedef struct Sh1DmsPlayer {
     int32_t           semHumTQ12;
     int               semHumKeyed;
     int               semHumLastStep;
+    /* W206 (lightcon): the lightsets pose family's rows + the orbit
+     * state — semLightOrbitAngleQ12 = the engine's D_800ED5B6 (the
+     * q3_12 orbit angle, reset at the AMUSE1/PARK case-0 rows),
+     * semLightOrbitBaseQ12 = D_800EBA30 (the base rate; the +50/CLAMP
+     * ramp of func_800E636C:3554-3569 never moves it off 0 during the
+     * cutscenes — NPC health is NO_VALUE there, the +=50 arm clamps
+     * at 0), semLightOrbitExtraQ12 = D_800ED5B4 (the -122 finale rate,
+     * AMUSE1 case 21). The advance itself is the func_800E636C twin
+     * (map6_s04_2.c:3531-3551): angle += (s64)dt*base >> 12; angle =
+     * (((s64)dt*extra >> 12) + angle) & 4095 — per game tick. */
+    Sh1DmsSemLightSet semLightSets[SH1_DMS_SEM_LIGHTSETS];
+    int               semLightSetsN;
+    Sh1DmsSemLightOrbitParam semLightOrbitParams[
+                                    SH1_DMS_SEM_LIGHTORBITPARAMS];
+    int               semLightOrbitParamsN;
+    Sh1DmsSemLightOrbit semLightOrbits[SH1_DMS_SEM_LIGHTORBITS];
+    int               semLightOrbitsN;
+    int32_t           semLightOrbitAngleQ12;
+    int32_t           semLightOrbitBaseQ12;
+    int32_t           semLightOrbitExtraQ12;
     /* W181: the case bodies' blood rows (the splash/pool/clear of the
      * func_8005F6B0/func_800625F4/func_8005E70C family) + the LAST3
      * re-fire accumulator (the engine's sysStateStepData[0] twin,
@@ -2312,6 +2358,13 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semHumTQ12 = 0;
                 p->semHumKeyed = 0;
                 p->semHumLastStep = -99;
+                p->semLightSetsN = 0;     /* W206: the lightset rows +
+                                          * the orbit state re-arm too */
+                p->semLightOrbitParamsN = 0;
+                p->semLightOrbitsN = 0;
+                p->semLightOrbitAngleQ12 = 0;
+                p->semLightOrbitBaseQ12 = 0;
+                p->semLightOrbitExtraQ12 = 0;
                 p->semBloodSplashN = 0;  /* W181: the blood rows re-arm
                                           * with the rest */
                 p->semBloodPoolsN = 0;
@@ -3077,6 +3130,91 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->step = step;
                     r->fnGroup = fg;
                     r->valueQ12 = v;
+                }
+                /* W206 (lightcon): THE LIGHTSETS POSE ROWS — the case
+                 * bodies' fixed lightPosition/lightRotation writes +
+                 * the AMUSE1 orbit family. Same embed-first law as
+                 * every other family: the GLB's own rows serve, the
+                 * compiled k_semCLightSets/k_semCLightOrbitParams/
+                 * k_semCLightOrbits twins are the no-embed fallback. */
+                {
+                    const JValue *lsJ = jarr(drv, "lightSets");
+                    for (int i = 0; i < jcount(lsJ); i++) {
+                        const JValue *rv = jat(lsJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semLightSetsN >=
+                            SH1_DMS_SEM_LIGHTSETS) break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        int dup = 0;
+                        for (int e = 0; e < p->semLightSetsN; e++)
+                            if (p->semLightSets[e].fnGroup == fg &&
+                                p->semLightSets[e].step == step) dup = 1;
+                        if (dup) continue;
+                        Sh1DmsSemLightSet *r =
+                            &p->semLightSets[p->semLightSetsN++];
+                        memset(r, 0, sizeof(*r));
+                        r->step = step;
+                        r->fnGroup = fg;
+                        r->hasRot = jint(rv, "hasRot", 0);
+                        const JValue *pj = jarr(rv, "posQ12");
+                        const JValue *rj = jarr(rv, "rotQ12");
+                        for (int e = 0; e < 3 && e < jcount(pj); e++) {
+                            const JValue *ev = jat(pj, e);
+                            r->posQ12[e] = (ev && ev->type == JV_NUM)
+                                          ? jd2i(ev->num) : 0;
+                        }
+                        for (int e = 0; e < 3 && e < jcount(rj); e++) {
+                            const JValue *ev = jat(rj, e);
+                            r->rotQ12[e] = (ev && ev->type == JV_NUM)
+                                          ? jd2i(ev->num) : 0;
+                        }
+                    }
+                    const JValue *lpJ = jarr(drv, "lightOrbitParams");
+                    for (int i = 0; i < jcount(lpJ); i++) {
+                        const JValue *rv = jat(lpJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semLightOrbitParamsN >=
+                            SH1_DMS_SEM_LIGHTORBITPARAMS) break;
+                        int step = jint(rv, "step", 0);
+                        int fg = jint(rv, "fnGroup", 0);
+                        int var = jint(rv, "var", 0);
+                        int dup = 0;
+                        for (int e = 0; e < p->semLightOrbitParamsN; e++)
+                            if (p->semLightOrbitParams[e].fnGroup == fg &&
+                                p->semLightOrbitParams[e].step == step &&
+                                p->semLightOrbitParams[e].var == var)
+                                dup = 1;
+                        if (dup) continue;
+                        Sh1DmsSemLightOrbitParam *r =
+                            &p->semLightOrbitParams[
+                                      p->semLightOrbitParamsN++];
+                        r->step = step;
+                        r->fnGroup = fg;
+                        r->var = var;
+                        r->valueQ12 = (int32_t)jint(rv, "valueQ12", 0);
+                    }
+                    const JValue *loJ = jarr(drv, "lightOrbits");
+                    for (int i = 0; i < jcount(loJ); i++) {
+                        const JValue *rv = jat(loJ, i);
+                        if (!rv || rv->type != JV_OBJ) continue;
+                        if (p->semLightOrbitsN >=
+                            SH1_DMS_SEM_LIGHTORBITS) break;
+                        Sh1DmsSemLightOrbit *r =
+                            &p->semLightOrbits[p->semLightOrbitsN++];
+                        memset(r, 0, sizeof(*r));
+                        r->fnGroup = jint(rv, "fnGroup", 0);
+                        r->stepLo = jint(rv, "stepLo", 0);
+                        r->stepHi = jint(rv, "stepHi", 0);
+                        r->phaseQ12 = (int32_t)jint(rv, "phaseQ12", 0);
+                        r->radiusQ12 = (int32_t)jint(rv, "radiusQ12", 0);
+                        r->cxQ12 = (int32_t)jint(rv, "cxQ12", 0);
+                        r->cyQ12 = (int32_t)jint(rv, "cyQ12", 0);
+                        r->czQ12 = (int32_t)jint(rv, "czQ12", 0);
+                        r->rotXQ12 = (int32_t)jint(rv, "rotXQ12", 0);
+                        r->rotYOffQ12 = (int32_t)jint(rv, "rotYOffQ12", 0);
+                        r->rotZQ12 = (int32_t)jint(rv, "rotZQ12", 0);
+                    }
                 }
                 /* W172: THE INSTANT ENV-PRESET ROWS — the case bodies'
                  * WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301).
@@ -4571,6 +4709,12 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semHumTQ12 = 0;
     p->semHumKeyed = 0;
     p->semHumLastStep = -99;
+    p->semLightSetsN = 0;  /* W206: same reset law — the lightset rows */
+    p->semLightOrbitParamsN = 0;
+    p->semLightOrbitsN = 0;
+    p->semLightOrbitAngleQ12 = 0;
+    p->semLightOrbitBaseQ12 = 0;
+    p->semLightOrbitExtraQ12 = 0;
     p->semBloodSplashN = 0;   /* W181: same reset law — the blood rows
                               * re-arm from zero */
     p->semBloodPoolsN = 0;
@@ -4941,6 +5085,45 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->timerPhase = d->humLoops[i].timerPhase;
         t->doubleDt = d->humLoops[i].doubleDt;
         t->keyOff = d->humLoops[i].keyOff;
+    }
+    /* W206 (lightcon): the lightsets pose rows (k_semCLightSets/
+     * k_semCLightOrbitParams/k_semCLightOrbits — the compiled twins of
+     * the embed's lightSets[]/lightOrbitParams[]/lightOrbits[]) */
+    for (int i = 0; i < d->nLightSets &&
+         p->semLightSetsN < SH1_DMS_SEM_LIGHTSETS; i++) {
+        Sh1DmsSemLightSet *t = &p->semLightSets[p->semLightSetsN++];
+        t->step = d->lightSets[i].step;
+        t->fnGroup = d->lightSets[i].fnGroup;
+        for (int e = 0; e < 3; e++) {
+            t->posQ12[e] = d->lightSets[i].posQ12[e];
+            t->rotQ12[e] = d->lightSets[i].rotQ12[e];
+        }
+        t->hasRot = d->lightSets[i].hasRot;
+    }
+    for (int i = 0; i < d->nLightOrbitParams &&
+         p->semLightOrbitParamsN < SH1_DMS_SEM_LIGHTORBITPARAMS; i++) {
+        Sh1DmsSemLightOrbitParam *t =
+            &p->semLightOrbitParams[p->semLightOrbitParamsN++];
+        t->step = d->lightOrbitParams[i].step;
+        t->fnGroup = d->lightOrbitParams[i].fnGroup;
+        t->var = d->lightOrbitParams[i].var;
+        t->valueQ12 = d->lightOrbitParams[i].value;
+    }
+    for (int i = 0; i < d->nLightOrbits &&
+         p->semLightOrbitsN < SH1_DMS_SEM_LIGHTORBITS; i++) {
+        Sh1DmsSemLightOrbit *t =
+            &p->semLightOrbits[p->semLightOrbitsN++];
+        t->fnGroup = d->lightOrbits[i].fnGroup;
+        t->stepLo = d->lightOrbits[i].stepLo;
+        t->stepHi = d->lightOrbits[i].stepHi;
+        t->phaseQ12 = d->lightOrbits[i].phaseQ12;
+        t->radiusQ12 = d->lightOrbits[i].radiusQ12;
+        t->cxQ12 = d->lightOrbits[i].cxQ12;
+        t->cyQ12 = d->lightOrbits[i].cyQ12;
+        t->czQ12 = d->lightOrbits[i].czQ12;
+        t->rotXQ12 = d->lightOrbits[i].rotXQ12;
+        t->rotYOffQ12 = d->lightOrbits[i].rotYOffQ12;
+        t->rotZQ12 = d->lightOrbits[i].rotZQ12;
     }
     /* W181 (blood audit): the cutscene blood rows (k_semCBloodSplashes/
      * k_semCBloodPools/k_semCBloodClears — the compiled twins of the
@@ -7176,6 +7359,183 @@ static void sem_lightint_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W206 (lightcon): THE FIXED-POSE LIGHT FIRE — the case body's own
+ * Math_Vector3Set(&g_SysWork.lightPosition, ...) + Math_SetSVectorFast
+ * (&g_SysWork.lightRotation, ...) writes (the 8 corpus rows). The
+ * engine's switch runs the case ONCE per entry (game.h:506-514), so
+ * the pose is a one-shot per step visit; the DMS LIGH/L_IN stream (the
+ * W114 windows) may then overwrite it per tick where the driver samples
+ * — AQRM's >= 21 Timer3 window, the engine's own precedence. The
+ * carrier is sh1_playback_selfview.c's userLight takeover (the same
+ * globals the LIGH stream drives; the arm/restore discipline rides
+ * s_cutLightBoot). Embed-first, compiled fallback. */
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot);
+
+static void sem_lightset_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semLightSetsN > 0) {
+        for (int i = 0; i < p->semLightSetsN; i++) {
+            const Sh1DmsSemLightSet *r = &p->semLightSets[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_cutscene_light_fixed_pose(r->posQ12, r->rotQ12,
+                                           r->hasRot);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: lightPosition = (%.2f, %.2f, "
+                       "%.2f) m, lightRotation = (%.2f, %.2f, %.2f) deg — "
+                       "the FIXED pose write (the %s row)\n",
+                       step,
+                       (double)r->posQ12[0] / 4096.0,
+                       (double)r->posQ12[1] / 4096.0,
+                       (double)r->posQ12[2] / 4096.0,
+                       (double)r->rotQ12[0] * 360.0 / 4096.0,
+                       (double)r->rotQ12[1] * 360.0 / 4096.0,
+                       (double)r->rotQ12[2] * 360.0 / 4096.0,
+                       "embed");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLightSets; i++) {
+            const Sh1SemCLightSet *r = &cd->lightSets[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_cutscene_light_fixed_pose(r->posQ12, r->rotQ12,
+                                         r->hasRot);
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: lightPosition = (%.2f, %.2f, "
+                       "%.2f) m, lightRotation = (%.2f, %.2f, %.2f) deg — "
+                       "the FIXED pose write (the %s row)\n",
+                       step,
+                       (double)r->posQ12[0] / 4096.0,
+                       (double)r->posQ12[1] / 4096.0,
+                       (double)r->posQ12[2] / 4096.0,
+                       (double)r->rotQ12[0] * 360.0 / 4096.0,
+                       (double)r->rotQ12[1] * 360.0 / 4096.0,
+                       (double)r->rotQ12[2] * 360.0 / 4096.0,
+                       "compiled");
+        }
+    }
+}
+
+/* W206 (lightcon): THE ORBIT STATE FIRE — the AMUSE1/PARK case-0 resets
+ * (D_800ED5B6 = 0, D_800EBA30 = 0) + AMUSE1 case 21's extra rate
+ * (D_800ED5B4 = -122 q3_12/s, map6_s04_2.c:2612). One-shot per step
+ * visit, the same switch law. */
+static void sem_lightorbitparam_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    int n = p->semLightOrbitParamsN;
+    if (n > 0) {
+        for (int i = 0; i < n; i++) {
+            const Sh1DmsSemLightOrbitParam *r =
+                &p->semLightOrbitParams[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->var == 0)      p->semLightOrbitAngleQ12 = r->valueQ12;
+            else if (r->var == 1) p->semLightOrbitBaseQ12  = r->valueQ12;
+            else if (r->var == 2) p->semLightOrbitExtraQ12 = r->valueQ12;
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: the orbit %s = %d — the "
+                       "state write (map6_s04_2.c)\n",
+                       step, r->var == 0 ? "angle" :
+                              r->var == 1 ? "base rate" : "extra rate",
+                       r->valueQ12);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLightOrbitParams; i++) {
+            const Sh1SemCLightOrbitParam *r = &cd->lightOrbitParams[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->var == 0)      p->semLightOrbitAngleQ12 = r->value;
+            else if (r->var == 1) p->semLightOrbitBaseQ12  = r->value;
+            else if (r->var == 2) p->semLightOrbitExtraQ12 = r->value;
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: the orbit %s = %d — the "
+                       "state write (map6_s04_2.c)\n",
+                       step, r->var == 0 ? "angle" :
+                              r->var == 1 ? "base rate" : "extra rate",
+                       r->value);
+        }
+    }
+}
+
+/* W206 (lightcon): THE ORBIT TICK — the func_800E636C advance twin
+ * (map6_s04_2.c:3531-3551, VERBATIM):
+ *   angle += Q12_MULT_PRECISE(dt, base);        ((s64)a*b >> 12)
+ *   angle  = Q12_ANGLE_NORM_U(Q12_MULT_PRECISE(dt, extra) + angle);
+ *                                               (the & 4095 wrap)
+ * — per game tick, gated `!Flag443 || Flag467` (both true during
+ * AMUSE1/PARK: 443 is set by func_800E219C's END — AFTER AMUSE1's own
+ * event 6; 467 at its :2114) — the cutscene families here always pass.
+ * The base-rate ramp (:3554-3569) never moves the base off 0 during
+ * the cutscenes (NPC health NO_VALUE -> the +=50 arm clamps at 0),
+ * so the finale rate is the extra term alone. Then the pose block
+ * (map6_s04_2.c:2682-2698, VERBATIM — the steps-22..27 window): the
+ * light pos/rot write through the same fixed-pose carrier.
+ *   posX = FP_FROM(Math_Sin(angle - phase) * radius, Q12_SHIFT) + cx
+ *   pos  = (posX, cy, FP_FROM(Math_Cos(angle - phase) * radius) + cz)
+ *   rot  = (rotX, angle + rotYOff, rotZ)
+ * FP_FROM(x, Q12_SHIFT) = x >> 12 (fixed_point.h:39-41); the sin/cos
+ * are the 12-bit LUT twins (sh_math_sin/sh_math_cos). */
+static void sem_lightorbit_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const int fn = p->semFnIdx;
+    const Sh1DmsSemLightOrbit *r = NULL;
+    if (p->semLightOrbitsN > 0) {
+        for (int i = 0; i < p->semLightOrbitsN; i++)
+            if (p->semLightOrbits[i].fnGroup == fn) {
+                r = &p->semLightOrbits[i];
+                break;
+            }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nLightOrbits; i++)
+            if (cd->lightOrbits[i].fnGroup == fn) {
+                const Sh1SemCLightOrbit *s = &cd->lightOrbits[i];
+                Sh1DmsSemLightOrbit tmp;
+                tmp.fnGroup = s->fnGroup;  tmp.stepLo = s->stepLo;
+                tmp.stepHi = s->stepHi;    tmp.phaseQ12 = s->phaseQ12;
+                tmp.radiusQ12 = s->radiusQ12;  tmp.cxQ12 = s->cxQ12;
+                tmp.cyQ12 = s->cyQ12;  tmp.czQ12 = s->czQ12;
+                tmp.rotXQ12 = s->rotXQ12;  tmp.rotYOffQ12 = s->rotYOffQ12;
+                tmp.rotZQ12 = s->rotZQ12;
+                p->semLightOrbits[p->semLightOrbitsN++] = tmp;
+                r = &p->semLightOrbits[p->semLightOrbitsN - 1];
+                break;
+            }
+    }
+    if (!r) return;
+    /* the advance (func_800E636C :3540-3541) */
+    const int32_t dtQ12 = DMS_DT_Q12(dt);
+    p->semLightOrbitAngleQ12 += (int32_t)(
+        ((int64_t)dtQ12 * (int64_t)p->semLightOrbitBaseQ12) >> 12);
+    p->semLightOrbitAngleQ12 = (int32_t)(
+        (((int64_t)dtQ12 * (int64_t)p->semLightOrbitExtraQ12) >> 12) +
+        p->semLightOrbitAngleQ12) & 4095;
+    /* the pose block (:2682-2698) — the steps window, EVERY tick */
+    if (step >= r->stepLo && step <= r->stepHi) {
+        const int32_t a = p->semLightOrbitAngleQ12;
+        const int32_t ph = (a - r->phaseQ12) & 4095;
+        int32_t pos[3], rot[3];
+        pos[0] = (int32_t)(((int64_t)sh_math_sin(ph) *
+                           (int64_t)r->radiusQ12) >> 12) + r->cxQ12;
+        pos[1] = r->cyQ12;
+        pos[2] = (int32_t)(((int64_t)sh_math_cos(ph) *
+                           (int64_t)r->radiusQ12) >> 12) + r->czQ12;
+        rot[0] = r->rotXQ12;
+        rot[1] = a + r->rotYOffQ12;   /* the RAW sum — Math_SetSVectorFast
+                                       * writes it unwrapped (:2696) */
+        rot[2] = r->rotZQ12;
+        sh1_cutscene_light_fixed_pose(pos, rot, 1);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: the ORBIT pose — angle %d, pos "
+                   "(%.2f, %.2f, %.2f) m, rot (%.2f, %.2f, %.2f) deg "
+                   "(map6_s04_2.c:2682-2698)\n",
+                   step, a,
+                   (double)pos[0] / 4096.0, (double)pos[1] / 4096.0,
+                   (double)pos[2] / 4096.0,
+                   (double)rot[0] * 360.0 / 4096.0,
+                   (double)rot[1] * 360.0 / 4096.0,
+                   (double)rot[2] * 360.0 / 4096.0);
+    }
+}
+
 /* W172 (world-env audit): THE INSTANT ENV-PRESET FIRE — the case body's
  * `WorldEnv_PresetsSet(idx0, idx1)` (world/effects.c:301-305). The engine's
  * switch runs the case ONCE per entry (game.h:506-514), so the swap is a
@@ -8242,6 +8602,12 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_blood_group(p, step);
     /* W170: the case body's g_SysWork.lightIntensity = Q12(x) write */
     sem_lightint_fire_group(p, step);
+    /* W206 (lightcon): the case body's FIXED light pose write + the
+     * orbit state writes (the 8 rows + the AMUSE1/PARK resets + the
+     * case-21 extra rate) — the engine's switch order: the literals
+     * land with the rest of the case's one-shots */
+    sem_lightset_fire_group(p, step);
+    sem_lightorbitparam_fire_group(p, step);
     /* W179: the case body's own fire lit (the config write + the emitter
      * start) / kill (the all-slot clear) — the engine's ONLY MAP4_S01
      * fire path */
@@ -10575,6 +10941,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * siblings; the fn-TOP block runs BEFORE the switch — placed
          * before sem_ufo_tick's same-slot call). */
         sem_hum_tick(p, step, dt);
+
+        /* (b1.45b) W206 (lightcon): THE ORBIT ADVANCE + POSE — the
+         * func_800E636C per-tick twin + the AMUSE1 post-switch steps
+         * 22..27 pose block (map6_s04_2.c:2682-2698); the LIGH block
+         * is NO_VALUE-dead there (case 21 sets g_Cutscene_Timer =
+         * NO_VALUE :2617), so the orbit is the ONLY light writer of
+         * the finale. */
+        sem_lightorbit_tick(p, step, dt);
 
         /* (b1.45b) W199: THE PER-FRAME SAUCER LOOP — the UFO drivers'
          * case bodies call Particle_UfoSpawn EVERY game frame the step

@@ -989,6 +989,65 @@ def semantics_fields(name, sem):
                               "cite": r["cite"], "fn": r["fn"],
                               "overlay": r["overlay"]}
                              for r in entry.get("lightIntensities", [])],
+        # W201 (hum): the saucer-hum envelope rows — ONE row per driver
+        # fn (the (fnGroup, sfxId) dedupe is the generator's own). The
+        # GLB-alone law: the walk reads these FIRST, the compiled
+        # k_semCHumLoops twin is the no-embed fallback.
+        "humLoops": [{"step": r.get("step", 0),
+                      "fnGroup": r.get("fnGroup", 0),
+                      "sfxId": r.get("sfxId", 1467),
+                      "initAtt": r.get("initAtt", 255),
+                      "rampUpRateQ12": r.get("rampUpRateQ12", 1024),
+                      "rampUpCapQ12": r.get("rampUpCapQ12", 4080),
+                      "rampDownRateQ12": r.get("rampDownRateQ12", 2048),
+                      "fadeForm": r.get("fadeForm", "ge10"),
+                      "wobble": r.get("wobble", "ufo1"),
+                      "timerPhase": r.get("timerPhase", 0),
+                      "doubleDt": r.get("doubleDt", 0),
+                      "keyOff": r.get("keyOff", 0),
+                      "cite": r["cite"], "fn": r["fn"],
+                      "overlay": r["overlay"]}
+                     for r in entry.get("humLoops", [])],
+        # W206 (lightcon): the lightsets pose family — the case bodies'
+        # FIXED lightPosition/lightRotation writes (the 8 rows), the
+        # AMUSE1/PARK orbit state writes (var 0 = the angle
+        # D_800ED5B6, 1 = the base rate D_800EBA30, 2 = the extra rate
+        # D_800ED5B4), and the one orbit-pose row (the steps-22..27
+        # per-tick block, map6_s04_2.c:2682-2698). The GLB-alone law:
+        # the walk reads these FIRST, the compiled k_semCLight* twins
+        # are the no-embed fallback.
+        "lightSets": [{"step": r.get("step", 0),
+                       "fnGroup": r.get("fnGroup", 0),
+                       "posQ12": r.get("posQ12") or [0, 0, 0],
+                       "rotQ12": r.get("rotQ12") or [0, 0, 0],
+                       "hasRot": 1 if r.get("hasRot") else 0,
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"]}
+                      for r in entry.get("lightSets", [])],
+        "lightOrbitParams": [{"step": r.get("step", 0),
+                              "fnGroup": r.get("fnGroup", 0),
+                              "var": {"D_800ED5B6": 0,
+                                      "D_800EBA30": 1,
+                                      "D_800ED5B4": 2}.get(
+                                          r.get("var"), 0),
+                              "valueQ12": r.get("value", 0),
+                              "cite": r["cite"], "fn": r["fn"],
+                              "overlay": r["overlay"]}
+                             for r in entry.get("lightOrbitParams", [])],
+        "lightOrbits": [{"fnGroup": r.get("fnGroup", 0),
+                         "stepLo": r.get("stepLo", 0),
+                         "stepHi": r.get("stepHi", 0),
+                         "phaseQ12": r.get("phaseQ12", 0),
+                         "radiusQ12": r.get("radiusQ12", 0),
+                         "cxQ12": r.get("cxQ12", 0),
+                         "cyQ12": r.get("cyQ12", 0),
+                         "czQ12": r.get("czQ12", 0),
+                         "rotXQ12": r.get("rotXQ12", 0),
+                         "rotYOffQ12": r.get("rotYOffQ12", 0),
+                         "rotZQ12": r.get("rotZQ12", 0),
+                         "cite": r["cite"], "fn": r["fn"],
+                         "overlay": r["overlay"]}
+                        for r in entry.get("lightOrbits", [])],
         # W171 (lens-flare audit): the case bodies' LensFlare_LensFlare
         # Disable/Enable rows -- the flare + water-shimmer inhibit
         # boolean (lens_flare.c:36-44). set = 1 Disable, 0 Enable; step
@@ -1244,6 +1303,8 @@ def family_census(driver_node):
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",
+            "humLoops",
+            "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",
 
             "fireStarts", "fireKills", "smokeStages",
