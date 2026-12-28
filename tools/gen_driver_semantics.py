@@ -681,6 +681,22 @@ CALL_PATTERNS = {
     # class; the walk must see the off-window as a timerSet row too.
     "timerSetNV": re.compile(
         r"\b(g_Cutscene_Timer\w*)\s*=\s*NO_VALUE\b"),
+    # W201 (UFO3's case-3 gap, the W199-D finding): the BARE-INT direct
+    # timer write — `g_Cutscene_Timer = 0;` (map5_s01.c:857, UFO3 case 3;
+    # the twin HSPTL3 case 0, map3_s04_2.c:304 — the ONLY two sites in
+    # the whole decomp; the four sibling UFO drivers spell the SAME
+    # write `Q12(0.0f)`, map1_s03.c:1505 / map4_s05.c:386 /
+    # map6_s01_2.c:756 / map6_s02_2.c:452 — same value, same law, the
+    # decomp kept this driver's literal as the folded raw int). A bare
+    # integer IS the raw q19_12 (no TO_FIXED scale: `= 0` == Q12 0.0) —
+    # the write that opens the driver's `g_Cutscene_Timer >= Q12(0.0f)`
+    # DMS feed gate (map5_s01.c:1040): without the row the walk's timer
+    # stays NO_VALUE through steps 1-5 (the DMS camera freeze through
+    # the msg-18 scene) and step 6's Event_CutsceneTimerAdvance burns
+    # its first tick on the from-clamp (Event_CutsceneTimerAdvance.h:
+    # 21-25). The `;` anchor keeps >=/>== tests and +=/-= forms out.
+    "timerSetBare": re.compile(
+        r"\b(g_Cutscene_Timer\w*)\s*=\s*(-?\d+)\s*;"),
     # W187 (the HERO anim-clock audit): KITCHEN1's OWN timer law —
     # `g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
     #  Q12(Player_AnimGetSomething())` (map7_s02_2.c:1489/:1512/:1551/:1561,
@@ -3448,6 +3464,26 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["guard"] = guard
             rows.append(row)
             continue
+        # W201: the BARE-INT twin (`g_Cutscene_Timer = 0;` — UFO3 case 3
+        # map5_s01.c:857, HSPTL3 case 0 map3_s04_2.c:304) — the same
+        # timerSet row the Q12 form compiles to (the raw integer IS the
+        # q19_12: 0 == Q12(0.0f), the value the four sibling UFO drivers
+        # carry), under the SAME guard law (both corpus sites are
+        # unguarded case bodies; the class law stays the Q12 form's own).
+        m = CALL_PATTERNS["timerSetBare"].search(line)
+        if m and case is not None and (
+                guard is None or chain_mode or
+                (guard is not None and ("Savegame_EventFlagGet" in guard or
+                                         "Sd_AudioStreamingCheck" in guard))):
+            var, lit = m.group(1), m.group(2)
+            q = int(lit)     # the raw q19_12 (no TO_FIXED scale)
+            row = {"kind": "timerSet", "step": step, "var": var,
+                   "valueQ12": q, "valueF": q / 4096.0,
+                   "raw": lit, "cite": cite, "fn": fn}
+            if guard is not None:
+                row["guard"] = guard
+            rows.append(row)
+            continue
         # W187: THE ANIM-TIME TIMER WRITE — KITCHEN1's own clock
         # (PLAYER_CHARA().model.anim.time - Q12(Player_AnimGetSomething()),
         # map7_s02_2.c:1489). activeGate: the case-4 form's own
@@ -5610,7 +5646,10 @@ def main():
                    "window). W127/F11: timerSets[] = the direct "
                    "g_Cutscene_Timer = Q12(x) case-body writes (+ the "
                    "W134-A7 NO_VALUE writes — the DMS-sampling off-"
-                   "window, valueQ12 -1). W128-C: driverSteps[] = the "
+                   "window, valueQ12 -1; + the W201 bare-int writes — "
+                   "g_Cutscene_Timer = 0, the raw q19_12 with no TO_"
+                   "FIXED scale, UFO3 case 3 map5_s01.c:857 + HSPTL3 "
+                   "case 0 map3_s04_2.c:304). W128-C: driverSteps[] = the "
                    "per-DMS case ranges of the INTERLEAVED fn chains "
                    "(one fn driving TWO DMS files in sequence — the "
                    "D_800F4806 index flips + the mid-fn Dms_HeaderFix-"

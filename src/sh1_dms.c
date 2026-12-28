@@ -11551,13 +11551,16 @@ int sh1_dms_cutscene_domain(const void *cutPtr)
  * sem_guard_pass branch law, applied in table order — the last
  * guard-passing write wins, sh1_dms.c's sem step body):
  *   return 1 + *outQ12 = the effective >= 0 value (sample the DMS there
- *                       — 0 for 26/34 entry-ON drivers, Q12(26.0) for
- *                       CAFE2's map0_s01_events.c:599);
+ *                       — 0 for 27/44 entry-ON drivers, Q12(26.0) for
+ *                       CAFE2's map0_s01_events.c:599; W201: HSPTL3's
+ *                       case-0 bare `g_Cutscene_Timer = 0;` write,
+ *                       map3_s04_2.c:304, is the 27th — the raw q19_12
+ *                       the extractor's timerSetBare form carries);
  *   return 0          = the DMS-off entry (a NO_VALUE write — GARAGE1
  *                       map5_s03_2.c:332, KITCHEN1 map7_s02_2.c:1458,
  *                       LOOKAR map6_s04_2.c:3298, UFO1-5 — or NO step-0
  *                       row at all: the global's NO_VALUE init holds, the
- *                       10 no-row drivers' load-wait window).
+ *                       9 no-row drivers' load-wait window).
  * The step-0 timerSteps advance family is empty at fnGroup 0 across the
  * whole 44-driver corpus (the generator census: the earliest advance row
  * is OPEN's case 4, map0_s00_2.c:142) — a hypothetical step-0 advance
