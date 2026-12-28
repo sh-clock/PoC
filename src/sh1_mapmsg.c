@@ -88,8 +88,14 @@
  *    (map_msg.c:170) — W141-V1b F6: neither touches the message law;
  *  - the NTSCJ width/JP glyph system (the corpus is VER_USA);
  *  - Gfx_MapMsg_WidthsCompute's multi-line layout table (the ~N walk
- *    here re-derives the line split from the same '\n'/'~N' boundaries
- *    the engine's parser consumes — same lines, same order).
+ *    here re-derives the line split following the engine's ~N
+ *    boundaries ONLY — lines advance solely at ~N (the widths pass's
+ *    j++, text_draw.c:530-533; the draw pass's lineIdx++/:793 pitch,
+ *    :772-794); the engine NEVER splits at a raw '\n': the widths pass
+ *    IGNORES '\t'/'\n'/' ' with no WidthIdx advance (text_draw.c:505-
+ *    511) and the draw pass has NO '\n' case — it falls to the default
+ *    glyph branch (:894-896, displayLength--) — the PoC's W119
+ *    placeholder unit; same lines, same order).
  *
  * W181-S2: THE XA-LOAD HOLD — the voice-stream branch of map_msg.c:122-
  * 139 IS PORTED NOW (the "not ported" note above is superseded): a voice
