@@ -3817,7 +3817,14 @@ window.SHView = (function () {
       minFilter: three.NearestFilter, magFilter: three.NearestFilter,
       colorSpace: three.NoColorSpace, depthBuffer: true
     });
-    V.rtCam = new three.PerspectiveCamera(60, V.RT_W / V.RT_H, 0.05, 120);
+    /* W207: near = 1/32 m — ONE OT BUCKET, the engine-derived hero-camera
+     * near plane (see the full derivation at frameModel's pipCam.near site:
+     * the PS1 has NO near plane; every kept quad's flat OT slab is
+     * >= 9/64 m and the adjacent-bucket depth separation at the far-cull
+     * slab 60.890625 m must stay >= the 24-bit RT depth ULP). The old 0.05
+     * placeholder was safe for the slab law but was never the derived
+     * value; syncAndDraw mirrors pipCam's near/far here every frame. */
+    V.rtCam = new three.PerspectiveCamera(60, V.RT_W / V.RT_H, 1.0 / 32.0, 120);
 
     V.postScene = new three.Scene();
     V.postCam = new three.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -9063,7 +9070,10 @@ async function initThree() {
 
   orbitCam = new THREE.PerspectiveCamera(55, 1, 0.05, 100);
   orbitCam.position.set(6, 4, 8);
-  pipCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 100);   /* W78: the PiP frame's 4:3 shape (re-derived from the rect each frame) */
+  /* W207: near = 1/32 m — the engine-derived hero near plane (the full
+   * derivation lives at frameModel's pipCam.near site); frameModel keeps
+   * it constant, decoupled from the orbit camera's editor heuristic. */
+  pipCam = new THREE.PerspectiveCamera(60, 4 / 3, 1.0 / 32.0, 100);   /* W78: the PiP frame's 4:3 shape (re-derived from the rect each frame) */
 
   trackRoot = new THREE.Group();
   gizmoRoot = new THREE.Group();
@@ -13177,7 +13187,48 @@ function frameModel() {
   orbitCam.near = Math.max(diag / 2000, 0.005);
   orbitCam.far = diag * 40;
   orbitCam.updateProjectionMatrix();
-  pipCam.near = orbitCam.near;
+  /* W207 — THE HERO CAMERA'S NEAR PLANE (the engine law; the orbit camera
+   * above keeps its pure editor heuristic — the orbit render is the plain-
+   * material EDITOR view, never the faithful pass). pipCam is the faithful
+   * RT pass's camera (syncAndDraw mirrors pos/quat/near/far into V.rtCam
+   * before perVertexPass), and the PS1 it mirrors has NO near plane: a quad
+   * crossing the camera is drawn STRETCHED — Gfx_MeshDraw keeps it at the
+   * clamped MAX-vertex OTZ (`<= 32 -> 32', bodyprog_80056D8C.c:726-728)
+   * and addPrim's it; a behind corner carries PushSZ's saturated SZ3 = 0
+   * plus PushSXY's saturated screen pin (swanstation gte.cpp:382-399/
+   * :414-420/:353-380; the C twin's w77 no-near-clip stretch,
+   * sh1_render.c:1217-1254, and its `the PS1 has NO near plane' law note,
+   * sh1_water.c:5782-5794; SH_VERT consumes the same GTE outputs as
+   * shGtePos). The RT pass carries each quad at its flat OT slab as the
+   * clip w — SH_VERT `gl_Position = vec4(ndc * bucketDepth, zclip,
+   * bucketDepth)' with slab = (MAX_SZ_Q8 >> 3)/32 + 1/64 >= 9/64 m (the
+   * `OTZ <= 32 -> 32' clamp's floor) — so the GPU near clip drops a quad
+   * WHOLE exactly when near > its slab (every vertex of the quad shares
+   * the one slab). The old law here (near = orbitCam.near = diag/2000)
+   * exceeded the 9/64 m floor for every room with diag > 281.25 m:
+   * THRF9FD (box diag 300.26 m) drew at near = 0.15013 m and DROPPED the
+   * `OTZ <= 32 -> 32' clamped quads — the at-camera stretch class the
+   * engine always draws. The engine-derived value is ONE OT BUCKET:
+   *   near = 1/32 m, from the two bounds —
+   *  (upper, the no-near-clip law) every kept quad's slab >= 9/64 m, so
+   *   near < 9/64 m keeps the whole slab grid inside the clip volume
+   *   (1/32 = 2/64: a 3.5-bucket margin; z_ndc(9/64) = 1 - 2n/d ~ +0.556,
+   *   far-plane-insensitive);
+   *  (lower, the depth-precision law) the v5/W128-D bucket-order contract
+   *   needs ADJACENT OT buckets (1/32 m apart) separable in the RT's
+   *   24-bit depth buffer at the farthest drawn depth — the far-cull slab
+   *   60.890625 m ((0x79C<<3 Q8)>>3 /32 + 1/64): d(window)/dd =
+   *   n*f/((f-n)*d^2), so the adjacent-bucket gap is n*f/((f-n)*32*d^2)
+   *   = 2.636e-7 = 4.42 ULP (2^-24) — above the ~4-ULP float32 zclip
+   *   rounding floor. The 1-ULP theoretical floor is n = 32*d^2*2^-24 =
+   *   0.0070718 m; the old small-room floor (0.005) sat BELOW it (the
+   *   adjacent-bucket collision / z-fight class), so the constant repairs
+   *   both ends of the old diag law.
+   * The far plane stays the editor's diag*40: the engine far cull
+   * (`> field_1C -> skip', bodyprog_80056D8C.c:731-733; perVertexPass'
+   * farCullQ8) caps every drawn slab at 60.89 m, so far only remaps the
+   * depth monotonically — order-preserving for every depth comparison. */
+  pipCam.near = 1.0 / 32.0;        /* one OT bucket — the Q8>>3 grid unit */
   pipCam.far = orbitCam.far;
   pipCam.updateProjectionMatrix();
 }
