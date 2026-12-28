@@ -371,7 +371,20 @@ int main(int argc, char **argv) {
     printf("FIRE vi=%d gain=%.6f vol=%d duck=%d stream=%.1f\n",
            vi, (double)g_voices[vi].gain, g_xaVol,
            sh1_bgm_vol_target(), g_dlgStreamLeft);
-    /* the standalone stop: the machine arms */
+    /* W207-XAANCHOR: the key-on is STAGED at the fire and lands at the
+     * EnableAudio edge — the implicit-stop walk (S ticks from the
+     * standing 84) + the 8-state load walk, ONE STATE PER GAME TICK
+     * (the engine's Sd_TaskPoolExecute, game_main.c:214). The in-flight
+     * fade test (D3-D6) needs the line LIVE first: advance the ladder
+     * (S(84)=7 + 8 = 15 calls) BEFORE the stop call — the engine-faithful
+     * order (a stop BEFORE the edge is the CANCEL case, gated separately
+     * in w207_xaanchor_test B10/C11 — the play task is removed, the line
+     * never sounds). */
+    for (int t = 0; t < 15; t++)
+        sh1_audio_dialogue_xa_clock(1.0 / 30.0);
+    printf("KEYED vi=%d playing=%d vol=%d\n",
+           vi, g_voices[vi].playing, g_xaVol);
+    /* the standalone stop: the machine arms ON THE LIVE VOICE */
     sh1_audio_dialogue_xa_stop();
     printf("ARM stopping=%d state=%d voice=%d vol=%d\n",
            g_xaStopping, g_xaStopState, g_xaStopVoice, g_xaVol);
@@ -432,6 +445,8 @@ def behavioral(aud):
     for ln in out.splitlines():
         if ln.startswith("FIRE "):
             lines["fire"] = ln
+        elif ln.startswith("KEYED "):
+            lines["keyed"] = ln
         elif ln.startswith("ARM "):
             lines["arm"] = ln
         elif ln.startswith("TICK "):
@@ -452,6 +467,12 @@ def behavioral(aud):
                   and m.group(3) == "83" and m.group(4) == "24"
                   and m.group(5) == "62.0",
                   lines.get("fire", "missing"))
+    mk = re.search(r"KEYED vi=(-?\d+) playing=(\d) vol=(\d+)",
+                   lines.get("keyed", ""))
+    fails += gate("D2b the staged key-on lands at the EnableAudio edge "
+                  "(15 ladder calls: S(84)=7 + 8 — the line is LIVE)",
+                  bool(mk) and mk.group(2) == "1" and mk.group(3) == "83",
+                  lines.get("keyed", "missing"))
     m = re.search(r"ARM stopping=(\d) state=(\d) voice=(-?\d+) vol=(\d+)",
                   lines.get("arm", ""))
     fails += gate("D3 the stop call ARMS the machine on the live voice "
@@ -500,18 +521,29 @@ def behavioral(aud):
                   bool(m) and m.group(1) == "0")
     m = re.search(r"REKEY vi=(-?\d+) gain=([\d.]+) vol=(\d+) playing=(\d+)",
                   lines.get("rekey", ""))
+    # W207-XAANCHOR: the re-key is STAGED (playing = 0 at the fire — the
+    # key-on lands at the line's OWN EnableAudio edge, gated in
+    # w207_xaanchor_test C7/C8); the Initialize write still restores the
+    # FULL gain/volume at the fire instant (sd_call.c:900-901).
     fails += gate("D7 the re-key's Initialize reset: the faded gain "
-                  "restores to FULL (83/128, :900)",
+                  "restores to FULL (83/128, :900) — staged (playing 0 "
+                  "at the fire, the EnableAudio law)",
                   bool(m) and m.group(2) == "0.648438" and m.group(3) == "83"
-                  and m.group(4) == "1", lines.get("rekey", "missing"))
+                  and m.group(4) == "0", lines.get("rekey", "missing"))
     m = re.search(r"SUPERSEDE oldPlaying=(\d+) newVi=(-?\d+)"
                   r" newGain=([\d.]+) newPlaying=(\d+)",
                   lines.get("supersede", ""))
-    fails += gate("D8 the fire's supersede: the old line ends BEFORE the "
-                  "new key-on (the exclusivity law — the saturation family "
-                  "stays dead)",
+    # W207-XAANCHOR: the superseding line is STAGED at its fire (playing
+    # = 0 — the key-on at ITS OWN EnableAudio edge); the exclusivity law
+    # (the old line ends BEFORE the new key-on, the old never returns)
+    # is gated end-to-end in w207_xaanchor_test C9/C10 (the ladder-driven
+    # forms); here the fire-instant law: the old line is ENDED (0) and
+    # the new line's Initialize gain is FULL.
+    fails += gate("D8 the fire's supersede: the old line ends at the new "
+                  "fire (the exclusivity law's fire instant — the new "
+                  "key-on rides its own EnableAudio edge, C9/C10)",
                   bool(m) and m.group(1) == "0" and m.group(3) == "0.648438"
-                  and m.group(4) == "1", lines.get("supersede", "missing"))
+                  and m.group(4) == "0", lines.get("supersede", "missing"))
     return fails
 
 
