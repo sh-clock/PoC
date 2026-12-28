@@ -8660,6 +8660,51 @@ static int sem_default_fade_rows(Sh1DmsPlayer *p) {
     return fired;
 }
 
+/* W203: THE DEFAULT-CLAUSE spawns2 ROWS — the ending family's own
+ * `default:` hides (func_800E9490 — `chara->model.charaId =
+ * Chara_None;` and nothing else, map7_s03_3.c:8087-8090). The 8
+ * corpus sites: LAST5 fn0 :7066 (Dahlia — the god-birth phase's own
+ * end, the chain boundary before the farewell), LAST3 fn0
+ * :6574-6575 (Kaufmann + Dahlia), LAST4 fn0 :6925 (Kaufmann),
+ * LAST12 fn0 :5832 (Sibyl), ENDAA/ENDAB fn0 :7601, ENDC fn0 :7985.
+ * The rows were compiled all along (k_semCSpawns2's step==-1 pool —
+ * the generator extracts them, gen_driver_semantics.py:3646-3658)
+ * but NO call site could ever fire one: sem_enter_step's loop
+ * matches `s->step == step` against the WALKED step (>= 0 — the
+ * terminal step<0 check intercepts before the dispatch), and sem_end
+ * fired every OTHER -1 family (sfx/fades/animFlags/Chara_Spawn/
+ * flags/clears) but never spawns2 — the walk's Dahlia stayed on
+ * screen through the whole "Thank you daddy" epilogue (the owner's
+ * "characters that are supposed to be visible only at a specific
+ * time never disappear"). The fire law (the sem_enter_step form):
+ * the fnGroup filter (the ENDING fn's own clause), the guard==3
+ * audio-gate rows stay with the per-tick poll, the guard law, then
+ * sem_spawn2_fire — kind 2's despawn (the W159 slot-despawn +
+ * name-clear law). */
+static void sem_default_spawns2_rows(Sh1DmsPlayer *p) {
+    if (p->semSpawn2sN > 0) {
+        for (int i = 0; i < p->semSpawn2sN; i++) {
+            const Sh1DmsSemSpawn2 *s = &p->semSpawn2s[i];
+            if (s->fnGroup != p->semFnIdx || s->step != -1) continue;
+            if (s->guard == 3) continue;   /* the per-tick poll owns
+                                             * the audio-gate rows */
+            if (!sem_guard_pass(s->guard)) continue;
+            sem_spawn2_fire(p, -1, s->kind, s->slot, s->chara,
+                            s->swapStem[0] ? s->swapStem : NULL);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nSpawns2; i++) {
+            const Sh1SemCSpawn2 *s = &cd->spawns2[i];
+            if (s->fnGroup != p->semFnIdx || s->step != -1) continue;
+            if (s->guard == 3) continue;   /* the per-tick poll owns
+                                             * the audio-gate rows */
+            if (!sem_guard_pass(s->guard)) continue;
+            sem_spawn2_fire(p, -1, s->kind, s->slot, s->chara, s->swapStem);
+        }
+    }
+}
+
 static void sem_end(Sh1DmsPlayer *p) {
     /* W134-W2b: the cutscene's end clears the fx family (the engine's
      * map-exit reset family — func_800E16FC's own reset law) */
@@ -8749,6 +8794,11 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     engine's `default:` body spawns before its flag writes (the
      *     PARK :1995 -> :1997 order this placement mirrors). */
     sem_default_spawn_rows(p);
+    /* 2c. W203: the ending fn's own `default:` func_800E9490 hides —
+     *     the chain's LAST segment, the standalone, and the concat-
+     *     final walks END here (the middle chain segments and the
+     *     concat boundaries fired theirs at their own hand-offs). */
+    sem_default_spawns2_rows(p);
     /* 3. the savegame flag sets — :5508 (the class list's #5: AMUSE2's
      *     EventFlag_451 at map6_s04_2.c:3155; NURSE1's EventFlag_482 at
      *     map7_s01_2.c). W183-E1b: the headless replay now WRITES them
@@ -9538,6 +9588,13 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
                 /* W135-A7 (PR #580): the sub-driver's default-clause SD_Call rows */
                 sem_default_sfx_rows(p);
+                /* W203: the sub-driver's own `default:` HIDE rows —
+                 * func_800E9490 fires in the sub-fn's default body
+                 * BEFORE the master advances (LAST5 fn0's Dahlia hide
+                 * at map7_s03_3.c:7066 — she is gone before the farewell
+                 * segment arms; the engine's own `D_800F4805++;
+                 * func_800E9490(...)` order this placement mirrors) */
+                sem_default_spawns2_rows(p);
                 /* W195/W197 (RC-2): the sub-driver's own default-clause
                  * FADE rows fire at the segment boundary too — the engine
                  * runs the sub-fn's REAL switch default before the master
@@ -9635,6 +9692,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * the boundary: a fn with no -1 fade row runs no fade
                  * code in the engine. */
                 sem_default_fade_rows(p);
+                /* W203: the ending fn's own default-clause HIDE rows —
+                 * the same law the chain hand-off fires (the sequential
+                 * sub-drivers are separate map events, each ending in
+                 * its own `default:` body before the next arms) */
+                sem_default_spawns2_rows(p);
                 if (getenv("FOGPOC_CUTTRACE"))
                     fprintf(stderr, "[cuttrace] fn group %d END — the "
                             "sequential hand-off to group %d step 0\n",
