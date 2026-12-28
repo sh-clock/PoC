@@ -655,32 +655,40 @@ const SHCore = (function () {
   ];
 
   /* SH_PAIR_LIST — fog_poc.c:6417..6442 (every one a real decomp call site).
-     kind: 0 map-default, 1 direct Gfx_MapEnvSet, 2 load-screen blend target */
+     kind: 0 map-default, 1 direct Gfx_MapEnvSet, 2 load-screen blend target.
+     W202: the cite lines re-pointed to the CURRENT decomp (the fog_poc-era
+     numbers had drifted — 18 file:line cites + the weather-6 tooltip were
+     stale; every line below re-verified against this checkout's decomp
+     tree, first occurrence cited for the multi-site pairs: {2,2} also at
+     map3_s01.c:479/:488, {9,9} at map7_s03_3.c:7556/:7787, {13,13} also at
+     map2_s00.c:2356, {17,17} at map7_s03_3.c:7557/:7779/:7788; the _ev
+     abbreviations normalized to the real filenames map0_s01_events.c /
+     map0_s02_events.c). The pair VALUES are unchanged (verified correct). */
   const SH_PAIR_LIST = [
     { p0: 1,  p1: 1,  name: 'day street',                cite: 'D_800A9F80 WorldEnv default',    kind: 0 },
-    { p0: 2,  p1: 2,  name: 'interior day (enum-2)',     cite: 'D_800A9F84; map3_s01.c:401',     kind: 0 },
-    { p0: 6,  p1: 3,  name: 'night street',              cite: 'D_800A9F88; map0_s01_ev:920',    kind: 0 },
-    { p0: 7,  p1: 4,  name: 'nightmare street',          cite: 'D_800A9F8C; map0_s02_ev:102',    kind: 0 },
+    { p0: 2,  p1: 2,  name: 'interior day (enum-2)',     cite: 'D_800A9F84; map3_s01.c:428',     kind: 0 },
+    { p0: 6,  p1: 3,  name: 'night street',              cite: 'D_800A9F88; map0_s01_events.c:979',    kind: 0 },
+    { p0: 7,  p1: 4,  name: 'nightmare street',          cite: 'D_800A9F8C; map0_s02_events.c:118',    kind: 0 },
     { p0: 6,  p1: 10, name: 'night + lighter',           cite: 'D_800A9F90',                     kind: 0 },
     { p0: 6,  p1: 5,  name: 'night + dynamic fog',       cite: 'D_800A9F94 (field_E=3)',         kind: 0 },
-    { p0: 9,  p1: 9,  name: 'nowheres rust',             cite: 'D_800A9F98; map7_s03_3.c:3109',  kind: 0 },
-    { p0: 6,  p1: 6,  name: 'pure night',                cite: 'D_800A9F9C; map2_s00.c:1352',    kind: 0 },
+    { p0: 9,  p1: 9,  name: 'nowheres rust',             cite: 'D_800A9F98; map7_s03_3.c:7481',  kind: 0 },
+    { p0: 6,  p1: 6,  name: 'pure night',                cite: 'D_800A9F9C; map2_s00.c:1429',    kind: 0 },
     { p0: 3,  p1: 3,  name: 'flashlight pair',           cite: 'D_800A9FA0',                     kind: 0 },
     { p0: 5,  p1: 5,  name: 'dynamic-fog pair',          cite: 'D_800A9FA4',                     kind: 0 },
-    { p0: 18, p1: 18, name: 'bright spotlight pair',     cite: 'map7_s03_3.c:953',               kind: 1 },
-    { p0: 4,  p1: 4,  name: 'nightmare flashlight',      cite: 'map6_s02_2.c:1061 map3_s01:412', kind: 1 },
-    { p0: 16, p1: 16, name: 'dim flashlight pair',       cite: 'map3_s02_2:267 map6_s01_2:190',  kind: 1 },
-    { p0: 13, p1: 13, name: 'dusk street',               cite: 'map0_s02_ev:173 map2_s00:2337',  kind: 1 },
-    { p0: 6,  p1: 12, name: 'night + interior fl',       cite: 'map4_s05.c:511',                 kind: 1 },
-    { p0: 15, p1: 15, name: 'dark red flashlight',       cite: 'map4_s04_2.c:262',               kind: 1 },
-    { p0: 19, p1: 4,  name: 'blue night + nightmare fl', cite: 'map1_s06.c:68',                  kind: 1 },
+    { p0: 18, p1: 18, name: 'bright spotlight pair',     cite: 'map7_s03_3.c:5274',               kind: 1 },
+    { p0: 4,  p1: 4,  name: 'nightmare flashlight',      cite: 'map6_s02_2.c:1087 map3_s01.c:439', kind: 1 },
+    { p0: 16, p1: 16, name: 'dim flashlight pair',       cite: 'map3_s02_2.c:330 map6_s01_2.c:268',  kind: 1 },
+    { p0: 13, p1: 13, name: 'dusk street',               cite: 'map0_s02_events.c:183 map2_s00.c:2346',  kind: 1 },
+    { p0: 6,  p1: 12, name: 'night + interior fl',       cite: 'map4_s05.c:526',                 kind: 1 },
+    { p0: 15, p1: 15, name: 'dark red flashlight',       cite: 'map4_s04_2.c:335',               kind: 1 },
+    { p0: 19, p1: 4,  name: 'blue night + nightmare fl', cite: 'map1_s06.c:92',                  kind: 1 },
     { p0: 6,  p1: 20, name: 'night + map4_s03 fl',    cite: 'map4_s03.c:1830',                kind: 1 },
-    { p0: 14, p1: 14, name: 'rust/brown flashlight',     cite: 'map4_s01_2.c:1077',              kind: 1 },
-    { p0: 11, p1: 11, name: 'red darkness',              cite: 'map4_s01_2.c:744 (blend)',       kind: 2 },
-    { p0: 17, p1: 17, name: 'THICK fog room',            cite: 'map7_s03_3.c:3083 (blend)',      kind: 2 },
-    { p0: 10, p1: 10, name: 'lighter-equipped',          cite: 'map0_s00_2.c:1022 (blend)',      kind: 2 },
-    { p0: 7,  p1: 9,  name: 'thick -> rust mix',         cite: 'map3_s05.c:414 (blend)',         kind: 2 },
-    { p0: 7,  p1: 7,  name: 'night THICK pair',          cite: 'map3_s02_2.c:309 (blend)',       kind: 2 },
+    { p0: 14, p1: 14, name: 'rust/brown flashlight',     cite: 'map4_s01_2.c:1185',              kind: 1 },
+    { p0: 11, p1: 11, name: 'red darkness',              cite: 'map4_s01_2.c:854 (blend)',       kind: 2 },
+    { p0: 17, p1: 17, name: 'THICK fog room',            cite: 'map7_s03_3.c:7452 (blend)',      kind: 2 },
+    { p0: 10, p1: 10, name: 'lighter-equipped',          cite: 'map0_s00_2.c:934 (blend)',      kind: 2 },
+    { p0: 7,  p1: 9,  name: 'thick -> rust mix',         cite: 'map3_s05.c:443 (blend)',         kind: 2 },
+    { p0: 7,  p1: 7,  name: 'night THICK pair',          cite: 'map3_s02_2.c:372 (blend)',       kind: 2 },
   ];
   const SH_PAIR_COUNT = SH_PAIR_LIST.length;   /* 24 */
   const SH_PRESET_COUNT = 21;
@@ -5797,7 +5805,7 @@ window.SHUI = (function () {
       <button class="wcell" data-w="3">Snow<small>wind 2</small></button>
       <button class="wcell" data-w="4">Snow<small>wind 3</small></button>
       <button class="wcell" data-w="5">Rain<small>wind 0</small></button>
-      <button class="wcell game" data-w="6" title="the game's own street event arg (map0_s00_2.c:1679)">Rain<small>wind 1 ★</small></button>
+      <button class="wcell game" data-w="6" title="the game's own street event arg (map0_s00_2.c:1541)">Rain<small>wind 1 ★</small></button>
       <button class="wcell" data-w="7">Rain<small>wind 2</small></button>
       <button class="wcell" data-w="8">Rain<small>wind 3</small></button>
     </div>
