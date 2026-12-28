@@ -1237,6 +1237,24 @@ typedef struct { int step, fnGroup; } Sh1DmsSemFireKill;
 typedef struct { int step, fnGroup, sizeQ12, jitterQ12, flags, emitters,
                  tail; } Sh1DmsSemUfoSpawn;
 #define SH1_DMS_SEM_UFOSPAWNS 8
+/* W201 (hum): THE SAUCER-HUM ENVELOPE ROWS — the five Channeling-
+ * Stone drivers' looping Sfx_Unk1467 drone, driven per-tick by
+ * Sd_SfxAttributesUpdate (sd_call.c:502-583; ONE row per driver fn —
+ * the extractor's strict-composite law, tools/gen_driver_semantics.py
+ * sweep_hum_loop). fadeForm: 0 = the fade at steps >= 10 (UFO1-4) /
+ * 1 = the fade at steps == 11 || == 13 (UFO5, map6_s02_2.c:391);
+ * wobble: 0 UFO1 / 1 UFO2 / 2 UFO3 / 3 UFO4 (the dead-code form —
+ * pitch 0) / 4 UFO5 (the double timer advance); timerPhase: 1 = the
+ * wobble timer's += at the FN END (map1_s03.c:1577) / 0 = before the
+ * if-chain; keyOff: 1 = the default clause keys the hum off / 0 = NO
+ * stop (UFO2 — the engine fades it to register 0 and the voice leaks
+ * SILENTLY, map4_s05.c:475-489 — the owner's "full volume forever"
+ * was the port artifact of the missing envelope family). The corpus
+ * max is 1 row per driver; 4 is the loud-reject bound. */
+typedef struct { int step, fnGroup, sfxId, initAtt, rampUpRateQ12,
+                 rampUpCapQ12, rampDownRateQ12, fadeForm, wobble,
+                 timerPhase, doubleDt, keyOff; } Sh1DmsSemHumLoop;
+#define SH1_DMS_SEM_HUMLOOPS 4
 /* W181 (blood audit): THE CUTSCENE BLOOD FAMILY — the case bodies'
  * func_8005F6B0 splash / func_800625F4 pool / func_8005E70C clear
  * rows (env_effects.c:782-1089/:1861-1882/:311-344). The corpus sites:
@@ -1426,6 +1444,22 @@ typedef struct Sh1DmsPlayer {
     int32_t           semUfoTailAccQ12;
     int               semUfoBobDir;
     int               semUfoLastStep;
+    /* W201 (hum): the saucer-hum envelope rows + the walk-side law state
+     * — semHumVolQ12 = the driver's own D_800xxxxx envelope accumulator
+     * (map1_s03.c:1488/:1463-1468, map4_s05.c:369/:332-352, map5_s01.c
+     * :839/:805-824, map6_s01_2.c:732/:699-716, map6_s02_2.c:433/:391-
+     * 408 — zeroed at the case-0 entry, held across the steps),
+     * semHumTQ12 = the wobble timer (D_800E201C/D_800D7D6C/D_800F0360/
+     * D_800D41B4/D_800D3C90 — reset at case 0, advanced per the row's
+     * timerPhase/doubleDt law), semHumKeyed = the case-0 key-on latch
+     * (the initial attenuation 255 fires ONCE at the step-0 entry,
+     * after the sfxCalls row's SD_Call) */
+    Sh1DmsSemHumLoop  semHumLoops[SH1_DMS_SEM_HUMLOOPS];
+    int               semHumLoopsN;
+    int32_t           semHumVolQ12;
+    int32_t           semHumTQ12;
+    int               semHumKeyed;
+    int               semHumLastStep;
     /* W181: the case bodies' blood rows (the splash/pool/clear of the
      * func_8005F6B0/func_800625F4/func_8005E70C family) + the LAST3
      * re-fire accumulator (the engine's sysStateStepData[0] twin,
@@ -2272,6 +2306,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semUfoTailAccQ12 = 0;
                 p->semUfoBobDir = 0;
                 p->semUfoLastStep = -99;
+                p->semHumLoopsN = 0;      /* W201: the hum rows + the
+                                          * envelope state re-arm too */
+                p->semHumVolQ12 = 0;
+                p->semHumTQ12 = 0;
+                p->semHumKeyed = 0;
+                p->semHumLastStep = -99;
                 p->semBloodSplashN = 0;  /* W181: the blood rows re-arm
                                           * with the rest */
                 p->semBloodPoolsN = 0;
@@ -3210,6 +3250,53 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             r->flags = flags;
                             r->emitters = emitters;
                             r->tail = tail;
+                        }
+                    }
+                    /* W201 (hum): the saucer-hum envelope rows — same
+                     * embed-first law (ONE row per driver fn; the
+                     * dedupe key mirrors the generator's: (fnGroup,
+                     * sfxId)). The fadeForm/wobble strings are the
+                     * extractor's own; the Q12 constants ride as ints. */
+                    {
+                        const JValue *hj = jarr(drv, "humLoops");
+                        for (int i = 0; i < jcount(hj); i++) {
+                            const JValue *rv = jat(hj, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semHumLoopsN >=
+                                SH1_DMS_SEM_HUMLOOPS) break;
+                            int step = jint(rv, "step", 0);
+                            int fg = jint(rv, "fnGroup", 0);
+                            int sfxId = jint(rv, "sfxId", 1467);
+                            int dup = 0;
+                            for (int e = 0; e < p->semHumLoopsN && !dup; e++)
+                                if (p->semHumLoops[e].fnGroup == fg &&
+                                    p->semHumLoops[e].sfxId == sfxId)
+                                    dup = 1;
+                            if (dup) continue;
+                            Sh1DmsSemHumLoop *r =
+                                &p->semHumLoops[p->semHumLoopsN++];
+                            memset(r, 0, sizeof(*r));
+                            r->step = step;
+                            r->fnGroup = fg;
+                            r->sfxId = sfxId;
+                            r->initAtt = jint(rv, "initAtt", 255);
+                            r->rampUpRateQ12 =
+                                jint(rv, "rampUpRateQ12", 1024);
+                            r->rampUpCapQ12 =
+                                jint(rv, "rampUpCapQ12", 4080);
+                            r->rampDownRateQ12 =
+                                jint(rv, "rampDownRateQ12", 2048);
+                            r->fadeForm = strcmp(jstr(rv, "fadeForm",
+                                                      "ge10"),
+                                                 "eq11eq13") ? 0 : 1;
+                            const char *wb = jstr(rv, "wobble", "ufo1");
+                            r->wobble = !strcmp(wb, "ufo2") ? 1 :
+                                        !strcmp(wb, "ufo3") ? 2 :
+                                        !strcmp(wb, "ufo4") ? 3 :
+                                        !strcmp(wb, "ufo5") ? 4 : 0;
+                            r->timerPhase = jint(rv, "timerPhase", 0);
+                            r->doubleDt = jint(rv, "doubleDt", 0);
+                            r->keyOff = jint(rv, "keyOff", 0);
                         }
                     }
                 }
@@ -4479,6 +4566,11 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semUfoTailAccQ12 = 0;
     p->semUfoBobDir = 0;
     p->semUfoLastStep = -99;
+    p->semHumLoopsN = 0;   /* W201: same reset law — the hum rows */
+    p->semHumVolQ12 = 0;
+    p->semHumTQ12 = 0;
+    p->semHumKeyed = 0;
+    p->semHumLastStep = -99;
     p->semBloodSplashN = 0;   /* W181: same reset law — the blood rows
                               * re-arm from zero */
     p->semBloodPoolsN = 0;
@@ -4831,6 +4923,24 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->flags = d->ufoSpawns[i].flags;
         t->emitters = d->ufoSpawns[i].emitters;
         t->tail = d->ufoSpawns[i].tail;
+    }
+    /* W201 (hum): the saucer-hum envelope rows (the compiled k_semCHumLoops
+     * twin of the embed's humLoops[] — the embed-first fallback) */
+    for (int i = 0; i < d->nHumLoops &&
+         p->semHumLoopsN < SH1_DMS_SEM_HUMLOOPS; i++) {
+        Sh1DmsSemHumLoop *t = &p->semHumLoops[p->semHumLoopsN++];
+        t->step = d->humLoops[i].step;
+        t->fnGroup = d->humLoops[i].fnGroup;
+        t->sfxId = d->humLoops[i].sfxId;
+        t->initAtt = d->humLoops[i].initAtt;
+        t->rampUpRateQ12 = d->humLoops[i].rampUpRateQ12;
+        t->rampUpCapQ12 = d->humLoops[i].rampUpCapQ12;
+        t->rampDownRateQ12 = d->humLoops[i].rampDownRateQ12;
+        t->fadeForm = d->humLoops[i].fadeForm;
+        t->wobble = d->humLoops[i].wobble;
+        t->timerPhase = d->humLoops[i].timerPhase;
+        t->doubleDt = d->humLoops[i].doubleDt;
+        t->keyOff = d->humLoops[i].keyOff;
     }
     /* W181 (blood audit): the cutscene blood rows (k_semCBloodSplashes/
      * k_semCBloodPools/k_semCBloodClears — the compiled twins of the
@@ -7594,69 +7704,6 @@ static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
  * per-driver latch twins (UFO2's D_800D7D95 vy-bob direction,
  * UFO3's D_800F035D teleport latch — one driver per arm, never both).
  */
-/* W203-B: THE SAUCER-HUM FAMILY — Sd_SfxAttributesUpdate's first walk
- * caller: UFO2's hum (map4_s05.c func_800D6BC0, :323-390, VERBATIM —
- * the envelope + wobble block runs at the fn TOP each call, BEFORE the
- * switch):
- *   tmp0 = D_800D7D6C (the wobble phase acc); tmp1 = tmp0 >> 1;
- *   sin0 = Sin(tmp1); cos0 = Cos(tmp0 >> 4);
- *   pitch = ((sin0*2) + cos0 + Cos(Cos(tmp1))) >> 9;
- *   D_800D7D6C += g_DeltaTime;
- *   steps >= 10: acc -= Q12_MULT_PRECISE(dt, Q12(0.5f)), floor 0,
- *                update(1467, 0, ~(acc>>4), pitch);
- *   steps > 0:    acc += Q12_MULT_PRECISE(dt, Q12(0.25f)), cap Q12(0.9961f)
- *                = 4080, update(1467, 0, ~(acc>>4), pitch);
- *   case 0 (the entry): SD_Call(1467) [the walk's own k_semCSfx row
- *            fires it] + update(1467, 0, Q8_CLAMPED(1.0f) = 255 = MUTE,
- *            0) + BOTH accs = 0.
- *   NO stop site — the engine leaves the hum LOOPING but MUTED (the
- *   fade-out's floor: acc=0 -> vol=~0=255 -> convertedVol=0).
- *   The VOLUME law: volMin -110 -> volumeLeft = 17; the vol arg is the
- *   u8 INVERTED form ~(acc>>4) — acc=0 -> 255 (MUTE) growing to acc=
- *   4080 -> 0 (full): the fade-IN, and the >=10 ramp back to MUTE
- *   (the engine's own muted-forever after the sighting). The pitch
- *   wobble rides the update's relative law (base + pitch*2).
- *   The remaining four drivers (UFO1/3/4/5) follow the same twin —
- *   the next wave's rows (the W203 record's remains list). */
-static int32_t s_humWobbleQ12 = 0;   /* D_800D7D6C — the wobble phase */
-static int32_t s_humAccQ12 = 0;     /* D_800D7D70 — the envelope acc  */
-static int s_humLastStep = -1;
-static void sem_hum_tick(Sh1DmsPlayer *p, int step, double dt) {
-    if (!p->semSegDms[0] || strcmp(p->semSegDms, "UFO2") != 0) return;
-    const int32_t dtQ12 = DMS_DT_Q12(dt);
-    if (step != s_humLastStep) {
-        s_humLastStep = step;
-        if (step == 0) {
-            /* case 0's own pair: the SD_Call fires via the walk's
-             * k_semCSfx row; the MUTE call + both clears are here
-             * (map4_s05.c:360-366) */
-            sh1_audio_sfx_attributes_update(1467, 0, 255, 0);
-            s_humWobbleQ12 = 0;
-            s_humAccQ12 = 0;
-        }
-    }
-    /* the fn-TOP wobble block (every call — the phase advances before
-     * the envelope's update reads it, map4_s05.c:323-329) */
-    int32_t tmp0 = s_humWobbleQ12;
-    int32_t tmp1 = tmp0 >> 1;
-    int32_t sin0 = sh_math_sin(tmp1);
-    int32_t cos0 = sh_math_cos(tmp0 >> 4);
-    int32_t pitch = ((sin0 * 2) + cos0 +
-                     sh_math_cos(sh_math_cos(tmp1))) >> 9;
-    s_humWobbleQ12 += dtQ12;
-    if (step >= 10) {
-        s_humAccQ12 -= (int32_t)(((int64_t)dtQ12 * 2048) >> 12);  /* Q12(0.5) */
-        if (s_humAccQ12 < 0) s_humAccQ12 = 0;
-        sh1_audio_sfx_attributes_update(
-            1467, 0, (~(s_humAccQ12 >> 4)) & 0xFF, pitch);
-    } else if (step > 0) {
-        s_humAccQ12 += (int32_t)(((int64_t)dtQ12 * 1024) >> 12); /* Q12(0.25) */
-        if (s_humAccQ12 > 4080) s_humAccQ12 = 4080;  /* Q12(0.9961f) */
-        sh1_audio_sfx_attributes_update(
-            1467, 0, (~(s_humAccQ12 >> 4)) & 0xFF, pitch);
-    }
-}
-
 static void sem_ufo_tick(Sh1DmsPlayer *p, int step, double dt) {
     const int fn = p->semFnIdx;
     if (p->semUfoSpawnsN == 0) return;
@@ -7875,6 +7922,202 @@ static void sem_ufo_tick(Sh1DmsPlayer *p, int step, double dt) {
                        r->tail ? ", acc " : "",
                        r->tail ? " mask " : "", r->tail ? tmask : 0);
         }
+    }
+}
+
+/* ==================================================================== */
+/* W201 (hum): THE SAUCER-HUM ENVELOPE — the five Channeling-Stone      */
+/* drivers' looping Sfx_Unk1467 drone, driven per game tick through     */
+/* sh1_audio_sfx_attributes_update (the Sd_SfxAttributesUpdate twin,     */
+/* sd_call.c:502-583). ONE row per driver (embed-first, the compiled     */
+/* k_semCHumLoops twin the fallback); the per-tick law:                 */
+/*                                                                      */
+/*   case 0      the entry one-shots fired the sfxCalls row's SD_Call     */
+/*              (the KEY-ON, at FULL volume — SD_Call's vol 0 form,      */
+/*              sd_call.c:121-125) EARLIER THIS TICK; the hum tick then  */
+/*              fires the INITIAL attenuation r->initAtt (255 = SILENT, */
+/*              the fade-in start) ONCE and clears the envelope + the   */
+/*              wobble timer (the case-0 resets: map1_s03.c:1487-1489,   */
+/*              map4_s05.c:368-370, map5_s01.c:838-840, map6_s01_2.c:    */
+/*              731-733, map6_s02_2.c:432-434).                          */
+/*   steps > 0  vol += dt*Q12(0.25f) capped Q12(0.9961f) = 4080 (the      */
+/*              ramp-in — SILENT -> FULL over ~4.0 s); the fade branch   */
+/*              (fadeForm 0: steps >= 10, map1_s03.c:1452 / map4_s05.c:  */
+/*              :332 / map5_s01.c:805 / map6_s01_2.c:699; fadeForm 1:    */
+/*              steps == 11 || == 13, map6_s02_2.c:391) vol -= dt*       */
+/*              Q12(0.5f) floored 0 (the fade-out, ~2.0 s to silence).   */
+/*              The update passes ~(vol >> 4) as the u8 attenuation     */
+/*              (att 0 = FULL, 255 = SILENT).                            */
+/*   wobble     the per-driver pitch composition (the row's wobble form, */
+/*              all through the verbatim 12-bit sine LUT — sh_sine_     */
+/*              table.h, Math_Sin/Cos, libkmath.s:19-50):               */
+/*                0 UFO1  ((Sin(t>>2)*2) + Cos(t>>4) +                    */
+/*                        Cos(Sin((t>>2)*2))) >> 9 (map1_s03.c:1446-     */
+/*                        1452; the timer += dt at the FN END :1577 —    */
+/*                        timerPhase 1)                                  */
+/*                1 UFO2  ((Sin(t>>1)*2) + Cos(t>>4) +                    */
+/*                        Cos(Cos(t>>1))) >> 9 (map4_s05.c:318-330)      */
+/*                2 UFO3  (((Sin(t>>2)*2) + Sin(t>>3)) +                  */
+/*                        Sin(Cos(t>>4))) >> 8 (map5_s01.c:796-804)     */
+/*                3 UFO4  pitch 0 ALWAYS (map6_s01_2.c:686-695: the      */
+/*                        wobble math is dead code — the results are     */
+/*                        discarded)                                    */
+/*                4 UFO5  ((Sin(t>>3)*2) + Cos(t>>4) +                    */
+/*                        Sin(Cos(t>>4))) >> 9 with the DOUBLE timer     */
+/*                        advance (map6_s02_2.c:375-385, t += dt twice  */
+/*                        :386-387)                                     */
+/*   key-off    the sfxCalls stop rows own it (UFO1 map1_s03.c:1573,    */
+/*              UFO3 map5_s01.c:1036, UFO4 map6_s01_2.c:849, UFO5's     */
+/*              non-469 default map6_s02_2.c:567); UFO2 has NO stop      */
+/*              (map4_s05.c:475-489) — the hum fades to register 0 and  */
+/*              the voice leaks SILENTLY, the engine's own law. THIS    */
+/*              IS THE UFO2 VERDICT'S FIX: the owner's "full volume     */
+/*              forever" was the port artifact of the key-on row firing  */
+/*              at FULL volume with the whole envelope family absent —  */
+/*              with this law the hum fades in, wobbles, and fades to   */
+/*              silence; only the inaudible keyed-on voice remains.     */
+/*                                                                      */
+/* W205 (the union note): this general form REPLACED the W203-B era's   */
+/* UFO2-only tick — the earlier law gated the whole tick on the ACTIVE- */
+/* DMS segment name (`if (!p->semSegDms[0] ||                            */
+/* strcmp(p->semSegDms, "UFO2") != 0) return;`) and hardcoded the row     */
+/* values (1467/255/1024/4080/2048/ge10/ufo2/timerPhase 0/no-stop); the */
+/* rows now carry the same five constants per driver and the row        */
+/* lookup (fnGroup) replaces the name gate — UFO2's E2E law is the      */
+/* SAME (the row's fields are the old literals verbatim).              */
+/* ==================================================================== */
+static int sem_hum_wobble(const Sh1DmsSemHumLoop *r, int32_t t) {
+    switch (r->wobble) {
+    case 0:  {   /* UFO1 — map1_s03.c:1446-1452 */
+        const int32_t tmp1 = t >> 2;
+        const int32_t sin0 = sh_math_sin(tmp1);
+        const int32_t cos0 = sh_math_cos(t >> 4);
+        return ((sin0 * 2) + cos0 +
+                sh_math_cos(sh_math_sin(tmp1 * 2))) >> 9;
+    }
+    case 1:  {   /* UFO2 — map4_s05.c:318-330 */
+        const int32_t tmp1 = t >> 1;
+        const int32_t sin0 = sh_math_sin(tmp1);
+        const int32_t cos0 = sh_math_cos(t >> 4);
+        const int32_t pitch = ((sin0 * 2) + cos0 +
+                 sh_math_cos(sh_math_cos(tmp1))) >> 9;
+        return pitch;
+    }
+    case 2:  {   /* UFO3 — map5_s01.c:796-804 */
+        const int32_t sin0 = sh_math_sin(t >> 2);
+        const int32_t sin1 = sh_math_sin(t >> 3);
+        return (((sin0 * 2) + sin1) +
+                sh_math_sin(sh_math_cos(t >> 4))) >> 8;
+    }
+    case 4:  {   /* UFO5 — map6_s02_2.c:375-385 */
+        return ((sh_math_sin(t >> 3) * 2) + sh_math_cos(t >> 4) +
+                sh_math_sin(sh_math_cos(t >> 4))) >> 9;
+    }
+    default:     /* 3 = UFO4 — the dead-code form, pitch 0 always */
+        return 0;
+    }
+}
+
+static void sem_hum_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const int fn = p->semFnIdx;
+    /* the row lookup: embed-first, the compiled twin the fallback (the
+     * fire family's law — the GLB embeds that predate W201 carry no
+     * humLoops, so the compiled table serves them) */
+    const Sh1DmsSemHumLoop *r = NULL;
+    for (int i = 0; i < p->semHumLoopsN; i++)
+        if (p->semHumLoops[i].fnGroup == fn) {
+            r = &p->semHumLoops[i];
+            break;
+        }
+    if (!r) {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        if (!cd || !cd->nHumLoops) return;
+        for (int i = 0; i < cd->nHumLoops; i++)
+            if (cd->humLoops[i].fnGroup == fn) {
+                static Sh1DmsSemHumLoop tmp;
+                const Sh1SemCHumLoop *s = &cd->humLoops[i];
+                tmp.step = s->step;  tmp.fnGroup = s->fnGroup;
+                tmp.sfxId = s->sfxId;  tmp.initAtt = s->initAtt;
+                tmp.rampUpRateQ12 = s->rampUpRateQ12;
+                tmp.rampUpCapQ12 = s->rampUpCapQ12;
+                tmp.rampDownRateQ12 = s->rampDownRateQ12;
+                tmp.fadeForm = s->fadeForm;  tmp.wobble = s->wobble;
+                tmp.timerPhase = s->timerPhase;
+                tmp.doubleDt = s->doubleDt;  tmp.keyOff = s->keyOff;
+                r = &tmp;
+                break;
+            }
+        if (!r) return;
+    }
+    if (step != r->step) {
+        if (step < 0) return;   /* the default: the engine's driver has
+                                * already left (SysWork_StateSetNext,
+                                * map1_s03.c:1561) — no update fires; the
+                                * stop rows own the key-off */
+    }
+    const int32_t dtQ12 = DMS_DT_Q12(dt);
+    p->semHumLastStep = step;
+    if (step == r->step) {
+        /* the case-0 tick: the key-on already fired (the sfxCalls
+         * row's SD_Call, the entry one-shots earlier this tick); the
+         * INITIAL attenuation + the case-0 resets fire ONCE — the
+         * engine's literal form (Q8_CLAMPED(1.0f) = 255 = MUTE,
+         * map4_s05.c:366-367; the rows carry it as initAtt):
+         * sh1_audio_sfx_attributes_update(1467, 0, 255, 0) */
+        if (!p->semHumKeyed) {
+            p->semHumKeyed = 1;
+            sh1_audio_sfx_attributes_update(r->sfxId, 0, r->initAtt, 0);
+            p->semHumVolQ12 = 0;
+            p->semHumTQ12 = 0;
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step 0: the saucer hum keyed + the "
+                       "initial attenuation %d (Sd_SfxAttributesUpdate, "
+                       "sd_call.c:502-583)\n", r->initAtt);
+        }
+    } else if (step > 0 || (r->fadeForm == 1 &&
+                           (step == 11 || step == 13))) {
+        /* the envelope branches — EVERY tick the driver holds (the
+         * engine's own if-chain, run before the switch). The row
+         * rates in their UFO2 literal form (the fields carry the
+         * same Q12 constants the engine spells inline): rampUpRateQ12
+         * = 1024 -> vol += (dtQ12 * 1024) >> 12 (Q12(0.25f)/s);
+         * rampDownRateQ12 = 2048 -> vol -= (dtQ12 * 2048) >> 12
+         * (Q12(0.5f)/s); the cap rampUpCapQ12 = 4080
+         * (Q12(0.9961f)) — DMS_Q12_MULT_PRECISE is the same
+         * (int64) product >> 12 the old inline spellings wrote. */
+        const int isFade =
+            r->fadeForm == 0 ? step >= 10 : (step == 11 || step == 13);
+        if (isFade) {
+            p->semHumVolQ12 -= DMS_Q12_MULT_PRECISE(dtQ12,
+                                                   r->rampDownRateQ12);
+            if (p->semHumVolQ12 < 0) p->semHumVolQ12 = 0;
+        } else {
+            p->semHumVolQ12 += DMS_Q12_MULT_PRECISE(dtQ12,
+                                                   r->rampUpRateQ12);
+            if (p->semHumVolQ12 > r->rampUpCapQ12)
+                p->semHumVolQ12 = r->rampUpCapQ12;
+        }
+        const int pitch = sem_hum_wobble(r, p->semHumTQ12);
+        /* timerPhase 0: the engine advances the timer BETWEEN the pitch
+         * calc and the if-chain (map4_s05.c:330, map5_s01.c:803,
+         * map6_s01_2.c:697, map6_s02_2.c:386-387 — twice for UFO5) */
+        if (r->timerPhase == 0) {
+            p->semHumTQ12 += dtQ12;
+            if (r->doubleDt) p->semHumTQ12 += dtQ12;
+        }
+        /* ~(vol >> 4) as u8: the one's complement of the natural Q8
+         * volume (att 0 = FULL, 255 = SILENT) */
+        const int att =
+            (255 - (p->semHumVolQ12 >> 4)) & 0xFF;
+        sh1_audio_sfx_attributes_update(r->sfxId, 0, att, pitch);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: the saucer hum envelope vol "
+                   "%d/4080 (att %d), wobble pitch %d\n",
+                   step, p->semHumVolQ12, att, pitch);
+        /* timerPhase 1: the engine advances the timer at the FN END
+         * (map1_s03.c:1577 — every tick, the case-0 reset above has
+         * already run) */
+        if (r->timerPhase == 1) p->semHumTQ12 += dtQ12;
     }
 }
 
@@ -10315,10 +10558,11 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * map6_s04_2.c:2519-2522/:2531-2535). */
         sem_smoke_tick(p, step);
 
-        /* (b1.45b) W203-B: THE SAUCER-HUM ENVELOPE — the UFO drivers'
-         * fn-TOP Sd_SfxAttributesUpdate block (UFO2 first, the
-         * map4_s05.c:323-390 law; the fn-TOP block runs BEFORE the
-         * switch — placed before sem_ufo_tick's same-slot call). */
+        /* (b1.45b) W203-B/W201: THE SAUCER-HUM ENVELOPE — the UFO
+         * drivers' fn-TOP Sd_SfxAttributesUpdate block (the five-driver
+         * rows: the map4_s05.c:323-390 UFO2 law verbatim + the four
+         * siblings; the fn-TOP block runs BEFORE the switch — placed
+         * before sem_ufo_tick's same-slot call). */
         sem_hum_tick(p, step, dt);
 
         /* (b1.45b) W199: THE PER-FRAME SAUCER LOOP — the UFO drivers'
