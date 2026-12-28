@@ -20046,3 +20046,76 @@ lightning_table_check.py hardcoded-rip-path fix (the pre-existing authoring-mach
 FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY;
 VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
 THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
+
+## SESSION W205 RECORD (2026-12-29, rebuilt after the sandbox loss) — THE BOSS-SEED FAMILY + THE HARNESS-BATTERY RESTORATION (2 PRs #1082/#1083, the honest distance verdict)
+
+THE SESSION'S SHAPE: launched from the W201-ENEMY queue (the audit's 7-PR next-session
+list, #1054's body), the W203 remains, and the user's standing cutscene-display-path
+order. The first authoring pass (W205) completed both fixes, built, and gated them —
+then the SESSION DIED at the verification-wave launch (the parallel agents never
+returned; the sandbox was restored to an ANCIENT snapshot). The re-established
+ground truth: BOTH commits were LOST (never pushed — the violation of the
+consistent-push commandment, paid for in full), main had advanced v33.373 ->
+v33.379 (the concurrent W206 fleet landed #1076-#1079: lightcon/seedadv/glbfact2/
+incubus; the W207 fleet holds #1070-#1072/#1075/#1081), and the W206 continuation
+record's remains queue still lists "the incubus PR-1/2/3" — my work was NOT
+duplicated. REBUILT BOTH from the live tree (the W206 PuppetNurse/PuppetDoctor rows
+folded in: alphaReset 0 — their Init writes no anim.alpha line, verified live
+against puppet_nurse.c:113-167), PUSHED AFTER EVERY COMMIT this time, re-gated,
+re-batteried.
+
+THE TWO PRS:
+1. **#1082 — THE FINALE-BOSS SEED FAMILY (W201-ENEMY PR-1)**: the 9444 zeroed-slot
+   class's controller seed — Incubus ANIM_STATUS(IncubusAnim_3,false)@338
+   (incubus.c:115, the alpha reset :70), MonsterIncubator ANIM_STATUS(
+   MonsterIncubatorAnim_2,false)@115 (monster_incubator.c:468, alpha :436),
+   LittleIncubus ANIM_STATUS(LitteIncubusAnim_1,true)@0 (little_incubus.c:16,
+   alpha :13 + the D_800EDA00 reset :17) — the new alphaReset table field carries
+   each Init's own alpha=0 line; the stateStep-agnostic (-1) rows ride the
+   stateStep-unconditional seed law (incubus.c:103-113). THE TWIN RESOLUTION: the
+   new sh1_anm_chara_spawn_seed(charaName, controllerName, stateStep) split —
+   the chain's case-8 else branch (the no-vial god path, map7_s03_3.c:5453 spawn +
+   :5454 func_800E9498 swap) seeds the "Incubator" row's instances with the
+   MONSTERINCUBATOR row (charaUpdateFuncs[Chara_Incubator] = MonsterIncubator_
+   Update, :8092-8095; the 9498 sites are ONLY :5454/:5504 — both the no-vial
+   case-8/default bodies, the walk/embed spawns never swap). The honest no-rows:
+   Incubator (incubator.c:66-69 — no anim at None; Init = the bare collision reset
+   :104-107) and BloodyIncubator (bloody_incubator.c:127-130). THE WRONG-TWIN
+   DEFECT'S SEED HALF lands here; its SetState-resolution half stays the W201
+   queue's PR-6. Gate w205_boss_seeds_test.py ALL PASS (the decomp law re-read
+   live; the rows; the split; the compiled rows + the idempotent regen; the E2E
+   loud-SKIP — no processed GLBs in this sandbox, the CDN sample is raw
+   ILM/TIM/PLM). Battery 16/16, build 0 warnings.
+2. **#1083 — THE HARNESS-BATTERY RESTORATION (a PRE-EXISTING main breakage)**:
+   2506fc0 (W199) added sh1_dms.c's UFO extern block without the harness stubs —
+   EIGHT harnesses fail at ld on main TODAY (dms_dump 1 symbol; w156 the W206
+   trio; w161/w181/w192 the full set; w198_anm_reject/shiftmask + w190 the
+   real-anm variant). The W206 externs grew the set: sh1_anm_npc_set_status_seed/
+   set_unlock (sh1_dms.c:838-840) + sh1_cutscene_light_fixed_pose (:7438). The
+   fix: three deliberate stub classes (the four no-real-module harnesses get the
+   full 11; the three real-sh1_anm.c harnesses get UFO+lightcon ONLY — stubbing
+   the seed variants there is a REDEFINITION, hit and fixed during authoring;
+   w156 keeps its real sh1_ufo.c and takes the trio; w190 + its own pre-existing
+   mapdata pair, g_mapdataPlaneY initialized to sh1_mapdata.c:678's -1e30
+   sentinel). Gate w205_harness_stubs_test.py ALL PASS (all 11 sh1_dms.c
+   harnesses compile+link in the runners' own command form); the seven
+   previously-broken runners now PASS (w192/w181/w161-numeric/w198 both/w190/
+   w156). NO production code touched.
+
+THE REBUILT-SESSION LESSON (embedded for the future): COMMIT + PUSH IMMEDIATELY —
+the first pass's two commits died unpushed in the sandbox wipe; the rebuild cost
+a full re-verification pass. The push-after-every-commit law is now exercised.
+
+THE W201-ENEMY QUEUE'S STATE after this session + the concurrent fleets: PR-1
+(#1082, this session), PR-4 (#1071/#1079, the W206/W207 fleet), PR-5/PR-6/PR-7 +
+PR-2/PR-3 REMAIN (the Incubus state-map rows, the controller-arm rows — the
+DD9B0/DD9D4/DD9F8/DFB50/DFB74 family that would drive the finale bosses past
+their seeds, the LITL scale pulse, the twin-swap SetState resolution, the
+Bloodsucker SFX pair).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL
+WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP
+LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
+THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE
+API RESPONSE; COMMIT + PUSH IMMEDIATELY (THE W205 LESSON); ENGLISH ONLY.**
