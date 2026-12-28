@@ -4,8 +4,9 @@
 
 The engine compiles maps/common/particles/particle.c PER MAP OVERLAY. The
 MAP5_S00 || MAP6_S03 (sewer — the DR*/DRU* rooms) build of the RAIN laws
-differs from the generic rain build in FOUR places; the PoC's rain port
-carried only the generic form everywhere (audit W189-C4, fix W189-D/F4):
+differs from the generic rain build in FIVE places; the PoC's rain port
+carried only the generic form everywhere (audit W189-C4, fix W189-D/F4;
+the fifth — the streak COLOR — audit W198-E F1, fix W198-F5):
 
   1. Particle_Spawn case 1 (particle.c:3551-3557):
        #if defined(MAP5_S00) || defined(MAP6_S03)
@@ -26,6 +27,18 @@ carried only the generic form everywhere (audit W189-C4, fix W189-D/F4):
      (pre-update, pos1.vy off the OLD movement.vy); the sewer build stores
      pos1.vy AFTER the vy update (pos0.vy - Q12(0.125f), a FIXED tail, NOT
      movement.vy) and pos1.xz AFTER the vz update.
+  5. Particle_RainDraw's STREAK prim color (particle.c:2789-2807): the
+     non-(drawCase 1||4) arm —
+       #if defined(MAP5_S00) || defined(MAP6_S03)
+           r = (g_WorldEnv_RainColor.r * 3) >> 1;    (per channel — 1.5x)
+       #else
+           r = g_WorldEnv_RainColor.r;               (the raw channel)
+     The u8 domain: g_WorldEnv_RainColor is a CVECTOR (u_char r,g,b,cd —
+     libgte.h:153-155) and the locals r/g/b are u8 (particle.c:2731-2733),
+     so the engine arithmetic is int-promote * 3, >> 1, u8 store (mod-256
+     wrap; the wrap matters only past channel 170). Runtime-gated by the
+     SAME Snow.sewerRain flag the first four laws ride (#962), set at boot
+     from the GLB's envOverlay (MAP5_S00/MAP6_S03, sh1_main.c:7118-7120).
 
 The Q12 truncation law: fixed_point.h:30-31 TO_FIXED(x, shift) =
 (s32)((x) * (1 << (shift))) — the (s32) cast truncates:
@@ -39,19 +52,32 @@ Sections:
   PORT-SOURCE — regex+order asserts over src/sh1_rain.c
                 ($PORT_RAIN overrides — the CONTROL run points it at the
                 pristine origin/main copy, which must FAIL).
-  NUMERIC     — the Q12 truncation law: an independent float32 model
-                (Python struct round-trips) AND a tiny compiled C harness
-                using the REAL TO_FIXED semantics.
+  PORT-COLOR  — the fifth law's port form in src/sh1_water.c
+                ($PORT_WATER overrides — the W198-F5 CONTROL run points
+                it at the pristine origin/main copy: the SEWER-leg gates
+                must FAIL there, the generic-form gate must still PASS —
+                the generic path is byte-identical by construction).
+  CORPUS      — the tracked GLB corpus parsed LIVE (DRU0100 = the sewer
+                room MAP6_S03 field16=2/field17=5 -> drawCase 3 -> the
+                else arm; SPU0401 = the GENERIC rain control MAP4_S03
+                field16=2/field17=6 -> drawCase 3 -> the else arm, raw
+                color; THRF9FD = MAP2_S00 field16=1 -> drawCase 1 -> the
+                fog arm, untouched) + the compiled COLOR harness: the
+                engine's exact u8 expression vs the port's, swept over
+                all 256 channel values, driven by the GLB's own preset
+                rainColor rows.
 
 CONTROL: on pristine origin/main this gate FAILS (no sewer branch in
-rain_spawn / rain_movement_update, the view delta passed unconditionally).
-On the W189-D fix it passes.
+rain_spawn / rain_movement_update, the view delta passed unconditionally;
+W198-F5: no S->sewerRain streak-color gate in sh1_water.c). On the
+W189-D + W198-F5 fixes it passes.
 
 Usage: python3 tools/tests/w189_sewer_rain_test.py   (needs cc)
 Exit:  0 all PASS, 1 any FAIL
 """
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -61,6 +87,8 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 DECOMP = os.environ.get("SH1_DECOMP", "/home/z/my-project/shdecomp")
 PORT_RAIN = os.environ.get("PORT_RAIN",
                            os.path.join(REPO, "src", "sh1_rain.c"))
+PORT_WATER = os.environ.get("PORT_WATER",
+                            os.path.join(REPO, "src", "sh1_water.c"))
 
 GATES = []
 
@@ -211,6 +239,65 @@ def engine_law():
                   "#if defined(MAP5_S00) || defined(MAP6_S03)"
                   == pc[704].strip() and
                   "density = 1;" in pc[705] and "density = 10;" in pc[707])
+
+    # ---- 5: the STREAK COLOR variant (W198-E F1, particle.c:2789-2807) ----
+    fails += gate("particle.c:2789: the streak (case 1) color's fog branch "
+                  "is drawCase 1||4",
+                  "if (D_800C39A0 == 1 || D_800C39A0 == 4)" in pc[2788])
+    fails += gate("particle.c:2791: the fog arm grades ONE channel gray "
+                  "(RainColor.r - fog(depth)>>5)",
+                  "color = g_WorldEnv_RainColor.r - "
+                  "(func_80055A50(depth) >> 5);" in pc[2790])
+    fails += gate("particle.c:2796+2798: the else arm opens the SEWER "
+                  "compile #if",
+                  "else" == pc[2795].strip() and
+                  "#if defined(MAP5_S00) || defined(MAP6_S03)"
+                  == pc[2797].strip())
+    fails += gate("particle.c:2799-2801: the sewer variant is (x*3)>>1 "
+                  "per channel",
+                  "r = (g_WorldEnv_RainColor.r * 3) >> 1;" in pc[2798] and
+                  "g = (g_WorldEnv_RainColor.g * 3) >> 1;" in pc[2799] and
+                  "b = (g_WorldEnv_RainColor.b * 3) >> 1;" in pc[2800])
+    fails += gate("particle.c:2802-2805: the generic arm is the raw channel",
+                  "#else" == pc[2801].strip() and
+                  "r = g_WorldEnv_RainColor.r;" in pc[2802] and
+                  "g = g_WorldEnv_RainColor.g;" in pc[2803] and
+                  "b = g_WorldEnv_RainColor.b;" in pc[2804])
+    fails += gate("particle.c:2731-2733: the locals r/g/b are u8 (the "
+                  "(x*3)>>1 store wraps mod 256)",
+                  pc[2730].split()[:2] == ["u8", "r;"] and
+                  pc[2731].split()[:2] == ["u8", "g;"] and
+                  pc[2732].split()[:2] == ["u8", "b;"])
+    lg_path = decomp_path("include", "psyq", "libgte.h")
+    if os.path.isfile(lg_path):
+        lg = lines_of(lg_path)
+        fails += gate("libgte.h:153-155: g_WorldEnv_RainColor's CVECTOR "
+                      "channels are u_char",
+                      "u_char" in lg[153] and "r, g, b, cd;" in lg[153])
+    fails += gate("particle.c:3742-3748: the drawCase writer — arg1==2 "
+                  "maps to 3, else arg1 verbatim",
+                  "if (arg1 == 2)" in pc[3741] and
+                  "D_800C39A0 = 3;" in pc[3743] and
+                  "D_800C39A0 = arg1;" in pc[3747])
+    ls_path = decomp_path("src", "bodyprog", "game_boot", "load_screen.c")
+    if os.path.isfile(ls_path):
+        ls = lines_of(ls_path)
+        fails += gate("load_screen.c:36: the map-load boot call "
+                      "particleEnviromentSet(field_17, field_16)",
+                      "g_MapOverlayHdr.particleEnviromentSet("
+                      "g_MapOverlayHdr.field_17, g_MapOverlayHdr.field_16);"
+                      in ls[35])
+    for hdr, base in (("map5_s00", 44), ("map6_s03", 38)):
+        hp = decomp_path("src", "maps", hdr, "header.c")
+        if os.path.isfile(hp):
+            hl = lines_of(hp)
+            ok16 = ".field_16" in hl[base] and "= 2," in hl[base]
+            ok17 = ".field_17" in hl[base + 1] and "= 5," in hl[base + 1]
+            fails += gate(
+                "%s/header.c: field_16=2 field_17=5 -> boot "
+                "EnvironmentSet(5, 2) -> D_800C39A0=3 (drawCase 3 is NOT "
+                "1||4 -> the else arm -> the (x*3)>>1 sewer color)" % hdr,
+                ok16 and ok17)
     return fails
 
 
@@ -303,6 +390,193 @@ def port_source():
     return fails
 
 
+# ------------------------------------------------------- PORT COLOR (W198-F5)
+def port_source_color():
+    print("== THE PORT COLOR SOURCE (%s) ==" % PORT_WATER)
+    fails = 0
+    if not os.path.isfile(PORT_WATER):
+        return gate("src/sh1_water.c exists", False, PORT_WATER)
+    raw = text_of(PORT_WATER)
+    code = strip_comments(raw)
+    joined = code
+
+    # ---- the generic arm is the PRE-FIX FORM, byte-identical -------------
+    ok = ("r = base ? base[0] : 14;" in joined and
+          "g = base ? base[1] : 14;" in joined and
+          "b = base ? base[2] : 30;" in joined)
+    fails += gate("the streak else-branch keeps the generic selection "
+                  "VERBATIM (base[0]/[1]/[2] ternaries + the {14,14,30} "
+                  "field_25 fallback)", ok)
+
+    # ---- the SEWER leg: the (x*3)>>1 gate on S->sewerRain ----------------
+    m_sewer = re.search(
+        r"if \(S->sewerRain\) \{\s*"
+        r"r = \(\(r \* 3\) >> 1\) & 0xFF;\s*"
+        r"g = \(\(g \* 3\) >> 1\) & 0xFF;\s*"
+        r"b = \(\(b \* 3\) >> 1\) & 0xFF;\s*\}", joined)
+    fails += gate("the sewer streak color: if (S->sewerRain) applies "
+                  "((x*3)>>1)&0xFF to ALL THREE channels "
+                  "(particle.c:2799-2801, u8 store law)", m_sewer is not None)
+    fails += gate("the sewerRain color gate appears EXACTLY ONCE in "
+                  "sh1_water.c (no scatter)",
+                  len(re.findall(r"S->sewerRain", joined)) == 1)
+
+    # ---- the ORDER: inside the streak state==1 arm, after the drawCase
+    #      1||4 if/else chain's else-branch selection, before the rfd store
+    # (the drawCase 1||4 test is scoped INSIDE the streak arm — the snow
+    #  flake branch at :3142 carries the same expression; an unscoped
+    #  search would compare against the WRONG arm's check)
+    m_case1 = re.search(r"if \(p->state == 1\) \{", joined)
+    if m_case1 is None:
+        return fails + gate("the streak arm if (p->state == 1) is present",
+                            False)
+    scope = joined[m_case1.start():]
+    m_dc = re.search(r"if \(S->drawCase == 1 \|\| S->drawCase == 4\) \{",
+                     scope)
+    m_sel = re.search(r"r = base \? base\[0\] : 14;", scope)
+    m_rfd = re.search(r"pe\.rfd\.primR = r; pe\.rfd\.primG = g; "
+                      r"pe\.rfd\.primB = b;", scope)
+    m_sewer_sc = re.search(
+        r"if \(S->sewerRain\) \{\s*"
+        r"r = \(\(r \* 3\) >> 1\) & 0xFF;\s*"
+        r"g = \(\(g \* 3\) >> 1\) & 0xFF;\s*"
+        r"b = \(\(b \* 3\) >> 1\) & 0xFF;\s*\}", scope)
+    if m_sewer is not None and m_sewer_sc is not None:
+        order = [m.start() for m in (m_dc, m_sel, m_sewer_sc, m_rfd)]
+        ok = all(m is not None for m in (m_dc, m_sel, m_rfd)) and \
+             order == sorted(order)
+        fails += gate("the color gate ORDER: state==1 streak arm < drawCase "
+                      "1||4 check < base selection < sewer multiply < "
+                      "pe.rfd.primR store", ok)
+    else:
+        fails += gate("the color gate ORDER (skipped — sewer gate missing "
+                      "above)", False)
+
+    # ---- the cite: the decomp anchor rides the source --------------------
+    fails += gate("the streak color comment cites particle.c:2796-2806",
+                  "particle.c:2796-2806" in raw)
+
+    # ---- the FOG arm and the DRIP/SPLASH arms stay untouched -------------
+    fails += gate("the drawCase 1||4 FOG arm is untouched "
+                  "(engine_fog_80055A50 >> 5, & 0xFFu)",
+                  re.search(r"engine_fog_80055A50\(R->fog, otz\) >> 5",
+                            joined) is not None)
+    fails += gate("the DRIP color (state-based cc/cc/cc+0x18) is untouched "
+                  "— the engine's drip has NO sewer variant (particle.c:"
+                  "3089)", "pe.rfd.primB = cc + 0x18;" in joined)
+    return fails
+
+
+# ------------------------------------------------------------ CORPUS (W198-F5)
+def glb_env(glb_path):
+    """the SH1X.env block of a tracked GLB, parsed live from the JSON chunk"""
+    import json
+    d = open(glb_path, "rb").read()
+    magic, ver, total = struct.unpack("<III", d[:12])
+    if magic != 0x46546C67:
+        return None
+    clen, ctype = struct.unpack("<II", d[12:20])
+    if ctype != 0x4E4F534A:
+        return None
+    js = json.loads(d[20:20 + clen].decode("utf-8"))
+    return js["scenes"][0]["extras"]["SH1X"]["env"]
+
+
+def corpus_color():
+    print("== THE CORPUS COLOR LEG (the tracked GLBs parsed LIVE) ==")
+    fails = 0
+    dr = glb_env(os.path.join(REPO, "DRU0100.glb"))
+    sp = glb_env(os.path.join(REPO, "SPU0401.glb"))
+    th = glb_env(os.path.join(REPO, "THRF9FD.glb"))
+    if dr is None or sp is None or th is None:
+        return gate("the tracked GLB corpus (DRU0100/SPU0401/THRF9FD) "
+                    "parses", False)
+
+    fails += gate("DRU0100 = THE SEWER ROOM: overlay MAP6_S03, field16=2 "
+                  "field17=5, particleCompile rain -> sewerRain=1, boot "
+                  "EnvironmentSet(5,2) -> drawCase 3 (else arm, the 1.5x)",
+                  dr["overlay"] == "MAP6_S03" and dr["field16"] == 2 and
+                  dr["field17"] == 5 and dr["particleCompile"] == "rain")
+    fails += gate("SPU0401 = THE GENERIC RAIN CONTROL: overlay MAP4_S03 "
+                  "(rain compile, NOT the sewer pair), field16=2 field17=6 "
+                  "-> drawCase 3 (else arm, the RAW color)",
+                  sp["overlay"] == "MAP4_S03" and sp["field16"] == 2 and
+                  sp["field17"] == 6 and sp["particleCompile"] == "rain")
+    fails += gate("THRF9FD = the fog-arm control: overlay MAP2_S00, "
+                  "field16=1 -> drawCase 1 (the 1||4 FOG arm — the color "
+                  "fix cannot touch it)",
+                  th["overlay"] == "MAP2_S00" and th["field16"] == 1)
+
+    # the preset rainColor rows of the sewer room (live values -> the
+    # compiled harness below + the python model)
+    p0 = [int(x) for x in dr["preset0"]["rainColor"]]
+    p1 = [int(x) for x in dr["preset1"]["rainColor"]]
+    e0 = [((x * 3) >> 1) & 0xFF for x in p0]
+    e1 = [((x * 3) >> 1) & 0xFF for x in p1]
+    ok = (e0 == [((x * 3) >> 1) & 0xFF for x in p0] and
+          all(e0[k] >= p0[k] for k in range(3)))
+    fails += gate("the python model: DRU0100 preset rainColors %s/%s -> "
+                  "sewer streaks %s/%s ((x*3)>>1, >= the raw channel)"
+                  % (p0, p1, e0, e1), ok)
+
+    # ---- the compiled harness: the ENGINE expression vs the PORT form ----
+    # engine: u8 locals r/g/b, CVECTOR channel (u_char) — (ch*3)>>1 into
+    #         a u8 local (int promotion, >>1, mod-256 store)
+    # port:   int r = ((r * 3) >> 1) & 0xFF;
+    harness = r"""
+#include <stdint.h>
+typedef unsigned char u8;
+static unsigned engine_ch(u8 ch) {   /* particle.c:2799-2801 verbatim */
+    u8 r = (ch * 3) >> 1;            /* u8 local: mod-256 store       */
+    return r;
+}
+static unsigned port_ch(int v) {     /* sh1_water.c's W198-F5 form    */
+    int r = ((v * 3) >> 1) & 0xFF;
+    return (unsigned)r;
+}
+int main(void) {
+    for (int v = 0; v <= 255; v++)
+        if (engine_ch((u8)v) != port_ch(v)) return 1;   /* the sweep */
+    int p0[3] = {%d, %d, %d};        /* DRU0100 preset0 rainColor    */
+    int p1[3] = {%d, %d, %d};        /* DRU0100 preset1 rainColor    */
+    int f0[3] = {14, 14, 30};        /* the field_25 no-env fallback */
+    for (int c = 0; c < 3; c++) {
+        if (engine_ch((u8)p0[c]) != (unsigned)(((p0[c] * 3) >> 1) & 0xFF))
+            return 2;
+        if (engine_ch((u8)p1[c]) != (unsigned)(((p1[c] * 3) >> 1) & 0xFF))
+            return 3;
+        if (port_ch(p0[c]) != engine_ch((u8)p0[c])) return 4;
+        if (port_ch(p1[c]) != engine_ch((u8)p1[c])) return 5;
+        if (port_ch(f0[c]) != (unsigned)(((f0[c] * 3) >> 1) & 0xFF))
+            return 6;
+    }
+    return 0;
+}
+""" % (p0[0], p0[1], p0[2], p1[0], p1[1], p1[2])
+    cc = os.environ.get("CC", "cc")
+    with tempfile.TemporaryDirectory(prefix="w198_color_") as tmp:
+        csrc = os.path.join(tmp, "harness.c")
+        exe = os.path.join(tmp, "harness")
+        open(csrc, "w").write(harness)
+        comp = subprocess.run(
+            [cc, "-O2", "-std=c99", "-Wall", "-Wextra",
+             "-Wno-unused-parameter", csrc, "-lm", "-o", exe],
+            capture_output=True, text=True)
+        if comp.returncode != 0:
+            fails += gate("the color harness compiles", False,
+                          comp.stderr[-400:])
+            return fails
+        fails += gate("the color harness compiles", True)
+        run = subprocess.run([exe], capture_output=True, text=True,
+                             timeout=120)
+        fails += gate("the engine u8 (ch*3)>>1 == the port ((v*3)>>1)&0xFF "
+                      "for ALL 256 channel values + the DRU0100 preset rows "
+                      "%s->%s %s->%s + the {14,14,30} fallback -> {21,21,45}"
+                      " (exit 0)" % (p0, e0, p1, e1),
+                      run.returncode == 0, "rc=%d" % run.returncode)
+    return fails
+
+
 # ------------------------------------------------------------------ NUMERIC
 HARNESS_C = r"""
 #include <stdint.h>
@@ -360,10 +634,12 @@ def numeric():
 def main():
     print("=" * 72)
     print("W189 SEWER RAIN-LAWS TEST (sections: ENGINE-LAW, PORT-SOURCE, "
-          "NUMERIC)")
+          "PORT-COLOR [W198-F5], CORPUS [W198-F5], NUMERIC)")
     print("=" * 72)
     fails = engine_law()
     fails += port_source()
+    fails += port_source_color()
+    fails += corpus_color()
     fails += numeric()
     print("=" * 72)
     n = len(GATES)

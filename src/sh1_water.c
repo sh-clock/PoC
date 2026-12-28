@@ -3374,11 +3374,27 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     r = g = b = (int)((unsigned)(base -
                         (engine_fog_80055A50(R->fog, otz) >> 5)) & 0xFFu);
                 } else {
+                    /* particle.c:2796-2806 — the non-(1||4) drawCase carries
+                     * the live RainColor r/g/b, EXCEPT the SEWER compiles:
+                     * #if defined(MAP5_S00) || defined(MAP6_S03)
+                     *     r = (g_WorldEnv_RainColor.r * 3) >> 1;   (per ch)
+                     * — the 1.5x streak (u8 locals particle.c:2731-2733:
+                     * int promotion, >>1, u8 store wrap & 0xFF). Runtime-
+                     * gated by the SAME W132-C1/#962 sewer flag as the
+                     * gravity/density/spawn/movement laws (S->sewerRain =
+                     * the boot's envOverlay MAP5_S00/MAP6_S03 pair,
+                     * sh1_main.c:7118-7120). Generic compiles: the raw
+                     * channel, byte-identical to the pre-fix form.        */
                     const uint8_t *base = R->env ? sh_env_rain_base(R->env)
                                                  : /* field_25 default */ NULL;
                     r = base ? base[0] : 14;
                     g = base ? base[1] : 14;
                     b = base ? base[2] : 30;
+                    if (S->sewerRain) {  /* the (x*3)>>1 sewer variant */
+                        r = ((r * 3) >> 1) & 0xFF;
+                        g = ((g * 3) >> 1) & 0xFF;
+                        b = ((b * 3) >> 1) & 0xFF;
+                    }
                 }
                 pe.kind = 2;
                 pe.rfd.x0 = (int)tsx; pe.rfd.y0 = (int)tsy;  /* tail */
