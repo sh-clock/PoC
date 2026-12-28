@@ -569,6 +569,31 @@ static void snow_reset(Snow *S) {
     snow_reset_seed(S, SNOW_SEED_DEFAULT);
 }
 
+/* The engine's RUNTIME weather switch (the map6_s00.c:184-186 event
+ * recipe: Particle_EnvironmentSet(2,127) + WeatherParticle_SystemUpdate(0,
+ * mapIdx, 0) + sharedFunc_800D0B18_0_s00(6)): the case-0 arm re-runs
+ * WeatherParticle_SnowInit on the LIVE state —
+ *   - the warm-up draws Rng_Rand16() from the CONTINUING kernel stream
+ *     (particle.c:745 — the engine never re-seeds; the fixed boot seed is
+ *     the fresh-session stand-in only, snow_reset's law above);
+ *   - the arm zeroes ONLY g_WeatherParticle_PrevPosition.vx/vz
+ *     (particle.c:406-407) — g_WeatherParticle_PrevRotationY is written
+ *     ONLY by the per-tick tail (particle.c:1424), so at the switch it
+ *     CARRIES the pre-switch yaw. The old shared snow_reset zeroed it, so
+ *     the first post-switch Particle_CameraMovedCheck compared the live
+ *     yaw against 0 — |yaw| > Q12_ANGLE(45) (particle.c:641-655) fired a
+ *     spurious camMoved, re-randomizing every out-of-box flake for one
+ *     tick (particle.c:3226-3236) where the engine mirrored + hid
+ *     (type += 240). The fresh-session sites (snow_init, the boot recipes,
+ *     the seek/backward re-sim, K_R, the B toggle) keep snow_reset — a
+ *     fresh process boot really does start the yaw at the BSS 0. */
+static void snow_reset_switch(Snow *S) {
+    unsigned liveSeed  = S->rngSeed;   /* the live stream (particle.c:745)  */
+    int32_t liveYaw    = S->prevYawQ12;/* the carried tail value (:1424)     */
+    snow_reset_seed(S, liveSeed);     /* warm-up FROM the live stream       */
+    S->prevYawQ12 = liveYaw;          /* the arm never touches it (:406-407)*/
+}
+
 /* g_WeatherParticle_Position x/z = viewPos + horizontal-forward*3m (Q12) — the
  * per-tick box-origin update at the head of WeatherParticle_Update
  * (engine: viewPos + Q12_MULT(Math_Sin/Cos(viewRotY), Q12(3.0)))          */

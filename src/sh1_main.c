@@ -1838,7 +1838,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         A->snow.weatherSettings = (uint16_t)(A->snow.weatherBits >> 12); /* E0CB8 */
         A->snow.weatherCurrent = A->snow.weatherBits;   /* E0CB6 = E0CB0  */
         A->snow.weatherTarget = A->snow.weatherBits;    /* E0CB4 = E0CB0  */
-        snow_reset(&A->snow);          /* PrevPosition=0 + SnowInit (406-418) */
+        snow_reset_switch(&A->snow);   /* the LIVE-stream switch arm (406-418): PrevPosition=0 only — the RNG stream and PrevRotationY carry (particle.c:745/:1424) */
         if (sh_particle_weather_target_set(&A->snow, A->snow.nextWeather)) {
             static const char *WNAMES[9] = {
                 "NONE", "SNOW (wind 0)", "SNOW (wind 1)", "SNOW (wind 2)",
