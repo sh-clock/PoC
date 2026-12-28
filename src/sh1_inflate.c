@@ -1,7 +1,10 @@
 /* ==================================================================== */
 /* INFLATE (RFC 1951) + PNG DECODER — in-app GLTF texture decoding        */
 /* (self-contained: no zlib dependency; puff-style bit-by-bit decode is   */
-/*  fast enough for the 26 small room textures even on ARM)              */
+/*  fast enough for the room-texture PNG set even on ARM — the three      */
+/*  shipped GLBs embed 65 PNGs: THRF9FD 29, DRU0100 11, SPU0401 25, all   */
+/*  depth-8 ctype-6 non-interlaced; the W200 decode audit drove all 65    */
+/*  through png_decode_rgba byte-identically vs the reference)            */
 /* ==================================================================== */
 typedef struct {
     const uint8_t *in;  size_t inN, inPos;
