@@ -7,6 +7,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 1,
+   "seedFrom": 3,
    "animEnum": "AlessaAnim_StandIdle",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_1)"
   },
@@ -16,6 +18,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_WalkForward",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_2)"
   },
@@ -25,6 +29,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_WalkForwardTurnStumble",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_3)"
   },
@@ -34,6 +40,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_ForcePush",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_4)"
   },
@@ -43,6 +51,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_StumbleForwardCrumple",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_5)"
   },
@@ -52,6 +62,8 @@
    "anim": 7,
    "active": false,
    "status": 14,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_CrumpleShakeHead",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_7)"
   },
@@ -61,6 +73,8 @@
    "anim": 8,
    "active": false,
    "status": 16,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_StandLookRight",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_8)"
   },
@@ -70,6 +84,8 @@
    "anim": 9,
    "active": false,
    "status": 18,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_CrumpleIdle",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_9)"
   },
@@ -79,6 +95,8 @@
    "anim": 10,
    "active": false,
    "status": 20,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "AlessaAnim_Kneel",
    "cite": "src/maps/common/characters/alessa.c (AlessaControl_10)"
   },
@@ -88,6 +106,8 @@
    "anim": 9,
    "active": true,
    "status": 19,
+   "seed": 1,
+   "seedFrom": 19,
    "animEnum": "BloodyIncubatorAnim_9",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_1)"
   },
@@ -97,6 +117,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 1,
+   "seedFrom": 3,
    "animEnum": "BloodyIncubatorAnim_1",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_2)"
   },
@@ -106,6 +128,8 @@
    "anim": 2,
    "active": true,
    "status": 5,
+   "seed": 1,
+   "seedFrom": 5,
    "animEnum": "BloodyIncubatorAnim_2",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_3)"
   },
@@ -115,6 +139,8 @@
    "anim": 3,
    "active": true,
    "status": 7,
+   "seed": 1,
+   "seedFrom": 7,
    "animEnum": "BloodyIncubatorAnim_3",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_4)"
   },
@@ -124,6 +150,8 @@
    "anim": 10,
    "active": false,
    "status": 20,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyIncubatorAnim_10",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_5)"
   },
@@ -133,6 +161,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyIncubatorAnim_4",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_6)"
   },
@@ -142,6 +172,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyIncubatorAnim_5",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_7)"
   },
@@ -151,6 +183,8 @@
    "anim": 6,
    "active": true,
    "status": 13,
+   "seed": 1,
+   "seedFrom": 13,
    "animEnum": "BloodyIncubatorAnim_6",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_8)"
   },
@@ -160,6 +194,8 @@
    "anim": 7,
    "active": false,
    "status": 14,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyIncubatorAnim_7",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_9)"
   },
@@ -169,6 +205,8 @@
    "anim": 8,
    "active": false,
    "status": 16,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyIncubatorAnim_8",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_10)"
   },
@@ -178,6 +216,8 @@
    "anim": 11,
    "active": true,
    "status": 23,
+   "seed": 1,
+   "seedFrom": 23,
    "animEnum": "BloodyIncubatorAnim_11",
    "cite": "src/maps/common/characters/bloody_incubator.c (BloodyIncubatorControl_11)"
   },
@@ -187,6 +227,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "BloodyLisaAnim_Walk",
    "cite": "src/maps/common/characters/bloody_lisa.c (BloodyLisaControl_6)"
   },
@@ -196,6 +238,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CherylAnim_Idle",
    "cite": "src/maps/common/characters/cheryl.c (CherylControl_Idle)"
   },
@@ -205,6 +249,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CherylAnim_WalkForward",
    "cite": "src/maps/common/characters/cheryl.c (CherylControl_WalkForward)"
   },
@@ -214,6 +260,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CherylAnim_RunForward",
    "cite": "src/maps/common/characters/cheryl.c (CherylControl_RunForward)"
   },
@@ -223,6 +271,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CherylAnim_WalkForward",
    "cite": "src/maps/common/characters/cheryl.c (CherylControl_3)"
   },
@@ -232,6 +282,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CherylAnim_WalkForward",
    "cite": "src/maps/common/characters/cheryl.c (CherylControl_4)"
   },
@@ -241,6 +293,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_1",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_None)"
   },
@@ -250,6 +304,8 @@
    "anim": 3,
    "active": true,
    "status": 7,
+   "seed": 1,
+   "seedFrom": 7,
    "animEnum": "CybilAnim_3",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_1)"
   },
@@ -259,6 +315,8 @@
    "anim": 21,
    "active": false,
    "status": 42,
+   "seed": 1,
+   "seedFrom": 43,
    "animEnum": "CybilAnim_21",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_2)"
   },
@@ -268,6 +326,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_4",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_3)"
   },
@@ -277,6 +337,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_5",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_4)"
   },
@@ -286,6 +348,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 1,
+   "seedFrom": 3,
    "animEnum": "CybilAnim_1",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_5)"
   },
@@ -295,6 +359,8 @@
    "anim": 7,
    "active": true,
    "status": 15,
+   "seed": 1,
+   "seedFrom": 15,
    "animEnum": "CybilAnim_7",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_6)"
   },
@@ -304,6 +370,8 @@
    "anim": 8,
    "active": true,
    "status": 17,
+   "seed": 1,
+   "seedFrom": 17,
    "animEnum": "CybilAnim_8",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_7)"
   },
@@ -313,6 +381,8 @@
    "anim": 9,
    "active": true,
    "status": 19,
+   "seed": 1,
+   "seedFrom": 19,
    "animEnum": "CybilAnim_9",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_8)"
   },
@@ -322,6 +392,8 @@
    "anim": 10,
    "active": true,
    "status": 21,
+   "seed": 1,
+   "seedFrom": 21,
    "animEnum": "CybilAnim_10",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_9)"
   },
@@ -331,6 +403,8 @@
    "anim": 11,
    "active": true,
    "status": 23,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_11",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_10)"
   },
@@ -340,6 +414,8 @@
    "anim": 12,
    "active": true,
    "status": 25,
+   "seed": 1,
+   "seedFrom": 25,
    "animEnum": "CybilAnim_12",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_11)"
   },
@@ -349,6 +425,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_1",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_12)"
   },
@@ -358,6 +436,8 @@
    "anim": 13,
    "active": false,
    "status": 26,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_13",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_13)"
   },
@@ -367,6 +447,8 @@
    "anim": 14,
    "active": false,
    "status": 28,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_14",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_14)"
   },
@@ -376,6 +458,8 @@
    "anim": 15,
    "active": false,
    "status": 30,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_15",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_15)"
   },
@@ -385,6 +469,8 @@
    "anim": 16,
    "active": false,
    "status": 32,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_16",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_16)"
   },
@@ -394,6 +480,8 @@
    "anim": 17,
    "active": false,
    "status": 34,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_17",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_17)"
   },
@@ -403,6 +491,8 @@
    "anim": 18,
    "active": false,
    "status": 36,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_18",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_18)"
   },
@@ -412,6 +502,8 @@
    "anim": 19,
    "active": false,
    "status": 38,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_19",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_19)"
   },
@@ -421,6 +513,8 @@
    "anim": 20,
    "active": false,
    "status": 40,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_20",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_20)"
   },
@@ -430,6 +524,8 @@
    "anim": 26,
    "active": false,
    "status": 52,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_26",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_21)"
   },
@@ -439,6 +535,8 @@
    "anim": 27,
    "active": false,
    "status": 54,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_27",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_22)"
   },
@@ -448,6 +546,8 @@
    "anim": 28,
    "active": false,
    "status": 56,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_28",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_23)"
   },
@@ -457,6 +557,8 @@
    "anim": 29,
    "active": false,
    "status": 58,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_29",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_24)"
   },
@@ -466,6 +568,8 @@
    "anim": 22,
    "active": true,
    "status": 45,
+   "seed": 1,
+   "seedFrom": 45,
    "animEnum": "CybilAnim_22",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_25)"
   },
@@ -475,6 +579,8 @@
    "anim": 23,
    "active": true,
    "status": 47,
+   "seed": 1,
+   "seedFrom": 47,
    "animEnum": "CybilAnim_23",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_26)"
   },
@@ -484,6 +590,8 @@
    "anim": 24,
    "active": false,
    "status": 48,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_24",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_27)"
   },
@@ -493,6 +601,8 @@
    "anim": 25,
    "active": true,
    "status": 51,
+   "seed": 1,
+   "seedFrom": 51,
    "animEnum": "CybilAnim_25",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_28)"
   },
@@ -502,6 +612,8 @@
    "anim": 30,
    "active": false,
    "status": 60,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_30",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_29)"
   },
@@ -511,6 +623,8 @@
    "anim": 31,
    "active": false,
    "status": 62,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "CybilAnim_31",
    "cite": "src/maps/common/characters/cybil.c (CybilControl_30)"
   },
@@ -520,6 +634,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_1",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_None)"
   },
@@ -529,6 +645,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_2",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_1)"
   },
@@ -538,6 +656,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_1",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_5)"
   },
@@ -547,6 +667,8 @@
    "anim": 14,
    "active": false,
    "status": 28,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_14",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_6)"
   },
@@ -556,6 +678,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_3",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_7)"
   },
@@ -565,6 +689,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_4",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_8)"
   },
@@ -574,6 +700,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_5",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_9)"
   },
@@ -583,6 +711,8 @@
    "anim": 6,
    "active": true,
    "status": 13,
+   "seed": 1,
+   "seedFrom": 13,
    "animEnum": "DahliaAnim_6",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_10)"
   },
@@ -592,6 +722,8 @@
    "anim": 7,
    "active": true,
    "status": 15,
+   "seed": 1,
+   "seedFrom": 15,
    "animEnum": "DahliaAnim_7",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_11)"
   },
@@ -601,6 +733,8 @@
    "anim": 8,
    "active": true,
    "status": 17,
+   "seed": 1,
+   "seedFrom": 17,
    "animEnum": "DahliaAnim_8",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_12)"
   },
@@ -610,6 +744,8 @@
    "anim": 9,
    "active": false,
    "status": 18,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_9",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_13)"
   },
@@ -619,6 +755,8 @@
    "anim": 10,
    "active": false,
    "status": 20,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_10",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_14)"
   },
@@ -628,6 +766,8 @@
    "anim": 15,
    "active": false,
    "status": 30,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_15",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_15)"
   },
@@ -637,6 +777,8 @@
    "anim": 16,
    "active": false,
    "status": 32,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_16",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_16)"
   },
@@ -646,6 +788,8 @@
    "anim": 17,
    "active": false,
    "status": 34,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_17",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_17)"
   },
@@ -655,6 +799,8 @@
    "anim": 18,
    "active": false,
    "status": 36,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_18",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_18)"
   },
@@ -664,6 +810,8 @@
    "anim": 19,
    "active": true,
    "status": 39,
+   "seed": 1,
+   "seedFrom": 39,
    "animEnum": "DahliaAnim_19",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_19)"
   },
@@ -673,6 +821,8 @@
    "anim": 20,
    "active": false,
    "status": 40,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_20",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_20)"
   },
@@ -682,6 +832,8 @@
    "anim": 21,
    "active": true,
    "status": 43,
+   "seed": 1,
+   "seedFrom": 43,
    "animEnum": "DahliaAnim_21",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_21)"
   },
@@ -691,6 +843,8 @@
    "anim": 22,
    "active": true,
    "status": 45,
+   "seed": 1,
+   "seedFrom": 45,
    "animEnum": "DahliaAnim_22",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_22)"
   },
@@ -700,6 +854,8 @@
    "anim": 23,
    "active": false,
    "status": 46,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_23",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_23)"
   },
@@ -709,6 +865,8 @@
    "anim": 24,
    "active": false,
    "status": 48,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_24",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_24)"
   },
@@ -718,6 +876,8 @@
    "anim": 11,
    "active": false,
    "status": 22,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_11",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_25)"
   },
@@ -727,6 +887,8 @@
    "anim": 12,
    "active": false,
    "status": 24,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_12",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_26)"
   },
@@ -736,6 +898,8 @@
    "anim": 13,
    "active": false,
    "status": 26,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_13",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_27)"
   },
@@ -745,6 +909,8 @@
    "anim": 25,
    "active": false,
    "status": 50,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "DahliaAnim_25",
    "cite": "src/maps/common/characters/dahlia.c (DahliaControl_28)"
   },
@@ -755,6 +921,8 @@
    "active": false,
    "status": 2,
    "animEnum": "CybilAnim_1",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_None)"
   },
   {
@@ -764,6 +932,8 @@
    "active": true,
    "status": 7,
    "animEnum": "CybilAnim_3",
+   "seed": 1,
+   "seedFrom": 7,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_1)"
   },
   {
@@ -773,6 +943,8 @@
    "active": false,
    "status": 42,
    "animEnum": "CybilAnim_21",
+   "seed": 1,
+   "seedFrom": 43,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_2)"
   },
   {
@@ -782,6 +954,8 @@
    "active": false,
    "status": 8,
    "animEnum": "CybilAnim_4",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_3)"
   },
   {
@@ -791,6 +965,8 @@
    "active": false,
    "status": 10,
    "animEnum": "CybilAnim_5",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_4)"
   },
   {
@@ -800,6 +976,8 @@
    "active": true,
    "status": 3,
    "animEnum": "CybilAnim_1",
+   "seed": 1,
+   "seedFrom": 3,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_5)"
   },
   {
@@ -809,6 +987,8 @@
    "active": true,
    "status": 15,
    "animEnum": "CybilAnim_7",
+   "seed": 1,
+   "seedFrom": 15,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_6)"
   },
   {
@@ -818,6 +998,8 @@
    "active": true,
    "status": 17,
    "animEnum": "CybilAnim_8",
+   "seed": 1,
+   "seedFrom": 17,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_7)"
   },
   {
@@ -827,6 +1009,8 @@
    "active": true,
    "status": 19,
    "animEnum": "CybilAnim_9",
+   "seed": 1,
+   "seedFrom": 19,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_8)"
   },
   {
@@ -836,6 +1020,8 @@
    "active": true,
    "status": 21,
    "animEnum": "CybilAnim_10",
+   "seed": 1,
+   "seedFrom": 21,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_9)"
   },
   {
@@ -845,6 +1031,8 @@
    "active": true,
    "status": 23,
    "animEnum": "CybilAnim_11",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_10)"
   },
   {
@@ -854,6 +1042,8 @@
    "active": true,
    "status": 25,
    "animEnum": "CybilAnim_12",
+   "seed": 1,
+   "seedFrom": 25,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_11)"
   },
   {
@@ -863,6 +1053,8 @@
    "active": false,
    "status": 2,
    "animEnum": "CybilAnim_1",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_12)"
   },
   {
@@ -872,6 +1064,8 @@
    "active": false,
    "status": 26,
    "animEnum": "CybilAnim_13",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_13)"
   },
   {
@@ -881,6 +1075,8 @@
    "active": false,
    "status": 28,
    "animEnum": "CybilAnim_14",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_14)"
   },
   {
@@ -890,6 +1086,8 @@
    "active": false,
    "status": 30,
    "animEnum": "CybilAnim_15",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_15)"
   },
   {
@@ -899,6 +1097,8 @@
    "active": false,
    "status": 32,
    "animEnum": "CybilAnim_16",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_16)"
   },
   {
@@ -908,6 +1108,8 @@
    "active": false,
    "status": 34,
    "animEnum": "CybilAnim_17",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_17)"
   },
   {
@@ -917,6 +1119,8 @@
    "active": false,
    "status": 36,
    "animEnum": "CybilAnim_18",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_18)"
   },
   {
@@ -926,6 +1130,8 @@
    "active": false,
    "status": 38,
    "animEnum": "CybilAnim_19",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_19)"
   },
   {
@@ -935,6 +1141,8 @@
    "active": false,
    "status": 40,
    "animEnum": "CybilAnim_20",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_20)"
   },
   {
@@ -944,6 +1152,8 @@
    "active": false,
    "status": 52,
    "animEnum": "CybilAnim_26",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_21)"
   },
   {
@@ -953,6 +1163,8 @@
    "active": false,
    "status": 54,
    "animEnum": "CybilAnim_27",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_22)"
   },
   {
@@ -962,6 +1174,8 @@
    "active": false,
    "status": 56,
    "animEnum": "CybilAnim_28",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_23)"
   },
   {
@@ -971,6 +1185,8 @@
    "active": false,
    "status": 58,
    "animEnum": "CybilAnim_29",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_24)"
   },
   {
@@ -980,6 +1196,8 @@
    "active": true,
    "status": 45,
    "animEnum": "CybilAnim_22",
+   "seed": 1,
+   "seedFrom": 45,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_25)"
   },
   {
@@ -989,6 +1207,8 @@
    "active": true,
    "status": 47,
    "animEnum": "CybilAnim_23",
+   "seed": 1,
+   "seedFrom": 47,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_26)"
   },
   {
@@ -998,6 +1218,8 @@
    "active": false,
    "status": 48,
    "animEnum": "CybilAnim_24",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_27)"
   },
   {
@@ -1007,6 +1229,8 @@
    "active": true,
    "status": 51,
    "animEnum": "CybilAnim_25",
+   "seed": 1,
+   "seedFrom": 51,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_28)"
   },
   {
@@ -1016,6 +1240,8 @@
    "active": false,
    "status": 60,
    "animEnum": "CybilAnim_30",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_29)"
   },
   {
@@ -1025,6 +1251,8 @@
    "active": false,
    "status": 62,
    "animEnum": "CybilAnim_31",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingCybil] = Cybil_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/cybil.c (CybilControl_30)"
   },
   {
@@ -1034,6 +1262,8 @@
    "active": false,
    "status": 2,
    "animEnum": "DahliaAnim_1",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_None)"
   },
   {
@@ -1043,6 +1273,8 @@
    "active": false,
    "status": 4,
    "animEnum": "DahliaAnim_2",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_1)"
   },
   {
@@ -1052,6 +1284,8 @@
    "active": false,
    "status": 2,
    "animEnum": "DahliaAnim_1",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_5)"
   },
   {
@@ -1061,6 +1295,8 @@
    "active": false,
    "status": 28,
    "animEnum": "DahliaAnim_14",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_6)"
   },
   {
@@ -1070,6 +1306,8 @@
    "active": false,
    "status": 6,
    "animEnum": "DahliaAnim_3",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_7)"
   },
   {
@@ -1079,6 +1317,8 @@
    "active": false,
    "status": 8,
    "animEnum": "DahliaAnim_4",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_8)"
   },
   {
@@ -1088,6 +1328,8 @@
    "active": false,
    "status": 10,
    "animEnum": "DahliaAnim_5",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_9)"
   },
   {
@@ -1097,6 +1339,8 @@
    "active": true,
    "status": 13,
    "animEnum": "DahliaAnim_6",
+   "seed": 1,
+   "seedFrom": 13,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_10)"
   },
   {
@@ -1106,6 +1350,8 @@
    "active": true,
    "status": 15,
    "animEnum": "DahliaAnim_7",
+   "seed": 1,
+   "seedFrom": 15,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_11)"
   },
   {
@@ -1115,6 +1361,8 @@
    "active": true,
    "status": 17,
    "animEnum": "DahliaAnim_8",
+   "seed": 1,
+   "seedFrom": 17,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_12)"
   },
   {
@@ -1124,6 +1372,8 @@
    "active": false,
    "status": 18,
    "animEnum": "DahliaAnim_9",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_13)"
   },
   {
@@ -1133,6 +1383,8 @@
    "active": false,
    "status": 20,
    "animEnum": "DahliaAnim_10",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_14)"
   },
   {
@@ -1142,6 +1394,8 @@
    "active": false,
    "status": 30,
    "animEnum": "DahliaAnim_15",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_15)"
   },
   {
@@ -1151,6 +1405,8 @@
    "active": false,
    "status": 32,
    "animEnum": "DahliaAnim_16",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_16)"
   },
   {
@@ -1160,6 +1416,8 @@
    "active": false,
    "status": 34,
    "animEnum": "DahliaAnim_17",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_17)"
   },
   {
@@ -1169,6 +1427,8 @@
    "active": false,
    "status": 36,
    "animEnum": "DahliaAnim_18",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_18)"
   },
   {
@@ -1178,6 +1438,8 @@
    "active": true,
    "status": 39,
    "animEnum": "DahliaAnim_19",
+   "seed": 1,
+   "seedFrom": 39,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_19)"
   },
   {
@@ -1187,6 +1449,8 @@
    "active": false,
    "status": 40,
    "animEnum": "DahliaAnim_20",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_20)"
   },
   {
@@ -1196,6 +1460,8 @@
    "active": true,
    "status": 43,
    "animEnum": "DahliaAnim_21",
+   "seed": 1,
+   "seedFrom": 43,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_21)"
   },
   {
@@ -1205,6 +1471,8 @@
    "active": true,
    "status": 45,
    "animEnum": "DahliaAnim_22",
+   "seed": 1,
+   "seedFrom": 45,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_22)"
   },
   {
@@ -1214,6 +1482,8 @@
    "active": false,
    "status": 46,
    "animEnum": "DahliaAnim_23",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_23)"
   },
   {
@@ -1223,6 +1493,8 @@
    "active": false,
    "status": 48,
    "animEnum": "DahliaAnim_24",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_24)"
   },
   {
@@ -1232,6 +1504,8 @@
    "active": false,
    "status": 22,
    "animEnum": "DahliaAnim_11",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_25)"
   },
   {
@@ -1241,6 +1515,8 @@
    "active": false,
    "status": 24,
    "animEnum": "DahliaAnim_12",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_26)"
   },
   {
@@ -1250,6 +1526,8 @@
    "active": false,
    "status": 26,
    "animEnum": "DahliaAnim_13",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_27)"
   },
   {
@@ -1259,6 +1537,8 @@
    "active": false,
    "status": 50,
    "animEnum": "DahliaAnim_25",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingDahlia] = Dahlia_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/dahlia.c (DahliaControl_28)"
   },
   {
@@ -1268,6 +1548,8 @@
    "active": false,
    "status": 2,
    "animEnum": "KaufmannAnim_1",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_0)"
   },
   {
@@ -1277,6 +1559,8 @@
    "active": false,
    "status": 6,
    "animEnum": "KaufmannAnim_3",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_1)"
   },
   {
@@ -1286,6 +1570,8 @@
    "active": true,
    "status": 3,
    "animEnum": "KaufmannAnim_1",
+   "seed": 1,
+   "seedFrom": 3,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_5)"
   },
   {
@@ -1295,6 +1581,8 @@
    "active": true,
    "status": 9,
    "animEnum": "KaufmannAnim_4",
+   "seed": 1,
+   "seedFrom": 9,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_6)"
   },
   {
@@ -1304,6 +1592,8 @@
    "active": false,
    "status": 10,
    "animEnum": "KaufmannAnim_5",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_7)"
   },
   {
@@ -1313,6 +1603,8 @@
    "active": false,
    "status": 12,
    "animEnum": "KaufmannAnim_6",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_8)"
   },
   {
@@ -1322,6 +1614,8 @@
    "active": false,
    "status": 14,
    "animEnum": "KaufmannAnim_7",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_9)"
   },
   {
@@ -1331,6 +1625,8 @@
    "active": false,
    "status": 16,
    "animEnum": "KaufmannAnim_8",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_10)"
   },
   {
@@ -1340,6 +1636,8 @@
    "active": true,
    "status": 19,
    "animEnum": "KaufmannAnim_9",
+   "seed": 1,
+   "seedFrom": 19,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_11)"
   },
   {
@@ -1349,6 +1647,8 @@
    "active": true,
    "status": 45,
    "animEnum": "KaufmannAnim_22",
+   "seed": 1,
+   "seedFrom": 45,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_12)"
   },
   {
@@ -1358,6 +1658,8 @@
    "active": false,
    "status": 20,
    "animEnum": "KaufmannAnim_10",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_13)"
   },
   {
@@ -1367,6 +1669,8 @@
    "active": false,
    "status": 22,
    "animEnum": "KaufmannAnim_11",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_14)"
   },
   {
@@ -1376,6 +1680,8 @@
    "active": false,
    "status": 24,
    "animEnum": "KaufmannAnim_12",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_15)"
   },
   {
@@ -1385,6 +1691,8 @@
    "active": false,
    "status": 4,
    "animEnum": "KaufmannAnim_2",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_16)"
   },
   {
@@ -1394,6 +1702,8 @@
    "active": false,
    "status": 26,
    "animEnum": "KaufmannAnim_13",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_17)"
   },
   {
@@ -1403,6 +1713,8 @@
    "active": false,
    "status": 32,
    "animEnum": "KaufmannAnim_16",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_18)"
   },
   {
@@ -1412,6 +1724,8 @@
    "active": false,
    "status": 34,
    "animEnum": "KaufmannAnim_17",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_19)"
   },
   {
@@ -1421,6 +1735,8 @@
    "active": true,
    "status": 37,
    "animEnum": "KaufmannAnim_18",
+   "seed": 1,
+   "seedFrom": 37,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_20)"
   },
   {
@@ -1430,6 +1746,8 @@
    "active": false,
    "status": 30,
    "animEnum": "KaufmannAnim_15",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_21)"
   },
   {
@@ -1439,6 +1757,8 @@
    "active": true,
    "status": 39,
    "animEnum": "KaufmannAnim_19",
+   "seed": 1,
+   "seedFrom": 39,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_22)"
   },
   {
@@ -1448,6 +1768,8 @@
    "active": false,
    "status": 28,
    "animEnum": "KaufmannAnim_14",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_23)"
   },
   {
@@ -1457,6 +1779,8 @@
    "active": true,
    "status": 41,
    "animEnum": "KaufmannAnim_20",
+   "seed": 1,
+   "seedFrom": 41,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_24)"
   },
   {
@@ -1466,6 +1790,8 @@
    "active": false,
    "status": 42,
    "animEnum": "KaufmannAnim_21",
+   "seed": 0,
+   "seedFrom": -1,
    "cite": "src/maps/map7_s03/header.c:147-153 (charaUpdateFuncs[Chara_EndingKaufmann] = Kaufmann_Update \u2014 the Ending*/twin row rides the BASE controller) + src/maps/common/characters/kaufmann.c (KaufmannControl_25)"
   },
   {
@@ -1474,6 +1800,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_1",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_1)"
   },
@@ -1483,6 +1811,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_2",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_2)"
   },
@@ -1492,6 +1822,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_3",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_6)"
   },
@@ -1501,6 +1833,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_4",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_7)"
   },
@@ -1510,6 +1844,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_5",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_8)"
   },
@@ -1519,6 +1855,8 @@
    "anim": 6,
    "active": false,
    "status": 12,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_6",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_9)"
   },
@@ -1528,6 +1866,8 @@
    "anim": 7,
    "active": false,
    "status": 14,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_7",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_10)"
   },
@@ -1537,6 +1877,8 @@
    "anim": 8,
    "active": false,
    "status": 16,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "GhostChildAlessaAnim_8",
    "cite": "src/maps/common/characters/ghost_child_alessa.c (GhostChildAlessaControl_11)"
   },
@@ -1546,6 +1888,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "IncubatorAnim_2",
    "cite": "src/maps/common/characters/incubator.c (IncubatorControl_1)"
   },
@@ -1555,6 +1899,8 @@
    "anim": 3,
    "active": true,
    "status": 7,
+   "seed": 1,
+   "seedFrom": 7,
    "animEnum": "IncubatorAnim_3",
    "cite": "src/maps/common/characters/incubator.c (IncubatorControl_2)"
   },
@@ -1564,6 +1910,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "IncubatorAnim_1",
    "cite": "src/maps/common/characters/incubator.c (IncubatorControl_3)"
   },
@@ -1573,6 +1921,8 @@
    "anim": 1,
    "active": false,
    "status": 2,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_1",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_0)"
   },
@@ -1582,6 +1932,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_3",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_1)"
   },
@@ -1591,6 +1943,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 1,
+   "seedFrom": 3,
    "animEnum": "KaufmannAnim_1",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_5)"
   },
@@ -1600,6 +1954,8 @@
    "anim": 4,
    "active": true,
    "status": 9,
+   "seed": 1,
+   "seedFrom": 9,
    "animEnum": "KaufmannAnim_4",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_6)"
   },
@@ -1609,6 +1965,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_5",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_7)"
   },
@@ -1618,6 +1976,8 @@
    "anim": 6,
    "active": false,
    "status": 12,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_6",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_8)"
   },
@@ -1627,6 +1987,8 @@
    "anim": 7,
    "active": false,
    "status": 14,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_7",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_9)"
   },
@@ -1636,6 +1998,8 @@
    "anim": 8,
    "active": false,
    "status": 16,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_8",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_10)"
   },
@@ -1645,6 +2009,8 @@
    "anim": 9,
    "active": true,
    "status": 19,
+   "seed": 1,
+   "seedFrom": 19,
    "animEnum": "KaufmannAnim_9",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_11)"
   },
@@ -1654,6 +2020,8 @@
    "anim": 22,
    "active": true,
    "status": 45,
+   "seed": 1,
+   "seedFrom": 45,
    "animEnum": "KaufmannAnim_22",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_12)"
   },
@@ -1663,6 +2031,8 @@
    "anim": 10,
    "active": false,
    "status": 20,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_10",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_13)"
   },
@@ -1672,6 +2042,8 @@
    "anim": 11,
    "active": false,
    "status": 22,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_11",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_14)"
   },
@@ -1681,6 +2053,8 @@
    "anim": 12,
    "active": false,
    "status": 24,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_12",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_15)"
   },
@@ -1690,6 +2064,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_2",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_16)"
   },
@@ -1699,6 +2075,8 @@
    "anim": 13,
    "active": false,
    "status": 26,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_13",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_17)"
   },
@@ -1708,6 +2086,8 @@
    "anim": 16,
    "active": false,
    "status": 32,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_16",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_18)"
   },
@@ -1717,6 +2097,8 @@
    "anim": 17,
    "active": false,
    "status": 34,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_17",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_19)"
   },
@@ -1726,6 +2108,8 @@
    "anim": 18,
    "active": true,
    "status": 37,
+   "seed": 1,
+   "seedFrom": 37,
    "animEnum": "KaufmannAnim_18",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_20)"
   },
@@ -1735,6 +2119,8 @@
    "anim": 15,
    "active": false,
    "status": 30,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_15",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_21)"
   },
@@ -1744,6 +2130,8 @@
    "anim": 19,
    "active": true,
    "status": 39,
+   "seed": 1,
+   "seedFrom": 39,
    "animEnum": "KaufmannAnim_19",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_22)"
   },
@@ -1753,6 +2141,8 @@
    "anim": 14,
    "active": false,
    "status": 28,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_14",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_23)"
   },
@@ -1762,6 +2152,8 @@
    "anim": 20,
    "active": true,
    "status": 41,
+   "seed": 1,
+   "seedFrom": 41,
    "animEnum": "KaufmannAnim_20",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_24)"
   },
@@ -1771,6 +2163,8 @@
    "anim": 21,
    "active": false,
    "status": 42,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "KaufmannAnim_21",
    "cite": "src/maps/common/characters/kaufmann.c (KaufmannControl_25)"
   },
@@ -1780,6 +2174,8 @@
    "anim": 2,
    "active": false,
    "status": 4,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_2",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_1)"
   },
@@ -1789,6 +2185,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 1,
+   "seedFrom": 3,
    "animEnum": "LisaAnim_1",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_5)"
   },
@@ -1798,6 +2196,8 @@
    "anim": 3,
    "active": false,
    "status": 6,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_3",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_6)"
   },
@@ -1807,6 +2207,8 @@
    "anim": 4,
    "active": false,
    "status": 8,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_4",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_7)"
   },
@@ -1816,6 +2218,8 @@
    "anim": 5,
    "active": false,
    "status": 10,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_5",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_8)"
   },
@@ -1825,6 +2229,8 @@
    "anim": 6,
    "active": true,
    "status": 13,
+   "seed": 1,
+   "seedFrom": 13,
    "animEnum": "LisaAnim_6",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_9)"
   },
@@ -1834,6 +2240,8 @@
    "anim": 7,
    "active": false,
    "status": 14,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_7",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_10)"
   },
@@ -1843,6 +2251,8 @@
    "anim": 8,
    "active": true,
    "status": 17,
+   "seed": 1,
+   "seedFrom": 17,
    "animEnum": "LisaAnim_8",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_11)"
   },
@@ -1852,6 +2262,8 @@
    "anim": 9,
    "active": true,
    "status": 19,
+   "seed": 1,
+   "seedFrom": 19,
    "animEnum": "LisaAnim_9",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_12)"
   },
@@ -1861,6 +2273,8 @@
    "anim": 10,
    "active": false,
    "status": 20,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_10",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_13)"
   },
@@ -1870,6 +2284,8 @@
    "anim": 11,
    "active": true,
    "status": 23,
+   "seed": 1,
+   "seedFrom": 23,
    "animEnum": "LisaAnim_11",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_14)"
   },
@@ -1879,6 +2295,8 @@
    "anim": 12,
    "active": false,
    "status": 24,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_12",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_15)"
   },
@@ -1888,6 +2306,8 @@
    "anim": 13,
    "active": false,
    "status": 26,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_13",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_16)"
   },
@@ -1897,6 +2317,8 @@
    "anim": 14,
    "active": true,
    "status": 29,
+   "seed": 1,
+   "seedFrom": 29,
    "animEnum": "LisaAnim_14",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_17)"
   },
@@ -1906,6 +2328,8 @@
    "anim": 15,
    "active": true,
    "status": 31,
+   "seed": 1,
+   "seedFrom": 31,
    "animEnum": "LisaAnim_15",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_18)"
   },
@@ -1915,6 +2339,8 @@
    "anim": 16,
    "active": false,
    "status": 32,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_16",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_19)"
   },
@@ -1924,6 +2350,8 @@
    "anim": 1,
    "active": true,
    "status": 3,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_1",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_20)"
   },
@@ -1933,6 +2361,8 @@
    "anim": 17,
    "active": false,
    "status": 34,
+   "seed": 0,
+   "seedFrom": -1,
    "animEnum": "LisaAnim_17",
    "cite": "src/maps/common/characters/lisa.c (LisaControl_21)"
   }

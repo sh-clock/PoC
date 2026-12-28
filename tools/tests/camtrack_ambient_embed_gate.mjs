@@ -92,11 +92,11 @@ check('W183-AUD2 audioState() surfaces the ambient observables',
 check('W183-AUD2 the note line carries the ambient counts segment',
   /' \\u00b7 ambient progs=' \+ amb\.programs \+ ' vags=' \+ amb\.vags/.test(src),
   'the ", ambient progs=N vags=M" tail twin');
-check('the version bump documents the wave (v1.4.18, W202)',
-  /const APP_VERSION = '1\.4\.18'/.test(src) &&
+check('the version bump documents the wave (v1.4.19, W206)',
+  /const APP_VERSION = '1\.4\.19'/.test(src) &&
   /W183-AUD2/.test(src) &&
-  /W202/.test(src),
-  'APP_VERSION 1.4.18 (the W137 stream-CC7 carry; W183-AUD2 surface intact)');
+  /W206/.test(src),
+  'APP_VERSION 1.4.19 (the W206 SPU-rate floor fallback; W183-AUD2 surface intact)');
 if (fails) {
   /* the structural leg failed — the live leg cannot pass either; stop */
   console.log(`FAIL: the structural leg — the recognition surface is absent`);
