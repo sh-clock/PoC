@@ -410,12 +410,20 @@ static int mapmsg_walk(Sh1MapMsg *m, char linebuf[][MAPMSG_LINE_MAX],
                     /* W187-A F3: the arm tail eats TWO bytes past the ')'
                      * — mapMsg = mapMsg + 1 (:838) THEN the switch-tail
                      * mapMsg++ (:885). The byte after ')' is consumed
-                     * unconditionally: the 6-row "~Jd(d.d)\n\t" class
-                     * (map2_s00.c:43-44, map1_s02.c:61-63) never presents
-                     * that '\n' to the W119 unit case, and a bare glyph
-                     * there is EATEN (the engine's own quirk — no shipped
-                     * row has one: the 1484-form census is 1465 '\t' +
-                     * 13 ' ' + 6 '\n'). */
+                     * unconditionally: the '\n'-tail "~Jd(d.d)\n\t" class
+                     * — 5 VER_USA rows (map2_s00.c:43-44, map1_s02.c:61-63)
+                     * + the NTSCJ row map1_s02.c:102 — never presents that
+                     * '\n' to the W119 unit case, and a bare glyph there is
+                     * EATEN (the engine's own quirk — no shipped row has
+                     * one: the W200 machine census — every string literal
+                     * under silent-hill-decomp/src/maps (recursive, the
+                     * 223 .c files), classified by the byte after the ')'
+                     * — is 1462 forms = 1444
+                     * '\t' + 12 ' ' + 6 '\n'; the PoC's own data carries
+                     * the same 1462 — tools/driver_semantics.json
+                     * msgs[].pages 718 (716 '\t' + 2 ' ') + tools/
+                     * map_data_table.json mapMessages 744 (735 '\t' +
+                     * 5 '\n' + 4 ' ', the VER_USA five)). */
                     if (*s == ')') s++;
                     if (*s) s++;    /* the defensive NUL guard (the engine
                                     * walks the ROM string past its end) */
