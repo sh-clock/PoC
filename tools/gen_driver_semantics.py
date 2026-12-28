@@ -3855,9 +3855,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         # dispatchers' bodies).
         m = re.search(r"\bSavegame_EventFlag(Set|Clear)\(\s*(\w+)\s*\)", line)
         if m:
-            rows.append({"kind": "flagWrite", "step": step,
-                         "op": m.group(1).lower(), "flag": m.group(2),
-                         "guard": guard, "cite": cite, "fn": fn})
+            row = {"kind": "flagWrite", "step": step,
+                   "op": m.group(1).lower(), "flag": m.group(2),
+                   "guard": guard, "cite": cite, "fn": fn}
+            # W201: the STEP-EXIT TAIL — `Event_WaitTimer(...); if (steps
+            # [0] != N) { Set(flag); }` (UFO5 case 9's EventFlag_412,
+            # map6_s02_2.c:501-506; PARK fn2 case 7's EventFlag_463 behind
+            # the msg-41 completion gate, map6_s04_2.c:2370-2378). The hold
+            # call ITSELF advances the step on its expiry/completion tick
+            # (Event_WaitTimer events_util.c:88-95, Event_DisplayMapMsg
+            # events_util.c:185-198), so the `!= N` test is TRUE exactly
+            # there and the write rides the tick the step is LEFT — the
+            # same at_exit law the setstate/sfx/stepReset rows ride (the
+            # walk's k_semCExits kind-3 fire, never the step's entry).
+            if at_exit(guard, case, enums):
+                row["atExit"] = True
+            rows.append(row)
             continue
         # W134-A7: the OUTER-machine flow write (D_800F4805++ / = N /
         # += N) — the ending dispatch's own state transition; the chain

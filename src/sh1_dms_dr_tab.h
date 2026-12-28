@@ -6960,7 +6960,10 @@ static const Sh1SemCDriver k_semCDrivers[] = {
 /* W137: THE STEP-EXIT CALLS — `if (g_SysWork.sysStateSteps[0] != N)` at the
  * end of case N: the body has just advanced the step, so the call runs on the
  * tick the step is left. kind 0 = SD_Call(id), 1 = SetState(target, id),
- * 2 = SysWork_StateStepReset() (the default clause runs next). The
+ * 2 = SysWork_StateStepReset() (the default clause runs next),
+ * 3 = Savegame_EventFlag Set/Clear of flag id (W201: the `steps != N`
+ * flagwrite tail — UFO5's EventFlag_412, PARK's 463; target carries the
+ * op: "set"/"clear"). The
  * same calls are among the step rows above; sem_enter_step skips them. */
 typedef struct { const char *name; int16_t fnGroup, step, kind, id; const char *target; } Sh1SemCExit;
 static const Sh1SemCExit k_semCExits[] = {
@@ -6971,7 +6974,9 @@ static const Sh1SemCExit k_semCExits[] = {
     { "LAST3", 0, 37, 1, 51, "PLAYER" },   /* src/maps/map7_s03/map7_s03_3.c:6374 */
     { "LAST4", 0, 37, 0, 19, "" },   /* src/maps/map7_s03/map7_s03_3.c:6887 */
     { "LAST5", 1, 2, 0, 19, "" },   /* src/maps/map7_s03/map7_s03_3.c:7120 */
+    { "PARK", 2, 7, 3, 463, "set" },   /* src/maps/map6_s04/map6_s04_2.c:2376 */
     { "UFO5", 0, 11, 2, 0, "" },   /* src/maps/map6_s02/map6_s02_2.c:528 */
+    { "UFO5", 0, 9, 3, 412, "set" },   /* src/maps/map6_s02/map6_s02_2.c:505 */
     { NULL, 0, 0, 0, 0, NULL }
 };
 
