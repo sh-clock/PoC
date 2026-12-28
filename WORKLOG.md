@@ -19499,3 +19499,31 @@ The voiceline corpus stands at 587/653 + this session's closures (AMUSE2B's
 REAL residual voiceline defects are now AMUSE1's holds + the audio-stack
 completion, not row-count gaps.
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH (own WIP branches with --force-with-lease only); ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES VIA THEIR GENERATORS; VERIFY THE BUILD ARTIFACT; ENGLISH ONLY.**
+
+## SESSION W197-B RECORD (2026-12-28, continuation) — THE WAVE MERGES + THE FACTORY GROUND TRUTH + THE STALE-CORPUS FINDING
+
+THE MERGES (all primary-verified personally — built 0-warnings + each branch's own gate run green with fixtures staged):
+- W198 (run 7): #1007/#1008/#1009/#1010/#1011/#1012/#1014/#1015/#1016(rebased over #1007)/#1017(rebased) MERGED; #1013 HELD with the PRV-Q verdict comment (the false NaN-truthy premise + the twin's `Ll==0 || isnan` law not restored). #1018 (record) merged.
+- W197 (the cutscene display-path wave): #1019/#1020/#1021/#1022/#1023/#1024 MERGED (un-drafted via GraphQL after personal verification: last5 chain gate ALL PASS, amuse2 chain gate ALL PASS (the wrong-22-lines fix discriminator proven), fade trailing-rows gate ALL PASS, vfxwire smoke gate ALL PASS (the E2E with APU0002+AMUSE1.DMS staged), sfxrows 31->33 ALL PASS, xaboot B/C PASS (the D harness is environment-blocked: needs the embed-carrying full corpus)). #1025 (record) merged.
+- The wallpaper/lively twins ride the NEXT twin wave (the four-program sync for this batch).
+- The accidental glbs_all symlink commit (the local merge's `git add -A` caught the fixture symlink) was unstaged immediately (the W130 git law: 0 tracked GLB bytes beyond the 3 legal fixtures).
+
+POST-MERGE MAIN: build 0 warnings; last5/amuse2/fade/sfxrows/cadence-walk/cutscene_mode gates ALL PASS (cutscene_mode needed THRFF03 staged — the earlier 6 FAILs were missing fixtures only).
+
+THE FACTORY GROUND TRUTH (the owner's local-test-first directive, done locally):
+- ROOM side: ipd2gltf on random rooms (ER03FD, ER04FD, HP0202, THRF9FD, THRFF03, APU0002, APUFFFF, DRU0100, SPU0401) — all produced; ~8-30 s/room; the DMS embed (glb_dms_embed.py) + the audio bed ride the pipeline. NOTE: the embed tool needs the room-GLB set present (its DMS->room derivation pairs only staged rooms) — the full-corpus run is the CI factory job.
+- HERO side (the most animations): ilm2gltf on HERO.ILM/HERO.TIM + HB_BASE.ANM → 167 MB, **786 animations in the dedicated glTF `animations` field** (incl. the cutscene-specific HB_M7S03_st50..62 + HBM6_S4B_st38..44 rows), **132 voicelines with payloads in scenes[0].extras.chara.voices** (the owner's storage law L1/L2 SATISFIED factory-side). 4m58s runtime. The anim-selection defect (defaults playing instead of cutscene rows) is therefore ENGINE-SIDE, not factory-side.
+
+THE STALE-CORPUS FINDING (operational root cause candidate for the owner's app experience):
+- The GitHub-release feed corpus (glbc-18717ad70901) predates the W134 chain-prelude — its ER03FD (md5 c7335048) vs the current factory's (2db5839d): the feed's vintage carries cutscene walks that STOP EARLY (the twin's audio-carry gate's 8 honest FAILs — 4698 suppressed-never-fired, 21 dialogue fires then stop — cross-booted IDENTICAL on the PoC binary with the feed GLB; with the CURRENT factory's ER03FD the full 44-line chain + END walks ALL PASS).
+- ANY consumer of the feed corpus (the lively bundle, the wallpaper staging, the owner's app fixtures) sees early-stopping cutscenes with missing dialogue tails. THE FIX: re-run the full 6-producer CI factory pipeline (the 50-min run — LOCAL tests now green per the above, the precondition the owner set) + publish a NEW glbc release + re-pin the factory feed. QUEUED as the next session's first item.
+
+THE HONEST REMAINS (the standing queue, in order):
+1. THE CORPUS REPUBLISH (above) — the stale-feed fix; then re-run the twin audio-carry gate (expect the 8 engine-side FAILs to close as corpus-side).
+2. THE ANIM-SELECTION ROOT CAUSE (engine-side: defaults play instead of cutscene-specific rows; wrong length/speed; clipping) — the W197-ANIM agent died twice on transport limits; the primary's own investigation is next.
+3. THE FULL AUDIO STACK (SND KDT/VAB BGM+SFX + the ambient extraction during ipd conversion into room-GLB EXTRAs, near-PS1 format).
+4. THE MISSED DECOMP ADDS (weather gate, particle systems + envEffects, DMS corpus + mapLink coverage, collision triggers/speed zones/map points, WorldObjects, lens flare — renderer/camera first).
+5. The 4 preserved WIP branches (w197-amuse1/light/footstep/playersfx — ungated, for the next session) + the W195 drafts (#1004/#1005/#1006 — finishing checklists posted).
+6. THE FOUR-PROGRAM SYNC for this session's merged laws (wallpaper + lively twin carries).
+
+**THE COMMANDMENTS (embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.**
