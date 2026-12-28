@@ -1,5 +1,5 @@
 {
- "decomp": "/home/z/my-project/repos/decomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "footstepSfxGet": {
   "cite": "player_control.c:8932-9087",
   "default": "Sfx_FootstepConcrete",

@@ -103,7 +103,7 @@ Drift discipline: the decomp's own census re-derived at every run
 a site FAILS the regen loudly.
 
 Usage: python3 tools/gen_npc_footstep.py [DECOMP] [-v]
-Env:   SH1_DECOMP (default /home/z/my-project/repos/decomp)
+Env:   SH1_DECOMP (default /home/z/my-project/repos/silent-hill-decomp)
 Emits: src/sh1_npc_footstep.h (NEVER hand-edit) + tools/npc_footstep.json
 Exit:  0 ok, 1 drift/unparsable
 """
@@ -131,7 +131,8 @@ def _log_setup(argv):
 
 _argv = _log_setup(sys.argv[1:])
 DECOMP = (_argv[0] if len(_argv) > 0 else
-          os.environ.get("SH1_DECOMP", "/home/z/my-project/repos/decomp"))
+          os.environ.get("SH1_DECOMP",
+                          "/home/z/my-project/repos/silent-hill-decomp"))
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CHARS_DIR = os.path.join(DECOMP, "src", "maps", "common", "characters")
@@ -943,10 +944,12 @@ def emit_header(sites, twins, live, sfxGet):
  * THE SFX/PITCH LAW — Player_FootstepSfxGet (player_control.c:8932-
  * 9087) at the controller's EVERY update: the floorType switch ->
  * sfxId, the mapIdx override switch (:9014-9070), then the pitch
- * groups (:9072-9086).  The port carries no IPD collision mesh (the
- * documented no-mesh law — glass.c:539-540, blood.c:153): the floor
- * stand-in is FloorType_Default -> Sfx_FootstepConcrete + the default
- * pitch group; monster_cybil's floorType is the LITERAL 11 (metal).
+ * groups (:9072-9086).  The port loads no IPD collision mesh (the
+ * port's own documented no-mesh stand-in: it never runs
+ * Collision_SurfaceGet, so no floorType exists to read — the
+ * stand-in is FloorType_Default -> Sfx_FootstepConcrete + the
+ * default pitch group); monster_cybil's floorType is the LITERAL 11
+ * (metal).
  * The per-controller overrides (cybil MAP6_S01 -> 1607, dahlia ->
  * 1489/1606, lisa -> 1529, cheryl -> Sfx_CherylFootstep) are carried
  * as the sfxLaw/sfxId/sfxIdOverlay fields.
