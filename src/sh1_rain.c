@@ -126,11 +126,16 @@ static void rain_movement_update(Snow *S, SnowPart *p, uint16_t *randv,
         int32_t gh = snow_ground_engine(S, S->boxX + p->pos[0],
                                           S->boxZ + p->pos[2]);
         p->pos[1] = gh;
-        /* movement_18.vx = surface.groundType — the room rip carries NO
-         * collision material data, so groundType 11 (the puddle DRIP
-         * branch: type = SnowType_HeavyWindy, pos1C.vy = vy - 96) is not
-         * reachable; documented deviation (engine needs IPD collision
-         * materials absent from the GLB). mv[0] stays 0 (non-11 type).  */
+        /* movement_18.vx = surface.floorType — the engine stores the
+         * floor type UNCONDITIONALLY (particle.c:3330-3331:
+         * position0.vy = surface.floorHeight; movement.vx =
+         * surface.floorType; — the two stores back-to-back), and only
+         * the FloorType_11 puddle-DRIP conversion is conditional
+         * (particle.c:3333-3339: type = SnowType_HeavyWindy, pos1.vy =
+         * vy - 96). The room rip carries NO collision material data, so
+         * the floorType is unknowable here — the store is a documented
+         * stand-in gap (mv[0] stays 0), which also leaves the type-11
+         * branch unreachable. */
         p->mv[2] = 0;
         p->mv[1] = 0;
         p->state++;
