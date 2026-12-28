@@ -38,6 +38,17 @@
 #include "sh1_rain.c"
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
+/* W204: the W199 UFO family (2506fc0) gave sh1_dms.c's sem_ufo_tick real
+ * calls into the UFO module — sh1_ufo_cutscene_arm/spawn/emitter_get/
+ * emitter_set/skip (the extern surface at sh1_dms.c:866-876, the call
+ * sites :5619 + :7674-7831). The harness linked before W199 only because
+ * nothing in the walk referenced the module; since, BOTH gates that build
+ * this harness (w156_counter_walk_test.py + cutscene_fire_rows_test.py's
+ * E section) die at ld: undefined reference to `sh1_ufo_cutscene_*'.
+ * The harness's law is "compile the REAL src/ files" — the UFO module is
+ * now part of the real walk (UFO5's own counter law, the header's second
+ * pinned case), so it joins the include list, not the stub list. */
+#include "sh1_ufo.c"
 #include "sh1_dms.c"
 
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
