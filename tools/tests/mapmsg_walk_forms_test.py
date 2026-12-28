@@ -269,10 +269,25 @@ def main():
 
     if "F3" in ENABLED:
         print("== F3: the ~D walk-LOCAL flood ==")
-        fails += gate("the ~D no longer writes the persistent displayLength "
-                      "(the one remaining write is the tick's :157 clamp)",
+        # W200-F1 re-derivation (from the engine, map_msg.c:154-157/:286-292):
+        # the static displayLength has TWO 400-writes in the engine — the
+        # tick's :157 clamp (`displayLength = CLAMP(displayLength, 0,
+        # MAP_MESSAGE_DISPLAY_ALL_LENGTH)`) and the pre-latch skip's :290
+        # fast-forward (the else's `if (skip) displayLength =
+        # MAP_MESSAGE_DISPLAY_ALL_LENGTH;`). The old census (exactly ONE
+        # write) encoded the pre-W200 module — no input path at all. The
+        # ~D law itself is unchanged: the walk's ~D case floods NOTHING
+        # persistent (the walk-LOCAL parameter only, text_draw.c:866-868).
+        walk_body = re.search(r"static int mapmsg_walk.*?\n\{(.*?)\n\}",
+                              src, re.S).group(1)
+        fails += gate("the ~D writes no persistent displayLength (the "
+                      "walk's ~D case floods nothing — text_draw.c:866-868)",
+                      "m->displayLength" not in strip_comments(walk_body))
+        fails += gate("the two static 400-writes are the engine's own — "
+                      "the tick's :157 clamp + the pre-latch skip's :290 "
+                      "fast-forward (map_msg.c:286-292)",
                       code.count("m->displayLength = MAPMSG_DISPLAY_ALL_LENGTH;")
-                      == 1)
+                      == 2)
         fails += gate("the dGlyphs field + the latch gate exist",
                       "m->dGlyphs" in code and "latchGate" in code)
 

@@ -146,17 +146,38 @@ int main(void) {
     printf("[chain] guard frame after the struct end: %s\n",
            guard_intact() ? "INTACT" : "CLOBBERED");
 
-    /* ---- THE V54 CONSUMPTION: all 63 successors, then FINISH ------- */
+    /* ---- THE V54 CONSUMPTION: all 63 successors, then FINISH -------
+     * W200-F1 RE-DERIVATION (from the engine, map_msg.c:165-300): the
+     * input transition lives INSIDE the rolloutState == NO_VALUE gate
+     * (:165-166) — a pre-latch input only fast-forwards (:286-292, the
+     * PoC's return 2); each chain advance closes the gate (:269
+     * rolloutState = 0) and the successor's own display ticks re-latch
+     * it (:294-300 — the budget surviving the last glyph,
+     * text_draw.c:951-958). The old loop drove 63 BARE input_advance
+     * calls with no ticks between — the pre-W200 law (one input chained
+     * regardless of the rollout state, an exit the engine doesn't
+     * have). The engine-true consumption interleaves the ticks: each
+     * advance waits for the CURRENT page's rollout latch first. */
     int walked = 0, bad = 0;
     for (int i = 0; i < 63; i++) {
-        if (sh1_mapmsg_input_advance(&u.m) != 1) { bad = 1; break; }
+        int guard = 0;
+        while (!u.m.rolloutDone && guard++ < 512)
+            sh1_mapmsg_tick(&u.m, 1.0 / 30.0);   /* the page's display ticks */
+        if (!u.m.rolloutDone || sh1_mapmsg_input_advance(&u.m) != 1) {
+            bad = 1; break;
+        }
         if (u.m.text != succ[i]) { bad = 1; break; }
         walked++;
     }
     if (bad) fails++;
     printf("[chain] chain walk: %d of 63 successors consumed%s\n",
            walked, bad ? " (BROKE)" : "");
-    if (sh1_mapmsg_input_advance(&u.m) != 0) fails++;  /* the 64th: FINISH */
+    {
+        int guard = 0;
+        while (!u.m.rolloutDone && guard++ < 512)
+            sh1_mapmsg_tick(&u.m, 1.0 / 30.0);   /* the last page's ticks */
+        if (sh1_mapmsg_input_advance(&u.m) != 0) fails++;  /* the 64th: FINISH */
+    }
     printf("[chain] the 64th advance FINISHES (the chain is exhausted)\n");
 
     /* ---- THE >64 CLAMP (the hostile count) ------------------------- */

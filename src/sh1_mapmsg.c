@@ -234,7 +234,9 @@ typedef struct Sh1MapMsg {
                                * map_msg.h:71); the CALLER consults it on
                                * both the tick path (sh1_dms.c's chainIdx
                                * observation) and the input path
-                               * (sh1_mapmsg_input_advance's return)        */
+                               * (sh1_mapmsg_input_advance's return 1 —
+                               * the CHAINED case; W200-F1's return 2
+                               * hold never reaches the chain handling)   */
     int         half;        /* W103-C: g_SysWork.enableHalfHeightGlyphs
                                * (text_draw.c:880-881) — a LATCH armed by
                                * ~H anywhere in the message (the engine's
@@ -849,9 +851,9 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
     return 0;                                  /* MapMsgState_Idle (0)     */
 }
 
-/* W103-A: the INPUT-GATED page — the ~J-less form's only exits are the
- * controller paths. A page without MAP_MSG_CODE_JUMP never arms
- * mapMsgTimer (text_draw.c:802-841 arms it ONLY inside the ~J parse),
+/* W103-A + W200-F1: the INPUT-GATED page — the ~J-less form's only
+ * exits are the controller paths. A page without MAP_MSG_CODE_JUMP never
+ * arms mapMsgTimer (text_draw.c:802-841 arms it ONLY inside the ~J parse),
  * so the auto-finish law above (`audioType != None && mapMsgTimer == 0`,
  * map_msg.c:165-285) can NEVER fire for it: the engine's exits are the
  * skip/enter/cancel input paths (map_msg.c:178-187 `!skip` for an
@@ -859,20 +861,77 @@ int sh1_mapmsg_tick(Sh1MapMsg *m, double dt)
  * corpus's examples are GARAGE1's plain item texts — msg 54
  * "Used_the_ ~C2 Motorcycle_key ~C7 . ~E" (map5_s03_2.c:79), msg 24
  * "A_small_glass_vial,..." (:49), msg 26 (:51) — the bar-fight
- * driver's own steps 1/6/7. This entry point performs the SAME
- * transition the engine's skip takes, for the headless replay (no
- * controller): the '\0' (Terminate) form CHAINS to the successor page
- * (map_msg.c:239-283's skip branch — g_MapMsg_CurrentIdx++,
- * mapMsgTimer = maxIdx = NO_VALUE, displayLength = 0, rolloutState =
- * 0 — and the VoiceDialog SD_Call(19) + the Finish return that fires
- * the driver's next audioCmd happen at the CALLER, the walk), the
- * ~E/cap form FINISHES (map_msg.c:178-187's FINISH_MAP_MSG ->
- * :303-317's SelectEntry0). Returns 1 = the page CHAINED (the caller
- * stops the line + fires the next audioCmd), 0 = the message FINISHED
- * (SelectEntry0 — the caller advances the step). */
+ * driver's own steps 1/6/7. For the headless replay (no controller)
+ * this entry point takes the engine's skip input — under the engine's
+ * TWO-PHASE INPUT LAW (map_msg.c:165-300):
+ *   PHASE 1 — THE ROLLOUT GATE (:165-166 `curRolloutState =
+ *   rolloutState; if (curRolloutState == NO_VALUE)`): ALL input
+ *   transitions (finish/enter/cancel/chain) live INSIDE this gate —
+ *   it is open only on a tick whose PREVIOUS walk returned ~E/'\0'
+ *   with budget to spare (the latch at :294-300 — the PoC's
+ *   rolloutDone). While the latch is open the else (:286-292) lets a
+ *   skip input ONLY fast-forward: `if (skip) { displayLength =
+ *   MAP_MESSAGE_DISPLAY_ALL_LENGTH; }` — NO transition.
+ *   PHASE 2 — THE SKIP'S TRANSITION TEST, one law for the finish
+ *   (:178-179 `if (!((g_MapMsg_AudioType &
+ *   MAP_MSG_UNSKIPPABLE_AUDIO_TYPE_FLAG) || !skip) ||
+ *   (g_MapMsg_AudioType != MapMsgAudioType_None && g_SysWork.mapMsgTimer
+ *   == Q12(0.0f)))` -> FINISH) and the chain (:229-230 `if ((!
+ *   (g_MapMsg_AudioType & MAP_MSG_UNSKIPPABLE_AUDIO_TYPE_FLAG) && skip
+ *   && g_MapMsg_Select.maxIdx != 0) || (g_MapMsg_AudioType !=
+ *   MapMsgAudioType_None && g_SysWork.mapMsgTimer == Q12(0.0f)))`):
+ *   the unskippable flag is bit 0 of the audio type (map_msg.h:4,
+ *   :66-72 — ~J0 = 1 VoiceClipUnskippable and ~J2 = 3 VoiceStream
+ *   carry it): a skip input can NEVER transition them; only the timer
+ *   hitting 0 (the tick's auto path) ends them. AudioType 2 (~J1) and
+ *   plain pages (0) ARE skip-transitionable.
+ * The '\0' (Terminate) form CHAINS to the successor page (map_msg.c:
+ * 229-283's skip branch — g_MapMsg_CurrentIdx++, mapMsgTimer = maxIdx
+ * = NO_VALUE, displayLength = 0, rolloutState = 0 — and the
+ * VoiceDialog SD_Call(19) + the Finish return that fires the driver's
+ * next audioCmd happen at the CALLER, the walk), the ~E form FINISHES
+ * (map_msg.c:178-187's FINISH_MAP_MSG -> :303-317's SelectEntry0).
+ * THE 9-~N CAP DEAD END (W200-F1's consequence): the endForm-2 cap
+ * form never latches the rollout (its walk exits with returnCode
+ * None, text_draw.c:735 + the cap — W141-V1b F2), so phase 1
+ * fast-forwards it forever (return 2): the engine's TRUE dead end —
+ * the old PoC FINISHed it, an exit the engine doesn't have.
+ * UNREACHABLE in the corpus: max ~N per message is 2 in the driver
+ * pages (tools/driver_semantics.json), 8 in the map corpus
+ * (tools/map_data_table.json) — never 9.
+ * Returns 1 = the page CHAINED (the caller stops the line + fires
+ * the next audioCmd), 0 = the message FINISHED (SelectEntry0 — the
+ * caller advances the step), 2 = NO TRANSITION (phase 1
+ * fast-forwarded the rollout, or phase 2's unskippable flag holds
+ * the page — the caller holds; the hold continues, the next take
+ * re-tests). */
 int sh1_mapmsg_input_advance(Sh1MapMsg *m)
 {
     if (!m->active) return 0;
+    /* W200-F1 PHASE 1 (map_msg.c:165-166 the rolloutState gate +
+     * :286-292 the else): an input landing while the rollout latch is
+     * open (the walk has not yet returned ~E/'\0' with budget to
+     * spare — the PoC's rolloutDone, latched by the tick's walk the
+     * tick AFTER the budget STRICTLY exceeds the glyph count,
+     * text_draw.c:951-958's `if (displayLength <= 0) ... return
+     * returnCode;` after each drawn glyph) only FAST-FORWARDS:
+     * displayLength = MAP_MESSAGE_DISPLAY_ALL_LENGTH (400) — NO
+     * transition. The finish/chain transitions are reachable only on
+     * a tick whose previous walk latched the rollout complete (the
+     * engine's one-tick lag, map_msg.c:294-300 -> :165). The endForm-2
+     * cap form never latches — it fast-forwards forever (the engine's
+     * true dead end; see the banner above). */
+    if (!m->rolloutDone) {
+        m->displayLength = MAPMSG_DISPLAY_ALL_LENGTH;
+        return 2;   /* fast-forwarded — NO transition, the caller holds */
+    }
+    /* W200-F1 PHASE 2 — the skip's transition test (map_msg.c:178-179
+     * finish / :229-230 chain, the same law): the unskippable flag is
+     * bit 0 of the audio type (map_msg.h:4, :66-72): ~J0 (1) and ~J2
+     * (3, VoiceStream) carry it — a skip input can NEVER transition
+     * them; only the timer's zero (the tick's auto path) ends them. */
+    if ((m->audioType & 1) && !(m->audioType != 0 && m->timerQ12 == 0))
+        return 2;   /* the unskippable page holds — NO transition */
     if (m->endForm == 1 && m->chainIdx < m->chainN) {
         m->text         = m->chain[m->chainIdx++];
         m->timerQ12     = MAPMSG_NO_VALUE;
