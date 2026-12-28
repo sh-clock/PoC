@@ -784,6 +784,20 @@ static int s_mapTableArmedDefault = 0;
 static int sh1_anm_map_table_armed_default(void) { return s_mapTableArmedDefault; }
 static void sh1_anm_map_table_arm_default_set(void) { s_mapTableArmedDefault = 1; }
 
+/* W203-A: the engine's map-boot table arm, payload-INDEPENDENT —
+ * g_MapOverlayHdr.harryMapAnimInfos is armed at map boot from the
+ * overlay header (func_8007E8C0, player_control.c:8193-8205) and
+ * re-armed per tick (Combat_AttackPerform, combat.c:124-137); the
+ * fb74/fc48 status write is UNCONDITIONAL (:8800-8862) and only the
+ * RAW keyframe bytes ride the Fs_QueueStartRead + the synchronous
+ * Fs_QueueWaitForEmpty (map7_s01_2.c:235-237). The cutscene tick's
+ * payload-miss path arms the table from the compiled overlay tables
+ * so the write's row stays resolvable (the playback then skips the
+ * keyframe decode — the frozen-pose degradation). */
+int sh1_anm_player_map_table_arm_only(const char *mapAnmFile) {
+    return sh1_anm_map_table_arm(mapAnmFile);
+}
+
 /* ==================================================================== */
 /* W135-A3 — THE WEAPON REGION (statuses 56..75, kf 568..675)             */
 /*                                                                        */
