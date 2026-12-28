@@ -10,14 +10,23 @@
  * REAL editor the way a user does (the file input, the toolbar button) and
  * asserts the parsed bed + the playback law through the
  * __camtrack.audioState() automation surface:
- *   - THRF905 (the reference test case): the alley wheelchair-creak bed —
- *     1 row, bootPlay TRUE, 1 playable voice, rate 9819 Hz (the SPU play
- *     rate 44100*pitch/0x1000), sustain loop [112, 12768) frames, gain
+ *   - THRF905 (the reference test case): the alley bed — TWO rows since
+ *     the W115 sweep (tools/audio_bed_table.json THRF905): the wheelchair
+ *     creak (Sfx_Unk1358, map0_s00_2.c:1232-1258) + the opening-alley drone
+ *     (Sfx_Unk1361, map0_s00_2.c:116 — the one true looping per-chunk
+ *     ambient). Both bootPlay TRUE at a fresh boot (the !EventFlag_24
+ *     cleared-flag law), 2 playable voices: the creak at SPU rate 9819 Hz
+ *     (44100*pitch/0x1000) with sustain loop [112, 12768) frames and gain
  *     0.95385 (the raw SdUtKeyOnV 0.96142 x the W122 volumeMin base term
  *     126/127 — the creak row carries volumeMin 0, tools/audio_bed_table
- *     .json THRF905; the C applies the factors at sh1_audio.c:1012-1029)
- *     — the engine C prints
- *     "[audio] audio: PLAYING bed rows=1 voices=1 playable=1" on the same
+ *     .json THRF905; the C applies the factors at sh1_audio.c:1012-1029),
+ *     the drone at SPU rate 1680 Hz with sustain loop [84, 27776) and
+ *     gain 0.80245 (the volumeMin -20 base term 106/127) — W206: the
+ *     drone rides the camtrack's upsample fallback (WebAudio's 3 kHz
+ *     decodeAudioData/createBuffer floor — a documented deviation; the
+ *     engine C mixes at the SPU rate natively and has no floor);
+ *     the engine C prints
+ *     "[audio] audio: PLAYING bed rows=2 voices=2 playable=2" on the same
  *     GLB;
  *   - the MUTE toggle (the toolbar AUDIO button — the C's K_X): the state
  *     flips AND the AudioBufferSourceNodes stop / re-start;
@@ -223,8 +232,8 @@ const p1 = await freshPage('THR');
 await loadGlb(p1, F_THR, 1);
 await p1.waitForFunction(() => {
   const a = window.__camtrack.audioState();
-  return a.rows === 1 && a.playable === 1 && a.playing === true &&
-         a.liveSources === 1 && a.muted === false;
+  return a.rows === 2 && a.playable === 2 && a.playing === true &&
+         a.liveSources === 2 && a.muted === false;
 });
 let st = await p1.evaluate(() => window.__camtrack.audioState());
 console.log('THRF905 audioState:', JSON.stringify({
@@ -232,41 +241,55 @@ console.log('THRF905 audioState:', JSON.stringify({
   muted: st.muted, liveSources: st.liveSources, rain: st.rain, vab: st.vab
 }));
 const v0 = st.bed[0].voices[0];
-check('THRF905: bed rows==1, playable voices==1 (the C: rows=1 voices=1 playable=1)',
-  st.rows === 1 && st.playable === 1 && st.voices === 1, `rows ${st.rows} voices ${st.voices} playable ${st.playable}`);
+/* W206: the CURRENT audio_bed_table carries TWO THRF905 bed rows — the
+ * W95-R5 wheelchair creak (Sfx_Unk1358) + the W115-swept opening-alley
+ * drone (Sfx_Unk1361, map0_s00_2.c:116 — the one true looping per-chunk
+ * ambient). Both are bootPlay true at a fresh boot (!EventFlag_24 /
+ * !EventFlag_24-class cleared flags), so the bed plays TWO voices. */
+const v1 = st.bed[1].voices[0];
+check('THRF905: bed rows==2, playable voices==2 (the C: the 1358 creak + the W115-swept 1361 drone)',
+  st.rows === 2 && st.playable === 2 && st.voices === 2, `rows ${st.rows} voices ${st.voices} playable ${st.playable}`);
 check('THRF905: the voice is SPU rate 9819Hz (44100*pitch/0x1000)', v0.rate === 9819, `rate ${v0.rate}`);
 check('THRF905: sustain loop [112, 12768) frames', v0.sustain === true && v0.loopStart === 112 && v0.loopEnd === 12768,
   `loop {${v0.loopStart},${v0.loopEnd}} sustain ${v0.sustain}`);
 check('THRF905: gain 0.95385 (the raw SdUtKeyOnV 0.96142 x the W122 volumeMin base term 126/127 — the creak row\'s volumeMin 0, sh1_audio.c:973/:1012-1029)',
   Math.abs(v0.gain - 0.96142 * 126 / 127) < 1e-5, `gain ${v0.gain}`);
-check('THRF905: the bed is PLAYING (g_active) with 1 live AudioBufferSourceNode',
-  st.playing === true && st.liveSources === 1, `playing ${st.playing} liveSources ${st.liveSources}`);
+check('THRF905 bed[1]: the W115-swept Sfx_Unk1361 alley drone is SPU rate 1680Hz (44100*pitch/0x1000)',
+  v1.rate === 1680, `rate ${v1.rate}`);
+check('THRF905 bed[1]: sustain loop [84, 27776) frames',
+  v1.sustain === true && v1.loopStart === 84 && v1.loopEnd === 27776,
+  `loop {${v1.loopStart},${v1.loopEnd}} sustain ${v1.sustain}`);
+check('THRF905 bed[1]: gain 0.80245 (the raw 0.96142 x the volumeMin -20 base term 106/127 — sh1_audio.c:1012-1029)',
+  Math.abs(v1.gain - 0.96142 * 106 / 127) < 1e-5, `gain ${v1.gain}`);
+check('THRF905: the bed is PLAYING (g_active) with 2 live AudioBufferSourceNodes (the 1680Hz drone rides the W206 upsample fallback — WebAudio\'s 3 kHz decode floor)',
+  st.playing === true && st.liveSources === 2, `playing ${st.playing} liveSources ${st.liveSources}`);
 check('THRF905: the boot weather gate derives NO rain (f17=2 snow family, compile snow+rain)',
   st.rain === false, `rain ${st.rain}`);
 const note = await p1.evaluate(() => document.getElementById('model-note').textContent);
-check('THRF905: the room info line carries the audio status ("audio: bed 1x 9819Hz")',
-  /audio: bed 1x 9819Hz/.test(note), JSON.stringify(note));
+check('THRF905: the room info line carries the audio status ("audio: bed 2x 9819/1680Hz")',
+  /audio: bed 2x 9819\/1680Hz/.test(note), JSON.stringify(note));
 
 /* the mute toggle — the real toolbar button (the C's K_X) */
 await p1.click('#btn-audio');
 await p1.waitForFunction(() => window.__camtrack.audioState().muted === true);
+/* both voices stop under the mute */
 st = await p1.evaluate(() => window.__camtrack.audioState());
 const btnMuted = await p1.evaluate(() => document.getElementById('btn-audio').classList.contains('on'));
 const noteMuted = await p1.evaluate(() => document.getElementById('model-note').textContent);
 console.log('muted:', JSON.stringify({ muted: st.muted, liveSources: st.liveSources, btnOn: btnMuted }));
-check('mute toggle: the state flips AND the sources STOP', st.muted === true && st.liveSources === 0,
+check('mute toggle: the state flips AND the sources STOP (both bed voices)', st.muted === true && st.liveSources === 0,
   `muted ${st.muted} liveSources ${st.liveSources}`);
 check('mute toggle: the AUDIO button reflects it (the toolbar .on class drops)', btnMuted === false, `btn on=${btnMuted}`);
 check('mute toggle: the room info line carries the muted state', /muted/.test(noteMuted), JSON.stringify(noteMuted));
 await p1.click('#btn-audio');
 await p1.waitForFunction(() => {
   const a = window.__camtrack.audioState();
-  return a.muted === false && a.liveSources === 1;
+  return a.muted === false && a.liveSources === 2;
 });
 check('mute toggle: unmuting re-starts the sources (the C: the frozen cursor resumes)', true);
 st = await p1.evaluate(() => window.__camtrack.audioState());
 check('mute toggle: unmuted round-trips the full state',
-  st.muted === false && st.playing === true && st.liveSources === 1,
+  st.muted === false && st.playing === true && st.liveSources === 2,
   `muted ${st.muted} playing ${st.playing} liveSources ${st.liveSources}`);
 
 /* ===== 2. the scene switch stops the previous bed (load DR01FE, then
@@ -286,7 +309,7 @@ await p1.evaluate(() => {
 });
 await p1.waitForFunction(() => {
   const a = window.__camtrack.audioState();
-  return a.rows === 1 && a.playable === 1 && a.playing === true && a.liveSources === 1;
+  return a.rows === 2 && a.playable === 2 && a.playing === true && a.liveSources === 2;
 });
 check('scene switch: switching BACK to THRF905 (the Models panel) re-starts its bed', true);
 await p1.close();
@@ -297,8 +320,8 @@ await loadGlb(pW1, F_WNORAIN, 1);
 await pW1.waitForTimeout(400);
 st = await pW1.evaluate(() => window.__camtrack.audioState());
 console.log('weatherDependent @ no-rain boot (f17=2):', JSON.stringify({ rows: st.rows, playable: st.playable, playing: st.playing, liveSources: st.liveSources, rain: st.rain }));
-check('weather gate: a weatherDependent bootPlay row does NOT play at a no-rain boot (f17=2 snow)',
-  st.rain === false && st.rows === 1 && st.playable === 0 && st.playing === false && st.liveSources === 0,
+check('weather gate: a weatherDependent bootPlay row does NOT play at a no-rain boot (f17=2 snow) — the non-weather 1361 drone still plays',
+  st.rain === false && st.rows === 2 && st.playable === 1 && st.playing === true && st.liveSources === 1,
   `rain ${st.rain} playable ${st.playable} liveSources ${st.liveSources}`);
 await pW1.close();
 
@@ -306,12 +329,12 @@ const pW2 = await freshPage('weather-rain');
 await loadGlb(pW2, F_WRAIN, 1);
 await pW2.waitForFunction(() => {
   const a = window.__camtrack.audioState();
-  return a.rain === true && a.playable === 1 && a.liveSources === 1;
+  return a.rain === true && a.playable === 2 && a.liveSources === 2;
 });
 st = await pW2.evaluate(() => window.__camtrack.audioState());
 console.log('weatherDependent @ rain boot (f17=5):', JSON.stringify({ rows: st.rows, playable: st.playable, playing: st.playing, liveSources: st.liveSources, rain: st.rain }));
-check('weather gate: the SAME row PLAYS at a rain boot (f17=5 — the compile gate passes snow+rain)',
-  st.rain === true && st.playable === 1 && st.playing === true && st.liveSources === 1,
+check('weather gate: the SAME row PLAYS at a rain boot (f17=5 — the compile gate passes snow+rain; BOTH bed rows live)',
+  st.rain === true && st.playable === 2 && st.playing === true && st.liveSources === 2,
   `rain ${st.rain} playable ${st.playable} liveSources ${st.liveSources}`);
 await pW2.close();
 
@@ -329,10 +352,10 @@ check('muted boot: the bed is ARMED (g_active) but silent (0 live sources)',
   st.muted === true && st.playing === true && st.liveSources === 0,
   `muted ${st.muted} playing ${st.playing} liveSources ${st.liveSources}`);
 await pW3.evaluate(() => window.__camtrack.setAudioMuted(false));
-await pW3.waitForFunction(() => window.__camtrack.audioState().liveSources === 1);
+await pW3.waitForFunction(() => window.__camtrack.audioState().liveSources === 2);
 st = await pW3.evaluate(() => window.__camtrack.audioState());
 check('muted boot: unmuting starts the sources (the frozen-cursor resume)',
-  st.muted === false && st.liveSources === 1, `muted ${st.muted} liveSources ${st.liveSources}`);
+  st.muted === false && st.liveSources === 2, `muted ${st.muted} liveSources ${st.liveSources}`);
 await pW3.close();
 
 /* ===== 4. SC00FF — 2 rows, both bootPlay false: data-only at boot ======= */
