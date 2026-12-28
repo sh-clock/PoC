@@ -9472,11 +9472,15 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * can never fire: the page waits for the CONTROLLER (the
                  * skip/enter paths, map_msg.c:178-227). The headless replay
                  * has no controller — the walk's own never-stall law (the
-                 * (b2)/(f) nominal-hold class): after 1.0 s of display take
-                 * the SAME transition the engine's skip takes (the '\0'
+                 * (b2)/(f) nominal-hold class): after 1.0 s of display
+                 * take the ENGINE'S SKIP INPUT (W200-F1: under the
+                 * engine's TWO-PHASE input law, map_msg.c:165-300 — a
+                 * pre-latch take only fast-forwards the rollout
+                 * (:286-292) and the unskippable flag gates the
+                 * transition (:178-179); see the take body): the '\0'
                  * form chains — map_msg.c:229-236 — with the SD_Call(19)+
                  * next-audioCmd the Finish return fires; the ~E form
-                 * finishes — :178-187 -> SelectEntry0). Without this,
+                 * finishes — :178-187 -> SelectEntry0. Without this,
                  * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
                  * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
                  * at step 1 forever (the E2E: 30 s of steptrace stuck at
@@ -9491,7 +9495,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                     p->semHoldAcc += dt;
                     if (p->semHoldAcc >= 1.0) {
                         p->semHoldAcc = 0.0;
-                        if (sh1_mapmsg_input_advance(&p->msg)) {
+                        /* W200-F1: the engine's TWO-PHASE input law
+                         * (map_msg.c:165-300) — the take IS the skip
+                         * input: pre-latch (the rolloutState gate,
+                         * :165-166) it only fast-forwards the rollout
+                         * (:286-292 — return 2, the hold continues;
+                         * semHoldAcc was already reset so the next
+                         * 1.0 s window re-takes), and the unskippable
+                         * flag (map_msg.h:4 — ~J0/~J2) gates the
+                         * transition OFF (:178-179/:229-230 — return 2
+                         * again; only the timer's zero, the tick's
+                         * auto path above, ends those). */
+                        int r = sh1_mapmsg_input_advance(&p->msg);
+                        if (r == 1) {
                             /* the chained form — the Finish return: stop the
                              * line + fire the NEXT audioCmd (the plain rows
                              * carry none — nAudio 0 — the guards hold);
@@ -9504,7 +9520,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                                 sh1_audio_dialogue_xa_stop();
                                 sem_fire_next(p, m);
                             }
-                        } else {
+                        } else if (r == 0) {
                             /* SelectEntry0 — the message ENDS             */
                             if (!m->plain)
                                 sh1_audio_dialogue_xa_stop();  /* map_msg.c:183-186 (the
@@ -9524,6 +9540,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                              * 571-573 + the NURSE1 case-4 body order,
                              * map7_s01_2.c:273-277) */
                         }
+                        /* r == 2: NO action — the hold continues (phase 1
+                         * fast-forwarded the rollout / phase 2's
+                         * unskippable flag); semHoldAcc was already reset,
+                         * so the next 1.0 s window re-takes */
                     }
                 }
             } /* else: the per-tick TRUE case */
