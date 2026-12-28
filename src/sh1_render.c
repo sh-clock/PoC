@@ -680,7 +680,10 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
      * law). v4-v6 additionally gated this on the renderer's debug fog
      * flag, which diverged from the engine (--nofog / camdat fogon=false
      * suppressed the flashlight). The debug flag now only affects the fog
-     * ramp/veil/clear (fogOn below), never the light mode. */
+     * ramp/veil/clear (fogOn below), never the light mode. W206 completes
+     * the same law for the MASK-cluster color PATH: the isBillboard gate
+     * below no longer tests R->fogEnabled either (the cluster billboard
+     * colors are computed for every fog state, like the engine's). */
     const int lightMode = env ? env->field_0 : SHENUM_0;
     /* engine STP-prim flag: glTF alphaMode MASK/BLEND materials are the
      * engine's per-texel-STP prims. v11: the fog veil no longer keys on
@@ -746,7 +749,19 @@ static void transform_item2(const Renderer *R, const DrawItem *it,
                           sc->mat[it->matIdx].alphaMode == 1 &&
                           (it->vcount == 48 || it->vcount == 20);
     int isBillboard = 0;
-    if (env && R->fogEnabled && bbCluster) {
+    /* W206: the cluster gate is env+layout ALONE. The engine computes the
+     * billboard colors for EVERY fog state — billboard.c:141-152: fogAlpha
+     * is Q12(1.0f) when isFogEnabled is clear and the color law runs on
+     * (only the *fogAlpha multiply* is skipped); the VEIL alone is
+     * fog-gated (billboard.c:303). The old R->fogEnabled term here dropped
+     * every fog-off boot (--nofog, a camdat with nighton=false,
+     * --worldstage — sh1_main.c:7118) onto the func_80057658 mesh light,
+     * re-introducing the light<8 cliff flicker this path exists to
+     * replace, while the w77 diamond rebuild below (bbCluster-gated, NOT
+     * fog-gated) kept billboard geometry — colors and geometry diverged.
+     * The fog-off COLOR law rides fogOn (fogAlpha = 1) into
+     * sh_billboard_colors; the veil stays fogOn-gated below. */
+    if (env && bbCluster) {
         isBillboard = 1;
         /* the cluster ANCHOR, recovered verbatim: quad 0's bottom vertex
          * (= anchor + slot-0 ring offset; the converter loops the
