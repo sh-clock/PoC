@@ -426,7 +426,20 @@ static void anm_bones_update(const Sh1Anm *a, const AnmModel *model,
         : a->activeBoneFlags;     /* anim.c:107 */
 
     for (int boneIdx = 1; boneIdx < a->boneCount; boneIdx++) {
-        if (activeBoneFlags & (1u << boneIdx)) {
+        /* anim.c:119's gate is `activeBoneFlags & (1 << boneIdx)` — on the
+         * MIPS target that is SLLV, which masks the variable shift amount
+         * to the low 5 bits: the engine tests bit (boneIdx & 31), so bones
+         * 32..63 re-test bits 0..31 of the mask (the >32-bone charas' own
+         * law — MTH.ANM 44 bones / WRM.ANM 53, activeBoneFlags
+         * 0xFFFFFFFF: every channel-bearing bone past 31 rides its WRAPPED
+         * bit, e.g. the Floatstinger's tentacle segments 32..43). The bare
+         * `1u << boneIdx` was UB in ISO C for boneIdx >= 32 — x86-64's SHL
+         * happens to apply the same 5-bit count mask (the accidental match,
+         * now the guaranteed law), but AArch64's LSL does NOT mask and
+         * yields 0, so bones 32+ would never take their channels there.
+         * The `& 31` spells the engine's own wrap as defined C (the W194
+         * #993 class: the hardware wrap replicated, not modernized). */
+        if (activeBoneFlags & (1u << (boneIdx & 31))) {
             AnmBoneCoord *c = &boneCoords[boneIdx];
             c->flg = 0;
             int32_t scaleLog2 = a->scaleLog2;
