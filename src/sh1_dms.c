@@ -11373,16 +11373,29 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map1_s01.c:1011) by the same 0.44 s). The floor
                  * applies in the engine's statement order — after
                  * the MIN assign and the >=cap advance test, every
-                 * tick the case holds (at the cap the MAX is a no-op,
-                 * so the advance tick's `continue` above skips
-                 * nothing). */
+                 * tick the case holds. W214 (V1-verified): at the cap
+                 * the MAX-floor check below is a no-op, but the OLD
+                 * local `continue` here skipped far more — the per-tick
+                 * families, the remaining gates and the W152 bottom
+                 * block — re-dispatching the NEXT case body in the same
+                 * walk call. The engine's handMin cases all end in
+                 * their own `break` (map0_s00_2.c:141-147 OPEN case 4,
+                 * map1_s01.c:905-913 LOCKER case 9, map0_s01_events.c
+                 * :618-724 CAFE2 x7): one case per MainLoop iteration.
+                 * `advanced = 1` hands the tick boundary to the bottom
+                 * block — the corpus's 15 autoAdv handMin steps are all
+                 * falls-0 (driver_semantics.json), so the block's
+                 * `return` IS the engine's `break`. */
                 int32_t nt = p->timerQ12 +
                     DMS_Q12_MULT_PRECISE(DMS_DT_Q12(dt), t->rateQ12);
                 p->timerQ12 = nt < t->capQ12 ? nt : t->capQ12;
                 if (t->autoAdv && p->timerQ12 >= t->capQ12) {
                     p->semStep = step + 1;
                     p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
-                    if (!msgLive) continue;
+                    advanced = 1;   /* W214: the W152 falls law — the
+                                     * handMin cases are falls-0 (their
+                                     * own `break` ends the tick); no
+                                     * in-tick re-dispatch */
                 }
                 if (t->floorQ12 >= 0 && p->timerQ12 < t->floorQ12)
                     p->timerQ12 = t->floorQ12;

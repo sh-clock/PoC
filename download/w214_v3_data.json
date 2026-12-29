@@ -1,0 +1,4799 @@
+{
+ "AMUSE1": {
+  "engSS": 9,
+  "portSS": 9,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    170,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2487
+   ],
+   [
+    0,
+    1,
+    8,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2488
+   ],
+   [
+    0,
+    4,
+    185,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2500
+   ],
+   [
+    0,
+    6,
+    160,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2511
+   ],
+   [
+    0,
+    6,
+    5,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2512
+   ],
+   [
+    0,
+    10,
+    163,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2542
+   ],
+   [
+    0,
+    12,
+    151,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2555
+   ],
+   [
+    0,
+    14,
+    161,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2575
+   ],
+   [
+    0,
+    18,
+    6,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2599
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "AMUSE2": {
+  "engSS": 20,
+  "portSS": 12,
+  "missSS": [
+   [
+    0,
+    46,
+    14,
+    "NPC1"
+   ],
+   [
+    0,
+    48,
+    6,
+    "NPC0"
+   ],
+   [
+    0,
+    50,
+    9,
+    "NPC0"
+   ],
+   [
+    0,
+    50,
+    12,
+    "NPC1"
+   ],
+   [
+    0,
+    50,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    54,
+    13,
+    "NPC1"
+   ],
+   [
+    0,
+    56,
+    7,
+    "NPC0"
+   ],
+   [
+    0,
+    59,
+    123,
+    "PLAYER"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    38,
+    5,
+    "NPC0"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    38,
+    "NPC0",
+    5
+   ]
+  ],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    2,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2783
+   ],
+   [
+    0,
+    2,
+    1,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2784
+   ],
+   [
+    0,
+    5,
+    4,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2799
+   ],
+   [
+    0,
+    8,
+    149,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2812
+   ],
+   [
+    0,
+    12,
+    8,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2834
+   ],
+   [
+    0,
+    15,
+    150,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2848
+   ],
+   [
+    0,
+    19,
+    152,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2869
+   ],
+   [
+    0,
+    22,
+    188,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2889
+   ],
+   [
+    0,
+    27,
+    3,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2925
+   ],
+   [
+    0,
+    29,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2933
+   ],
+   [
+    0,
+    39,
+    53,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2987
+   ],
+   [
+    0,
+    41,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2997
+   ],
+   [
+    0,
+    46,
+    14,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3046
+   ],
+   [
+    0,
+    48,
+    6,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3056
+   ],
+   [
+    0,
+    50,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3065
+   ],
+   [
+    0,
+    50,
+    9,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3066
+   ],
+   [
+    0,
+    50,
+    12,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3067
+   ],
+   [
+    0,
+    54,
+    13,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3086
+   ],
+   [
+    0,
+    56,
+    7,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3096
+   ],
+   [
+    0,
+    59,
+    123,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3109
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    38,
+    "NPC0",
+    5,
+    "map6_s04/map6_s04_2.c",
+    2982
+   ]
+  ],
+  "awaitSites": [
+   [
+    0,
+    36,
+    "NPC0",
+    "AwaitAnimEnd",
+    "map6_s04/map6_s04_2.c",
+    2974
+   ]
+  ]
+ },
+ "AMUSE2B": {
+  "engSS": 20,
+  "portSS": 8,
+  "missSS": [
+   [
+    0,
+    2,
+    1,
+    "NPC0"
+   ],
+   [
+    0,
+    2,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    5,
+    4,
+    "NPC0"
+   ],
+   [
+    0,
+    8,
+    149,
+    "PLAYER"
+   ],
+   [
+    0,
+    12,
+    8,
+    "NPC0"
+   ],
+   [
+    0,
+    15,
+    150,
+    "PLAYER"
+   ],
+   [
+    0,
+    19,
+    152,
+    "PLAYER"
+   ],
+   [
+    0,
+    22,
+    188,
+    "PLAYER"
+   ],
+   [
+    0,
+    27,
+    3,
+    "NPC0"
+   ],
+   [
+    0,
+    29,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    39,
+    53,
+    "PLAYER"
+   ],
+   [
+    0,
+    41,
+    51,
+    "PLAYER"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 0,
+  "missAwait": [
+   [
+    0,
+    36,
+    "NPC0"
+   ]
+  ],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 0,
+  "missPTE": [
+   [
+    0,
+    38,
+    5,
+    "NPC0"
+   ]
+  ],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    2,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2783
+   ],
+   [
+    0,
+    2,
+    1,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2784
+   ],
+   [
+    0,
+    5,
+    4,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2799
+   ],
+   [
+    0,
+    8,
+    149,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2812
+   ],
+   [
+    0,
+    12,
+    8,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2834
+   ],
+   [
+    0,
+    15,
+    150,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2848
+   ],
+   [
+    0,
+    19,
+    152,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2869
+   ],
+   [
+    0,
+    22,
+    188,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2889
+   ],
+   [
+    0,
+    27,
+    3,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2925
+   ],
+   [
+    0,
+    29,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2933
+   ],
+   [
+    0,
+    39,
+    53,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2987
+   ],
+   [
+    0,
+    41,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2997
+   ],
+   [
+    0,
+    46,
+    14,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3046
+   ],
+   [
+    0,
+    48,
+    6,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3056
+   ],
+   [
+    0,
+    50,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3065
+   ],
+   [
+    0,
+    50,
+    9,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3066
+   ],
+   [
+    0,
+    50,
+    12,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3067
+   ],
+   [
+    0,
+    54,
+    13,
+    "NPC1",
+    "map6_s04/map6_s04_2.c",
+    3086
+   ],
+   [
+    0,
+    56,
+    7,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    3096
+   ],
+   [
+    0,
+    59,
+    123,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3109
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    38,
+    "NPC0",
+    5,
+    "map6_s04/map6_s04_2.c",
+    2982
+   ]
+  ],
+  "awaitSites": [
+   [
+    0,
+    36,
+    "NPC0",
+    "AwaitAnimEnd",
+    "map6_s04/map6_s04_2.c",
+    2974
+   ]
+  ]
+ },
+ "AQRM": {
+  "engSS": 8,
+  "portSS": 8,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    4,
+    116,
+    "PLAYER"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    4,
+    "PLAYER",
+    116
+   ]
+  ],
+  "engLock": [
+   [
+    1,
+    12,
+    "lock",
+    "map4_s01/map4_s01_2.c",
+    969
+   ],
+   [
+    1,
+    13,
+    "unlock",
+    "map4_s01/map4_s01_2.c",
+    974
+   ],
+   [
+    1,
+    22,
+    "lock",
+    "map4_s01/map4_s01_2.c",
+    1019
+   ],
+   [
+    1,
+    24,
+    "unlock",
+    "map4_s01/map4_s01_2.c",
+    1029
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    121,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    703
+   ],
+   [
+    0,
+    5,
+    53,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    730
+   ],
+   [
+    0,
+    8,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    742
+   ],
+   [
+    1,
+    1,
+    142,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    875
+   ],
+   [
+    1,
+    6,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    910
+   ],
+   [
+    1,
+    11,
+    18,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    962
+   ],
+   [
+    1,
+    16,
+    19,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    987
+   ],
+   [
+    1,
+    21,
+    20,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    1008
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    4,
+    "PLAYER",
+    116,
+    "map4_s01/map4_s01_2.c",
+    725
+   ]
+  ],
+  "awaitSites": [
+   [
+    1,
+    19,
+    "NPC0",
+    "AwaitAnimEnd",
+    "map4_s01/map4_s01_2.c",
+    1000
+   ]
+  ]
+ },
+ "AQSH1": {
+  "engSS": 13,
+  "portSS": 13,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 2,
+  "portPTE": 2,
+  "missPTE": [
+   [
+    0,
+    11,
+    119,
+    "PLAYER"
+   ],
+   [
+    0,
+    40,
+    120,
+    "PLAYER"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    11,
+    "PLAYER",
+    119
+   ],
+   [
+    0,
+    40,
+    "PLAYER",
+    120
+   ]
+  ],
+  "engLock": [
+   [
+    0,
+    28,
+    "unlock",
+    "map4_s01/map4_s01_2.c",
+    527
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    382
+   ],
+   [
+    0,
+    6,
+    118,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    416
+   ],
+   [
+    0,
+    8,
+    5,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    428
+   ],
+   [
+    0,
+    12,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    447
+   ],
+   [
+    0,
+    12,
+    1,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    448
+   ],
+   [
+    0,
+    14,
+    5,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    459
+   ],
+   [
+    0,
+    25,
+    72,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    513
+   ],
+   [
+    0,
+    25,
+    1,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    514
+   ],
+   [
+    0,
+    28,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    528
+   ],
+   [
+    0,
+    28,
+    5,
+    "NPC0",
+    "map4_s01/map4_s01_2.c",
+    529
+   ],
+   [
+    0,
+    30,
+    140,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    541
+   ],
+   [
+    0,
+    35,
+    51,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    568
+   ],
+   [
+    0,
+    38,
+    130,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    580
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    11,
+    "PLAYER",
+    119,
+    "map4_s01/map4_s01_2.c",
+    443
+   ],
+   [
+    0,
+    40,
+    "PLAYER",
+    120,
+    "map4_s01/map4_s01_2.c",
+    593
+   ]
+  ],
+  "awaitSites": [
+   [
+    0,
+    9,
+    "PLAYER",
+    "AwaitAnimEnd",
+    "map4_s01/map4_s01_2.c",
+    433
+   ]
+  ]
+ },
+ "CAFE": {
+  "engSS": 20,
+  "portSS": 20,
+  "missSS": [
+   [
+    0,
+    13,
+    10,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    13,
+    11,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    22,
+    7,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    26,
+    8,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    28,
+    5,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    32,
+    1,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    34,
+    6,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    38,
+    9,
+    "RAW:cybilChara"
+   ],
+   [
+    0,
+    45,
+    1,
+    "RAW:cybilChara"
+   ]
+  ],
+  "spurSS": [
+   [
+    0,
+    13,
+    10,
+    "NPC0"
+   ],
+   [
+    0,
+    13,
+    11,
+    "NPC0"
+   ],
+   [
+    0,
+    22,
+    7,
+    "NPC0"
+   ],
+   [
+    0,
+    26,
+    8,
+    "NPC0"
+   ],
+   [
+    0,
+    28,
+    5,
+    "NPC0"
+   ],
+   [
+    0,
+    32,
+    1,
+    "NPC0"
+   ],
+   [
+    0,
+    34,
+    6,
+    "NPC0"
+   ],
+   [
+    0,
+    38,
+    9,
+    "NPC0"
+   ],
+   [
+    0,
+    45,
+    1,
+    "NPC0"
+   ]
+  ],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    3,
+    "lock",
+    "map0_s01/map0_s01_events.c",
+    196
+   ],
+   [
+    0,
+    5,
+    "unlock",
+    "map0_s01/map0_s01_events.c",
+    204
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    2,
+    77,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    189
+   ],
+   [
+    0,
+    9,
+    78,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    221
+   ],
+   [
+    0,
+    13,
+    10,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    255
+   ],
+   [
+    0,
+    13,
+    110,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    256
+   ],
+   [
+    0,
+    13,
+    11,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    264
+   ],
+   [
+    0,
+    18,
+    93,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    287
+   ],
+   [
+    0,
+    20,
+    53,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    295
+   ],
+   [
+    0,
+    22,
+    7,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    304
+   ],
+   [
+    0,
+    24,
+    71,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    315
+   ],
+   [
+    0,
+    26,
+    51,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    324
+   ],
+   [
+    0,
+    26,
+    8,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    325
+   ],
+   [
+    0,
+    28,
+    5,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    336
+   ],
+   [
+    0,
+    32,
+    1,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    352
+   ],
+   [
+    0,
+    34,
+    6,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    360
+   ],
+   [
+    0,
+    38,
+    9,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    379
+   ],
+   [
+    0,
+    38,
+    76,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    380
+   ],
+   [
+    0,
+    41,
+    5,
+    "NPC0",
+    "map0_s01/map0_s01_events.c",
+    393
+   ],
+   [
+    0,
+    43,
+    51,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    401
+   ],
+   [
+    0,
+    45,
+    90,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    410
+   ],
+   [
+    0,
+    45,
+    1,
+    "RAW:cybilChara",
+    "map0_s01/map0_s01_events.c",
+    411
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "CAFE2": {
+  "engSS": 4,
+  "portSS": 4,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    3,
+    91,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    615
+   ],
+   [
+    0,
+    8,
+    92,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    639
+   ],
+   [
+    0,
+    11,
+    53,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    659
+   ],
+   [
+    0,
+    13,
+    89,
+    "PLAYER",
+    "map0_s01/map0_s01_events.c",
+    671
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "CHRC": {
+  "engSS": 8,
+  "portSS": 8,
+  "missSS": [
+   [
+    0,
+    0,
+    0,
+    "RAW:dahliaChara"
+   ],
+   [
+    0,
+    10,
+    9,
+    "RAW:dahliaChara"
+   ],
+   [
+    0,
+    14,
+    10,
+    "RAW:dahliaChara"
+   ],
+   [
+    0,
+    18,
+    8,
+    "RAW:dahliaChara"
+   ],
+   [
+    0,
+    21,
+    1,
+    "RAW:dahliaChara"
+   ]
+  ],
+  "spurSS": [
+   [
+    0,
+    0,
+    0,
+    "NPC0"
+   ],
+   [
+    0,
+    10,
+    9,
+    "NPC0"
+   ],
+   [
+    0,
+    14,
+    10,
+    "NPC0"
+   ],
+   [
+    0,
+    18,
+    8,
+    "NPC0"
+   ],
+   [
+    0,
+    21,
+    1,
+    "NPC0"
+   ]
+  ],
+  "engAwait": 2,
+  "portAwait": 2,
+  "missAwait": [
+   [
+    0,
+    12,
+    "RAW:dahliaChara"
+   ],
+   [
+    0,
+    15,
+    "RAW:dahliaChara"
+   ]
+  ],
+  "spurAwait": [
+   [
+    0,
+    12,
+    "NPC0"
+   ],
+   [
+    0,
+    15,
+    "NPC0"
+   ]
+  ],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map2_s01/map2_s01_2.c",
+    232
+   ],
+   [
+    0,
+    0,
+    0,
+    "RAW:dahliaChara",
+    "map2_s01/map2_s01_2.c",
+    233
+   ],
+   [
+    0,
+    5,
+    113,
+    "PLAYER",
+    "map2_s01/map2_s01_2.c",
+    259
+   ],
+   [
+    0,
+    10,
+    9,
+    "RAW:dahliaChara",
+    "map2_s01/map2_s01_2.c",
+    304
+   ],
+   [
+    0,
+    14,
+    10,
+    "RAW:dahliaChara",
+    "map2_s01/map2_s01_2.c",
+    322
+   ],
+   [
+    0,
+    18,
+    8,
+    "RAW:dahliaChara",
+    "map2_s01/map2_s01_2.c",
+    336
+   ],
+   [
+    0,
+    21,
+    1,
+    "RAW:dahliaChara",
+    "map2_s01/map2_s01_2.c",
+    373
+   ],
+   [
+    0,
+    23,
+    111,
+    "PLAYER",
+    "map2_s01/map2_s01_2.c",
+    394
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": [
+   [
+    0,
+    12,
+    "RAW:dahliaChara",
+    "AwaitAnimEnd",
+    "map2_s01/map2_s01_2.c",
+    312
+   ],
+   [
+    0,
+    15,
+    "RAW:dahliaChara",
+    "AwaitAnimEnd",
+    "map2_s01/map2_s01_2.c",
+    326
+   ]
+  ]
+ },
+ "DRIVR": {
+  "engSS": 1,
+  "portSS": 2,
+  "missSS": [],
+  "spurSS": [
+   [
+    0,
+    0,
+    148,
+    "PLAYER"
+   ]
+  ],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    148,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    1679
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "DWSTWY": {
+  "engSS": 1,
+  "portSS": 1,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    2,
+    "NPC0",
+    "map3_s02/map3_s02_2.c",
+    337
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "ENDAA": {
+  "engSS": 18,
+  "portSS": 11,
+  "missSS": [
+   [
+    0,
+    17,
+    5,
+    "NPC0"
+   ],
+   [
+    0,
+    17,
+    9,
+    "NPC5"
+   ],
+   [
+    0,
+    17,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    23,
+    5,
+    "NPC0"
+   ],
+   [
+    0,
+    23,
+    9,
+    "NPC5"
+   ],
+   [
+    0,
+    23,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    25,
+    10,
+    "NPC5"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7286
+   ],
+   [
+    0,
+    1,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7287
+   ],
+   [
+    0,
+    6,
+    177,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7327
+   ],
+   [
+    0,
+    6,
+    27,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7329
+   ],
+   [
+    0,
+    8,
+    184,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7339
+   ],
+   [
+    0,
+    8,
+    29,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7340
+   ],
+   [
+    0,
+    14,
+    178,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7380
+   ],
+   [
+    0,
+    17,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7408
+   ],
+   [
+    0,
+    17,
+    5,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7409
+   ],
+   [
+    0,
+    17,
+    9,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7412
+   ],
+   [
+    0,
+    20,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7444
+   ],
+   [
+    0,
+    20,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7445
+   ],
+   [
+    0,
+    23,
+    9,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7472
+   ],
+   [
+    0,
+    23,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7475
+   ],
+   [
+    0,
+    23,
+    5,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7476
+   ],
+   [
+    0,
+    25,
+    10,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7505
+   ],
+   [
+    0,
+    31,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7549
+   ],
+   [
+    0,
+    31,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7550
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "ENDAB": {
+  "engSS": 18,
+  "portSS": 7,
+  "missSS": [
+   [
+    0,
+    1,
+    2,
+    "NPC0"
+   ],
+   [
+    0,
+    1,
+    176,
+    "PLAYER"
+   ],
+   [
+    0,
+    6,
+    27,
+    "NPC0"
+   ],
+   [
+    0,
+    6,
+    177,
+    "PLAYER"
+   ],
+   [
+    0,
+    8,
+    29,
+    "NPC0"
+   ],
+   [
+    0,
+    8,
+    184,
+    "PLAYER"
+   ],
+   [
+    0,
+    14,
+    178,
+    "PLAYER"
+   ],
+   [
+    0,
+    20,
+    2,
+    "NPC0"
+   ],
+   [
+    0,
+    20,
+    176,
+    "PLAYER"
+   ],
+   [
+    0,
+    31,
+    2,
+    "NPC0"
+   ],
+   [
+    0,
+    31,
+    176,
+    "PLAYER"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7286
+   ],
+   [
+    0,
+    1,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7287
+   ],
+   [
+    0,
+    6,
+    177,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7327
+   ],
+   [
+    0,
+    6,
+    27,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7329
+   ],
+   [
+    0,
+    8,
+    184,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7339
+   ],
+   [
+    0,
+    8,
+    29,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7340
+   ],
+   [
+    0,
+    14,
+    178,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7380
+   ],
+   [
+    0,
+    17,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7408
+   ],
+   [
+    0,
+    17,
+    5,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7409
+   ],
+   [
+    0,
+    17,
+    9,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7412
+   ],
+   [
+    0,
+    20,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7444
+   ],
+   [
+    0,
+    20,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7445
+   ],
+   [
+    0,
+    23,
+    9,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7472
+   ],
+   [
+    0,
+    23,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7475
+   ],
+   [
+    0,
+    23,
+    5,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7476
+   ],
+   [
+    0,
+    25,
+    10,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7505
+   ],
+   [
+    0,
+    31,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7549
+   ],
+   [
+    0,
+    31,
+    2,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7550
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "ENDBA": {
+  "engSS": 4,
+  "portSS": 2,
+  "missSS": [
+   [
+    0,
+    4,
+    11,
+    "NPC5"
+   ],
+   [
+    0,
+    4,
+    51,
+    "PLAYER"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7687
+   ],
+   [
+    0,
+    4,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7729
+   ],
+   [
+    0,
+    4,
+    11,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7732
+   ],
+   [
+    0,
+    8,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7764
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "ENDBB": {
+  "engSS": 4,
+  "portSS": 2,
+  "missSS": [
+   [
+    0,
+    1,
+    176,
+    "PLAYER"
+   ],
+   [
+    0,
+    8,
+    176,
+    "PLAYER"
+   ]
+  ],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7687
+   ],
+   [
+    0,
+    4,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7729
+   ],
+   [
+    0,
+    4,
+    11,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    7732
+   ],
+   [
+    0,
+    8,
+    176,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7764
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "ENDC": {
+  "engSS": 5,
+  "portSS": 5,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    0,
+    "unlock",
+    "map7_s03/map7_s03_3.c",
+    7902
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    26,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7915
+   ],
+   [
+    0,
+    5,
+    25,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7932
+   ],
+   [
+    0,
+    5,
+    173,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7933
+   ],
+   [
+    0,
+    8,
+    172,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7947
+   ],
+   [
+    0,
+    8,
+    28,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    7948
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "GARAGE1": {
+  "engSS": 7,
+  "portSS": 7,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    15,
+    16,
+    "NPC0"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    15,
+    "NPC0",
+    16
+   ]
+  ],
+  "engLock": [
+   [
+    0,
+    12,
+    "lock",
+    "map5_s03/map5_s03_2.c",
+    421
+   ],
+   [
+    0,
+    13,
+    "unlock",
+    "map5_s03/map5_s03_2.c",
+    429
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    11,
+    159,
+    "PLAYER",
+    "map5_s03/map5_s03_2.c",
+    414
+   ],
+   [
+    0,
+    17,
+    169,
+    "PLAYER",
+    "map5_s03/map5_s03_2.c",
+    451
+   ],
+   [
+    0,
+    17,
+    15,
+    "NPC0",
+    "map5_s03/map5_s03_2.c",
+    452
+   ],
+   [
+    0,
+    19,
+    51,
+    "PLAYER",
+    "map5_s03/map5_s03_2.c",
+    460
+   ],
+   [
+    0,
+    19,
+    5,
+    "NPC0",
+    "map5_s03/map5_s03_2.c",
+    461
+   ],
+   [
+    0,
+    23,
+    72,
+    "PLAYER",
+    "map5_s03/map5_s03_2.c",
+    483
+   ],
+   [
+    0,
+    25,
+    1,
+    "NPC0",
+    "map5_s03/map5_s03_2.c",
+    491
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    15,
+    "NPC0",
+    16,
+    "map5_s03/map5_s03_2.c",
+    440
+   ]
+  ],
+  "awaitSites": []
+ },
+ "HALLWAY": {
+  "engSS": 7,
+  "portSS": 7,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    6,
+    "NPC0",
+    "map7_s02/map7_s02_2.c",
+    2141
+   ],
+   [
+    0,
+    1,
+    25,
+    "NPC1",
+    "map7_s02/map7_s02_2.c",
+    2142
+   ],
+   [
+    0,
+    1,
+    51,
+    "PLAYER",
+    "map7_s02/map7_s02_2.c",
+    2143
+   ],
+   [
+    0,
+    4,
+    8,
+    "NPC0",
+    "map7_s02/map7_s02_2.c",
+    2161
+   ],
+   [
+    0,
+    4,
+    27,
+    "NPC1",
+    "map7_s02/map7_s02_2.c",
+    2162
+   ],
+   [
+    0,
+    7,
+    10,
+    "NPC0",
+    "map7_s02/map7_s02_2.c",
+    2176
+   ],
+   [
+    0,
+    7,
+    12,
+    "NPC1",
+    "map7_s02/map7_s02_2.c",
+    2177
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "HIDDEN1": {
+  "engSS": 5,
+  "portSS": 5,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    6,
+    "lock",
+    "map7_s02/map7_s02_2.c",
+    2020
+   ],
+   [
+    0,
+    -1,
+    "unlock",
+    "map7_s02/map7_s02_2.c",
+    2047
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    5,
+    "NPC1",
+    "map7_s02/map7_s02_2.c",
+    1850
+   ],
+   [
+    0,
+    1,
+    5,
+    "NPC0",
+    "map7_s02/map7_s02_2.c",
+    1851
+   ],
+   [
+    0,
+    1,
+    0,
+    "NPC2",
+    "map7_s02/map7_s02_2.c",
+    1852
+   ],
+   [
+    0,
+    1,
+    0,
+    "NPC3",
+    "map7_s02/map7_s02_2.c",
+    1853
+   ],
+   [
+    0,
+    1,
+    51,
+    "PLAYER",
+    "map7_s02/map7_s02_2.c",
+    1855
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "HP1F03": {
+  "engSS": 11,
+  "portSS": 11,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    2,
+    "lock",
+    "map3_s00/map3_s00_2.c",
+    177
+   ],
+   [
+    0,
+    3,
+    "unlock",
+    "map3_s00/map3_s00_2.c",
+    182
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    6,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    172
+   ],
+   [
+    0,
+    6,
+    7,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    214
+   ],
+   [
+    0,
+    6,
+    115,
+    "PLAYER",
+    "map3_s00/map3_s00_2.c",
+    215
+   ],
+   [
+    0,
+    12,
+    8,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    264
+   ],
+   [
+    0,
+    15,
+    51,
+    "PLAYER",
+    "map3_s00/map3_s00_2.c",
+    284
+   ],
+   [
+    0,
+    15,
+    5,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    285
+   ],
+   [
+    0,
+    21,
+    9,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    310
+   ],
+   [
+    0,
+    24,
+    1,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    341
+   ],
+   [
+    0,
+    26,
+    72,
+    "PLAYER",
+    "map3_s00/map3_s00_2.c",
+    361
+   ],
+   [
+    0,
+    28,
+    10,
+    "NPC0",
+    "map3_s00/map3_s00_2.c",
+    381
+   ],
+   [
+    0,
+    28,
+    51,
+    "PLAYER",
+    "map3_s00/map3_s00_2.c",
+    382
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": [
+   [
+    0,
+    5,
+    "NPC0",
+    "AwaitAnimEnd",
+    "map3_s00/map3_s00_2.c",
+    195
+   ]
+  ]
+ },
+ "HSPTL2": {
+  "engSS": 9,
+  "portSS": 9,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    2,
+    "lock",
+    "map3_s06/map3_s06_2.c",
+    172
+   ],
+   [
+    0,
+    5,
+    "unlock",
+    "map3_s06/map3_s06_2.c",
+    189
+   ],
+   [
+    0,
+    -1,
+    "unlock",
+    "map3_s06/map3_s06_2.c",
+    364
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    117,
+    "PLAYER",
+    "map3_s06/map3_s06_2.c",
+    166
+   ],
+   [
+    0,
+    11,
+    11,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    239
+   ],
+   [
+    0,
+    15,
+    51,
+    "PLAYER",
+    "map3_s06/map3_s06_2.c",
+    256
+   ],
+   [
+    0,
+    15,
+    0,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    257
+   ],
+   [
+    0,
+    19,
+    9,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    275
+   ],
+   [
+    0,
+    21,
+    10,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    289
+   ],
+   [
+    0,
+    23,
+    0,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    300
+   ],
+   [
+    0,
+    25,
+    11,
+    "NPC0",
+    "map3_s06/map3_s06_2.c",
+    310
+   ],
+   [
+    0,
+    27,
+    111,
+    "PLAYER",
+    "map3_s06/map3_s06_2.c",
+    318
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "HSPTL3": {
+  "engSS": 6,
+  "portSS": 6,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    5,
+    "NPC0",
+    "map3_s04/map3_s04_2.c",
+    311
+   ],
+   [
+    0,
+    1,
+    51,
+    "PLAYER",
+    "map3_s04/map3_s04_2.c",
+    312
+   ],
+   [
+    0,
+    4,
+    6,
+    "NPC0",
+    "map3_s04/map3_s04_2.c",
+    324
+   ],
+   [
+    0,
+    6,
+    7,
+    "NPC0",
+    "map3_s04/map3_s04_2.c",
+    335
+   ],
+   [
+    0,
+    17,
+    125,
+    "PLAYER",
+    "map3_s04/map3_s04_2.c",
+    379
+   ],
+   [
+    0,
+    17,
+    8,
+    "NPC0",
+    "map3_s04/map3_s04_2.c",
+    380
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "HSPTL4": {
+  "engSS": 3,
+  "portSS": 3,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    12,
+    10,
+    "NPC0"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    12,
+    "NPC0",
+    10
+   ]
+  ],
+  "engLock": [
+   [
+    0,
+    1,
+    "lock",
+    "map4_s04/map4_s04_2.c",
+    341
+   ],
+   [
+    0,
+    3,
+    "unlock",
+    "map4_s04/map4_s04_2.c",
+    353
+   ],
+   [
+    0,
+    -1,
+    "unlock",
+    "map4_s04/map4_s04_2.c",
+    412
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    117,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    332
+   ],
+   [
+    0,
+    1,
+    9,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    342
+   ],
+   [
+    0,
+    6,
+    135,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    371
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    12,
+    "NPC0",
+    10,
+    "map4_s04/map4_s04_2.c",
+    397
+   ]
+  ],
+  "awaitSites": []
+ },
+ "HSPTL5": {
+  "engSS": 11,
+  "portSS": 11,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    2,
+    "lock",
+    "map4_s04/map4_s04_2.c",
+    498
+   ],
+   [
+    0,
+    3,
+    "unlock",
+    "map4_s04/map4_s04_2.c",
+    503
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    11,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    492
+   ],
+   [
+    0,
+    1,
+    51,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    493
+   ],
+   [
+    0,
+    6,
+    12,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    516
+   ],
+   [
+    0,
+    7,
+    134,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    526
+   ],
+   [
+    0,
+    8,
+    134,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    536
+   ],
+   [
+    0,
+    9,
+    51,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    542
+   ],
+   [
+    0,
+    9,
+    5,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    543
+   ],
+   [
+    0,
+    17,
+    13,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    581
+   ],
+   [
+    0,
+    20,
+    53,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    596
+   ],
+   [
+    0,
+    20,
+    21,
+    "NPC0",
+    "map4_s04/map4_s04_2.c",
+    597
+   ],
+   [
+    0,
+    22,
+    51,
+    "PLAYER",
+    "map4_s04/map4_s04_2.c",
+    606
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "HSPTL6": {
+  "engSS": 10,
+  "portSS": 10,
+  "missSS": [
+   [
+    0,
+    3,
+    9,
+    "RAW:lisaChara"
+   ],
+   [
+    0,
+    6,
+    14,
+    "RAW:lisaChara"
+   ],
+   [
+    0,
+    11,
+    15,
+    "RAW:lisaChara"
+   ],
+   [
+    0,
+    16,
+    16,
+    "RAW:lisaChara"
+   ]
+  ],
+  "spurSS": [
+   [
+    0,
+    3,
+    9,
+    "NPC0"
+   ],
+   [
+    0,
+    6,
+    14,
+    "NPC0"
+   ],
+   [
+    0,
+    11,
+    15,
+    "NPC0"
+   ],
+   [
+    0,
+    16,
+    16,
+    "NPC0"
+   ]
+  ],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    3,
+    135,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    179
+   ],
+   [
+    0,
+    3,
+    9,
+    "RAW:lisaChara",
+    "map7_s00/map7_s00_2.c",
+    180
+   ],
+   [
+    0,
+    6,
+    14,
+    "RAW:lisaChara",
+    "map7_s00/map7_s00_2.c",
+    192
+   ],
+   [
+    0,
+    8,
+    136,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    201
+   ],
+   [
+    0,
+    11,
+    15,
+    "RAW:lisaChara",
+    "map7_s00/map7_s00_2.c",
+    215
+   ],
+   [
+    0,
+    13,
+    137,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    226
+   ],
+   [
+    0,
+    16,
+    138,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    238
+   ],
+   [
+    0,
+    16,
+    16,
+    "RAW:lisaChara",
+    "map7_s00/map7_s00_2.c",
+    239
+   ],
+   [
+    0,
+    18,
+    139,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    249
+   ],
+   [
+    0,
+    24,
+    51,
+    "PLAYER",
+    "map7_s00/map7_s00_2.c",
+    280
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "KITCHEN1": {
+  "engSS": 1,
+  "portSS": 1,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    3,
+    144,
+    "PLAYER",
+    "map7_s02/map7_s02_2.c",
+    1480
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "LAST12": {
+  "engSS": 19,
+  "portSS": 19,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    2,
+    "lock",
+    "map7_s03/map7_s03_3.c",
+    5753
+   ],
+   [
+    0,
+    4,
+    "unlock",
+    "map7_s03/map7_s03_3.c",
+    5761
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    1,
+    21,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    5746
+   ],
+   [
+    0,
+    1,
+    5,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5747
+   ],
+   [
+    0,
+    1,
+    10,
+    "NPC2",
+    "map7_s03/map7_s03_3.c",
+    5748
+   ],
+   [
+    0,
+    9,
+    22,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    5782
+   ],
+   [
+    0,
+    13,
+    23,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    5801
+   ],
+   [
+    0,
+    15,
+    24,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    5811
+   ],
+   [
+    1,
+    0,
+    153,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    5861
+   ],
+   [
+    1,
+    1,
+    5,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5874
+   ],
+   [
+    1,
+    1,
+    10,
+    "NPC2",
+    "map7_s03/map7_s03_3.c",
+    5875
+   ],
+   [
+    1,
+    3,
+    131,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    5893
+   ],
+   [
+    1,
+    4,
+    15,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5899
+   ],
+   [
+    1,
+    7,
+    70,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    5912
+   ],
+   [
+    1,
+    10,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    5930
+   ],
+   [
+    1,
+    10,
+    16,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5931
+   ],
+   [
+    1,
+    14,
+    6,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5950
+   ],
+   [
+    1,
+    19,
+    171,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    5993
+   ],
+   [
+    1,
+    19,
+    18,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    5994
+   ],
+   [
+    1,
+    25,
+    1,
+    "NPC4",
+    "map7_s03/map7_s03_3.c",
+    6055
+   ],
+   [
+    1,
+    27,
+    2,
+    "NPC4",
+    "map7_s03/map7_s03_3.c",
+    6071
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "LAST3": {
+  "engSS": 19,
+  "portSS": 19,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 2,
+  "portPTE": 2,
+  "missPTE": [
+   [
+    0,
+    10,
+    21,
+    "NPC1"
+   ],
+   [
+    0,
+    13,
+    18,
+    "NPC3"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    10,
+    "NPC1",
+    21
+   ],
+   [
+    0,
+    13,
+    "NPC3",
+    18
+   ]
+  ],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6129
+   ],
+   [
+    0,
+    0,
+    19,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6130
+   ],
+   [
+    0,
+    5,
+    25,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6168
+   ],
+   [
+    0,
+    8,
+    24,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6182
+   ],
+   [
+    0,
+    8,
+    20,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6183
+   ],
+   [
+    0,
+    11,
+    22,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6197
+   ],
+   [
+    0,
+    14,
+    19,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6211
+   ],
+   [
+    0,
+    16,
+    23,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6220
+   ],
+   [
+    0,
+    19,
+    20,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6243
+   ],
+   [
+    0,
+    26,
+    2,
+    "NPC4",
+    "map7_s03/map7_s03_3.c",
+    6295
+   ],
+   [
+    0,
+    35,
+    1,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6355
+   ],
+   [
+    0,
+    37,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6374
+   ],
+   [
+    0,
+    41,
+    22,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6401
+   ],
+   [
+    0,
+    43,
+    22,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6413
+   ],
+   [
+    0,
+    50,
+    171,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6485
+   ],
+   [
+    0,
+    50,
+    24,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6486
+   ],
+   [
+    0,
+    56,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6528
+   ],
+   [
+    0,
+    56,
+    28,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6529
+   ],
+   [
+    0,
+    61,
+    24,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    6559
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    10,
+    "NPC1",
+    21,
+    "map7_s03/map7_s03_3.c",
+    6192
+   ],
+   [
+    0,
+    13,
+    "NPC3",
+    18,
+    "map7_s03/map7_s03_3.c",
+    6206
+   ]
+  ],
+  "awaitSites": []
+ },
+ "LAST4": {
+  "engSS": 17,
+  "portSS": 17,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    182,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6621
+   ],
+   [
+    0,
+    5,
+    183,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6656
+   ],
+   [
+    0,
+    9,
+    6,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6685
+   ],
+   [
+    0,
+    11,
+    174,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6712
+   ],
+   [
+    0,
+    11,
+    7,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6713
+   ],
+   [
+    0,
+    13,
+    2,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6727
+   ],
+   [
+    0,
+    17,
+    3,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6746
+   ],
+   [
+    0,
+    19,
+    179,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6760
+   ],
+   [
+    0,
+    21,
+    4,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6774
+   ],
+   [
+    0,
+    25,
+    180,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6791
+   ],
+   [
+    0,
+    27,
+    8,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6799
+   ],
+   [
+    0,
+    29,
+    180,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6820
+   ],
+   [
+    0,
+    29,
+    9,
+    "NPC5",
+    "map7_s03/map7_s03_3.c",
+    6821
+   ],
+   [
+    0,
+    31,
+    181,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    6831
+   ],
+   [
+    0,
+    34,
+    26,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    6859
+   ],
+   [
+    0,
+    36,
+    25,
+    "NPC0",
+    "map7_s03/map7_s03_3.c",
+    6877
+   ],
+   [
+    0,
+    39,
+    21,
+    "NPC3",
+    "map7_s03/map7_s03_3.c",
+    6910
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "LAST5": {
+  "engSS": 5,
+  "portSS": 5,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7021
+   ],
+   [
+    0,
+    4,
+    17,
+    "NPC1",
+    "map7_s03/map7_s03_3.c",
+    7043
+   ],
+   [
+    1,
+    0,
+    51,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7098
+   ],
+   [
+    1,
+    0,
+    3,
+    "NPC4",
+    "map7_s03/map7_s03_3.c",
+    7099
+   ],
+   [
+    1,
+    7,
+    162,
+    "PLAYER",
+    "map7_s03/map7_s03_3.c",
+    7155
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": [
+   [
+    1,
+    1,
+    "NPC4",
+    "AwaitAnimEnd",
+    "map7_s03/map7_s03_3.c",
+    7112
+   ]
+  ]
+ },
+ "LOCKER": {
+  "engSS": 2,
+  "portSS": 2,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    4,
+    85,
+    "PLAYER",
+    "map1_s01/map1_s01.c",
+    871
+   ],
+   [
+    0,
+    8,
+    122,
+    "PLAYER",
+    "map1_s01/map1_s01.c",
+    899
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "LOOKAR": {
+  "engSS": 2,
+  "portSS": 2,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    53,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3312
+   ],
+   [
+    0,
+    3,
+    70,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    3324
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "NURSE1": {
+  "engSS": 7,
+  "portSS": 14,
+  "missSS": [],
+  "spurSS": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    5,
+    72,
+    "PLAYER"
+   ],
+   [
+    0,
+    8,
+    5,
+    "NPC0"
+   ],
+   [
+    0,
+    8,
+    51,
+    "PLAYER"
+   ],
+   [
+    0,
+    11,
+    17,
+    "NPC0"
+   ],
+   [
+    0,
+    15,
+    155,
+    "PLAYER"
+   ],
+   [
+    0,
+    17,
+    18,
+    "NPC0"
+   ]
+  ],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    254
+   ],
+   [
+    0,
+    5,
+    72,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    280
+   ],
+   [
+    0,
+    8,
+    5,
+    "NPC0",
+    "map7_s01/map7_s01_2.c",
+    293
+   ],
+   [
+    0,
+    8,
+    51,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    294
+   ],
+   [
+    0,
+    11,
+    17,
+    "NPC0",
+    "map7_s01/map7_s01_2.c",
+    309
+   ],
+   [
+    0,
+    15,
+    155,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    325
+   ],
+   [
+    0,
+    17,
+    18,
+    "NPC0",
+    "map7_s01/map7_s01_2.c",
+    334
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "NURSE2": {
+  "engSS": 4,
+  "portSS": 8,
+  "missSS": [],
+  "spurSS": [
+   [
+    0,
+    1,
+    6,
+    "NPC0"
+   ],
+   [
+    0,
+    1,
+    156,
+    "PLAYER"
+   ],
+   [
+    0,
+    4,
+    157,
+    "PLAYER"
+   ],
+   [
+    0,
+    8,
+    158,
+    "PLAYER"
+   ]
+  ],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    1,
+    156,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    425
+   ],
+   [
+    0,
+    1,
+    6,
+    "NPC0",
+    "map7_s01/map7_s01_2.c",
+    426
+   ],
+   [
+    0,
+    4,
+    157,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    439
+   ],
+   [
+    0,
+    8,
+    158,
+    "PLAYER",
+    "map7_s01/map7_s01_2.c",
+    473
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "OPEN": {
+  "engSS": 2,
+  "portSS": 2,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    3,
+    53,
+    "PLAYER",
+    "map0_s00/map0_s00_2.c",
+    138
+   ],
+   [
+    0,
+    5,
+    74,
+    "PLAYER",
+    "map0_s00/map0_s00_2.c",
+    150
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "PARK": {
+  "engSS": 9,
+  "portSS": 9,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    2,
+    4,
+    "lock",
+    "map6_s04/map6_s04_2.c",
+    2351
+   ],
+   [
+    2,
+    5,
+    "lock",
+    "map6_s04/map6_s04_2.c",
+    2361
+   ],
+   [
+    2,
+    6,
+    "unlock",
+    "map6_s04/map6_s04_2.c",
+    2367
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    51,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    1972
+   ],
+   [
+    0,
+    1,
+    113,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    1976
+   ],
+   [
+    1,
+    1,
+    168,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2044
+   ],
+   [
+    1,
+    1,
+    9,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2045
+   ],
+   [
+    1,
+    3,
+    10,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2053
+   ],
+   [
+    1,
+    6,
+    167,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2067
+   ],
+   [
+    1,
+    6,
+    11,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2068
+   ],
+   [
+    2,
+    3,
+    162,
+    "PLAYER",
+    "map6_s04/map6_s04_2.c",
+    2340
+   ],
+   [
+    2,
+    3,
+    7,
+    "NPC0",
+    "map6_s04/map6_s04_2.c",
+    2341
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "POOL1": {
+  "engSS": 17,
+  "portSS": 17,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    14,
+    165,
+    "PLAYER"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    14,
+    "PLAYER",
+    165
+   ]
+  ],
+  "engLock": [
+   [
+    0,
+    1,
+    "lock",
+    "map5_s02/map5_s02_2.c",
+    552
+   ],
+   [
+    0,
+    2,
+    "unlock",
+    "map5_s02/map5_s02_2.c",
+    557
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    153,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    545
+   ],
+   [
+    0,
+    4,
+    70,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    565
+   ],
+   [
+    0,
+    7,
+    12,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    583
+   ],
+   [
+    0,
+    9,
+    186,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    591
+   ],
+   [
+    0,
+    12,
+    164,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    603
+   ],
+   [
+    0,
+    12,
+    11,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    604
+   ],
+   [
+    0,
+    15,
+    166,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    619
+   ],
+   [
+    0,
+    17,
+    14,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    627
+   ],
+   [
+    0,
+    19,
+    13,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    635
+   ],
+   [
+    0,
+    21,
+    51,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    648
+   ],
+   [
+    0,
+    21,
+    5,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    649
+   ],
+   [
+    0,
+    23,
+    10,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    662
+   ],
+   [
+    0,
+    25,
+    5,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    671
+   ],
+   [
+    0,
+    27,
+    9,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    680
+   ],
+   [
+    0,
+    32,
+    1,
+    "NPC0",
+    "map5_s02/map5_s02_2.c",
+    702
+   ],
+   [
+    0,
+    32,
+    73,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    703
+   ],
+   [
+    0,
+    35,
+    51,
+    "PLAYER",
+    "map5_s02/map5_s02_2.c",
+    716
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    14,
+    "PLAYER",
+    165,
+    "map5_s02/map5_s02_2.c",
+    614
+   ]
+  ],
+  "awaitSites": []
+ },
+ "RSU": {
+  "engSS": 6,
+  "portSS": 6,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    0,
+    53,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    181
+   ],
+   [
+    0,
+    3,
+    52,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    204
+   ],
+   [
+    0,
+    5,
+    126,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    212
+   ],
+   [
+    0,
+    8,
+    133,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    226
+   ],
+   [
+    0,
+    10,
+    114,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    234
+   ],
+   [
+    0,
+    17,
+    127,
+    "PLAYER",
+    "map6_s00/map6_s00.c",
+    268
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "SIP": {
+  "engSS": 19,
+  "portSS": 19,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 1,
+  "portAwait": 1,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 1,
+  "portPTE": 1,
+  "missPTE": [
+   [
+    0,
+    50,
+    71,
+    "PLAYER"
+   ]
+  ],
+  "spurPTE": [
+   [
+    0,
+    50,
+    "PLAYER",
+    71
+   ]
+  ],
+  "engLock": [],
+  "ssSites": [
+   [
+    0,
+    2,
+    113,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    277
+   ],
+   [
+    0,
+    2,
+    14,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    278
+   ],
+   [
+    0,
+    5,
+    51,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    291
+   ],
+   [
+    0,
+    5,
+    5,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    292
+   ],
+   [
+    0,
+    17,
+    70,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    348
+   ],
+   [
+    0,
+    17,
+    17,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    349
+   ],
+   [
+    0,
+    19,
+    51,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    362
+   ],
+   [
+    0,
+    19,
+    5,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    363
+   ],
+   [
+    0,
+    19,
+    5,
+    "NPC1",
+    "map6_s01/map6_s01_2.c",
+    364
+   ],
+   [
+    0,
+    22,
+    113,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    381
+   ],
+   [
+    0,
+    24,
+    131,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    391
+   ],
+   [
+    0,
+    26,
+    16,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    400
+   ],
+   [
+    0,
+    28,
+    71,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    414
+   ],
+   [
+    0,
+    30,
+    13,
+    "NPC0",
+    "map6_s01/map6_s01_2.c",
+    422
+   ],
+   [
+    0,
+    32,
+    51,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    434
+   ],
+   [
+    0,
+    35,
+    113,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    449
+   ],
+   [
+    0,
+    38,
+    131,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    470
+   ],
+   [
+    0,
+    40,
+    132,
+    "PLAYER",
+    "map6_s01/map6_s01_2.c",
+    480
+   ],
+   [
+    0,
+    42,
+    8,
+    "NPC1",
+    "map6_s01/map6_s01_2.c",
+    489
+   ]
+  ],
+  "pteSites": [
+   [
+    0,
+    50,
+    "PLAYER",
+    71,
+    "map6_s01/map6_s01_2.c",
+    524
+   ]
+  ],
+  "awaitSites": [
+   [
+    0,
+    37,
+    "PLAYER",
+    "AwaitAnimEnd",
+    "map6_s01/map6_s01_2.c",
+    463
+   ]
+  ]
+ },
+ "SQSU": {
+  "engSS": 2,
+  "portSS": 2,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    0,
+    0,
+    "lock",
+    "map4_s01/map4_s01_2.c",
+    1172
+   ],
+   [
+    0,
+    2,
+    "unlock",
+    "map4_s01/map4_s01_2.c",
+    1195
+   ]
+  ],
+  "ssSites": [
+   [
+    0,
+    0,
+    124,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    1171
+   ],
+   [
+    0,
+    6,
+    153,
+    "PLAYER",
+    "map4_s01/map4_s01_2.c",
+    1215
+   ]
+  ],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "UFO1": {
+  "engSS": 0,
+  "portSS": 0,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "UFO2": {
+  "engSS": 0,
+  "portSS": 0,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "UFO3": {
+  "engSS": 0,
+  "portSS": 0,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "UFO4": {
+  "engSS": 0,
+  "portSS": 0,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [],
+  "ssSites": [],
+  "pteSites": [],
+  "awaitSites": []
+ },
+ "UFO5": {
+  "engSS": 0,
+  "portSS": 0,
+  "missSS": [],
+  "spurSS": [],
+  "engAwait": 0,
+  "portAwait": 0,
+  "missAwait": [],
+  "spurAwait": [],
+  "engPTE": 0,
+  "portPTE": 0,
+  "missPTE": [],
+  "spurPTE": [],
+  "engLock": [
+   [
+    2,
+    0,
+    "lock",
+    "map6_s02/map6_s02_2.c",
+    1791
+   ]
+  ],
+  "ssSites": [],
+  "pteSites": [],
+  "awaitSites": []
+ }
+}
