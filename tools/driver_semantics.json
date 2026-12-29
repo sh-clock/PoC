@@ -5970,6 +5970,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2554 (func_800E3244, case 12)",
@@ -7868,6 +7869,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2934 (func_800E3EF4, case 29)",
@@ -10095,6 +10097,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3142 (func_800E3EF4, case 66)",
@@ -11773,6 +11776,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -13635,6 +13639,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:635 (func_800D2408, default)",
@@ -17115,6 +17120,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:425 (MapEvent_CafeCutscene, case 48)",
@@ -19892,6 +19898,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -20744,6 +20751,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:443 (func_800CED88, case 29)",
@@ -22569,6 +22577,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -23141,6 +23150,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -23723,6 +23733,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -24411,6 +24484,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -25772,6 +25846,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -26458,6 +26595,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -27247,6 +27385,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -27933,6 +28134,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -28686,6 +28888,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -29372,6 +29637,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -29947,6 +30213,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -30633,6 +30962,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -31419,6 +31749,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:502 (func_800D1AF8, case 27)",
@@ -32988,6 +33319,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2219 (func_800DF21C, default)",
@@ -34134,6 +34466,7 @@
    "boneCams": [],
    "camSets": [],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1936 (func_800DE1FC, case 5)",
@@ -35097,6 +35430,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:403 (func_800D0CF8, case 30)",
@@ -37171,6 +37505,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:319 (func_800D0C14, case 27)",
@@ -38878,6 +39213,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:436 (func_800D2668, default)",
@@ -40703,6 +41039,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:415 (func_800D1910, default)",
@@ -41863,6 +42200,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:634 (func_800D23E4, default)",
@@ -43530,6 +43868,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:248 (func_800D0B64, case 18)",
@@ -45244,6 +45583,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -45975,6 +46315,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -46661,6 +47064,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -49355,6 +49759,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -50041,6 +50508,41 @@
      }
     ]
    },
+   "charaArms": [
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6507 (func_800E514C, case 53)",
+     "control": 2,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "guard": null,
+     "helper": "func_800DD9B0",
+     "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+     "kind": "charaArm",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": 2,
+     "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+     "step": 53,
+     "target": "NPC2"
+    },
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+     "control": 10,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "helper": "func_800DD9D4",
+     "kind": "charaArm",
+     "law": 2,
+     "machine": "func_800E3390",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": -1,
+     "step": -1,
+     "target": "NPC2"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -52873,6 +53375,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -53559,6 +54124,25 @@
      }
     ]
    },
+   "charaArms": [
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6648 (func_800E62CC, case 3)",
+     "control": 3,
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "guard": null,
+     "helper": "func_800DD9F8",
+     "helperCite": "src/maps/common/characters/incubus.c:52-63 (func_800DD9F8 -> IncubusControl_3 / stateStep 3)",
+     "kind": "charaArm",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": 4,
+     "statusCite": "src/maps/common/characters/incubus.c:219-231 (func_800DDDD8: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_2, false) = 4 -- the RAW write)",
+     "step": 3,
+     "target": "NPC2"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [
     {
@@ -55593,6 +56177,69 @@
       "step": 1
      }
     ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
+     }
+    ],
     "crossfades": [
      {
       "bgm": "BgmCmd_Track40",
@@ -56279,6 +56926,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -57624,6 +58272,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:950 (func_800D87C0, case 14)",
@@ -58527,6 +59176,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -59102,6 +59752,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:381 (func_800D725C, default)",
@@ -61327,6 +61978,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:474 (func_800D7A60, case 8)",
@@ -62847,6 +63499,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -63617,6 +64270,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2398 (MapEvent_CutsceneCybilDeath, default)",
@@ -65081,6 +65735,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:606 (MapEvent_KaufmannBarFightCutscene, case 12)",
@@ -66922,6 +67577,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -68133,6 +68789,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:447 (func_800D13D8, case 35)",
@@ -71918,6 +72575,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -72792,6 +73450,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -73380,6 +74039,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -73996,6 +74656,7 @@
      "valueF": 20.0
     }
    ],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -74585,6 +75246,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -75210,6 +75872,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],

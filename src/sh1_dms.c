@@ -7194,6 +7194,65 @@ static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W207 (ARROWS): THE CONTROLLER-ARM FIRE — the five boss-arm helpers
+ * (incubus.c:26-63 + monster_incubator.c:404-428) the ending master and
+ * the LAST3/LAST4 case bodies fire on the finale's boss slots. THE LAW
+ * (the enemy-controller ARM class, NOT Chara_AnimStateSet): the helper
+ * writes the model's OWN controlState + stateStep=0 — or, when the
+ * controller is not running yet (controlState == None), the stateStep
+ * SEED the boss's own Init promotes (Incubus_Init incubus.c:103-108 /
+ * MonsterIncubator_Init monster_incubator.c:457-466). The boss's OWN
+ * Update switch (Incubus_Update incubus.c:1036-1061 -> func_800DEC74
+ * :855-906) then maps the control word to the anim status every tick:
+ * control 2 -> func_800DDDB0 (:210-217) writes the RAW
+ * model.anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2; control 3
+ * -> func_800DDDD8 (:219-231) writes ANIM_STATUS(IncubusAnim_2, false)
+ * = 4; control 10 (func_800DD9D4's arm) hands straight to control 11
+ * with NO anim write (func_800DEA54 :760-767 — the honest no-map); the
+ * incubator's 2/4 (func_800E0528 :819-846 / func_800DFEF0 :554-567)
+ * write no anim at entry either (its anim rides the Init's
+ * Chara_AnimSet seed, monster_incubator.c:468). The RAW status writes
+ * are NOT the Model_AnimStatus*Set macros (model.h:129-151) — so the
+ * port fires the status WITHOUT the fc48 time/keyframe seed (the
+ * #1077/W206 split: the seed only at KeyframeSet sites; incubus.c has
+ * none). The CONTROL half lands unconditionally
+ * (sh1_anm_npc_set_control_state — the W187 law: the word the NPC
+ * controllers' SFX gates gate on). The row's chara is the HELPER's own
+ * controller family (the engine's NPC_CHARA(n) slot held it — the row
+ * re-attributes the slot so the later rows resolve the same chara). */
+static void sem_charaarm_fire(Sh1DmsPlayer *p, int step,
+                              const Sh1SemCCharaArm *r) {
+    int slot = -1;
+    if (!strncmp(r->target, "NPC", 3))
+        slot = atoi(r->target + 3);
+    /* the slot re-attribution — the engine's NPC_CHARA(n) IS this
+     * chara at the arm (func_800E9444 spawned it there, or the master's
+     * case-8 skip-path spawn; the walk's roster fallback may hold a
+     * different name — the row's family is the engine's truth) */
+    if (slot >= 0 && slot < SH1_DMS_SEM_SLOTS)
+        snprintf(p->semSlots[slot], sizeof(p->semSlots[0]), "%s",
+                 r->chara);
+    /* 1. THE CONTROL HALF — unconditional (incubus.c:30/:43/:56,
+     * monster_incubator.c:408/:421) */
+    sh1_anm_npc_set_control_state(r->chara, r->control);
+    /* 2. THE STATUS HALF — the controller's OWN state-entry anim write
+     * (status >= 0), the RAW status-only form: no fc48 seed (incubus.c
+     * :214/:227 — the direct anim.status assignments) */
+    if (r->status >= 0)
+        sh1_anm_npc_set_status_seed(r->chara, r->status, -1);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: %s CONTROLLER-ARM %s — the control "
+               "write %d + %s (the boss's own Update switch maps it; "
+               "%s)%s\n",
+               step, r->target, r->chara, r->control,
+               r->status >= 0 ? "the state-entry anim status" :
+               "NO state-entry anim (the honest no-map — the controller "
+               "hands on / the runtime owns it)",
+               r->status >= 0 ? "status-only, no fc48 seed" :
+               "incubus.c:760-767 / monster_incubator.c:554-567,:819-846",
+               "");
+}
+
 static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
                                int state) {
     if (strncmp(target, "NPC", 3) == 0) {
@@ -9221,6 +9280,18 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         if (a->fnGroup != fn || a->step != step || !a->form) continue;
         sem_setstate_apply(p, step, a->target, a->state);
     }
+    /* W207 (ARROWS): THE CONTROLLER-ARM ROWS — the boss-ARM writes at
+     * their step entry (LAST3 case 53 map7_s03_3.c:6507 -> control 2 ->
+     * the Incubus intro anim; LAST4 case 3 :6648 -> control 3 -> the
+     * egg-laying anim — the fire helper carries the law) */
+    {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCharaArms; i++) {
+            const Sh1SemCCharaArm *r = &cd->charaArms[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charaarm_fire(p, step, r);
+        }
+    }
     for (int i = 0; i < p->semSpawnsN; i++) {
         const Sh1DmsSemSpawn *s = &p->semSpawns[i];
         if (s->fnGroup != fn || s->step != step) continue;
@@ -9858,6 +9929,21 @@ static void sem_end(Sh1DmsPlayer *p) {
      * chain-master class, law 2 — the master's own crossfade past the
      * finale, fired at the walk END) */
     sem_default_crossfade_rows(p);
+    /* W207 (ARROWS): the MASTER-DEFAULT controller-arm rows (law 2, the
+     * crossfade precedent): the master's own default
+     * (map7_s03_3.c:5493-5522) fires the vial-leg func_800DD9D4(
+     * &NPC_CHARA(2)) (:5500) after the vial walk's fn default bumps
+     * D_800F4805 past the last case label — the folded step -1 row
+     * fires here, at the walk END (control 10 hands straight to 11,
+     * incubus.c:760-767 — the control word only, the honest no-map) */
+    {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCharaArms; i++) {
+            const Sh1SemCCharaArm *r = &cd->charaArms[i];
+            if (r->fnGroup != p->semFnIdx || r->step != -1) continue;
+            sem_charaarm_fire(p, -1, r);
+        }
+    }
     /* W175 (the W163-B re-audit): THE DRIVER'S OWN -1 ROWS carry the
      * whole player-write law of the END — nothing else writes. The old
      * `!sem_player_calls(...) && p->semChain -> sem_player_write

@@ -654,6 +654,20 @@ def emit_w2a(out, tab, files, anim):
                # fires at the End tick, not the step's entry
                )
     out.append("  char target[12]; } Sh1SemCState;")
+    # W207 (ARROWS): THE CONTROLLER-ARM ROWS — the five boss-arm helpers
+    # (incubus.c:26-63 + monster_incubator.c:404-428): the ending
+    # master's + the LAST3/LAST4 case bodies' boss-ARM writes. control =
+    # the controlState word the helper writes (stateStep=0); status =
+    # the controller's OWN state-entry anim write where one exists
+    # (Incubus 2 -> ANIM_STATUS(IncubusAnim_1,false)=2, 3 ->
+    # ANIM_STATUS(IncubusAnim_2,false)=4 — incubus.c:214/:227, the RAW
+    # status writes; -1 = the honest no-map: control 10 hands to 11 with
+    # no write, the incubator's 2/4 write no anim at entry); target =
+    # the NPC slot; chara = the helper's own controller family (the
+    # engine's slot chara). step -1 = the law-2 chain-master fold (the
+    # master's default-clause vial arm fired at the walk END).
+    out.append("typedef struct { int16_t step, fnGroup, control, status;"
+               " char target[12]; char chara[24]; } Sh1SemCCharaArm;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
                " int8_t rosterShared, hasPos;"
                " int32_t xQ12, zQ12, rotYQ312; int16_t stateStep;"
@@ -1106,6 +1120,11 @@ def emit_w2a(out, tab, files, anim):
         rows["states"] = _dedupe(e.get("charaStates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "target", "state"]))
+        # W207 (ARROWS): the controller-arm rows
+        rows["charaArms"] = _dedupe(e.get("charaArms") or [],
+                                    lambda r: _rowkey(
+                                        r, ["fnGroup", "step", "target",
+                                            "helper", "control", "status"]))
         rows["spawns"] = _dedupe(e.get("spawns") or [],
                                   lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "chara", "kind"]))
@@ -1745,6 +1764,13 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("state", 0), r.get("playbackGate", 0),
                          r.get("target", "PLAYER")))
+    # W207 (ARROWS): the controller-arm rows
+    emit_rows("Sh1SemCCharaArm", "k_semCCharaArms",
+              [r for n in sem_rows for r in sem_rows[n]["charaArms"]],
+              '{ %d, %d, %d, %d, "%s", "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("control", 0), r.get("status", -1),
+                         r.get("target", ""), r.get("chara", "")))
     # W188+W187 (the union): the engine's Chara_Spawn writes
     # (spawn.c:35-127) — the position trio (spawn.c:111-115:
     # posX/posZ/rotY; the load/fsimage kinds carry no position -- the
@@ -2420,6 +2446,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const int8_t *disp; int nGroups;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
     out.append("  const Sh1SemCState *states; int nStates;")
+    out.append("  const Sh1SemCCharaArm *charaArms; int nCharaArms;")
     out.append("  const Sh1SemCSpawn *spawns; int nSpawns;")
     out.append("  const Sh1SemCSpawn2 *spawns2; int nSpawns2;")
     out.append("  const Sh1SemCWait *waits; int nWaits;")
@@ -2507,7 +2534,8 @@ def emit_w2a(out, tab, files, anim):
     # the offsets accumulate over the SAME iteration order the row arrays
     # were emitted in (sorted driver names)
     off = {}
-    for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
+    for k in ("msgs", "states", "charaArms", "spawns", "spawns2", "waits",
+              "sfx",
               "timers", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
@@ -2539,6 +2567,7 @@ def emit_w2a(out, tab, files, anim):
         s = spans[name]
         out.append('    { "%s", k_semCDisp + %d, %d,'
                    ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
+                   ' k_semCCharaArms + %d, %d,'
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCAnimTimers + %d, %d,'
@@ -2578,7 +2607,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLightOrbits + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
-                      off[(name, "states")], s.get("states", 0),
+       off[(name, "states")], s.get("states", 0),
+                      off[(name, "charaArms")], s.get("charaArms", 0),
                       off[(name, "spawns")], s.get("spawns", 0),
                       off[(name, "spawns2")], s.get("spawns2", 0),
                       off[(name, "waits")], s.get("waits", 0),

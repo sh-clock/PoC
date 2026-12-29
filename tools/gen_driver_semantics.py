@@ -657,6 +657,38 @@ CALL_PATTERNS = {
     "animFlag": re.compile(
         r"Model_AnimFlags(Set|Clear)\(\s*&\s*([^.]+?)\s*\.model\s*,"
         r"\s*(?:AnimFlag_Visible|2|0x2|\(\s*1\s*<<\s*1\s*\))\s*\)"),
+    # W207 (ARROWS): THE CONTROLLER-ARM ROWS -- the five boss-arm helpers
+    # the ending master (func_800E3390, the D_800F4805 machine) and the
+    # LAST3/LAST4 case bodies fire on the finale's boss slots. The
+    # helpers are NOT Chara_AnimStateSet (chara_util.c:58-66) -- the
+    # enemy-controller ARM class: they write the model's OWN controlState
+    # + the stateStep=0 pair directly (the live-controller form), or --
+    # when the controller is not running yet (controlState == None) --
+    # the stateStep SEED the boss's own Init promotes (Incubus_Init
+    # incubus.c:103-108 / MonsterIncubator_Init
+    # monster_incubator.c:457-466 read stateStep into controlState).
+    #   func_800DD9B0 (incubus.c:26-37):  ctl 2 / else seed 2
+    #   func_800DD9D4 (incubus.c:39-50):  ctl 10 / else seed 10
+    #   func_800DD9F8 (incubus.c:52-63):  ctl 3 / else seed 3
+    #   func_800DFB50 (monster_incubator.c:404-415): ctl 4 / else seed 4
+    #   func_800DFB74 (monster_incubator.c:417-428): ctl 2 / else seed 2
+    # The consumer is the boss's OWN Update switch (Incubus_Update
+    # incubus.c:1036-1061 -> func_800DEC74 :855-906;
+    # MonsterIncubator_Update monster_incubator.c:974-1006 ->
+    # func_800E05DC :848-873): control 2 -> func_800DDDB0 (:210-217)
+    # writes the RAW anim.status = ANIM_STATUS(IncubusAnim_1, false) =
+    # 2; control 3 -> func_800DDDD8 (:219-271) writes
+    # ANIM_STATUS(IncubusAnim_2, false) = 4; control 10 ->
+    # func_800DEA54 (:760-767) hands straight to control 11 with NO anim
+    # write (the honest no-map); the incubator's 2/4 (func_800E0528
+    # :819-846 / func_800DFEF0 :554-567) write NO anim at entry either
+    # (its anim rides the Init's Chara_AnimSet seed). The RAW writes are
+    # status-ONLY -- not the Model_AnimStatus*Set macros -- so the port
+    # fires the status WITHOUT a time/keyframe seed (the #1077/W206 fc48
+    # split: the seed only at KeyframeSet sites).
+    "charaArm": re.compile(
+        r"\b(func_800DD9B0|func_800DD9D4|func_800DD9F8|func_800DFB50|"
+        r"func_800DFB74)\(\s*&\s*NPC_CHARA\((\d+)\)\s*\)"),
     # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
     # (sfx.c:151-204). sfxCalls[] models SD_Call only, so every cutscene
     # SFX that carries a POSITION (the door SFX, the LOCKER's locker-door
@@ -923,6 +955,49 @@ CALL_PATTERNS = {
         r"\bPLAYER_CHARA\(\)\.rotation\.vy\s*\+=\s*"
         r"Q12_ANGLE\(([\d.]+)f?\)\s*;"),
 }
+
+# W207 (ARROWS): THE CONTROLLER-ARM LAW TABLE -- the five helpers' own
+# writes, verbatim from the decomp bodies (the control word + the
+# stateStep seed the else-leg writes; status = the controller's OWN
+# state-entry anim write where one exists, -1 = the honest no-map).
+CHARA_ARM_LAW = {
+    "func_800DD9B0": {
+        "chara": "Incubus", "control": 2, "status": 2,
+        "helperCite": "src/maps/common/characters/incubus.c:26-37 "
+                      "(func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+        "statusCite": "src/maps/common/characters/incubus.c:210-217 "
+                     "(func_800DDDB0: stateStep==0 -> anim.status = "
+                     "ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+    },
+    "func_800DD9D4": {
+        "chara": "Incubus", "control": 10, "status": -1,
+        "helperCite": "src/maps/common/characters/incubus.c:39-50 "
+                      "(func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+        "statusCite": None,   # func_800DEA54 (incubus.c:760-767) hands
+                              # straight to control 11 -- NO anim write
+    },
+    "func_800DD9F8": {
+        "chara": "Incubus", "control": 3, "status": 4,
+        "helperCite": "src/maps/common/characters/incubus.c:52-63 "
+                      "(func_800DD9F8 -> IncubusControl_3 / stateStep 3)",
+        "statusCite": "src/maps/common/characters/incubus.c:219-231 "
+                     "(func_800DDDD8: stateStep==0 -> anim.status = "
+                     "ANIM_STATUS(IncubusAnim_2, false) = 4 -- the RAW write)",
+    },
+    "func_800DFB50": {
+        "chara": "MonsterIncubator", "control": 4, "status": -1,
+        "helperCite": "src/maps/common/characters/monster_incubator.c:404-"
+                      "415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+        "statusCite": None,   # func_800DFEF0 (:554-567) writes NO anim
+    },
+    "func_800DFB74": {
+        "chara": "MonsterIncubator", "control": 2, "status": -1,
+        "helperCite": "src/maps/common/characters/monster_incubator.c:417-"
+                      "428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+        "statusCite": None,   # func_800E0528 (:819-846) writes NO anim
+    },
+}
+
 
 # the multi-line camera-call opener (the join key, join_multiline_calls)
 CAM_CALL_OPEN = re.compile(
@@ -3582,6 +3657,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["targetRaw"] = m.group(2)
             rows.append(row)
             continue
+        # W207 (ARROWS): THE CONTROLLER-ARM ROW -- the boss-ARM write
+        # (the five helpers; see CHARA_ARM_LAW + the pattern's comment).
+        # The control/status values live in the HELPER's body, not the
+        # call site -- the law table carries them verbatim.
+        m = CALL_PATTERNS["charaArm"].search(line)
+        if m and case is not None:
+            law = CHARA_ARM_LAW[m.group(1)]
+            row = {"kind": "charaArm", "step": step, "helper": m.group(1),
+                   "npc": int(m.group(2)), "target": "NPC" + m.group(2),
+                   "chara": law["chara"], "control": law["control"],
+                   "status": law["status"], "guard": guard,
+                   "helperCite": law["helperCite"], "cite": cite, "fn": fn}
+            if law["statusCite"]:
+                row["statusCite"] = law["statusCite"]
+            rows.append(row)
+            continue
         # W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol,
         # flags) (sfx.c:151-204). sfxCalls[] models SD_Call only, so these
         # 28 sites were unmodelled. The position is the SOURCE world
@@ -4870,6 +4961,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     lightIntensities = []
     machineSets = []
     dmsIndexWrites = []
+    # W207 (ARROWS): the chain machines' own controller-arm rows
+    # (func_800E3390's case-8 skip-path spawn arms + the default-clause
+    # boss-init arms)
+    charaArms = []
     for m in machines:
         fn = m["fn"]
         if m.get("error") or not m.get("rows"):
@@ -4892,6 +4987,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
             elif k == "lensFlare":
                 lensFlares.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "set", "cite")})
+            # W207 (ARROWS): the chain's own controller-arm rows (the
+            # master's case-8/default boss arms, machine-tagged)
+            elif k == "charaArm":
+                charaArms.append(r2)
             elif k == "timerSet":
                 timerSets.append({x: r2.get(x) for x in
                                   ("machine", "fn", "step", "var",
@@ -5044,6 +5143,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["machineSets"] = machineSets
     if dmsIndexWrites:
         chain["dmsIndexWrites"] = dmsIndexWrites
+    if charaArms:
+        chain["charaArms"] = charaArms
     return chain
 
 
@@ -5215,6 +5316,10 @@ def main():
                  # rows — the chara DRAW gate (game_sys_states.c:173 /
                  # npc_main.c:362)
                  "animFlags": [],
+                 # W207 (ARROWS): the controller-arm rows — the five
+                 # boss-ARM helper writes (incubus.c:26-63 +
+                 # monster_incubator.c:404-428)
+                 "charaArms": [],
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
@@ -5569,6 +5674,9 @@ def main():
                     entry["charaClears"].append(r)
                 elif k == "animFlag":
                     entry["animFlags"].append(r)
+                # W207 (ARROWS): the controller-arm rows
+                elif k == "charaArm":
+                    entry["charaArms"].append(r)
                 elif k == "sfxPos":
                     entry["sfxPoses"].append(r)
                 elif k == "timerC6":
@@ -5793,6 +5901,54 @@ def main():
                         "step": -1,
                     })
                     break
+        # W207 (ARROWS): THE MASTER-DEFAULT CONTROLLER-ARM FOLD — the
+        # same law the crossfade fold above carries (law 2, the
+        # walk-END default clause): the master's own default
+        # (map7_s03_3.c:5493-5522) fires the vial-leg func_800DD9D4(
+        # &NPC_CHARA(2)) (:5500) after the vial walk's fn default bumps
+        # D_800F4805 past the last case label (state 4 matches no case —
+        # the crossfade fold's own recorded chain). The row rides the
+        # vial-branch driver (the branch's true-leg fn's OWN fn group —
+        # LAST3's func_800E514C) at step -1. The no-vial legs stay in the
+        # chain's charaArms DATA (the no-vial walk ends at the LAST5
+        # chain's own default — the master's default never runs there;
+        # the case-8 skip-path rows likewise) — the honest record, no
+        # fold.
+        if ch.get("charaArms"):
+            own = [g["fn"].split(":")[1]
+                   for g in entry["fnGroups"]]
+            for br in (ch.get("branches") or []):
+                if br.get("true") not in own:
+                    continue
+                for r in ch["charaArms"]:
+                    if r.get("machine") != ch.get("master"):
+                        continue
+                    if r.get("step") != -1:      # the default clause only
+                        continue
+                    if "else (of" in (r.get("guard") or ""):
+                        continue   # the no-vial leg — not this branch
+                    # the row must sit under THIS branch's own flag (the
+                    # master-default arms all carry the vial flag — the
+                    # 449-branch drivers LAST12/ENDAA/ENDAB never match)
+                    if not br.get("flag") or br.get("flag") not in (
+                            r.get("guard") or ""):
+                        continue
+                    fg = own.index(br["true"])
+                    folded = {"kind": "charaArm", "step": -1,
+                              "helper": r.get("helper", ""),
+                              "npc": r.get("npc", -1),
+                              "target": r.get("target", ""),
+                              "chara": r.get("chara", ""),
+                              "control": r.get("control", 0),
+                              "status": r.get("status", -1),
+                              "law": 2, "machine": r.get("machine", ""),
+                              "cite": r.get("cite", ""), "fn": br["true"],
+                              "fnGroup": fg,
+                              "overlay": entry["overlays"][0]
+                              if entry["overlays"] else None}
+                    if r.get("statusCite"):
+                        folded["statusCite"] = r["statusCite"]
+                    entry["charaArms"].append(folded)
         # W134-A7 (gap 1): the per-driver DMS-load flag pairs — the
         # sub-drivers' own guarded loads (func_800E62CC case 38's
         # ENDAA/ENDBA by EventFlag_449, func_800E4714 case 29's
