@@ -11,9 +11,9 @@
 /* and fx_q12_angle, sh1_render.c's sh1x_rot_matrix_zxy_neg,             */
 /* sh1_anm.c's g_anmInsts — and before sh1_vcam.c/sh1_main.c). The ONE  */
 /* frame entry is sh1_worldobj_frame_tick(Scene*) — the call line in      */
-/* sh1x_anims_draw_apply (sh1_render.c:2828, right after the propAnim    */
-/* apply loop; the W117 ADOO block (:2854-2892) and the FOGPOC_DOORHACK   */
-/* TEMP EXP (:2893-2911) sit BELOW the call in the same function — the     */
+/* sh1x_anims_draw_apply (sh1_render.c:3082, right after the propAnim    */
+/* apply loop; the W117 ADOO block (:3111-3149) and the FOGPOC_DOORHACK  */
+/* TEMP EXP (:3150-3169) sit BELOW the call in the same function — the  */
 /* reported one-line wiring; see the W115 report).                        */
 /*                                                                      */
 /*  (a) THE WorldObject_Door CONSUMPTION — the owner's ADOO gap —        */
@@ -33,7 +33,7 @@
 /*      the owner's list, engine-verbatim:                              */
 /*        triggers: Collision_NearbyTriggersGet (collision.c:44-81,     */
 /*              the ±16 m AABB_BUFFER collect — already ported at        */
-/*              sh1_mapdata.c:550-573) + the trigger-flags state         */
+/*              sh1_mapdata.c:560-583) + the trigger-flags state         */
 /*              machine: the Map base (collision.c:20), the location     */
 /*              rects (Collision_TriggerFlagsLocationUpdate,             */
 /*              world/draw.c:39-66 — THR 191.6..198.8 x -96..-90.3,      */
@@ -78,8 +78,8 @@
 /*              FOGPOC_EVENT_SUBJECT seam overrides the loop — the       */
 /*              E2E harness's stand-in for the player at the door).     */
 /*        zones: Map_SpeedZoneTypeGet (draw.c:146-175 — already ported    */
-/*              sh1_mapdata.c:581-594) + GET_MOVE_SPEED                 */
-/*              (player_control.c:4603-4605 — sh1_mapdata.c:596-598):    */
+/*              sh1_mapdata.c:591-604) + GET_MOVE_SPEED                 */
+/*              (player_control.c:4603-4605 — sh1_mapdata.c:605-608):    */
 /*              the zone verdict at the subject + the run cap, logged    */
 /*              on the verdict change. The zone's own consumer is the    */
 /*              player controller (the walk speed) — the render engine   */
@@ -678,7 +678,7 @@ static void sh1_worldobj_mapdata_tick(Scene *sc) {
     {
         /* Collision_NearbyTriggersGet (collision.c:44-81) — the ±16 m   */
         /* AABB_BUFFER collect at the subject (the port:                 */
-        /* sh1_mapdata.c:550-573). Logged on the count change.           */
+        /* sh1_mapdata.c:560-583). Logged on the count change.           */
         static int lastNearby = -1;
         /* the engine scratch is s_ActiveCollisionTriggers.             */
         /* collisionTriggers[20] (trigger.h:50); the collect walk is     */
@@ -718,9 +718,9 @@ static void sh1_worldobj_mapdata_tick(Scene *sc) {
     }
 
     /* ---- (3) the speed-zone verdict at the subject -------------------- */
-    /* Map_SpeedZoneTypeGet (draw.c:146-175, ported sh1_mapdata.c:581-    */
-    /* 594) + GET_MOVE_SPEED (player_control.c:4603-4605, ported         */
-    /* :596-598): the zone + the run cap, logged on the change. The      */
+    /* Map_SpeedZoneTypeGet (draw.c:146-175, ported sh1_mapdata.c:591-    */
+    /* 604) + GET_MOVE_SPEED (player_control.c:4603-4605, ported         */
+    /* :605-608): the zone + the run cap, logged on the change. The      */
     /* zone's consumer is the player controller (the walk speed) — the   */
     /* render engine reads + logs the law only (REPORTED).               */
     {
