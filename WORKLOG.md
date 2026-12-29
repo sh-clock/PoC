@@ -20143,3 +20143,112 @@ FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCU
 VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
 THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
 PER PR; ENGLISH ONLY.**
+
+## SESSION W213 RECORD (2026-12-30, the AutomatedAuditAgent cron session, Job 578926) — THE RANDOMIZED 3-CHUNK SWEEP: THE LIM_UP LO-LAW FIX + THE GRAB-SEAM CONTRACT FIX + THE CITE WAVES (6 PRs: PoC #1126-#1128, wallpaper #375-#377) + THE 20-BRANCH CLEANUP
+
+THE MANDATE (Job 578926): the sequential workflow — commandments + worklog tail +
+open-PR state first (PoC main fetched at 2f3fd279 v33.383, 40 open PRs — the W212
+wave #1116-#1123 and the W208-W211 strata mapped as collision territory; wallpaper
+at 1abc12e v1.106.0, 6 open mirrors), the RANDOMIZED chunk order (system urandom
+over a 44-chunk pool: 33 engine TUs + 5 camtrack windows + 7 wallpaper-own files,
+the active-PR areas excluded to avoid stale/duplicate PRs), three parallel
+zero-trust audit agents, an independent verification pass over every reported
+finding, one PR per verified issue, no false positives, decomp cites in every PR,
+never force push.
+
+THE DRAW: [1] sh1_sh1x_ot.c -> [2] Sh1Native.java+Sh1WallpaperService.java ->
+[3] sh1_vcam.c -> [4] sh1_math.c -> [5] sh1_anm.c -> [6] sh1_mapdata.c (the
+session covered 1-3; the queue stands for the next session).
+
+THE THREE ZERO-TRUST AGENTS (every finding independently re-verified line-by-line
+against the live decomp/swanstation before any fix; 15 findings verified, 0 false
+positives shipped, 0 unverified claims shipped):
+- AUD-1 (sh1_sh1x_ot.c vs bodyprog_80056D8C.c/map.c/lens_flare.c + the schema +
+  the emulator TEXWINDOW law): the OT law itself CLEAN (base table, BASE+(z>>3),
+  billboard base-0, the WorldMap_Draw window, the FLEET-5 chunk-stream family,
+  the sine/W130 texwindow port all verified exact) — 4 stale-cite clusters + 1
+  over-claimed "is exactly" (the exact-cell-edge interior corner) -> #1128.
+- AUD-2 (the Java service twins vs sh1_jni.c/sh1_android_glue.c/the C twins):
+  all 44 native bridges CLEAN (argc/order/units/buffers — incl. the 192-byte
+  status family), the pacing/freeze/crop/lifecycle laws CLEAN — the
+  grabFrame/stats UNINITIALIZED-malloc escape (a real behavior bug) -> #375;
+  the 40-site stale-cite table + 3 wrong doc claims -> #376; the weather
+  recipe-channel scope -> #377.
+- AUD-3 (sh1_vcam.c vs the view family vc_main/vc_util/vw_calc/vw_main +
+  libkmath + the emulator GTE laws): the port CLEAN in every executed law (the
+  register-exact ZXY matrix, the bit-identical 5120-entry sine table, the W191
+  div-by-zero law, the 45-row camera table, the noise chain) — the ONE code
+  deviation of the sweep: the LIM_UP far-watch tangent divide SIGFPEs the host
+  where the console reads LO=+-1 -> #1126; five doc/cite errors -> #1127.
+
+THE 6 PRs:
+1. **#1126 fix(vcam): the LIM_UP tangent divide rides the W191 LO law** —
+   Math_Cos(max_cam_ang_x) is EXACTLY 0 on the +-90/+-270 lattice of the 4096
+   circle (cos(+-1024) reads table[2048], cos(+-3072) reads table[4096] — both
+   0, proven on the real table), max_cam_ang_x lands there on a dense (cam_vy,
+   sy) integer lattice (cam_vy == Q12(-5) && sy == 0 -> exactly -1024; a
+   room-scale grid finds 25 hits), the engine has NO guard (vc_main.c:1830) —
+   the console reads LO = -1/+1 (swanstation divide_constants, the W191 law),
+   the host SIGFPE'd. Fix: the named mult/mflo dividend (vc_q12_mult's idiom,
+   no shift) through a vc_div_mips_lo helper. PROOFS: the real-table harness —
+   NEW == OLD bit-identical wherever cos != 0 over the full dist x angle sweep;
+   the lattice yields Q4(+-1) = +-16; unity TU syntax clean.
+2. **#1127 docs(vcam)**: the border-zoom fov is 33.1 deg (2*atan(112/377) =
+   33.091 — 32.7 was arithmetically wrong, twice, contradicting the file's own
+   correct 33.1); "updateLookAtPoint/Mat never set" false at HEAD (the bone
+   camera arms updateLookAtMat at :3335); the scr_half_ang recompute cite
+   :94-99 -> :823-824; three more cite re-points; the vwOresenHokan "verbatim"
+   scoped (the annotated degenerate-span guard the engine's :897 lacks).
+3. **#1128 docs(sh1x-ot)**: the DWAVE cite :497-502 -> :502-507 (func_8008E4EC
+   itself, + the schema's 2 sites); the W186-E intra-project cites re-pointed
+   (sh1_render.c:2537-2538/:2562-2563/:2592-2593, :1004, :713, :889-890); the
+   pre-split fog_poc.c line numbers (2731-2734, 2912-2914) re-pointed to the
+   current sites; the W186-I sh1_main.c cites re-pointed again (:5617/:5625/
+   :6285-6291); the interior "is exactly/never admitted" claim scoped with the
+   map.c:774 ring law + the unreachability argument.
+4. **#375 fix(glue): the frame seam stays empty until the first PRESENT** —
+   the loop entry published the raster size before any present, so an engine
+   booted invisible (the unbounded !g_and_visible window) served grab_frame the
+   UNINITIALIZED malloc: saveThumbnail cached garbage PNGs and the F6
+   watchdog's designed null arm could never fire. Fix: w/h = 0 at entry; the
+   two present paths already re-publish. android_host_compile ALL 4 GATES PASS.
+5. **#376 docs(java)**: the pre-F27 night preset (6 -> 3), the tilt range
+   (1-3 -> 1..20 default 3), the env() deferral contract (HELD in the pending
+   slot, consumed by the NEXT engine's first pass — not "ignored"), and the
+   40-site stale-cite re-point table (every target verified in-tree; the
+   camtrack.html cites re-pointed to the deployed editor's sanitizeEnv :8425 /
+   sanitizeTrack :8541 layout).
+6. **#377 docs(weather)**: getSceneWeather's "always mirrors the engine /
+   resolves to 2 everywhere" scoped — the engine's absent-override boot walks
+   the recipe channel (env bootWeather, sh1_main.c:7198-7208, GLB-
+   particle-compile-gated; the GLB's room-original field_17, :7218-7224) which
+   camdat.json cannot express. A partial bootWeather mirror was REJECTED (the
+   tier is gated by GLB-only bits — it would be wrong in the same cases it
+   targets); the full mirror needs the GLB SH1X extras surfaced to Java —
+   OWNER DECISION, recorded here.
+
+THE HONEST REMAINS (owner decisions, NOT silently patchable): (1) the GLB
+SH1X-in-Java question above; (2) the W182-B deferred items re-checked and
+confirmed still standing (the inter-line duck-hold, the g_csSup suppression
+asymmetry, the dead bgmApplyDuckLocked block, Sh1Native.java:302's "normalized
+0..1" comment — all outside this sweep's fix scope, all still recorded);
+(3) AUD-1's UNCERTAIN ledger (the upstream .cpp-vs-.c swanstation line cites,
+the FreeChunkGet interior branch semantics) — no action, documented in the
+agent report riding this session's artifacts.
+
+THE PROCESS: main moved TWICE mid-session (PoC 2f3fd279 -> ac21d36 v33.384 with
+the W209/W212 merges; wallpaper 1abc12e -> 3493c1d with #373/#369) — every branch
+was re-cut on the fresh tip before its PR (the deltas were verified not to touch
+the PR files). ONE process slip caught and fixed: the weather branch was
+accidentally stacked on the java-docs branch (the W205 erratum class) — re-cut
+clean on origin/main under w213-weather-scope, the stacked branch deleted
+UNPR'd, no force push anywhere. THE BRANCH CLEANUP: 20 excess closed-PR heads
+deleted (PoC 16 — the W209/W212 merged heads + w205-ufo-harness-stubs +
+audit/w205-record; wallpaper 4 — the two W191 closed-unmerged, the merged #373/
+#369 heads); the PR-less work branches (w89-w205 eras) left standing.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO
+FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY;
+VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
+THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
+PER PR; ENGLISH ONLY.**
