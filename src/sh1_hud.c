@@ -426,14 +426,25 @@ static void live_draw_overlay(LiveApp *A) {
      * embedded preset table, then name the pair.                        */
     char l1[96], l2[160];
     const ShEffectsInfo *cur = &A->env.cur.effectsInfo;
-    /* comparator: all fields EXCEPT fogDistance — the field_E=3 dynamic-fog
-     * tick legitimately rewrites env84[slot].fogDistance (= 491), and the
-     * live distance is printed from cur anyway (see l2).
-     * W126-A: the skip is GATED on field_E==3 (the FollowLight rewrite
-     * class — only that tick rewrites env84's fogDistance).  The old
-     * blanket skip collapsed presets 6/7, which are identical in every
-     * compared field and differ ONLY in fogDistance (57344 = 14 m vs
-     * 38092 = 9.29987 m — map_info.c): every preset-7 state reported
+    /* comparator: all fields EXCEPT fogDistance on field_E==3 rows — and
+     * the live distance is printed from cur anyway (see l2).
+     * W126-A, THE FIELD-LEVEL TRUTH: the field_E=3 dynamic-fog tick
+     * (sh1_billboard.c:626-641; decomp WorldEnv_Update effects.c:434
+     * transitionTo[slot].fogDistance) rewrites the ENTRY-level
+     * fogDistance — ShEnvEntry's own state field env84[slot].fogDistance
+     * (= 491; seeded from the preset by sh_env_entry_from_preset,
+     * sh1_env.c:462-466).  The fogDistance this comparator READS is
+     * the OTHER one: env84[i].effectsInfo.fogDistance, the verbatim
+     * PARAMS copy (sh_env_entry_from_preset's e->effectsInfo = *p,
+     * sh1_env.c:457; decomp WorldEnv_StateFromPreset effects.c:366
+     * arg0->params = *preset leaves params.fogDistance verbatim) — the
+     * tick NEVER rewrites that one.  The gated field_E==3 fogDistance
+     * skip below is therefore a conservative no-op safety, not a
+     * correctness need: only preset 5 has field_E==3, and it matches
+     * on every compared field regardless.  The old blanket skip
+     * collapsed presets 6/7, which are identical in every compared
+     * field and differ ONLY in fogDistance (57344 = 14 m vs 38092 =
+     * 9.29987 m — map_info.c): every preset-7 state reported
      * "ENV{6,6} pure night" and the {7,4}/{7,7}/{7,9} pairs read as
      * "mixed".  For field_E!=3 rows fogDistance is a stable preset
      * field and IS compared.                                            */
@@ -453,7 +464,9 @@ static void live_draw_overlay(LiveApp *A) {
             p->fogColor[0] == A->env.env84[0].effectsInfo.fogColor[0] &&
             p->fogColor[1] == A->env.env84[0].effectsInfo.fogColor[1] &&
             p->fogColor[2] == A->env.env84[0].effectsInfo.fogColor[2] &&
-            (p->field_E == 3 ||   /* W126-A: the FollowLight rewrite — skip  */
+            (p->field_E == 3 ||   /* W126-A: conservative safety — the     */
+             /* FollowLight tick rewrites the ENTRY-level fogDistance, */
+             /* NOT this verbatim params copy (block comment above)    */
              p->fogDistance == A->env.env84[0].effectsInfo.fogDistance))
             a = k;
         if (b < 0 &&
@@ -469,7 +482,9 @@ static void live_draw_overlay(LiveApp *A) {
             p->fogColor[0] == A->env.env84[1].effectsInfo.fogColor[0] &&
             p->fogColor[1] == A->env.env84[1].effectsInfo.fogColor[1] &&
             p->fogColor[2] == A->env.env84[1].effectsInfo.fogColor[2] &&
-            (p->field_E == 3 ||   /* W126-A: the FollowLight rewrite — skip  */
+            (p->field_E == 3 ||   /* W126-A: conservative safety — the     */
+             /* FollowLight tick rewrites the ENTRY-level fogDistance, */
+             /* NOT this verbatim params copy (block comment above)    */
              p->fogDistance == A->env.env84[1].effectsInfo.fogDistance))
             b = k;
     }
