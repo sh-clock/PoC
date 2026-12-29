@@ -10509,8 +10509,11 @@ function sh1xCutsceneNames(aud) {
  *     { at: "per message page (5 lines)", kind: "xa-voice", sfxId: null, ... }
  * The `at` on the schedulable rows is the DMS PLAYBACK FRAME (the same
  * counter the --cutscene-dump CSV's `frame` column and dmsTrackFrame()
- * use — ERFBFC NURSE1 dmsSize 5376 B / 158 frames ≈ 5.3 s at the DMS's
- * own 30 FPS nominal, the emitted note "XA/35_26008 chan 6, ~5.3s").
+ * use — ERFBFC NURSE1 dmsSize 5376 B / 158 frames; the ENGINE plays
+ * them at the driver's own timer rate (the corpus's dominant 10 fr/s —
+ * the W179 law; 158 frames ≈ 15.8 s), and the emitted note states the
+ * XA row's OWN length: "XA/35_26008 chan 6, 369 engine ticks = 6.15 s
+ * (gSDXATable row 568, sd_dat.c:652; audioLength 369 at 60 Hz)").
  * The corpus census of the events: 12 {at:number, kind:"xa", sfxId:number}
  * (the VOICE fires — these schedule), 2 {at:number, kind:"xa-voice",
  * sfxId:null} (a row-per-page table the embed cannot time — data-only), 1
@@ -10518,7 +10521,9 @@ function sh1xCutsceneNames(aud) {
  * {at:number, kind:"pre-dms"} (pre-cutscene audio — outside the DMS
  * timeline) and the string-at descriptive rows. THIS parse keeps ONLY the
  * schedulable class — the C twin's OWN timeline kind (kind:"xa" ALONE,
- * sh1_audio.c:5422-5423): a numeric at + a numeric sfxId — everything
+ * sh1_audio.c:5789-5790: `if (!kind || strcmp(kind, "xa")) continue;` —
+ * the cutscene-arm events parse; the room-events twin gate is :4309):
+ * a numeric at + a numeric sfxId — everything
  * else is recognized and skipped silently (the graceful no-op contract).
  * W202: the old form ALSO accepted kind:"xa-voice" — a divergence the
  * corpus never exercises (every 'xa-voice' row is sfxId:null/string-at,
@@ -10540,8 +10545,9 @@ function sh1xCutsceneSchedFromExtras(aud) {
       if (!e || typeof e !== 'object') continue;
       const kind = sh1xJs(e, 'kind', '');
       /* W202: the C twin's own timeline gate — kind=="xa" ALONE
-       * (sh1_audio.c:5422-5423: `if (!kind || strcmp(kind, "xa")) continue;`).
-       * 'xa-voice' is the MESSAGE-PAGE voice table the W122 walk owns —
+       * (sh1_audio.c:5789-5790: `if (!kind || strcmp(kind, "xa")) continue;`
+       * — the cutscene-arm events parse; the room-events twin gate is
+       * :4309). 'xa-voice' is the MESSAGE-PAGE voice table the W122 walk owns —
        * the corpus rows are all sfxId:null/string-at (data-only here too),
        * but a hand-authored numeric row of that kind must NOT fire on the
        * DMS timeline while the C drops it. stop/pre-dms likewise stay out. */
@@ -13035,8 +13041,9 @@ function registerModel(name, gltf) {
     sh1xCutscenes: sh1xCutsceneNames(sh1x && sh1x.audio),
     /* T7 (v1.4.13): the CUTSCENE VOICELINE FIRE SCHEDULE — the room GLB's
      * SH1X.audio.cutscenes[NAME].events[] rows with a NUMERIC at (the DMS
-     * playback frame) + a numeric sfxId (the kinds xa/xa-voice; stop/pre-
-     * dms commands and the descriptive string rows are NOT schedulable —
+     * playback frame) + a numeric sfxId (kind "xa" ALONE — the W202/#1042
+     * law; xa-voice/stop/pre-dms commands and the descriptive string rows
+     * are NOT schedulable —
      * see sh1xCutsceneSchedFromExtras). This is the source the DMS track
      * import resolves against (dmsResolveFireSchedule) — the owner's
      * embed law: the timeline's voice at-times come from the GLB EXTRAs
