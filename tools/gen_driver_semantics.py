@@ -152,6 +152,31 @@ CALL_PATTERNS = {
     # fns, 0 guarded; both calls take no argument.
     "lensFlare": re.compile(
         r"\bLensFlare_LensFlare(Disable|Enable)\s*\(\s*\)\s*;"),
+    # W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP -- the
+    # finale's two one-line calls that re-route Chara_Incubator's
+    # (charaId 36, MAR.ILM) per-tick controller:
+    #   func_800E9498() (map7_s03_3.c:8092-8095):
+    #     g_MapOverlayHdr.charaUpdateFuncs[Chara_Incubator] =
+    #         MonsterIncubator_Update;
+    #   func_800E94AC() (:8097-8100):
+    #     g_MapOverlayHdr.charaUpdateFuncs[Chara_Incubator] =
+    #         Incubator_Update;
+    # The dispatch-table default is Incubator_Update (map7_s03/header.c:152,
+    # charaUpdateFuncs[36]); Game_NpcUpdate dispatches every NPC slot through
+    # charaUpdateFuncs[curNpc->model.charaId] (npc_main.c:356), so the
+    # SAME model runs a different controller on the two ending paths. FOUR
+    # call sites in map7_s03_3.c: :5316 (func_800E3390 case 0 -- the reset
+    # restore), :5454 (case 8 -- the no-vial staging swap, right after
+    # func_800E9444(Chara_Incubator, &NPC_CHARA(4)) at :5453; the case-5..8
+    # bodies are PAD-SKIP-ONLY -- the switch at :5268 has no case 4, so the
+    # unskipped state-4 tick falls straight into the default clause and
+    # ENDS the event), :5504 (the master's DEFAULT clause :5493 -- the
+    # no-vial re-arm next to func_800DFB74 :5505) and :7096 (func_800E7380
+    # case 0 -- the god-death restore, the line three BEFORE the MAR
+    # SetState 3 at :7099 -- so the engine's own twin at that row is ALWAYS
+    # the incubator twin). Both calls take no argument.
+    "ctrlTwin": re.compile(
+        r"\bfunc_800E(9498|94AC)\s*\(\s*\)\s*;"),
     # W172 (world-env audit): the case bodies' INSTANT env-preset switch --
     # WorldEnv_PresetsSet(idx0, idx1) (world/effects.c:301-305: the body is
     # WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_None, NULL, 0, 0)
@@ -4452,6 +4477,23 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["guard"] = guard
             rows.append(row)
             continue
+        # W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP --
+        # func_800E9498 arms the MonsterIncubator twin on
+        # Chara_Incubator's dispatch slot, func_800E94AC restores the
+        # Incubator twin (the table default, map7_s03/header.c:152). The
+        # walk fires this row BEFORE the same case's SetState rows (the
+        # engine's own source order: the :7096 restore three lines
+        # before the :7099 MAR SetState 3), so the port's twin bit is
+        # current when the state resolution consults it.
+        m = CALL_PATTERNS["ctrlTwin"].search(line)
+        if m:
+            rows.append({"kind": "ctrlTwin",
+                         "step": step,
+                         "to": "monster" if m.group(1) == "9498"
+                               else "incubator",
+                         "guard": guard,
+                         "cite": cite, "fn": fn})
+            continue
         # W134-A7: the DMS file load site (the container the sampler
         # reads — A1 §1.11's buffer map; the AMUSE2->AMUSE2B swap at
         # map6_s04_2.c:3018, the ending family's LAST3/LAST4/LAST5/
@@ -5153,6 +5195,15 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
     # W171: the chain machines' own flare-inhibit rows (func_800E3390
     # case 0 disables at map7_s03_3.c:5275 -- the finale's boot Disable)
     lensFlares = []
+    # W207 (the spawnmap/twin salvage): the master's own controller-twin
+    # swap fires (func_800E9498/func_800E94AC -- the Chara_Incubator
+    # dispatch-slot re-route, map7_s03_3.c:8092-8100). The chain rows'
+    # step = the D_800F4805 state: 0 the case-0 restore (:5316), 8 the
+    # no-vial staging swap (:5454 -- the case-5..8 bodies are PAD-SKIP-
+    # ONLY, map7_s03_3.c:5260-5266/:5268 has no case 4) and -1 the
+    # default-clause re-arm (:5504 -- the clause the unskipped state-4
+    # tick reaches; the walk fires it with the other default rows).
+    ctrlTwinSwaps = []
     # W172: the chain machines' own env-preset rows (func_800E3390
     # case 0 sets (18,18) at map7_s03_3.c:5274 -- the finale's boot env)
     worldEnvPairs = []
@@ -5190,6 +5241,10 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
             elif k in ("modelLoad", "slotSpawn", "anmSwap", "anmRestore",
                        "slotDespawn"):
                 spawns2.append(r2)
+            elif k == "ctrlTwin":
+                ctrlTwinSwaps.append({x: r2.get(x) for x in
+                                      ("machine", "fn", "step", "to",
+                                       "guard", "cite")})
             elif k == "lensFlare":
                 lensFlares.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "set", "cite")})
@@ -5349,6 +5404,8 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
         chain["machineSets"] = machineSets
     if dmsIndexWrites:
         chain["dmsIndexWrites"] = dmsIndexWrites
+    if ctrlTwinSwaps:
+        chain["ctrlTwinSwaps"] = ctrlTwinSwaps
     if charaArms:
         chain["charaArms"] = charaArms
     return chain
@@ -5526,6 +5583,12 @@ def main():
                  # boss-ARM helper writes (incubus.c:26-63 +
                  # monster_incubator.c:404-428)
                  "charaArms": [],
+                 # W207 (the spawnmap/twin salvage): the controller twin
+                 # swap rows — the walk fns' own func_800E9498/
+                 # func_800E94AC fires (func_800E7380 case 0's restore at
+                 # map7_s03_3.c:7096, the line three before the MAR
+                 # SetState 3 at :7099)
+                 "ctrlTwinSwaps": [],
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
                  "timerSets": [], "fnGroups": [],
@@ -5587,6 +5650,8 @@ def main():
                         r.get("timerGuardQ12"))
             if k == "charaState":
                 return (k, r["step"], r["target"], r["state"])
+            if k == "ctrlTwin":
+                return (k, r["step"], r.get("to"))
             if k in ("spawn", "load", "fsimage"):
                 return (k, r["step"], r.get("chara"))
             if k == "wait":
@@ -5844,6 +5909,8 @@ def main():
                     entry["sfxCalls"].append(r)
                 elif k == "charaState":
                     entry["charaStates"].append(r)
+                elif k == "ctrlTwin":
+                    entry["ctrlTwinSwaps"].append(r)
                 elif k in ("spawn", "load", "fsimage"):
                     entry["spawns"].append(r)
                 elif k == "wait":

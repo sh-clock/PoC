@@ -111,6 +111,13 @@ void sh1_anm_npc_status_increment(const char *charaName) {
 void sh1_anm_npc_set_control_state(const char *charaName, int controlState) {
     (void)charaName; (void)controlState;
 }
+
+/* W207 (the spawnmap/twin salvage): the controller twin setter
+ * (sh1_anm.c — the twin bit's anm-side seam). Inert here: the
+ * harness's walk surface never reads the anm twin (the dms-side
+ * bit carries the traces this harness proves). */
+void sh1_anm_incubator_twin_set(int monsterTwin) { (void)monsterTwin; }
+
 const char *sh1_anm_dms_chara_name(const char *dmsName) { return dmsName; }
 void sh1_anm_player_set_status(int packedStatus) { (void)packedStatus; }
 void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {

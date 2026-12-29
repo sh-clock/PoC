@@ -1195,6 +1195,21 @@ typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
  * one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
 typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
 #define SH1_DMS_SEM_LENSFLARES 16
+/* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP ROWS —
+ * the walk fn's own func_800E9498()/func_800E94AC() fires
+ * (map7_s03_3.c:8092-8100: charaUpdateFuncs[Chara_Incubator] =
+ * MonsterIncubator_Update / Incubator_Update — charaId 36, MAR.ILM,
+ * the SAME model runs a different controller on the two ending paths).
+ * `to` is 1 the monster twin, 0 the incubator twin (the dispatch-table
+ * default, map7_s03/header.c:152). The corpus' one walk-fn site:
+ * func_800E7380 case 0's restore at :7096 — the line immediately
+ * before the MAR SetState 3 at :7099, so the fire order inside the
+ * step entry (this family BEFORE the states rows) carries the
+ * engine's own source order. The twin STATE (semCtrlTwinMonster)
+ * survives the segment loads — it is the ENGINE's table write, not
+ * a walk cursor. */
+typedef struct { int step, fnGroup, to; } Sh1DmsSemCtrlTwin;
+#define SH1_DMS_SEM_CTRLTWINS 8
 /* W172 (world-env audit): THE INSTANT ENV-PRESET ROWS --
  * WorldEnv_PresetsSet(idx0, idx1) inside a case body (world/effects.c:
  * 301-305: TransitionStart(PrimitiveType_None) + WorldEnv_Update, i.e. an
@@ -1469,6 +1484,14 @@ typedef struct Sh1DmsPlayer {
     /* W171: the case bodies' LensFlare_LensFlareDisable/Enable rows */
     Sh1DmsSemLensFlare semLensFlares[SH1_DMS_SEM_LENSFLARES];
     int                semLensFlaresN;
+    /* W207 (the spawnmap/twin salvage): the controller twin swap rows +
+     * the twin state (0 = the incubator twin, the header.c:152 dispatch
+     * default; 1 = the MonsterIncubator twin, armed past the case-8
+     * no-vial staging — the bit itself is the ENGINE's dispatch-table
+     * write, so it does NOT reset with the segment loads). */
+    Sh1DmsSemCtrlTwin semCtrlTwinSwaps[SH1_DMS_SEM_CTRLTWINS];
+    int               semCtrlTwinSwapsN;
+    int               semCtrlTwinMonster;
     /* W172: the case bodies' WorldEnv_PresetsSet(idx0, idx1) rows */
     Sh1DmsSemEnvPair  semEnvPairs[SH1_DMS_SEM_ENVPAIRS];
     int               semEnvPairsN;
@@ -1782,6 +1805,17 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
      * the attach) */
     p->semSkipGatesN = 0;
     p->semSkipUsed = 0;
+    /* W207 (the spawnmap/twin salvage): the controller twin state — the
+     * engine's dispatch-table default is the incubator twin
+     * (charaUpdateFuncs[Chara_Incubator] = Incubator_Update,
+     * map7_s03/header.c:152); a fresh boot starts there (the master's
+     * case-0 func_800E94AC restore, map7_s03_3.c:5316, re-writes the
+     * same value at every finale entry). The ROWS reset with the
+     * arm; the BIT is the engine's table write — only the boot (here)
+     * re-writes it. */
+    p->semCtrlTwinMonster = 0;
+    p->semCtrlTwinSwapsN = 0;
+    sh1_anm_incubator_twin_set(0);
     p->semSkipClick = 0;
     p->semFnGroups = p->semFnIdx = 0;
     memset(p->semSlots, 0, sizeof(p->semSlots));
@@ -4847,6 +4881,15 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
                               * loads would else triple-fire the step-31
                               * one-shot) */
     p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
+    /* W207 (the spawnmap/twin salvage): the twin ROWS re-arm from zero
+     * (the sem_ctrltwin_fire_group reads them per segment load — the
+     * accumulate-on-reload class the smokeStages reset documents); the
+     * twin BIT (semCtrlTwinMonster) is deliberately NOT touched here:
+     * it is the ENGINE's dispatch-table write, which survives every
+     * sub-driver hand-off until the next func_800E9498/94AC fire
+     * (map7_s03_3.c:8092-8100) — only the boot reset (player_init)
+     * re-writes the default. */
+    p->semCtrlTwinSwapsN = 0;
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
      * fresh copy would be a second owner of the same rows) */
@@ -5143,6 +5186,19 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->lensFlares[i].step;
         t->fnGroup = d->lensFlares[i].fnGroup;
         t->set = d->lensFlares[i].set;
+    }
+    /* W207 (the spawnmap/twin salvage): the controller twin swap rows
+     * (k_semCCtrlTwins — the compiled twin of the JSON's
+     * ctrlTwinSwaps[]; the walk fn's own func_800E9498/func_800E94AC
+     * fires, map7_s03_3.c:8092-8100). The twin STATE
+     * (semCtrlTwinMonster) is deliberately NOT reset here — see the
+     * sem_ctrltwin_apply law below. */
+    for (int i = 0; i < d->nCtrlTwinSwaps &&
+         p->semCtrlTwinSwapsN < SH1_DMS_SEM_CTRLTWINS; i++) {
+        Sh1DmsSemCtrlTwin *t = &p->semCtrlTwinSwaps[p->semCtrlTwinSwapsN++];
+        t->step = d->ctrlTwinSwaps[i].step;
+        t->fnGroup = d->ctrlTwinSwaps[i].fnGroup;
+        t->to = d->ctrlTwinSwaps[i].to;
     }
     /* W170: the world-light multiplier rows (k_semCLightInts — the
      * compiled twin of the embed's lightIntensities[]) */
@@ -5921,6 +5977,12 @@ static void sem_cam_fire(Sh1DmsPlayer *p, int step, int kind, int warp,
      * (semFeedFn) — nothing to fire per-step */
 }
 
+/* W207 (the spawnmap/twin salvage): the twin-swap fire helper (defined
+ * with the lens-flare family below; the chain row fire and the walk
+ * step entry both consume it). */
+static void sem_ctrltwin_apply(Sh1DmsPlayer *p, int to, int step,
+                               const char *src);
+
 /* W134-W2a/1: THE CHAIN ROW FIRE — one of the master's own one-shots
  * (Sh1SemCChainRow): 0 dmsLoad, 1 timerSet, 2 dmsIndexWrite, 3 machineSet,
  * 4 modelLoad, 5 slotSpawn, 6 slotDespawn, 7 anmRestore (the kinds the
@@ -6034,6 +6096,19 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
         break;
     case 7:   /* the anmRestore — func_800E94F4 (the four-row return) */
         sh1_anm_chara_anim_file_restore();
+        break;
+    case 17:  /* the controller twin swap — func_800E9498 (the monster
+               * twin; map7_s03_3.c:8092-8095). a = 1 the monster twin /
+               * 0 the incubator twin (the Sh1SemCCtrlTwin encoding; the
+               * guard class already rode the fire gate at the top). */
+        sem_ctrltwin_apply(p, (int)r->a, r->step, r->cite ? r->cite :
+                           "the chain row");
+        break;
+    case 18:  /* the controller twin restore — func_800E94AC (the
+               * incubator twin, the table default; map7_s03_3.c:8097-
+               * 8100) */
+        sem_ctrltwin_apply(p, (int)r->a, r->step, r->cite ? r->cite :
+                           "the chain row");
         break;
     default:
         if (sh1_dms_step_trace()) printf("[cutscene] chain row kind %d @ state %d — no consumer "
@@ -7354,13 +7429,45 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
          * et al) gate on this word — the #896 law table's consumer. */
         if (charaName)
             sh1_anm_npc_set_control_state(charaName, state);
+        /* W207 (the spawnmap/twin salvage): THE INCUBATOR-FAMILY TWIN
+         * RESOLUTION — the engine dispatches the NPC slot through
+         * charaUpdateFuncs[charaId] (npc_main.c:356), and
+         * Chara_Incubator's slot (charaId 36, MAR.ILM — the port's
+         * "Incubator"/"MonsterIncubator" identity rows of the same host)
+         * carries WHICHEVER twin the last func_800E9498/func_800E94AC
+         * armed (map7_s03_3.c:8092-8100; the default is the incubator
+         * twin, map7_s03/header.c:152). The state-map consult follows
+         * the ENGINE's controller, not the slot's attribution: the
+         * monster twin (monster_incubator.c) has NO anim rows at all
+         * (the dispatch :848-875's Control 1..6 write nothing — the only
+         * anim write is Init's Chara_AnimSet at :468), so a post-swap
+         * MAR SetState is the honest no-map; the restored incubator
+         * twin (incubator.c:55-77, func_800D3E18) answers through the
+         * k_npcStateMap "Incubator" rows — the LAST5 fn1 case-0 restore
+         * (:7096) arms exactly this twin three lines before the MAR
+         * SetState 3 (:7099), so that row resolves IncubatorAnim_1
+         * (packed status 2) like the engine's own IncubatorControl_3. */
+        const char *mapChara = charaName;
+        if (charaName && (!strcmp(charaName, "Incubator") ||
+                          !strcmp(charaName, "MonsterIncubator"))) {
+            mapChara = p->semCtrlTwinMonster ? "MonsterIncubator"
+                                             : "Incubator";
+            if (sh1_dms_step_trace())
+                printf("[cutscene] step %d: %s SetState %d — the twin "
+                       "resolution: charaUpdateFuncs[Chara_Incubator] "
+                       "is the %s twin, the controller map consults "
+                       "\"%s\" (map7_s03_3.c:8092-8100)\n", step, target,
+                       state, p->semCtrlTwinMonster ? "MonsterIncubator"
+                                                    : "Incubator",
+                       mapChara);
+        }
         /* W123's k_npcStateMap FIRST, then the W130 supplement (the enemy
          * controllers' rows — the generator's filter gaps); the first hit
          * wins, both tables carry the same (chara, control) -> status law
          * with their own decomp cites. */
-        if (charaName) {
+        if (mapChara) {
             for (int t = 0; t < K_NPC_STATE_MAP_N; t++)
-                if (!strcmp(k_npcStateMap[t].chara, charaName) &&
+                if (!strcmp(k_npcStateMap[t].chara, mapChara) &&
                     k_npcStateMap[t].control == state) {
                     mapped = k_npcStateMap[t].status;
                     cite = k_npcStateMap[t].cite;
@@ -7368,7 +7475,7 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
                 }
             if (mapped < 0)
                 for (int t = 0; t < K_NPC_ENEMY_STATE_MAP_N; t++)
-                    if (!strcmp(k_npcEnemyStateMap[t].chara, charaName) &&
+                    if (!strcmp(k_npcEnemyStateMap[t].chara, mapChara) &&
                         k_npcEnemyStateMap[t].control == state) {
                         mapped = k_npcEnemyStateMap[t].status;
                         cite = k_npcEnemyStateMap[t].cite;
@@ -7730,6 +7837,45 @@ static void sem_lensflare_fire_group(Sh1DmsPlayer *p, int step) {
             const Sh1SemCLensFlare *r = &cd->lensFlares[i];
             if (r->fnGroup != fn || r->step != step) continue;
             sem_lensflare_apply(r->set, step, "the compiled row");
+        }
+    }
+}
+
+/* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP FIRE —
+ * func_800E9498/func_800E94AC (map7_s03_3.c:8092-8100). The engine
+ * writes the dispatch TABLE (charaUpdateFuncs[Chara_Incubator] =
+ * MonsterIncubator_Update / Incubator_Update); the port's twin bit
+ * carries the same state to the consumers: the walk-side SetState
+ * resolution (sem_setstate_apply's twin consult above) and the anm
+ * seam (sh1_anm_incubator_twin_set — the boss-seeds front's 9444
+ * consult, PR #1082). */
+static void sem_ctrltwin_apply(Sh1DmsPlayer *p, int to, int step,
+                               const char *src) {
+    p->semCtrlTwinMonster = to ? 1 : 0;
+    sh1_anm_incubator_twin_set(p->semCtrlTwinMonster);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: func_800E%s() — the controller twin "
+               "swap: charaUpdateFuncs[Chara_Incubator] = %s_Update "
+               "(map7_s03_3.c:8092-8100; %s; the SetState resolutions "
+               "consult this twin)\n", step,
+               to ? "E9498" : "E94AC",
+               to ? "MonsterIncubator" : "Incubator", src);
+}
+
+static void sem_ctrltwin_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semCtrlTwinSwapsN > 0) {
+        for (int i = 0; i < p->semCtrlTwinSwapsN; i++) {
+            const Sh1DmsSemCtrlTwin *r = &p->semCtrlTwinSwaps[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_ctrltwin_apply(p, r->to, step, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCtrlTwinSwaps; i++) {
+            const Sh1SemCCtrlTwin *r = &cd->ctrlTwinSwaps[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_ctrltwin_apply(p, (int)r->to, step, "the compiled row");
         }
     }
 }
@@ -9387,6 +9533,12 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         }
     }
     sem_player_calls(p, step, 0);   /* W137 */
+    /* W207 (the spawnmap/twin salvage): the controller twin swap rows
+     * fire BEFORE the states rows — the engine's own source order
+     * (func_800E7380's case-0 block runs func_800E94AC() at :7096 and
+     * the MAR SetState 3 at :7099, three lines apart), so the twin bit
+     * is current when the same-step SetState resolution consults it. */
+    sem_ctrltwin_fire_group(p, step);
     for (int i = 0; i < p->semStatesN; i++) {
         const Sh1DmsSemState *s = &p->semStates[i];
         if (s->fnGroup != fn || s->step != step) continue;
@@ -11016,6 +11168,34 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
     memset(p->semS2AGateFired, 0, sizeof(p->semS2AGateFired));
                         p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = 0.0;
                         p->semHoldAcc = 0.0;
+                        /* W207 (the spawnmap/twin salvage): NO intermediate-
+                         * master-state window here. The WIP this branch
+                         * salvaged fired the master's case-5..8 rows (the
+                         * NPC all-despawn :5381-5384, the vial BOS / no-vial
+                         * MAR staging spawns :5415/:5453, the boss timers
+                         * :5429/:5467, THE TWIN SWAP :5454) at this
+                         * hand-off on the theory that the engine "walks its
+                         * master states 4..8" between func_800E70F0's
+                         * default (fn0's `D_800F4805++` at map7_s03_3.c:
+                         * 7064) and the flag-577 follow-on event (the
+                         * god-birth gate at :8215) — THE THEORY IS
+                         * FALSE: func_800E3390's switch (map7_s03_3.c:5268)
+                         * has NO case 4, so the state-4 tick falls straight
+                         * into the DEFAULT clause (:5493 — the event END:
+                         * unfreeze, SysState_Gameplay, the no-vial
+                         * func_800E9498() at :5504 + func_800DFB74 :5505,
+                         * EventFlag_577 :5508, D_800F4805 = 0 :5520). The
+                         * only route to the case-5..8 bodies is the PAD-SKIP
+                         * guard (:5260-5266, D_800F4805 = 5 from states
+                         * 1..3), which the headless replay never takes. The
+                         * case-5..8 chain rows therefore stay DEAD DATA
+                         * (exactly their state on main) — the fight the
+                         * :5504/:5505 pair stages is gameplay, outside the
+                         * walk's scope, and the MAR SetState rows that DO
+                         * follow (func_800E7380's :7099) consult the twin
+                         * AFTER the engine's own func_800E94AC restore at
+                         * :7096 (the embed row below fires it in the
+                         * engine's source order). */
                         continue;
                     }
                     LOG_WARN("[cutscene] the chain's segment %s has "
@@ -11023,10 +11203,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                             "loud reject)\n", seg->dms);
                 }
                 /* the LAST segment's END: the master's DEFAULT rows (the
-                 * state -1 one-shots — the restore) then the cutscene END */
+                 * state -1 one-shots — the restore) then the cutscene END.
+                 * W207 (the spawnmap/twin salvage): the guard classes ride
+                 * sem_guard_pass (the same law the boot uses) — the no-vial
+                 * default's guarded -1 rows fire too (the func_800E9498
+                 * re-arm at map7_s03_3.c:5504 — the engine's own
+                 * default-clause no-vial else, the clause the state-4 tick
+                 * reaches after fn0's `D_800F4805++`; the walk's END
+                 * placement is the chain's existing default-row model —
+                 * corpus-neutral: nothing consumes the twin past the walk,
+                 * the engine's fight runs under SysState_Gameplay). */
                 for (int i = 0; i < p->semChain->nRows; i++) {
                     const Sh1SemCChainRow *r = &p->semChain->rows[i];
-                    if (r->step == -1 && r->guard == 0)
+                    if (r->step == -1 && sem_guard_pass(r->guard))
                         sem_chain_row_fire(p, r);
                 }
                 sem_end(p);

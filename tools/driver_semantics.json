@@ -6115,6 +6115,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -8034,6 +8035,7 @@
      "step": 1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -10212,6 +10214,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [],
    "dmsReads": [
@@ -11863,6 +11866,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -13786,6 +13790,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -17386,6 +17391,7 @@
      "step": 1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -19997,6 +20003,7 @@
      "step": 1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [],
    "dmsReads": [],
@@ -20957,6 +20964,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -22710,6 +22718,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -23400,6 +23409,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -24038,6 +24048,32 @@
       "fn": "func_800E3390",
       "machine": "func_800E3390",
       "step": 6
+     }
+    ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
      }
     ],
     "dmsIndexWrites": [
@@ -24844,6 +24880,7 @@
      "step": 0
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7283 (func_800E787C, case 1)",
@@ -26151,6 +26188,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -26916,6 +26979,7 @@
     }
    ],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7396 (func_800E787C, case 17)",
@@ -27690,6 +27754,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -28415,6 +28505,7 @@
      "step": 0
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7692 (func_800E86BC, case 1)",
@@ -29193,6 +29284,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -29897,6 +30014,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7721 (func_800E86BC, case 4)",
@@ -30516,6 +30634,32 @@
       "fn": "func_800E3390",
       "machine": "func_800E3390",
       "step": 6
+     }
+    ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
      }
     ],
     "dmsIndexWrites": [
@@ -31252,6 +31396,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7893 (func_800E8D20, case 0)",
@@ -32088,6 +32233,7 @@
      "step": 10
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -33660,6 +33806,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -34841,6 +34988,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -35811,6 +35959,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -37907,6 +38056,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -39576,6 +39726,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -41372,6 +41523,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -42613,6 +42765,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -44289,6 +44442,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -45901,6 +46055,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -46689,6 +46844,32 @@
       "fn": "func_800E3390",
       "machine": "func_800E3390",
       "step": 6
+     }
+    ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
      }
     ],
     "dmsIndexWrites": [
@@ -47566,6 +47747,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -50135,6 +50317,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -51086,6 +51294,7 @@
      "step": -1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6125 (func_800E514C, case 0)",
@@ -53751,6 +53960,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -54675,6 +54910,7 @@
     }
    ],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6617 (func_800E62CC, case 0)",
@@ -56553,6 +56789,32 @@
       "step": 6
      }
     ],
+    "ctrlTwinSwaps": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5316 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "guard": null,
+      "machine": "func_800E3390",
+      "step": 0,
+      "to": "incubator"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5454 (func_800E3390, case 8)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": 8,
+      "to": "monster"
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5504 (func_800E3390, default)",
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "machine": "func_800E3390",
+      "step": -1,
+      "to": "monster"
+     }
+    ],
     "dmsIndexWrites": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5311 (func_800E3390, case 0)",
@@ -57304,6 +57566,18 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7096 (func_800E7380, case 0)",
+     "fn": "func_800E7380",
+     "fnGroup": 1,
+     "guard": null,
+     "kind": "ctrlTwin",
+     "overlay": "MAP7_S03",
+     "step": 0,
+     "to": "incubator"
+    }
+   ],
    "dmsIndexWrites": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7017 (func_800E70F0, case 0)",
@@ -58639,6 +58913,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -59542,6 +59817,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -60276,6 +60552,7 @@
      "step": 1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -62441,6 +62718,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -63865,6 +64143,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -64716,6 +64995,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -66280,6 +66560,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -67989,6 +68270,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -69368,6 +69650,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -72965,6 +73248,7 @@
    ],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -73819,6 +74103,7 @@
    "charaStates": [],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -74408,6 +74693,7 @@
    "charaStates": [],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -75025,6 +75311,7 @@
    "charaStates": [],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -75615,6 +75902,7 @@
    "charaStates": [],
    "charaTransparents": [],
    "crossfades": [],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
@@ -76260,6 +76548,7 @@
      "step": 1
     }
    ],
+   "ctrlTwinSwaps": [],
    "dmsIndexWrites": [],
    "dmsLoads": [
     {
