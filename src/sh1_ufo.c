@@ -140,7 +140,7 @@
 /*             carry the STP bit 15) — TWO 128x64 sprite frames stacked   */
 /*             (the polyV 0/64 selector). The compiled-in sheet is        */
 /*             VERBATIM (ufo_tim_data.h, tools/extract_ufo_tim.py —       */
-/*             sh1_assets/TIM/ENBAN.TIM); a GLB SH1X.ufoTex EXTRAs block  */
+/*             input/ENBAN.TIM); a GLB SH1X.ufoTex EXTRAs block           */
 /*             (the W149 ripper, _room_ufo_tex) OVERRIDES it at load —    */
 /*             the fireTex contract.                                       */
 /*   per frame func_8005E89C (env_effects.c:382-676) sets the scratch     */
