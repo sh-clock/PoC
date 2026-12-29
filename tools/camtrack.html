@@ -9227,7 +9227,20 @@ function placePointerPoint(e) {
  * byte-exact g_SineTable (sh1xSineTable — SH1X-DRIVERS, same module scope).
  */
 function sh1LookSqrt0(a) {              /* SquareRoot0 — the GTE floor sqrt */
-  if (!(a > 0)) return 0;               /* a is an integer-valued double >= 0 */
+  if (!(a > 0)) return 0;               /* a >= 0, an integer-valued double —
+                                           the EXACT-integer domain: every
+                                           integer < 2^53 is double-exact and
+                                           the loops below compare r*r exactly
+                                           there; past 2^53 the double grid
+                                           goes 2-even/4-spaced so an integer
+                                           sum is NOT representable — the lookAt
+                                           mag path (the only caller) feeds
+                                           this just the fl() seed of the
+                                           EXACT int64 sum (the same (double)a
+                                           rounding the C's clk_sqrt0 makes,
+                                           sh1_camera.c:1069) and owns the
+                                           exact comparisons itself, in
+                                           sh1LookMagSqrt0 below (W209) */
   let r = Math.floor(Math.sqrt(a));
   while (r > 0 && r * r > a) r--;
   while ((r + 1) * (r + 1) <= a) r++;
@@ -9243,6 +9256,53 @@ function sh1LookQ12(v) {                /* TO_FIXED(x,12) trunc; v is float32 (f
   if (!(p >= -2147483648 && p <= 2147483647))
     return p > 0 ? 2147483647 : (p < 0 ? -2147483648 : 0);
   return Math.trunc(p);
+}
+/* ---- the exact int64 mag sum (W209) ------------------------------------
+ * The C twin's mag feed is EXACT int64 arithmetic: (int64)dQ8[0]*dQ8[0] +
+ * (int64)dQ8[2]*dQ8[2] (sh1_camera.c:1160-1163). dQ8 is the s32 wrap >>4,
+ * so entries reach +-(2^27-1) (the Q12 saturating clamp allows
+ * +-524,288 m: |deltaQ12| <= INT_MAX -> |dQ8| <= 2^27) and the sum reaches
+ * 2*((2^27-1)^2) < 2^55 > 2^53 — there the shipped float64 form
+ * `dQ8[0]*dQ8[0] + dQ8[2]*dQ8[2]` ROUNDS (134217727^2 = 18014398241046529
+ * is odd — ulp 2 at 2^54 — the old code fed sqrt0 the rounded ...528).
+ * Exact in doubles via the 8192-split: v = h*8192 + l with
+ * h = Math.floor(v/8192) (|h| <= 2^15) and 0 <= l <= 8191, so
+ *   v*v = (h*h)*2^26 + (2*h*l)*2^13 + l*l
+ * with every partial an integer < 2^30 — held as the PAIR [hi, lo]:
+ *   hi = (h*h)*67108864 — a 2^26 multiple, quotient h*h <= 2^30 < 2^53, so
+ *        the power-of-two scaling is exact;
+ *   lo = (2*h*l)*8192 + l*l — an integer, |lo| < 2^42 < 2^53, exact;
+ * hi + lo = v*v EXACTLY, even where the square itself (odd, up to 2^54)
+ * is not representable. The two squares add TERM-WISE (sh1LookMagSum):
+ * hi+hi is another 2^26 multiple <= 2^55 with quotient <= 2^30 — exact;
+ * lo+lo is an integer < 2^43 — exact; every intermediate stays on the
+ * double grid (the shGteUnrDivide/shGteSext44 discipline — no value the
+ * C holds in int64 is ever rounded here). */
+function sh1LookSqHiLo(v) {             /* v*v as the exact [hi, lo] pair, |v| <= 2^27.5 */
+  const h = Math.floor(v / 8192), l = v - h * 8192;
+  return [(h * h) * 67108864, (2 * h * l) * 8192 + l * l];
+}
+/* the EXACT int64 sum dQ8[0]^2 + dQ8[2]^2 (sh1_camera.c:1162-1163) as the
+ * [hi, lo] pair — the value the C feeds clk_sqrt0, never rounded */
+function sh1LookMagSum(a, c) {
+  const A = sh1LookSqHiLo(a), C = sh1LookSqHiLo(c);
+  return [A[0] + C[0], A[1] + C[1]];    /* term-wise — both adds exact */
+}
+/* clk_sqrt0 (sh1_camera.c:1067-1073) over the EXACT sum: the double seed is
+ * fl(hi+lo) — the very rounding the C's own `(double)a` cast makes at
+ * :1069 — then the C's u64 correction loops with SIGN-EXACT integer
+ * comparisons: r*r decomposes the same way, and the true integer gap
+ * gap(q) = S - q*q = (Sh - Qh) + (Sl - Ql) is exact at every step (each
+ * part exact: a 2^26-multiple difference with quotient <= 2^30, an integer
+ * < 2^43; the gap itself is < 2^30 in the correction region, far below
+ * 2^53, so the final add never rounds). */
+function sh1LookMagSqrt0(a, c) {        /* the lookAt mag — exact int64 like the C twin */
+  const S = sh1LookMagSum(a, c), Sh = S[0], Sl = S[1];
+  let r = sh1LookSqrt0(Sh + Sl);        /* the double seed (fl(S)); the exact loops below own the answer */
+  const gap = q => { const Q = sh1LookSqHiLo(q); return (Sh - Q[0]) + (Sl - Q[1]); };
+  while (r > 0 && gap(r) < 0) r--;      /* r*r > S — clk_sqrt0:1070 */
+  while (gap(r + 1) >= 0) r++;          /* (r+1)*(r+1) <= S — clk_sqrt0:1071 */
+  return r;
 }
 /* Math_RotMatrixZxyNeg (libkmath.s:360-382; ZxyNegGte is the different
  * routine at :490-511) — the register-exact build (the fog_poc
@@ -9311,8 +9371,10 @@ function engineLookAtQuat(pos, lookAt) {
     const d12 = (tQ12[i] - pQ12[i]) | 0;
     dQ8.push(d12 >> 4);
   }
-  /* vwVectorToAngle (vw_calc.c:861-876) */
-  const mag = sh1LookSqrt0(dQ8[0] * dQ8[0] + dQ8[2] * dQ8[2]);
+  /* vwVectorToAngle (vw_calc.c:861-876) — the mag sum is EXACT int64 like
+   * the C twin (sh1_camera.c:1160-1163): the float64 product/sum rounded
+   * past 2^53 on the hostile |dQ8| -> 2^27 class (W209) */
+  const mag = sh1LookMagSqrt0(dQ8[0], dQ8[2]);
   const rot = [sh1LookRatan2(-dQ8[1], mag), sh1LookRatan2(dQ8[0], dQ8[2]), 0];
   const m9 = [];
   sh1LookRotZxyNeg(rot, m9);
