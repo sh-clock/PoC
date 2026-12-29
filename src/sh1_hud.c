@@ -271,7 +271,7 @@ static void live_draw_overlay(LiveApp *A) {
         }
         y += 12;
         if (native) {
-            snprintf(line, sizeof(line), "Up/Dn sel Enter apply 0-9 jump Tab/Esc close");
+            snprintf(line, sizeof(line), "Up/Dn sel Enter apply 0-9 Tab/Esc close");
             hud_text(fb, 12, y, line, 168, 168, 176);
         } else {
             snprintf(line, sizeof(line), "Gfx_MapEnvSet pairs — Up/Down select  Enter apply  0-9 jump  Tab/Esc close"
@@ -302,7 +302,7 @@ static void live_draw_overlay(LiveApp *A) {
                     ? (native ? "-- PRESETS 0..20 Gfx_MapEnvSet(k,k) --"
                               : "-- PRESETS 0..20 (single-pair Gfx_MapEnvSet(k,k)) ----")
                     : (r == 21 + 1)
-                    ? (native ? "-- AUTHENTIC PAIRS (call sites) --------"
+                    ? (native ? "-- AUTHENTIC PAIRS (call sites) -------"
                               : "-- AUTHENTIC PAIRS (decomp call sites) ----------------")
                     : (native ? "-- CUTSCENES (.DMS; Z toggles) -------"
                               : "-- CUTSCENES — the .DMS camera tracks (Z toggles) ------");
