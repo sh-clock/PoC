@@ -11803,17 +11803,22 @@ function sh1xXaAuditDecode(idx) {
  * the tail plays to the VAG's natural end; a one-shot is a no-op. At
  * most 24 voices sound at once (smf_io.c:14 smf_port[24]; the PoC/ripper
  * slot law steals the OLDEST — the W137 documented deviation,
- * sh1_bgm.c:540-546; the ENGINE DROPS the tone at 24/24: voice_check
+ * sh1_bgm.c:632-677; the ENGINE DROPS the tone at 24/24: voice_check
  * smf_io.c:818-878 returns NO_VALUE, key_on skips it, smf_io.c:1036-1043);
  * when the horizon reaches
  * the endTick's time the walk re-arms at the startTick forever
- * (loop_count 127, smf_mid.c:939-953) and the cycle's still-held
- * voices stop at that wrap time (the render_wav one-cycle model). The
+ * (loop_count 127, smf_mid.c:939-953); the wrap only rebases the
+ * clock and rewinds the cursor — the cycle's still-held voices KEEP
+ * SOUNDING into the next cycle (the v50 F-F2 law, sh1_bgm.c:907-918:
+ * the wrap stops NOTHING; each voice's own noteOff/stop bounds the
+ * ledger). The
  * ADPCM decode is the DuckStation SPU::Voice::DecodeBlock port
  * (swanstation spu.cpp:1211-1250 — the ipd2gltf.py
  * _vadpcm_decode_block twin: the filter taps pos/neg, the shift>12->9
  * and filter>4->4 clamps, the low nibble first, the wrapping 32-bit
- * accumulator, the int16 clamp; 16-byte block = 28 samples), decoded
+ * accumulator, the int16 clamp; 16-byte block = 28 samples — the
+ * archived C++ tree the PoC follows; the current upstream spu.c:626-668
+ * (the tree moved C++->C) revised the hostile-input decode), decoded
  * once per VAG and cached on the parsed record, the AudioBuffer cached
  * per (vag,pitch) — the same (vag,pitch) repeats across notes.
  *
@@ -11824,9 +11829,11 @@ function sh1xXaAuditDecode(idx) {
  * gates only the OUTPUT — the C's own mute law (w104 D6: the engine's
  * sh1_audio_mute sets g_muted, mix_frame_at skips BOTH the bed mix and
  * sh1_bgm_mix — every live voice's PCM cursor FREEZES — while
- * sh1_bgm_tick(dt) keeps firing from the frame loop, sh1_main.c:1974/
- * :2353/:2620: the song's EVENT CLOCK advances silently): the sounding
- * sources stop frozen at their played positions and the walk's key-ons
+ * sh1_bgm_tick(dt) keeps firing from the frame loop, sh1_main.c:2350/
+ * :2729/:2997 (`if (!A->play.paused)` — the playback pause the only
+ * guard, never the mute): the song's EVENT CLOCK advances silently):
+ * the sounding sources stop frozen at their played positions and the
+ * walk's key-ons
  * park silently (ledger entries with null sources at position 0 — the
  * C's cursor=0 voices that never advance under the gated mix); the
  * unmute restarts the still-live voices at their frozen positions with
@@ -11917,7 +11924,7 @@ function sh1xBgmXaDuck(on) {
 const SH1X_BGM_SCAN = 0.25;                  /* the scan grid (s)          */
 const SH1X_BGM_HORIZON = 1.0;                /* the lookahead (s)         */
 const SH1X_BGM_FPOS = [0, 60, 115, 98, 122]; /* the SPU filter taps (pos) */
-const SH1X_BGM_FNEG = [0, 0, -52, -55, -60];/* ... (neg) — spu.cpp:1221  */
+const SH1X_BGM_FNEG = [0, 0, -52, -55, -60];/* ... (neg) — spu.c:630 (the tree moved C++->C) */
 
 /* THE PARSE (the bed's sh1xAudioFromExtras twin): the bgm block of the
  * SH1X.audio dict -> the walk record. Returns null when the block is
@@ -11927,7 +11934,7 @@ const SH1X_BGM_FNEG = [0, 0, -52, -55, -60];/* ... (neg) — spu.cpp:1221  */
  * "(data-only)" suffix. The loop bounds come from the NRPN markers the
  * ripper emits as controlChange rows carrying loopMarker start/end.   */
 /* W109: the defined double->int element read — the C's bgm_jd2i
- * (sh1_bgm.c:405-408; the sh1_json.c jd2i law the unity carries as a
+ * (sh1_bgm.c:508-511; the sh1_json.c jd2i law the unity carries as a
  * static): a hostile magnitude (1e999 / out of int32) reads INT_MIN,
  * rejected by the range gates at every caller (the flags' 0..7 test;
  * the row's slot tests at the lookup). */
@@ -11938,7 +11945,7 @@ function sh1xBgmFromExtras(aud) {
   const b = (aud && typeof aud === 'object' && aud.bgm &&
              typeof aud.bgm === 'object') ? aud.bgm : null;
   if (!b) return null;
-  /* W117: the C's schema gate (sh1_bgm.c:1245-1246) — a bgm block whose
+  /* W117: the C's schema gate (sh1_bgm.c:1646-1647) — a bgm block whose
    * schema field is present and anything other than 'w99-bgm-1' is
    * REJECTED (no BGM, silence); absent/empty passes. The camtrack
    * parsed and played any schema — a future/hand-edited schema
@@ -11952,8 +11959,8 @@ function sh1xBgmFromExtras(aud) {
     evs.push({
       type: e.type,
       /* w104 (D5, the C law): the parse keeps the RAW values — the C
-       * reads every event field with jnum/jint (sh1_bgm.c:1375-1393) and
-       * the gain law consumes them verbatim (sh1_bgm.c:1405-1411). The old range
+       * reads every event field with jnum/jint (sh1_bgm.c:1780-1792) and
+       * the gain law consumes them verbatim (sh1_bgm.c:1806-1816). The old range
        * clamps diverged the hostile class (a vel>127 scaled the C's
        * gain, the JS capped it at 127; a negative time kept its place
        * in the C's sort, the JS zeroed it). sh1xJn/sh1xJi are this
@@ -11967,7 +11974,7 @@ function sh1xBgmFromExtras(aud) {
       loopMarker: (e.loopMarker === 'start' || e.loopMarker === 'end')
         ? e.loopMarker : null,
       /* W117: the C's dual marker form also reads the raw NRPN pair
-       * (sh1_bgm.c:1342-1351: ctrl 0x63 + value 0x14 start / 0x1E end —
+       * (sh1_bgm.c:1744-1748: ctrl 0x63 + value 0x14 start / 0x1E end —
        * smf_mid.c:438-476; the ripper's loopMarker field mirrors them,
        * but a hand-authored block may carry only the NRPN form)      */
       ctrl: sh1xJi(e, 'ctrl', -1),
@@ -11981,7 +11988,7 @@ function sh1xBgmFromExtras(aud) {
   }
   evs.sort((a, c) => a.time - c.time);   /* stable: the track order at ties */
   const src = (b.src && typeof b.src === 'object') ? b.src : {};
-  /* W109 (the C's sh1_bgm.c:1240-1300 twin): the LAYER LAW inputs — the
+  /* W109 (the C's sh1_bgm.c:1656-1696 twin): the LAYER LAW inputs — the
    * emitted 16-entry song row (the g_Sd_SongLayerChannels row the
    * ripper carries in src.layerChannels) + the fresh-boot armed flag
    * bits (src.layerFlags) + the fade speed (src.fadeSpeed). The law arms
@@ -12022,12 +12029,12 @@ function sh1xBgmFromExtras(aud) {
   }
   let fadeSpeed = sh1xJn(src, 'fadeSpeed', 0.1);
   if (!(fadeSpeed > 0)) fadeSpeed = 0.1;   /* the C's non-positive guard */
-  /* W117: the C's own marker law (sh1_bgm.c:1328-1351 + 1506) — the
+  /* W117: the C's own marker law (sh1_bgm.c:1729-1751 + 1912) — the
    * markers come from the loopMarker field OR the raw NRPN pair (ctrl
    * 0x63 + value 0x14 start / 0x1E end); the EARLIEST start and the
    * LATEST end win; the wrap arms ONLY when BOTH exist and end > start
    * (g_bgmHaveLoop). A marker-less (single-marker, or inverted) block
-   * plays ONCE — the C's no-loop exhaustion (sh1_bgm.c:759-766) stops
+   * plays ONCE — the C's no-loop exhaustion (sh1_bgm.c:920-926) stops
    * the walk when the cursor exhausts and nothing is sounding. The old
    * form synthesized the missing markers (last+1e-6 / 0) and wrapped
    * EVERY song forever — a marker-less block looped endlessly in the
@@ -12039,7 +12046,7 @@ function sh1xBgmFromExtras(aud) {
     const isEnd = e.loopMarker === 'end' ||
                   (e.ctrl === 0x63 && e.value === 0x1E);
     /* the C's marker read is an ELSE-IF AT THE MARKER LEVEL
-     * (sh1_bgm.c:1342-1351, decomp smf_mid.c:440-486): an event matching
+     * (sh1_bgm.c:1744-1748, decomp smf_mid.c:440-486): an event matching
      * the START test never contributes to loopEnd even when its
      * min-update fails — the min/max update belongs INSIDE the branch,
      * not in the branch condition. (W103-E follow-up: the merged
@@ -12055,7 +12062,7 @@ function sh1xBgmFromExtras(aud) {
       if (loopEndT === null || e.time > loopEndT) loopEndT = e.time;
     }
   }
-  /* the C requires loopStart >= 0.0 (sh1_bgm.c:1506): a negative start
+  /* the C requires loopStart >= 0.0 (sh1_bgm.c:1912): a negative start
    * marker time is the no-loop sentinel, not a loop point. */
   const haveLoop = loopStartT !== null && loopEndT !== null &&
                    loopStartT >= 0 && loopEndT > loopStartT;
@@ -12115,7 +12122,9 @@ function sh1xBgmFromExtras(aud) {
 }
 
 /* the RAW 4-bit ADPCM VAG decode: the DuckStation SPU::Voice::DecodeBlock
- * port — the ipd2gltf.py _vadpcm_decode_block twin (spu.cpp:1211-1250).
+ * port — the ipd2gltf.py _vadpcm_decode_block twin (spu.cpp:1211-1250 —
+ * the archived C++ tree the PoC follows; the current spu.c:626-668,
+ * the tree moved C++->C, revised the hostile-input decode).
  * 16-byte block -> 28 samples; the header byte: shift (low nibble, >12
  * acts as 9) + filter (next 3 bits, clamped to 4); nibbles LOW first;
  * the 32-bit accumulator wraps (|0) and clamps to int16. The block
@@ -12153,7 +12162,7 @@ function sh1xBgmDecodeVag(bytes) {
   const loopStart = ls >= 0 ? 28 * ls : 0;
   const loopEnd = le >= 0 ? 28 * (le + 1) : frames;
   /* V48 (A2-F2): no loop-START marker (ls < 0) => NO sustain loop — the
-   * C twin's guard (sh1_bgm.c:630-632: sustain && loopStart < 0 -> 0) and
+   * C twin's guard (sh1_bgm.c:588-590: sustain && loopStart < 0 -> 0) and
    * the Python playback guard (kdt_bgm.py:1065). The JS defaulted
    * loopStart to 0, so an end marker carrying 0x02 with no 0x04 anywhere
    * sustain-looped [0, loopEnd) in JS while the C/Python one-shot — the
@@ -12190,7 +12199,7 @@ function sh1xBgmVoicePv(data, ev, v) {
     data.bufCache.set(key, buf);
   }
   /* v50 (F-F3): the sampleRate ladder is the C's VERBATIM chain
-   * (sh1_bgm.c:1416-1435) — sh1xJi (the JV_NUM-strict jint mirror: a
+   * (sh1_bgm.c:1821-1842) — sh1xJi (the JV_NUM-strict jint mirror: a
    * numeric STRING "22050" takes the default, exactly like the C);
    * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12:
    * Math.floor == the arithmetic shift's floor-division (negatives
@@ -12204,11 +12213,12 @@ function sh1xBgmVoicePv(data, ev, v) {
   let rate = sh1xJi(v, 'sampleRate', 0);
   if (rate <= 0)
     rate = Math.floor((44100 * sh1xJi(v, 'pitch', 0) + 0x800) / 4096) | 0;
-  if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:634-651 */
+  if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:1825-1842 + :712 */
   /* W117: the SPU pitch register cap — the counter advance is
-   * step = min(pitch, 0x3FFF) (spu.cpp:1405; the C's v->pitch,
-   * sh1_bgm.c:611-613), so the HARDWARE playback rate tops out at
-   * 44100 * 0x3FFF / 4096 = 176389.23 Hz (~4.0x overspeed). The C's
+   * step = min(pitch, 0x3FFF) (spu.c:750-751 — the tree moved C++->C;
+   * the C's v->pitch, sh1_bgm.c:739-740), so the HARDWARE playback
+   * rate tops out at 44100 * 0x3FFF / 4096 = 176389.23 Hz (~4.0x
+   * overspeed). The C's
    * mix walks the capped pitch (ctr += pitch); the emitted sampleRate
    * is provenance only. Cap the effective rate the same way (a
    * hostile sampleRate/pitch above the cap plays at the cap, not the
@@ -12217,7 +12227,7 @@ function sh1xBgmVoicePv(data, ev, v) {
   const SPU_RATE_CAP = 44100 * 0x3FFF / 4096;   /* 176389.23 Hz */
   if (rate > SPU_RATE_CAP) rate = SPU_RATE_CAP;
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
-   * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:1405) with
+   * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:1806) with
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
    * would have multiplied raw. sh1xJi = this file's jint mirror.    */
   const toneVol = sh1xJi(v, 'toneVol', 127);
@@ -12271,7 +12281,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
       const pv = sh1xBgmVoicePv(data, ev, v);
       if (!pv) continue;
       /* v50 F-F1b (W107): the same-key re-key law — the C's voice_alloc
-       * pass 1 (sh1_bgm.c:549-553 / smf_io.c:851-860): a HELD (channel,
+       * pass 1 (sh1_bgm.c:665-668 / smf_io.c:851-860): a HELD (channel,
        * note) voice is RE-KEYED at a new noteOn — the C's slot is
        * REPROGRAMMED (bgm_fire: cursor 0, the new pcm/rate/gain — the
        * g_bgmStatRekeys stat); the old wave stops AT the key time (an
@@ -12280,7 +12290,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
        * law, smf_snd.c:1250-1257) — the evSeq guard; the OLD JS gap
        * double-sounded a held note at every retrigger.               */
       /* W117: the C's voice_alloc pass 1 re-keys ONE held (channel,note)
-       * slot per NEW voice (sh1_bgm.c:435-441 returns a single slot;
+       * slot per NEW voice (sh1_bgm.c:665-668 returns a single slot;
        * the reprogrammed slot carries keyOnSeq, so the next voice of the
        * same key-on takes the NEXT held slot). A retrigger of a held
        * multi-tone key with FEWER new tones leaves the surplus held
@@ -12299,7 +12309,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
       /* the 24-voice cap (smf_io.c:14 smf_port[24]): a slot freed by
        * this time is reused; when all 24 ring the OLDEST-started is
        * stolen by the PoC/ripper slot law (the W137 documented
-       * deviation, sh1_bgm.c:540-546) — the ENGINE DROPS the tone:
+       * deviation, sh1_bgm.c:632-677) — the ENGINE DROPS the tone:
        * voice_check smf_io.c:818-878 returns NO_VALUE, key_on skips
        * it (smf_io.c:1036-1043) — stopped AT this key's time          */
       const sounding = sh1xBgm.live.filter(l => l.stopT > tAbs);
@@ -12322,7 +12332,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
       /* w104 D6 (the C's K_X law): the walk fires while the OUTPUT is
        * gated — a key-on under mute parks in the ledger with a null
        * source at position 0 (the C's cursor=0 voice that never
-       * advances under the gated mix, sh1_audio.c:4565 `if (!g_muted)`);
+       * advances under the gated mix, sh1_audio.c:6677 `if (!g_muted)`);
        * the unmute starts the still-live ones at their frozen offsets  */
       if (!sh1xAudio.muted) {
         try {
@@ -12372,7 +12382,7 @@ function sh1xBgmEvent(data, ev, tAbs) {
       }
     }
   } else if (ev.type === 'noteOff' || ev.type === 'keyOff') {
-    /* v50 F-F1: the C's key_off is bgm_release (sh1_bgm.c:567-586) — the
+    /* v50 F-F1: the C's key_off is bgm_release (sh1_bgm.c:684-704) — the
      * sustain loop RELEASES (looping = 0) and the voice plays its tail to
      * the VAG's NATURAL END ("an immediate stop is NOT the law" — the C's
      * own comment; the mix walk's `end = v->looping ? loopEnd : frames`);
@@ -12469,7 +12479,7 @@ function sh1xBgmTick() {
   while (b.on && guard++ < 10000) {
     const ev = b.cursor < evs.length ? evs[b.cursor] : null;
     /* the C fires every event with time <= clock BEFORE the wrap
-     * (sh1_bgm.c:734-768), so an event exactly at the loop-end time
+     * (sh1_bgm.c:884-926), so an event exactly at the loop-end time
      * fires on the tick the clock reaches it; the old strict < skipped
      * it forever (the cursor rewinds past it at the wrap). */
     if (ev && ev.time <= data.dur) {
@@ -12486,7 +12496,7 @@ function sh1xBgmTick() {
      * bookkeeping at/past the endTick remains): wrap when the horizon
      * has REACHED the endTick's time, else wait for a later scan      */
     if (b.cycleT0 + data.dur > horizon) break;
-    /* W117: the ONE-SHOT (g_bgmHaveLoop == 0, sh1_bgm.c:594-599): no
+    /* W117: the ONE-SHOT (g_bgmHaveLoop == 0, sh1_bgm.c:920-926): no
      * wrap ever fires — the C's cursor exhausts and g_bgmPlaying = 0
      * once nothing is sounding; the live voices drain to their own
      * stopT (the C's mix keeps sounding them). Stop the WALK here (the
@@ -12495,7 +12505,7 @@ function sh1xBgmTick() {
     /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
      * (a phase offset of one period); the events at/past the endTick
      * (the endOfTrack/loop markers) are bookkeeping, never scheduled.
-     * v50 F-F2: the wrap stops NOTHING — the C's wrap (sh1_bgm.c:423-430)
+     * v50 F-F2: the wrap stops NOTHING — the C's wrap (sh1_bgm.c:907-918)
      * jumps ONLY g_bgmClock to g_bgmLoopStartTime and rewinds the event
      * cursor; held voices keep sounding into the next cycle (the engine's
      * NRPN loop jump rewinds the track pointers, smf_mid.c:931-973 — no
@@ -12565,7 +12575,7 @@ function sh1xBgmMixGain(data, channel, gain) {
  * IMPLEMENTED form: the factors apply at fire/release/resume AND live
  * per tick, so early notes RAMP with the master fade). A muted slot's
  * voice keeps RUNNING at gain 0 — the C's cursor-advancing CC7-muted
- * SPU voice (sh1_bgm.c:594-599). The fade advances under K_X too (the
+ * SPU voice (sh1_bgm.c:1553-1557). The fade advances under K_X too (the
  * C's tick fires unconditionally — only the mix is gated; the parked
  * voices take the CURRENT volumes at the resume). */
 function sh1xBgmLayersTick(now) {
@@ -12637,7 +12647,7 @@ function sh1xBgmStart(bgm) {
   b.cycleT0 = ctx.currentTime;
   b.nextScan = 0;
   /* W109: the fresh-boot layer state — Bgm_LayerGlobalVariablesMute
-   * (bgm_update.c:74-82; the song-change case Sd_BgmControl:62-66)
+   * (bgm_update.c:54-63; the song-change case Sd_BgmControl:62-66)
    * zeroes every layer volume before the fade-in; every sh1xBgmStart is
    * a fresh session (the C's sh1_bgm_start law) — the fade runs from 0 */
   b.layerVol = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -12702,10 +12712,12 @@ function sh1xBgmSetRoom(name) {
 
 /* THE K_X FREEZE (w104 D6 — the C's mute law, the bed's sh1xAudioFreeze
  * twin for the SOURCES only): the engine's mute gates the MIX, not the
- * sequencer — sh1_audio.c:354 `if (!g_muted)` wraps the bed walk AND
- * sh1_bgm_mix (every live voice's PCM cursor FREEZES at its played
- * position) while sh1_bgm_tick(dt) keeps firing from the frame loop
- * (sh1_main.c:1521/:1889/:2123 — unconditional): the song's EVENT CLOCK
+ * sequencer — sh1_audio.c:6677 `if (!g_muted)` wraps the bed walk AND
+ * sh1_bgm_mix (the call at :6793; every live voice's PCM cursor
+ * FREEZES at its played position) while sh1_bgm_tick(dt) keeps firing
+ * from the frame loop (sh1_main.c:2350/:2729/:2997, each
+ * `if (!A->play.paused)` — guarded only by the playback pause, never
+ * the MUTE): the song's EVENT CLOCK
  * advances silently, key-ons park their cursors at 0, note-offs still
  * release. THE JS MIRROR: every sounding source stops frozen at its
  * played offset (the ledger entry keeps frozenOff — the C's frozen
