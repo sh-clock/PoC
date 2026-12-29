@@ -11793,8 +11793,10 @@ function sh1xXaAuditDecode(idx) {
  * render loop calls sh1xBgmTick every frame; the scan grid is 250 ms,
  * the horizon 1 s) starts each noteOn's voices as BufferSources at the
  * event's ABSOLUTE time (cycleT0 + ev.time), playbackRate =
- * sampleRate/44100 (the SPU rate law 44100*pitch/0x1000 the ripper
- * baked into voice.sampleRate), gain = vel/127 * toneVol/127 / 32 (the
+ * (44100*pitch/4096)/44100 — the PITCH REGISTER the C's counter walk
+ * advances (ctr += v->pitch, sh1_bgm.c:1560/:1601, capped at the fire
+ * min(pitch, 0x3FFF), :739-740; the emitted sampleRate is the C's
+ * dv->rate provenance field only — W209), gain = vel/127 * toneVol/127 / 32 (the
  * layer-volume cap Q12(0.0312), bgm_update.c:260-264 — the same
  * documented simplification the ripper's render_wav uses), looping the
  * SPU sustain region [loopStart, loopEnd) the ADPCM block flags carry.
@@ -12178,7 +12180,32 @@ function sh1xBgmVoicePv(data, ev, v) {
     data.vagPcm.set(vag, dec);
   }
   if (!dec || !dec.frames) return null;
-  const pitch = v.pitch | 0;
+  /* v50 (F-F3) + W209: the sampleRate READS are the C's VERBATIM parse
+   * chain (sh1_bgm.c:1821-1842) — sh1xJi (the JV_NUM-strict jint mirror:
+   * a numeric STRING "22050" takes the default, exactly like the C);
+   * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12 —
+   * the EMISSION's own rounding (kdt_bgm.py:1037; the C's parse
+   * fallback, sh1_bgm.c:1822-1824): Math.floor == the arithmetic
+   * shift's floor-division (negatives included) and |0 == the (int)
+   * cast's int32 wrap (a hostile pitch >= ~199.8M wraps NEGATIVE on
+   * both sides, the V48 C-F1 class); a fallback still <= 0 DROPS the
+   * voice as payload-less (return null -> the noteOn loop's !pv
+   * continue — the C's cacheIdx=-1 drop, sh1_bgm.c:1825-1842); RAW
+   * positives pass verbatim (no clamp, no flat fallback). The sr value
+   * is the C's dv->rate — the dump/provenance field, set at :1843 and
+   * NEVER read for playback (W209).                                           */
+  let pitch = sh1xJi(v, 'pitch', 0);                /* dv->pitch, sh1_bgm.c:1805 */
+  let sr = sh1xJi(v, 'sampleRate', 0);              /* sh1_bgm.c:1821 */
+  if (sr <= 0)
+    sr = Math.floor((44100 * pitch + 0x800) / 4096) | 0;
+  if (sr <= 0) return null;   /* the payload-less drop, sh1_bgm.c:1825-1842 */
+  /* W209: a block that carries no pitch (<= 0) DERIVES it from the
+   * emitted sampleRate — the rateLaw's own inverse
+   * (sr*0x1000+22050)/44100, integer division (sh1_bgm.c:1850-1852) —
+   * BEFORE the fire cap; the buffer cache keys the DERIVED pitch
+   * (bgm_pcm_cache keys (vag, dv->pitch), sh1_bgm.c:1860-1861).       */
+  if (pitch <= 0)
+    pitch = Math.floor((sr * 0x1000 + 22050) / 44100);
   const key = vag + '|' + pitch;
   let buf = data.bufCache.get(key);
   if (!buf) {
@@ -12189,33 +12216,23 @@ function sh1xBgmVoicePv(data, ev, v) {
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
     data.bufCache.set(key, buf);
   }
-  /* v50 (F-F3): the sampleRate ladder is the C's VERBATIM chain
-   * (sh1_bgm.c:1416-1435) — sh1xJi (the JV_NUM-strict jint mirror: a
-   * numeric STRING "22050" takes the default, exactly like the C);
-   * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12:
-   * Math.floor == the arithmetic shift's floor-division (negatives
-   * included) and |0 == the (int) cast's int32 wrap (a hostile pitch
-   * >= ~199.8M wraps NEGATIVE on both sides, the V48 C-F1 class); a
-   * fallback still <= 0 DROPS the voice as payload-less (return null
-   * -> the noteOn loop's !pv continue — the C's cacheIdx=-1 drop);
-   * RAW positives pass verbatim (no clamp, no flat fallback). The old
-   * flat-44100 fallback was this player's own invention — it masked
-   * the pitch fallback and the drop class.                             */
-  let rate = sh1xJi(v, 'sampleRate', 0);
-  if (rate <= 0)
-    rate = Math.floor((44100 * sh1xJi(v, 'pitch', 0) + 0x800) / 4096) | 0;
-  if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:634-651 */
-  /* W117: the SPU pitch register cap — the counter advance is
-   * step = min(pitch, 0x3FFF) (spu.cpp:1405; the C's v->pitch,
-   * sh1_bgm.c:611-613), so the HARDWARE playback rate tops out at
-   * 44100 * 0x3FFF / 4096 = 176389.23 Hz (~4.0x overspeed). The C's
-   * mix walks the capped pitch (ctr += pitch); the emitted sampleRate
-   * is provenance only. Cap the effective rate the same way (a
-   * hostile sampleRate/pitch above the cap plays at the cap, not the
-   * raw value). Normal corpus pitches (~0x1000 = 44100 Hz) are far
-   * below the cap and unaffected. */
-  const SPU_RATE_CAP = 44100 * 0x3FFF / 4096;   /* 176389.23 Hz */
-  if (rate > SPU_RATE_CAP) rate = SPU_RATE_CAP;
+  /* W117 (the true law, W209 re-cited): the PITCH REGISTER is
+   * AUTHORITATIVE — the C's mix advances the sample counter by the
+   * pitch register alone (ctr += v->pitch, sh1_bgm.c:1560/:1601, the
+   * walk at the 44100 device rate :387-388), v->pitch = the capped
+   * evv->pitch at the fire (min(pitch, 0x3FFF), sh1_bgm.c:739-740 —
+   * spu.c:672-673), so the effective playback rate is
+   * 44100*min(pitch, 0x3FFF)/4096 with the hardware cap
+   * 44100*0x3FFF/4096 = 176389.23 Hz (~4.0x overspeed). The emitted
+   * sampleRate NEVER plays: on pitch-consistent data it carries the
+   * ripper's +0x800 rounding (up to ~0.5 Hz off the C's exact
+   * fractional rate — pitch 0x0E00: the C 38587.5, the emitted
+   * 38588); on hostile inconsistent data (sampleRate above the cap
+   * with pitch <= 0x3FFF) the C plays the PITCH-derived rate, not
+   * the cap. The old form fed the emitted sampleRate (capped) to
+   * WebAudio — this law plays the pitch register exactly.           */
+  if (pitch > 0x3FFF) pitch = 0x3FFF;   /* the fire cap, sh1_bgm.c:739-740 */
+  const rate = 44100 * pitch / 4096;    /* the counter-walk law: ctr += pitch */
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
    * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:1405) with
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
