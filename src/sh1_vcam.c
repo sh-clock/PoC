@@ -2996,7 +2996,7 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
      * tick; standing still keeps the last one, so the heading only updates
      * when the subject actually moves (> 1 cm), mirroring the player state.
      * The glTF motion (dx, dz) -> engine yaw = ratan2(dx, -dz) (the same
-     * form vcam_boot resolves Harry's facing in, sh1_vcam.c:2606).           */
+     * form vcam_boot resolves Harry's facing in, sh1_vcam.c:2611).           */
     if (!g_zone_has_prev) {
         g_zone_prev_q12[0] = px; g_zone_prev_q12[1] = py; g_zone_prev_q12[2] = pz;
         g_zone_has_prev = 1;
