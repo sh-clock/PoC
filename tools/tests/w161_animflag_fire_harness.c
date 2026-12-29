@@ -34,7 +34,39 @@
 #include "sh1_rain.c"
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
+/* W208 (hallway): the W199 UFO family gave sh1_dms.c's sem_ufo_tick real
+ * calls into the UFO module — the same fix w156_counter_walk_harness.c
+ * got in W204 (sh1_dms.c's extern surface :866-876, the call sites
+ * :5619 + :7674-7831): this harness had died at ld ever since, taking
+ * w161_animflag_numeric_test.py's R6 + w179_chara_transparency_test.py's
+ * R4 with it. The harness's law is "compile the REAL src/ files" — the
+ * UFO module is part of the real walk, so it joins the include list. */
+#include "sh1_ufo.c"
 #include "sh1_dms.c"
+
+/* W205: the cross-module stubs — sh1_dms.c's later-component extern
+ * families (the no-sh1_anm.c / no-selfview link law):
+ * (b) the W206 seed variants (sh1_anm_npc_set_status_seed / set_unlock,
+ *     sh1_dms.c:838-840, defined in sh1_anm.c);
+ * (c) the W206 lightcon carrier (sh1_cutscene_light_fixed_pose,
+ *     sh1_dms.c:7438, defined in sh1_playback_selfview.c).
+ * The signatures mirror the externs VERBATIM; the inert bodies keep this
+ * harness's own proof surface untouched.
+ * W208 (hallway): the (a) UFO stub family is DELETED — sh1_ufo.c now joins
+ * the REAL-src include list above (the harness's own law: compile the
+ * REAL src/ files; the module's definitions replace the inert stubs, so
+ * keeping both would double-define every symbol). */
+void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
+                                 int seedFrom) {
+    (void)charaName; (void)packedStatus; (void)seedFrom;
+}
+void sh1_anm_npc_set_unlock(const char *charaName, int set) {
+    (void)charaName; (void)set;
+}
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot) {
+    (void)posQ12; (void)rotQ12; (void)hasRot;
+}
 
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
@@ -106,6 +138,11 @@ void sh1_anm_chara_anim_file_restore(void) {}
 int sh1_anm_chara_anim_file_swap(const char *a, const char *b) {
     (void)a; (void)b; return 0;
 }
+/* W208 (hallway): the W206 lightcon/arrows symbols keep their W205 inert
+ * stubs above (the (b)/(c) block, sh1_anm.c / sh1_playback_selfview.c stay
+ * outside this unity list; the real-build proofs live in
+ * w206_lightcon_test.py / w207_arrows_test.py) — this branch only swaps
+ * the (a) UFO family from stubs to the REAL sh1_ufo.c include above. */
 void sh1_anm_player_set_visible(int set) { (void)set; }
 void sh1_anm_npc_set_visible(const char *charaName, int set) {
     (void)charaName; (void)set;

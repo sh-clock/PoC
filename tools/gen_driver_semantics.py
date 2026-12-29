@@ -758,6 +758,28 @@ CALL_PATTERNS = {
         r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*\)\s*,\s*"
         r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
         r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
+    # W208 (the glass-crash salvage, from the dead W207-glassfx agent):
+    # THE NAMED-CONST POSITION — the same Sfx_WithFlagsPlay call with
+    # `&IDENT` in place of the inline &Q12_VECTOR3(...) literal. The W155
+    # pattern above matched only the inline form, so every named
+    # position in the corpus driver fns was silently dropped: CAFE2's
+    # glass-crash pair (&D_800CCA34 at map0_s01_events.c:689,
+    # &D_800CCA58 at :702/:703 — the cafe window crash, the consts
+    # declared at :572/:575), the DRIVR clock family (&SFX_POS_0/
+    # &SFX_POS_1, map7_s01_2.c:1694/:1715/:1729 + the map7_s02 twin
+    # map7_s02_2.c:2780/:2801/:2815, the in-fn `static const VECTOR3`
+    # decls :1663-1664/:2749-2750), AQSH1's doors (&soundPos — a
+    # fn-local #define Q12_VECTOR3, map4_s01_2.c:351, the calls :408/
+    # :417) and HP1F03's doors (&D_800D2530, map3_s00_2.c:412/:420 —
+    # the extern VECTOR3 of include/maps/map3/map3_s00.h:38 whose VALUE
+    # the decomp sources never carry: a BIN-only constant, read from
+    # MAP3_S00.BIN at (VA - 0x800C9578) under the W120 overlay-base
+    # law). The resolution order lives in sweep_driver's sfxPosNamed
+    # branch (macro -> in-fn/file const decl -> the overlay BIN).
+    "sfxPosNamed": re.compile(
+        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&(\w+)\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
+        r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
     # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
@@ -1266,6 +1288,36 @@ def collect_macro_vec3(text):
             except ValueError:
                 row.append(None)
         out[m.group(1)] = row
+    return out
+
+
+def collect_const_vec3(text, src_rel):
+    """W208: the file's `const VECTOR3 NAME = { Q12(x), Q12(y), Q12(z) };`
+    declarations (both the file-level consts and the in-fn `static const`
+    forms — the same initializer shape) -> {NAME: [(line, qx, qy, qz,
+    cite), ...]}, every same-name decl KEPT in file order. The Q12 values
+    go through q12_of (the C-cast truncation law, fixed_point.h:30-31).
+    Covers CAFE2's D_800CCA34/D_800CCA58 (map0_s01_events.c:572/:575)
+    and the DRIVR twins' in-fn SFX_POS_0/SFX_POS_1 (map7_s01_2.c:1663/
+    :1664, map7_s02_2.c:2749/:2750). W208-SALVAGE: the WIP's flat dict
+    took the LAST same-name decl; map7_s01_2.c itself declares SFX_POS
+    TWICE with different values (func_800DBDE0 :1920 Q12(100.8,-1,-20) /
+    func_800DC028 :1993 Q12(97.8,-1,-19.2) — neither a corpus driver
+    today), so the RESOLUTION (the sweep's sfxPosNamed branch) picks the
+    LAST decl ABOVE the call — the C scoping law for the fn-local
+    statics."""
+    out = {}
+    for m in re.finditer(
+            r"(?:static\s+)?const\s+VECTOR3\s+(\w+)\s*=\s*\{\s*"
+            r"Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*"
+            r"Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*"
+            r"Q12\(\s*(-?[\d.]+)f?\s*\)\s*\}", text):
+        name = m.group(1)
+        line = text[:m.start()].count("\n") + 1
+        out.setdefault(name, []).append(
+            (line, q12_of(float(m.group(2))), q12_of(float(m.group(3))),
+             q12_of(float(m.group(4))),
+             "%s:%d (const VECTOR3 initializer)" % (src_rel, line)))
     return out
 
 
@@ -2232,6 +2284,20 @@ class Overlay(object):
             return None
         return list(struct.unpack_from("<%dH" % count, self.bin, off))
 
+    def read_vec3(self, va):
+        """W208: a VECTOR3 constant the decomp sources never initialize
+        (an `extern VECTOR3 D_XXXXXXXX;` header declaration — HP1F03's
+        D_800D2530, include/maps/map3/map3_s00.h:38; the glass-event's
+        D_800E1504, include/maps/map7/map7_s01.h:55) -> the 12 bytes at
+        (VA - 0x800C9578) in the overlay's MAP*.BIN, three little-endian
+        s32 Q12 words (the W120 overlay-base law — the same read
+        read_u16s applies). Returns (qx, qy, qz) or None when the BIN is
+        absent/out of range."""
+        off = va - OVERLAY_BASE
+        if self.bin is None or off < 0 or off + 12 > len(self.bin):
+            return None
+        return struct.unpack_from("<iii", self.bin, off)
+
     def array_bounds(self, name):
         """(va, [(how, nbytes, cite)]) candidates for the array's length.
         (The in-source u16[] literal is handled in array_len — the
@@ -2818,6 +2884,23 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     # `#define NAME Q12_VECTOR3(...)` macros (UFO4's UNK_POS)
     vec_locals = collect_vec_locals(body)
     vec_macros = collect_macro_vec3(text)
+    # W208: the file's const VECTOR3 declarations (file-level + the
+    # in-fn static forms) for the sfxPosNamed resolution, and the body
+    # line index for the cooldown-idiom lookahead
+    const_vec3 = collect_const_vec3(
+        text, "src/maps/%s/%s" % (ov.key.lower(), fname))
+    body_idx = {ln: i for i, (ln, _) in enumerate(body)}
+    fn_text = "\n".join(l for _, l in body)
+    # W208: the DRIVR cooldown seed map — `SYM.field_2 = Q12(x)` (the
+    # case-0 seed, map7_s01_2.c:1682 / map7_s02_2.c:2768) + the alias
+    # link `alias = &SYM.field_2` (:1691/:2777)
+    cd_seeds = {}
+    for _mm in re.finditer(
+            r"(\w+)\.field_2\s*=\s*Q12\(\s*([\d.]+)f?\s*\)", fn_text):
+        cd_seeds[_mm.group(1)] = q12_of(float(_mm.group(2)))
+    cd_alias_sym = {}
+    for _mm in re.finditer(r"(\w+)\s*=\s*&(\w+)\.field_2\s*;", fn_text):
+        cd_alias_sym[_mm.group(1)] = _mm.group(2)
     rows = []
     resets = {}          # audioIdx var -> the `= 0` reset cite
     # W135-A1: THE SKIP GATE pass — the pre-switch Pad_ButtonClickedBind
@@ -3688,9 +3771,132 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "x": float(m.group(2)),
                          "y": float(m.group(3)),
                          "z": float(m.group(4)),
+                         # W208: the EXACT q19_12 ints (the C-cast
+                         # truncation law, fixed_point.h:30-31 —
+                         # Q12(0.8f) = 3276, NOT round()=3277) so the
+                         # compiled emit never rounds a position
+                         "xQ12": q12_of(float(m.group(2))),
+                         "yQ12": q12_of(float(m.group(3))),
+                         "zQ12": q12_of(float(m.group(4))),
                          "volQ8": vol,
                          "flags": m.group(6).replace(" ", ""),
                          "cite": cite, "fn": fn})
+            continue
+        # W208: THE NAMED-CONST POSITION — Sfx_WithFlagsPlay(sfxId,
+        # &IDENT, vol, flags), the same W155 family with the position
+        # carried by a named constant instead of the inline literal.
+        # Resolution order (all three byte-exact at Q12):
+        #   (a) the fn-local #define NAME Q12_VECTOR3(...) macro
+        #       (collect_macro_vec3 — AQSH1's soundPos, map4_s01_2.c:351);
+        #   (b) the file's const VECTOR3 initializer (collect_const_vec3
+        #       — CAFE2's D_800CCA34/D_800CCA58, map0_s01_events.c:572/
+        #       :575; the DRIVR twins' in-fn SFX_POS_0/SFX_POS_1,
+        #       map7_s01_2.c:1663-1664 / map7_s02_2.c:2749-2750), the
+        #       LAST decl ABOVE the call (the C scoping law);
+        #   (c) the overlay BIN: an extern VECTOR3 D_XXXXXXXX whose value
+        #       the decomp sources never carry (HP1F03's D_800D2530,
+        #       include/maps/map3/map3_s00.h:38) — the 12 bytes at
+        #       (VA - 0x800C9578), the W120 overlay-base law
+        #       (Overlay.read_vec3).
+        # Unresolvable names (a runtime-built local, a chara/world-object
+        # field — &NPC_CHARA(n).position / &g_WorldObject_Door.position
+        # never match the pattern's \w+ capture) emit NOTHING here: the
+        # position source is engine state, a different (unmodelled)
+        # family. Guarded sites follow the engine's own repeat/branch
+        # law below; a guard that is NOT the cooldown idiom (HSPTL2's
+        # D_800D2738 counter gates, map3_s06_2.c:197-210/:324-336 — the
+        # fires land 0.3/1.6/0.6 s INTO the case on the stepData counter,
+        # not at the entry) is a stateful sub-machine the rows do not
+        # model: skipped, logged, left to the W106 bed rows that already
+        # carry those sites with the delay folded into `at`.
+        m = CALL_PATTERNS["sfxPosNamed"].search(line)
+        if m and case is not None:
+            ident = m.group(2)
+            pos = None
+            pos_cite = None
+            if (ident in vec_macros
+                    and all(v is not None for v in vec_macros[ident])):
+                pos = tuple(vec_macros[ident])
+                pos_cite = ("the fn-local #define %s Q12_VECTOR3(...) "
+                            "macro" % ident)
+            elif ident in const_vec3:
+                # the LAST decl at/above the call — C scoping (a
+                # later fn's same-name static is NOT in this fn's scope)
+                decl = None
+                for d in const_vec3[ident]:
+                    if d[0] <= lineno:
+                        decl = d
+                if decl is not None:
+                    pos = (decl[1], decl[2], decl[3])
+                    pos_cite = decl[4]
+            elif re.match(r"^D_[0-9A-Fa-f]{8}$", ident):
+                va = int(ident[2:], 16)
+                got = ov.read_vec3(va)
+                if got is not None:
+                    pos = got
+                    pos_cite = (
+                        "%s.BIN:0x%X (VA 0x%08X - the W120 overlay base "
+                        "0x800C9578 = the file offset; the extern "
+                        "VECTOR3's BIN-only bytes — three LE s32 Q12 "
+                        "words)" % (ov.key, va - OVERLAY_BASE, va))
+            if pos is not None and guard:
+                # W208: THE COOLDOWN REPEAT — the DRIVR clock idiom
+                # (map7_s01_2.c:1691-1704, the map7_s02 twin :2777-2794):
+                #   var_s0 = &D_800E1690.field_2;         (the alias)
+                #   if (*var_s0 == 0)
+                #   { Sfx_WithFlagsPlay(...); *var_s0 = Q12(1.2f); }
+                #   else { *var_s0 -= g_DeltaTime;
+                #          if (*var_s0 < 0) *var_s0 = 0; }
+                # with the case-0 seed `D_800E1690.field_2 = Q12(0.3f)`
+                # (:1682). The countdown field is the FN's own state (it
+                # carries across the cooldown cases 1->2); the row carries
+                # intervalQ12 (the Q12(1.2f) re-arm) + phaseQ12 (the seed)
+                # and the walk's per-tick hook replays the countdown law.
+                # Every element must be present or the site is NOT this
+                # idiom (the guarded-skip law above).
+                cd = None
+                mg = re.search(r"\*\s*(\w+)\s*==\s*0", guard or "")
+                if mg:
+                    alias = mg.group(1)
+                    i0 = body_idx.get(lineno, 0)
+                    window = "\n".join(l for _, l in body[i0:i0 + 10])
+                    mr = re.search(r"\*\s*%s\s*=\s*Q12\(\s*([\d.]+)f?\s*\)"
+                                   r"\s*;" % re.escape(alias), window)
+                    md = re.search(r"\*\s*%s\s*-=\s*g_DeltaTime"
+                                   % re.escape(alias), window)
+                    sym = cd_alias_sym.get(alias)
+                    if (mr and md and sym in cd_seeds
+                            and sym in cd_alias_sym.values()):
+                        cd = (q12_of(float(mr.group(1))), cd_seeds[sym])
+                if cd is None:
+                    pos = None
+                    log.warning(
+                        "W208: guarded sfxPos site skipped (not the "
+                        "cooldown idiom; a stateful branch the rows do "
+                        "not model): %s", cite)
+            if pos is not None:
+                vol = parse_q8vol(m.group(3))
+                row = {"kind": "sfxPos", "step": step,
+                       "sfxEnum": m.group(1),
+                       "sfxId": sfx_enum.get(m.group(1)),
+                       "x": pos[0] / 4096.0, "y": pos[1] / 4096.0,
+                       "z": pos[2] / 4096.0,
+                       "xQ12": int(pos[0]), "yQ12": int(pos[1]),
+                       "zQ12": int(pos[2]),
+                       "volQ8": vol,
+                       "flags": m.group(4).replace(" ", ""),
+                       "posSource": pos_cite,
+                       "cite": cite, "fn": fn}
+                if guard:
+                    row["repeat"] = "cooldown"
+                    row["intervalQ12"] = cd[0]
+                    row["phaseQ12"] = cd[1]
+                rows.append(row)
+            elif pos is None and not guard:
+                log.warning(
+                    "W208: named sfxPos %s unresolvable (no macro, no "
+                    "const initializer, no D_XXXXXXXX VA) — skipped: %s",
+                    ident, cite)
             continue
         # W181 (S6): THE CUTSCENE BLOOD FAMILY -- the splash/pool/clear
         # rows (the cites in the pattern block above).
@@ -5909,46 +6115,64 @@ def main():
         # D_800F4805 past the last case label (state 4 matches no case —
         # the crossfade fold's own recorded chain). The row rides the
         # vial-branch driver (the branch's true-leg fn's OWN fn group —
-        # LAST3's func_800E514C) at step -1. The no-vial legs stay in the
-        # chain's charaArms DATA (the no-vial walk ends at the LAST5
-        # chain's own default — the master's default never runs there;
-        # the case-8 skip-path rows likewise) — the honest record, no
-        # fold.
+        # LAST3's func_800E514C) at step -1. The case-8 skip-path rows
+        # stay in the chain's charaArms DATA (the skip path is not
+        # walked) — the honest record, no fold.
+        # W212 (the poison-leg twin): the default's ELSE leg
+        # (func_800DFB74(&NPC_CHARA(4)), :5505 — the MonsterIncubator
+        # arm) folds the SAME way onto the branch's FALSE-leg driver —
+        # but the engine fires it at the FALSE walk's SEGMENT BOUNDARY,
+        # not its END: the no-vial master's case 3 runs the LAST5
+        # PRIMARY (func_800E70F0 — LAST5.DMS timeline 0..68) whose
+        # default bumps D_800F4805 to state 4 (no case 4 -> the
+        # master's default runs the NEXT TICK: the poison arm + the
+        # unfreeze + flag 577), and the CONTINUATION (func_800E7380,
+        # the timeline 69..301) is a LATER map event (func_800E3D18
+        # case 1, map_events.c:98 eventParam 5 — events [8]/[9]/[10]
+        # sit between). The port's LAST5 chain concatenates primary +
+        # continuation, so the row rides the PRIMARY's fn group
+        # (func_800E70F0 = LAST5 fg0) and the walk fires it at the
+        # fg0->fg1 SEGMENT BOUNDARY (sh1_dms.c's boundary hook — the
+        # same fnGroup keying; the walk-END fold keeps the LAST
+        # segment's rows).
         if ch.get("charaArms"):
             own = [g["fn"].split(":")[1]
                    for g in entry["fnGroups"]]
             for br in (ch.get("branches") or []):
-                if br.get("true") not in own:
-                    continue
-                for r in ch["charaArms"]:
-                    if r.get("machine") != ch.get("master"):
+                for leg in ("true", "false"):
+                    if br.get(leg) not in own:
                         continue
-                    if r.get("step") != -1:      # the default clause only
-                        continue
-                    if "else (of" in (r.get("guard") or ""):
-                        continue   # the no-vial leg — not this branch
-                    # the row must sit under THIS branch's own flag (the
-                    # master-default arms all carry the vial flag — the
-                    # 449-branch drivers LAST12/ENDAA/ENDAB never match)
-                    if not br.get("flag") or br.get("flag") not in (
-                            r.get("guard") or ""):
-                        continue
-                    fg = own.index(br["true"])
-                    folded = {"kind": "charaArm", "step": -1,
-                              "helper": r.get("helper", ""),
-                              "npc": r.get("npc", -1),
-                              "target": r.get("target", ""),
-                              "chara": r.get("chara", ""),
-                              "control": r.get("control", 0),
-                              "status": r.get("status", -1),
-                              "law": 2, "machine": r.get("machine", ""),
-                              "cite": r.get("cite", ""), "fn": br["true"],
-                              "fnGroup": fg,
-                              "overlay": entry["overlays"][0]
-                              if entry["overlays"] else None}
-                    if r.get("statusCite"):
-                        folded["statusCite"] = r["statusCite"]
-                    entry["charaArms"].append(folded)
+                    for r in ch["charaArms"]:
+                        if r.get("machine") != ch.get("master"):
+                            continue
+                        if r.get("step") != -1:  # the default clause only
+                            continue
+                        is_else = "else (of" in (r.get("guard") or "")
+                        if is_else == (leg == "true"):
+                            continue   # the true leg takes the if-form rows,
+                                       # the false leg the else-form rows
+                        # the row must sit under THIS branch's own flag
+                        # (the master-default arms all carry the vial
+                        # flag — the 449-branch drivers never match)
+                        if not br.get("flag") or br.get("flag") not in (
+                                r.get("guard") or ""):
+                            continue
+                        fg = own.index(br[leg])
+                        folded = {"kind": "charaArm", "step": -1,
+                                  "helper": r.get("helper", ""),
+                                  "npc": r.get("npc", -1),
+                                  "target": r.get("target", ""),
+                                  "chara": r.get("chara", ""),
+                                  "control": r.get("control", 0),
+                                  "status": r.get("status", -1),
+                                  "law": 2, "machine": r.get("machine", ""),
+                                  "cite": r.get("cite", ""), "fn": br[leg],
+                                  "fnGroup": fg,
+                                  "overlay": entry["overlays"][0]
+                                  if entry["overlays"] else None}
+                        if r.get("statusCite"):
+                            folded["statusCite"] = r["statusCite"]
+                        entry["charaArms"].append(folded)
         # W134-A7 (gap 1): the per-driver DMS-load flag pairs — the
         # sub-drivers' own guarded loads (func_800E62CC case 38's
         # ENDAA/ENDBA by EventFlag_449, func_800E4714 case 29's

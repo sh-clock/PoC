@@ -360,8 +360,11 @@ static const UfoEmitter kUfoEmitMap5S01Beam[1] = {
  * verbatim LUT (sh_math_sin/cos) and sh1_ufo_cutscene_arm OVERWRITES
  * the emitters for the armed overlay — the static kUfoEmitMap6S01 rows
  * below are the CENTER stand-in {-94208,-4096,73728} (the pre-W199
- * form, kept for the --no-cutscene room model + the census), NOT the
- * computed ring. */
+ * form); their POSITION fields are dead in EVERY overlay-3 path —
+ * ufo_reset's computed ring overwrites vx/vy/vz for the armed overlay
+ * AND the --no-cutscene room model alike, only the size/jitter/flags
+ * survive the copy (the census still checks the static rows against
+ * the recovered BIN). */
 static const int16_t kUfoRingTabMap6S01[5][2] = {   /* D_800D4114 */
     { -2457, -4915 }, { -2293, -4259 }, { -2785, -3850 },
     { -1802, -6635 }, { -2129, -4628 },
