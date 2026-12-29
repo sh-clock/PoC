@@ -2014,6 +2014,25 @@ static void vc_mix_self_view_effect_to_watch_tgt_pos(int32_t watch_tgt_pos[3], i
     watch_tgt_pos[1] += vc_mul_fixed(new_y - watch_tgt_pos[1], effect_rate, VC_Q12_SHIFT);
     watch_tgt_pos[2] += vc_mul_fixed(new_z - watch_tgt_pos[2], effect_rate, VC_Q12_SHIFT);
 }
+/* The raw s32 divide under the console's own div-by-zero LO law — the
+ * same SwanStation law vc_q12_div_dt rides above (cpu_recompiler_code_
+ * generator.c:1453-1458: denom 0 -> LO = -1 for a non-negative numerator,
+ * +1 for a negative one). W213: the LIM_UP tangent divide's denominator
+ * is Math_Cos(max_cam_ang_x), EXACTLY 0 on the ±90°/±270° lattice of the
+ * 4096-angle circle (sh_math_cos = kSineTable[(ang & 0xFFF) + 0x400]:
+ * cos(±1024) reads table[2048], cos(±3072) reads table[4096] — both 0),
+ * and max_cam_ang_x = ratan2(cam_vy + Q12(5), Q12(13)) - ratan2(112, sy)
+ * lands there on a dense (cam_vy, sy) integer lattice (e.g. cam_vy ==
+ * Q12(-5) && sy == 0 -> exactly -1024; every pair with term1 - term2 ==
+ * ±1024/±3072). The engine has NO guard (vc_main.c:1830) — the console
+ * executes the divide and reads LO = ±1, so the tangent collapses to ±1
+ * and ofs_y = Q4(±1) = ±16. The old host form divided by zero and
+ * SIGFPE'd. */
+static int32_t vc_div_mips_lo(int32_t numer, int32_t denom) {
+    if (denom != 0) return numer / denom;
+    return (numer >= 0) ? -1 : 1;   /* MIPS LO on div-by-zero */
+}
+
 /* vcAdjustWatchYLimitHighWhenFarView (vc_main.c:1817-1833, 0x800835E0) */
 static void vc_adjust_watch_y_limit_high_when_far_view(int32_t *watch_pos, const int32_t *cam_pos, int32_t sy) {
     int32_t max_cam_ang_x = vc_ratan2(cam_pos[1] + VC_Q12F(5.0f), VC_Q12F(13.0f)) -
@@ -2021,7 +2040,12 @@ static void vc_adjust_watch_y_limit_high_when_far_view(int32_t *watch_pos, const
     int32_t dist = vc_ret_3d_length(watch_pos[0] - cam_pos[0], 0, watch_pos[2] - cam_pos[2]);
     int32_t cam_ang_x = vc_ratan2(-watch_pos[1] + cam_pos[1], dist);
     if (cam_ang_x > max_cam_ang_x) {
-        int32_t ofs_y = (VC_FP_FROM(dist, 4) * vc_sin(max_cam_ang_x) / vc_cos(max_cam_ang_x)) * 16;  /* Q4(int) */
+        /* W213: the console's mult/mflo dividend (the wrapped s32 product,
+         * vc_q12_mult's own idiom without the shift), then the LO-law
+         * divide — Q4(quotient) = quotient << 4 like the engine's Q4() */
+        int32_t prod = (int32_t)((uint32_t)VC_FP_FROM(dist, 4) *
+                                 (uint32_t)vc_sin(max_cam_ang_x));
+        int32_t ofs_y = vc_div_mips_lo(prod, vc_cos(max_cam_ang_x)) * 16;  /* Q4(int) */
         watch_pos[1] = cam_pos[1] - ofs_y;
     }
 }
