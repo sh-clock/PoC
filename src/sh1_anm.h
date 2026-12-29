@@ -173,6 +173,20 @@ void sh1_anm_chara_spawn_pending(const char *charaName);
 void sh1_anm_chara_spawn_place(const char *charaName, int hasPos,
                                int32_t xQ12, int32_t zQ12,
                                int32_t rotYQ312, int stateStep);
+/* W205: THE 9444 CONTROLLER SEED (func_800E9444, map7_s03_3.c:8078-8085) —
+ * the zeroed-slot spawn class's anim seed, the chara's OWN controller Init's
+ * first-tick write (incubus.c:115 / monster_incubator.c:468 /
+ * little_incubus.c:16 — the W201-ENEMY audit's PR-1). charaName selects the
+ * WRITE TARGET (the spawn row's own chara — the alias-row instances the
+ * slot spawn's re-bind took); controllerName selects the ANM_SPAWN_SEEDS
+ * row (the controller charaUpdateFuncs actually runs at the spawn — the
+ * chain's case-8 else branch passes "MonsterIncubator" for the god because
+ * func_800E9498 swaps the slot's controller in the same case body,
+ * map7_s03_3.c:5453-5454; the walk/embed fires pass the chara's own name).
+ * stateStep: the 9444 bzero always passes 0 — the -1 (stateStep-agnostic)
+ * rows match (the Init's seed is stateStep-unconditional). */
+void sh1_anm_chara_spawn_seed(const char *charaName,
+                              const char *controllerName, int stateStep);
 /* W179: THE REGISTERED-MODEL TRANSPARENCY — WorldGfx_CharaModel
  * TransparentSet/CharaModelMaterialSet's port twin (draw.c:1034-1070 /
  * :1072-1079). transparent_set: the whole-model semi-transparency state

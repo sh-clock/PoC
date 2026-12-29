@@ -138,9 +138,9 @@ def main():
           "the compiled Sh1SemCSpawn carries the payload fields")
     anm = read(os.path.join(ROOT, "src/sh1_anm.c"))
     check('ANM_SPAWN_SEEDS[]' in anm and
-          '{ "Mumbler",        17, ANIM_STATUS(14, true), 176 }' in anm and
-          '{ "Bloodsucker",    17, ANIM_STATUS(7,  true), 81  }' in anm and
-          '{ "Parasite",       -1, ANIM_STATUS(1,  true), 0   }' in anm,
+          '{ "Mumbler",        17, ANIM_STATUS(14, true), 176, 0 }' in anm and
+          '{ "Bloodsucker",    17, ANIM_STATUS(7,  true), 81,  0 }' in anm and
+          '{ "Parasite",       -1, ANIM_STATUS(1,  true), 0,   0 }' in anm,
           "the ANM_SPAWN_SEEDS table (the controllers' first-tick laws)")
     hdr = read(os.path.join(ROOT, "src/sh1_anm.h"))
     check("void sh1_anm_chara_spawn_pending(const char *charaName);" in hdr

@@ -51,6 +51,12 @@
 #include "sh1_ufo.c"
 #include "sh1_dms.c"
 
+/* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
+void sh1_anm_chara_spawn_seed(const char *charaName,
+                              const char *controllerName, int stateStep) {
+    (void)charaName; (void)controllerName; (void)stateStep;
+}
+
 /* W208 (w156-dedup): this block is DELETED — the stub family
  * double-landed on main (the #1083 W205 merge + the #1116 W212 merge
  * each added its own set further down: the recording pair at the
