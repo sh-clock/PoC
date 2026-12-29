@@ -1554,6 +1554,16 @@ typedef struct Sh1DmsPlayer {
     int                   semBloodClearsN;
     int32_t               semBloodAccQ12;
     uint32_t              semBloodRng;
+    /* W208 (glass-crash): the DRIVR cooldown-countdown twin — the
+     * engine's own D_800E1690.field_2 / D_800EA494.field_2 s16 field
+     * (map7_s01_2.c:1682-1704 / map7_s02_2.c:2768-2794): seeded at the
+     * fn's case 0, decremented every tick the cooldown cases hold, the
+     * SFX fires the tick it reads 0 and re-arms. The field is the FN's
+     * own state (it carries across the cooldown cases 1->2); the walk
+     * seeds it at the first cooldown step it enters and only ticks it
+     * at a step that carries a cooldown row. */
+    int32_t               semSfxPosAccQ12;
+    int                   semSfxPosAccArmed;
     /* W197 (vfxwire): the smoke stage rows (the func_800E7944 family —
      * AMUSE1's parasite smoke: the start/re-anchor/shrink/kill stages
      * the engine's driver fires at its own case steps) */
@@ -2405,6 +2415,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semBloodClearsN = 0;
                 p->semBloodAccQ12 = 0;
                 p->semBloodRng = 1u;
+                p->semSfxPosAccQ12 = 0;   /* W208: the DRIVR cooldown
+                                           * field re-arms with the fn */
+                p->semSfxPosAccArmed = 0;
                 p->semSmokeStagesN = 0;  /* W197: the smoke rows re-arm
                                           * with the rest */
                 p->semWeathersN = 0;     /* W207: the weather rows re-arm
@@ -4818,6 +4831,12 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semBloodClearsN = 0;
     p->semBloodAccQ12 = 0;
     p->semBloodRng = 1u;
+    p->semSfxPosAccQ12 = 0;   /* W208: the DRIVR cooldown field re-arms
+                               * on the compiled route too (the WIP
+                               * missed this one — the accumulate-on-
+                               * reload class the smoke rows' comment
+                               * documents above) */
+    p->semSfxPosAccArmed = 0;
     p->semSmokeStagesN = 0;  /* W197: same reset law — the smoke rows
                               * re-arm from zero (the omission was latent:
                               * AMUSE1 loads once; the W207 ENDAA/ENDBA
@@ -7459,6 +7478,43 @@ int sh1_dms_player_state(const Sh1DmsPlayer *p) {
     return p ? p->semPlState : 0;
 }
 
+/* W208: the ONE row fire — shared by the step-entry pass (the once
+ * rows) and the cooldown tick (the DRIVR clock re-fires). The listener
+ * pair + the dispatch are the W155 law verbatim (the block below). */
+static void sem_sfxpos_row_fire(Sh1DmsPlayer *p, const Sh1SemCSfxPos *r,
+                                int step) {
+    double sx = r->xQ12 / 4096.0;
+    double sy = r->yQ12 / 4096.0;
+    double sz = r->zQ12 / 4096.0;
+    /* the PLAYER position — the DMS HERO entry's sample at the
+     * current timer (the drivers' own read) */
+    int32_t pp[3], pr[3];
+    if (!dms_character_transform_get(pp, pr, "HERO", p->timerQ12,
+                                     &p->dms)) {
+        pp[0] = pp[1] = pp[2] = 0;
+    }
+    /* the CAMERA position — the DMS feed's own target */
+    int32_t cp[3], cl[3];
+    int proj = 0;
+    int haveCam = sh1_dms_camera_targets(p, cp, cl, &proj) != 0;
+    if (!haveCam) {                    /* no feed: the player stands in */
+        cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
+    }
+    sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
+                                pp[0] / 4096.0, pp[1] / 4096.0,
+                                pp[2] / 4096.0,
+                                cp[0] / 4096.0, cp[1] / 4096.0,
+                                cp[2] / 4096.0, r->flags);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d, "
+               "Q12_VECTOR3(%.3f, %.3f, %.3f), Q8(%d/256), flags %d) "
+               "— src %.1f m from the player\n", step, r->sfxId,
+               sx, sy, sz, r->volQ8, r->flags,
+               sqrt((sx - pp[0] / 4096.0) * (sx - pp[0] / 4096.0) +
+                    (sy - pp[1] / 4096.0) * (sy - pp[1] / 4096.0) +
+                    (sz - pp[2] / 4096.0) * (sz - pp[2] / 4096.0)));
+}
+
 static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
     if (!cd) return;
@@ -7466,37 +7522,56 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < cd->nSfxPoses; i++) {
         const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
         if (r->fnGroup != fn || r->step != step) continue;
-        double sx = r->xQ12 / 4096.0;
-        double sy = r->yQ12 / 4096.0;
-        double sz = r->zQ12 / 4096.0;
-        /* the PLAYER position — the DMS HERO entry's sample at the
-         * current timer (the drivers' own read) */
-        int32_t pp[3], pr[3];
-        if (!dms_character_transform_get(pp, pr, "HERO", p->timerQ12,
-                                         &p->dms)) {
-            pp[0] = pp[1] = pp[2] = 0;
-        }
-        /* the CAMERA position — the DMS feed's own target */
-        int32_t cp[3], cl[3];
-        int proj = 0;
-        int haveCam = sh1_dms_camera_targets(p, cp, cl, &proj) != 0;
-        if (!haveCam) {                    /* no feed: the player stands in */
-            cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
-        }
-        sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
-                                    pp[0] / 4096.0, pp[1] / 4096.0,
-                                    pp[2] / 4096.0,
-                                    cp[0] / 4096.0, cp[1] / 4096.0,
-                                    cp[2] / 4096.0, r->flags);
-        if (sh1_dms_step_trace())
-            printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d, "
-                   "Q12_VECTOR3(%.3f, %.3f, %.3f), Q8(%d/256), flags %d) "
-                   "— src %.1f m from the player\n", step, r->sfxId,
-                   sx, sy, sz, r->volQ8, r->flags,
-                   sqrt((sx - pp[0] / 4096.0) * (sx - pp[0] / 4096.0) +
-                        (sy - pp[1] / 4096.0) * (sy - pp[1] / 4096.0) +
-                        (sz - pp[2] / 4096.0) * (sz - pp[2] / 4096.0)));
+        /* W208: the cooldown rows never fire at the step ENTRY — the
+         * engine's countdown fires phaseQ12 into the case (the DRIVR
+         * clock, map7_s01_2.c:1691-1710: the case-0 seed Q12(0.3f)
+         * runs down BEFORE the first fire). sem_sfxpos_tick owns them. */
+        if (r->intervalQ12 > 0) continue;
+        sem_sfxpos_row_fire(p, r, step);
     }
+}
+
+/* W208: THE COOLDOWN TICK — the DRIVR clock's own countdown law,
+ * VERBATIM (map7_s01_2.c:1691-1704, the map7_s02 twin map7_s02_2.c:
+ * 2777-2794):
+ *   case 0:  D_800E1690.field_2 = Q12(0.3f);          (the seed)
+ *   case 1/2 (every tick the case holds):
+ *     if (*var_s0 == 0) { Sfx_WithFlagsPlay(...); *var_s0 = Q12(1.2f); }
+ *     else { *var_s0 -= g_DeltaTime; if (*var_s0 < 0) *var_s0 = 0; }
+ * The field is the FN's own state: seeded once at the fn's step-0
+ * entry (the case-0 write — armed below), carried across the cooldown
+ * cases, and only ticked at a step that carries a cooldown row (the
+ * engine's cases 1/2; every other case leaves the field untouched).
+ * The fire tick is the FIRST tick the field READS 0 — the decrement
+ * sequence 1228, 1092, ..., 4, 0 (the < 0 clamp) fires on the NEXT
+ * tick, exactly the engine's own tick order. */
+static void sem_sfxpos_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    int fn = p->semFnIdx;
+    const Sh1SemCSfxPos *row = NULL;
+    for (int i = 0; i < cd->nSfxPoses; i++) {
+        const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
+        if (r->fnGroup != fn || r->step != step) continue;
+        if (r->intervalQ12 > 0) { row = r; break; }
+    }
+    if (!row) return;                    /* this step owns no countdown */
+    if (!p->semSfxPosAccArmed) {
+        /* the fn's case-0 seed (the engine's field write runs ONCE, at
+         * the fn's step 0 — the walk arms here on the first cooldown
+         * step it enters; the seed value is the row's phaseQ12) */
+        p->semSfxPosAccQ12 = row->phaseQ12;
+        p->semSfxPosAccArmed = 1;
+    }
+    int32_t acc = p->semSfxPosAccQ12;
+    if (acc == 0) {
+        sem_sfxpos_row_fire(p, row, step);
+        acc = row->intervalQ12;          /* the Q12(1.2f) re-arm */
+    } else {
+        acc -= DMS_DT_Q12(dt);           /* g_DeltaTime */
+        if (acc < 0) acc = 0;            /* the < 0 clamp */
+    }
+    p->semSfxPosAccQ12 = acc;
 }
 
 /* W137: THE STEP-EXIT CALLS (k_semCExits) — is this step row one of the
@@ -11439,6 +11514,13 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * re-reads the claimed NPC's position every tick,
          * env_effects.c:526-534). */
         sem_blood_tick(p, step, dt);
+
+        /* (b1.45b) W208 (glass-crash): THE PER-TICK SFX COOLDOWN — the
+         * DRIVR clock's countdown field re-reads every tick the cooldown
+         * case holds (the engine's own statement order AFTER the timer
+         * advance, map7_s01_2.c:1691-1704), in the same per-tick slot
+         * as the blood family. */
+        sem_sfxpos_tick(p, step, dt);
 
         /* (b1.45b) W197 (vfxwire): THE PER-TICK SMOKE RE-ANCHOR — the
          * stage-2 rows of the case-7/9 timer-advance steps re-run every
