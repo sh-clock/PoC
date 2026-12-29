@@ -12832,6 +12832,9 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->drvPhase == 0) {
                 p->drvPhase = 7;
                 sh1_mapmsg_start(&p->msg, dr->msgState7);
+                LOG_DBG("[cutscene] msg %d starts at step %d (1 page(s), "
+                        "the OPEN sub-machine's own DisplayMapMsg row)",
+                        15, 7);
                 p->semMsgIdx = 15;   /* W183-F5: MAP0_S00 map_msgs.inc
                                       * row 15 — the state's own
                                       * DisplayMapMsg row (the trace
@@ -12862,6 +12865,9 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->phaseWait > dr->waitState8) {
                 p->drvPhase = 9;      /* state 9: DisplayMapMsg(16) */
                 sh1_mapmsg_start(&p->msg, dr->msgState9);
+                LOG_DBG("[cutscene] msg %d starts at step %d (1 page(s), "
+                        "the OPEN sub-machine's own DisplayMapMsg row)",
+                        16, 9);
                 p->semMsgIdx = 16;   /* W183-F5: msg 16 — the state's
                                       * own row (map0_s00_2.c:173; the
                                       * V54 chain to 17/18 stays the
@@ -12899,6 +12905,9 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
             if (p->phaseWait > dr->waitState11) {
                 p->drvPhase = 12;     /* state 12: DisplayMapMsg(19) */
                 sh1_mapmsg_start(&p->msg, dr->msgState12);
+                LOG_DBG("[cutscene] msg %d starts at step %d (1 page(s), "
+                        "the OPEN sub-machine's own DisplayMapMsg row)",
+                        19, 12);
                 p->semMsgIdx = 19;   /* W183-F5: msg 19 — the terminal
                                       * message's row (map0_s00_2.c:189) */
             }
@@ -12939,6 +12948,14 @@ static void sh1_dms_player_step(Sh1DmsPlayer *p, double dt) {
                        "Event_ScreenFadeCmd(Start, false, 2, Q12(0)) + vcReturnPreAutoCamWork(true) "
                        "(the natural branch, map0_s00_2.c:213-214 + the shared tail :217-222; steps[0] walked 13 -> 14 = the default; "
                        "the ended consumers carry the timer/border/light sides)\n");
+                /* W214: the STANDARD END marker — the census's END_RE and
+                 * every E2E greps the generic walk's own line; the OPEN
+                 * sub-machine printed only its specialized form, so the
+                 * all-cutscene census classed a walk that ENDS as
+                 * NEVER_ENDS (a harness pattern miss, not a walk
+                 * defect). The generic line follows verbatim. */
+                LOG_INFO("[cutscene] driver walk: the DEFAULT clause — "
+                         "the cutscene END (step %d)\n", 13);
                 /* W192: the default clause's OWN Chara_Spawn — the
                  * shared tail's own call (map0_s00_2.c:221-222,
                  * Chara_ProcessLoads + Chara_Spawn(Chara_Cheryl, 0,
