@@ -144,9 +144,9 @@
 /* rasterizes the quad from the GLASS sheet with the ABR-1 blend.        */
 /* r2_ratan2 is the double-atan2 Q12-grid APPROXIMATION of the linked    */
 /* PsyQ ratan2 (its own definition comment, sh1_playback_selfview.c:     */
-/* 1045-1053, admits the sub-unit difference) — consumed at the spawn    */
-/* pane angles, the spin sign tests (:463-464) and the decel heading     */
-/* (:501): a boundary-population +-1 flip class, not a 1:1 primitive.    */
+/* 1155ff, admits the sub-unit difference) — consumed at the spawn    */
+/* pane angles, the spin sign tests (:476-477) and the decel heading     */
+/* (:514): a boundary-population +-1 flip class, not a 1:1 primitive.    */
 /* The engine draws the particles from the PLAYER's integer-metre       */
 /* position (func_8005E89C posX/Y/Z + Vw_WorldScreenMatrixAtPositionGet); */
 /* the PoC projects from the real camera like every other particle      */
@@ -158,7 +158,7 @@
 #define GLASS_COUNT_MAP0_S01   300   /* MAP_PARTICLE_COUNT_MAX (map0_s01.h:30) */
 #define GLASS_COUNT_MAP7_S01   250   /* MAP_PARTICLE_COUNT_MAX (map7_s01.h:34) */
 #define GLASS_TS30             136   /* TIMESTEP_30_FPS = g_DeltaTime          */
-#define GLASS_TS30_STALL       273   /* the V_BLANKS_MAX stall dt (fire parity) */
+#define GLASS_TS30_STALL       273   /* vCount 1052 -> (1052*1063)>>12 — the stall dt (fire parity) */
 #define GLASS_GRAVITY30        1337  /* g_GravitySpeed = (526 * 10419) >> 12   */
 #define GLASS_GRAVITY_STALL    2675  /* vCount 1052 -> (1052 * 10419) >> 12    */
 #define GLASS_OT_SIZE          2048  /* ORDERING_TABLE_SIZE                     */
