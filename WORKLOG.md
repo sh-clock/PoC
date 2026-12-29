@@ -20063,3 +20063,97 @@ THE CORPUS RE-RIP (LAUNCHED, IN FLIGHT AT CUTOFF — 162+/493 rooms, ~8/min with
 THE 5-BRANCH FLEET (IN FLIGHT AT CUTOFF; branches NOT yet pushed — if absent from origin the work is LOST, relaunch from the handoff briefs): **w207-last5** (the god-birth finale: the MonsterIncubator spawn/anim + the lightning state wiring + the visibility windows), **the census harness** (harnesses repo: the all-44-cutscene coverage detector — msg/dialogue/sfx/anim fired vs the tables, the never-end + hang detectors), **w207-arrows** (the five controller-arm helpers — the bosses' ONLY finale anim drivers, the "default animations playing" root cause), **the twin carries** (wallpaper + lively: the W206/W207 engine TUs + the new generated headers into their build lists), + **#1070's finishing checklist** posted on the PR.
 
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
+
+## SESSION W212 RECORD (2026-12-29) — THE CUTSCENE-ACCURACY AUDIT WAVE (7 PRs #1116-#1122: the AnimLock census + the poison-leg boundary law + the chara-voice join heal + 2 harness/cite floors)
+
+THE MANDATE (the cron audit loop, Job 583988, the 12-29 17:18 trigger): the sequential
+workflow — commandments + worklog tail + open-PR state first (main 5c99fe7 = v33.382; the
+W209/W211 sessions' 12 open PRs #1101-#1115 mapped and AVOIDED: the camtrack BGM/lookAt/
+cite-refresh windows, the HUD family, the lightning RNG, the DB154 gate), then the
+randomized chunk order (OS entropy): **CH-C (the camtrack fire schedule) -> CH-F (the
+W206/W207 families' extracted rows) -> CH-D (sh1_anm.c) -> CH-A (sh1_dms.c SEM core) ->
+CH-B (the fire handlers) -> CH-E (the driver tick/pose)** — this wave took CHUNKS 1-2.
+
+THE FLEET (2 parallel read-only audit agents + the lead's own live re-verification of
+every finding against the decomp, line by line, before any fix):
+- **W212-A (CH-C)**: the fire-schedule block — 7 functions audited, the core fire law
+  (domain, crossing, ordering, one-shot, dedupe) CLEAN vs the C twin and the engine; the
+  find: the chara-sites merge's stale double-fire class + 3 DOC sites + 2 latent JS/C
+  divergences.
+- **W212-B (CH-F)**: the five W206/W207 families — LIGHTCON 14 rows CLEAN (every constant
+  verbatim), INCUBUS 13+340 BIN rows byte-exact (re-extracted independently), ENDSNOW
+  clean bar one stale cite, SEEDADV missing 6 AnimLock rows, ARROWS missing the poison
+  leg. The W207 sessions' fleet work held up under the fresh audit — the two extraction
+  misses were the W206/W207 primaries' own blind spots.
+
+THE 7 PRs (each lead-verified against the decomp before shipping):
+1. **#1116 (the harness link floor)**: the W206/W207 seams (sh1_anm_npc_set_status_seed/
+   set_unlock + sh1_cutscene_light_fixed_pose) broke BOTH harness-building gates at HEAD
+   (the #1059 class, third occurrence). The unlock stub RECORDS (NPCANIMLOCK/NPCANIMUNLOCK)
+   — the W212 rows' E2E surface. W179 + w156 gates green at the branch (RED at main).
+2. **#1117 (the 6 missing NPC AnimLock rows)**: the corpus census is 10 rows (not 6) —
+   AQRM fn1's Cybil quad (map4_s01_2.c:969/:974/:1019/:1029, cybilChara = &NPC_CHARA(0)
+   :361) + HP1F03's Kaufmann pair (map3_s00_2.c:177/:182) join the W206 four. The gate
+   extended with the live 12-row decomp census (10 corpus + the func_800E2950 REMAIN pair,
+   whose no-DMS claim re-verified TRUE). E2E: Cybil's lock fires every tick through the
+   1.0s wait (the engine's own per-tick case body); Kaufmann's pair at steps 2/3.
+3. **#1118 (the LAST5 poison-leg boundary law)**: the W207 extractor's claim "the master's
+   default never runs on the no-vial path" was WRONG — the primary's default bumps
+   D_800F4805 to state 4, the master HAS NO case 4, its default runs the NEXT TICK
+   (func_800DFB74(&NPC_CHARA(4)) :5505 — the MonsterIncubator control 2). The continuation
+   is a LATER map event (func_800E3D18 case 1, events [8]/[9]/[10] between) — so the row
+   rides the PRIMARY's fnGroup and fires at the fg0->fg1 SEGMENT BOUNDARY (the agent's
+   walk-END proposal reclassified after the lead's tick-by-tick trace: the walk END would
+   be ~233 DMS frames late). The fold loop generalized to both legs; the boundary hook
+   added; the arrows gate extended (C2b/E7 + the G4/G5 harness E2E: the arm fires AFTER
+   the fg0 END, exactly once).
+4. **#1119 (the chara-voice join heal)**: gen_chara_voice_table.py's at_by_cite join
+   keyed the EXACT cite string, but the W116 session annotated the room table's cites —
+   the join silently dropped every annotated cite and the W116 overlay PRESERVED the stale
+   values (NURSE2 101.3 vs 104.0, ENDAA 69 vs 68, CAFE 159.5 vs 159.0 + 4 sites dropped to
+   null). THE CAMTRACK SYMPTOM: the chara-sites merge double-fired them beside the
+   corrected room rows (NURSE2 4662 at 101.3 AND 104.0 — the line restarting mid-sentence).
+   The head-keyed join heals the source (the in-place regen: EXACTLY the 11 leaf heals,
+   the T8 preserve law intact); the camtrack's (at|sfxId) dedupe then absorbs the healed
+   rows — no JS change. NEW gate layer 0 (38 sites consistent, runs before the fixtures).
+5. **#1120 (the endsnow cites)**: ENDBA's case 8 :7722 -> :7759/:7789, RSU's increments
+   :190/:245 -> :191/:240, ENDAA's case label added (the #1044 class).
+6. **#1121 (the fire-schedule DOC sites)**: the W202 kind-gate cite :5422-5423 ->
+   :5789-5790 (2 sites), the "kinds xa/xa-voice" register comment -> kind xa alone, the
+   30-FPS/5.3s arithmetic note -> the engine's 10 fr/s + the T8-corrected 6.15s note.
+   Disjoint from the open #1108/#1109 windows.
+7. **#1122 (the at==0 latent fire)**: the JS fire cursor started at 0 so at==0 rows could
+   NEVER fire; the C's one-sided `t >= at` fires them on the first armed tick — the cursor
+   now starts at -Infinity (the #1042 latent-but-shipped class).
+
+THE NOT-SHIPPED VERDICTS (the lead's ledger):
+- **BUG-A3 (the malformed-row JS/C divergence)**: a hand-authored kind:"xa" row with a
+  STRING at gets at=0.0 in the C (jnum's default) and fires on the first tick; the JS
+  drops it (isFinite gate). The JS's drop is the safer data-only contract and no engine
+  row exists — LEDGERED per the W202 hostile-input precedent (a twin-harmonization call
+  for the owner).
+- **The w207_arrows F1 regen failure on pristine main**: this sandbox's missing
+  SH1_ASSETS (the W206 machine's rip path), NOT a code defect — F1-F4 ALL PASS with the
+  env set (verified on the #1118 branch).
+- **The fixture-blocked layers** (chara_voices 1+, the camtrack JS audits, the arrows
+  G1-G3): the unstaged GLB corpus — the W207 queue's re-rip owns them; unchanged at main.
+
+THE BRANCH CLEANUP: the full closed-PR sweep re-run (954 merged + 124 closed-unmerged
+PRs, 119 remote heads, 42 open-PR heads): ZERO merged-PR branches remain (the W209/W211
+sessions cleaned the class; my 8 W204 heads included). The never-PR'd work branches
+(w207-last5, w207-npclock, w207-camclip, ...) stay per the W202 owner-call note. The
+sweep script: scripts/w212_branch_sweep.py (paginated, open-PR-protected, archives to
+refs/archive/ before deleting).
+
+THE NEXT QUEUE (the shuffle resumes at chunk 3): sh1_anm.c (CH-D — the ANM system vs
+the decomp's anim/model/chara funcs), then sh1_dms.c's SEM core laws (CH-A: the timer/
+wait/step/msg/flag laws at 1715-7000), the fire handlers (CH-B: 7000-13392, the NEW
+W206/W207 consumers), the camtrack driver tick/pose block (CH-E). The standing W212-A/B
+findings ledgered above; the W207 record's own queue (the corpus re-rip staging, the
+census harness, the twin carries) unchanged.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE
+PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD;
+RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY
+EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
