@@ -742,7 +742,16 @@ def main():
     row_by_name = {r["row"]: r for r in chara_infos}
 
     # the at-times from the cutscene audio table (the already-measured
-    # cutscene timelines; keyed by the call-site cite)
+    # cutscene timelines; keyed by the call-site cite). W212: keyed on
+    # the cite HEAD (the "file:line" before any " (annotation)" tail) —
+    # the audio table's cites are annotated ("...c:305 (case 22
+    # SD_Call(...) - ...)") while this table's SITES carry the bare
+    # "file:line" form, so the exact-string join silently DROPPED every
+    # annotated cite (the W116-corrected values 104.0/159.0/68.0 never
+    # reached the sites; the committed table still carried the stale
+    # 101.3/159.5/69 — the camtrack's chara-sites merge then fired them
+    # BESIDE the corrected room rows: the NURSE2 4662 double fire at
+    # 101.3+104.0, ENDAA 4708 at 68+69).
     at_by_cite = {}
     try:
         cs_table = json.load(open(os.path.join(HERE,
@@ -750,7 +759,8 @@ def main():
         for name, cs in cs_table.get("cutscenes", {}).items():
             for ev in cs.get("events", []):
                 for c in ev.get("cites", []):
-                    at_by_cite[c] = (name, ev.get("at"))
+                    head = c.split(" (", 1)[0]
+                    at_by_cite[head] = (name, ev.get("at"))
     except (OSError, ValueError):
         pass
 
@@ -853,10 +863,13 @@ def main():
         pass
     # the curated site-enrichment overlay: the previous rows carry
     # cutscene/at annotations on their sites that the fresh rebuild can
-    # no longer re-derive (the W116 session enriched cutscene_audio_
-    # table.json's event cites into rich notes — the bare call-site
-    # cites no longer key at_by_cite); restore them per site cite so no
-    # existing row loses its timeline context.
+    # no longer re-derive; restore them per site cite so no existing row
+    # loses its timeline context. (W212: the at_by_cite join now keys on
+    # the cite HEAD, so the W116-annotated room-table cites resolve
+    # again — the overlay is the SAFETY NET for sites whose cites the
+    # room table does not carry at all, no longer the stale-value
+    # preserver it was: the fresh rebuild's values win wherever the head
+    # join resolves.)
     for stem, pc in prev.items():
         pnc = charas.get(stem)
         if not pnc:

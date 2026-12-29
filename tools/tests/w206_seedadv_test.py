@@ -25,9 +25,11 @@ is parsed from the pinned checkout, never hardcoded):
 
 3. THE NPC ANIM LOCK/UNLOCK — Chara_AnimLock/Unlock (chara_util.c:72-85)
    clear/set AnimFlag_Unlocked; Anim_TimestepGet returns 0 when locked
-   (anim.c:22-28) — the POSE FREEZE. The corpus's 6 NPC rows:
-   map4_s04_2.c:498/:503 (HSPTL5) + map7_s03_3.c:5753/:5761 (the LAST12
-   prelude) are ported (k_semCNpcAnimLocks); map6_s04_2.c:2263/:2268 ride
+   (anim.c:22-28) — the POSE FREEZE. The corpus's 10 NPC rows (the W212
+   census): map4_s04_2.c:498/:503 (HSPTL5) + map7_s03_3.c:5753/:5761 (the
+   LAST12 prelude) + map4_s01_2.c:969/:974/:1019/:1029 (AQRM fn1, Cybil)
+   + map3_s00_2.c:177/:182 (HP1F03, Kaufmann) are ported
+   (k_semCNpcAnimLocks); map6_s04_2.c:2263/:2268 ride
    the func_800E2950 driver which has no port cutscene (REMAIN, asserted).
 
 E2E: fixture-blocked — glbs_all/ stages no NURSE/SIBYL/LISA GLBs (0
@@ -111,6 +113,33 @@ for f, ln_lock, ln_unlock in (
     check("law3: %s:%d lock / :%d unlock (NPC0)" % (
         os.path.basename(f), ln_lock, ln_unlock), lk and ul)
 
+# W212: the full live census — every NPC-targeted (non-PLAYER) lock row in
+# the map overlays; the AQRM fn1 quad (cybilChara = &NPC_CHARA(0),
+# map4_s01_2.c:361) and the HP1F03 pair (g_SysWork.npcs == NPC0) join the
+# three original pairs -> the corpus census is 10, not 6.
+import glob as _glob
+census = []
+for _f in _glob.glob(os.path.join(DECOMP, "src", "maps", "*", "*.c")):
+    for _i, _l in enumerate(open(_f, encoding="utf-8",
+                                 errors="replace"), 1):
+        if "CharaAnimCmd_AnimLock" in _l or \
+           "CharaAnimCmd_AnimUnlock" in _l:
+            if "player" in _l or "PLAYER" in _l:
+                continue          # the map6_s04_2.c:2351/:2361 PLAYER rows
+            census.append(("%s:%d" % (os.path.relpath(
+                _f, DECOMP), _i), _l.strip()))
+check("law3: the live NPC lock census is 12 rows — 10 corpus + the "
+      "func_800E2950 REMAIN pair (was pinned 6)",
+      len(census) == 12, "%d: %s" % (len(census),
+                                     [c[0] for c in census]))
+check("law3: the func_800E2950 pair (:2263/:2268) is the unported REMAIN",
+      sum(1 for c in census if "map6_s04_2.c:226" in c[0]) == 2)
+for _want in ("map4_s01/map4_s01_2.c:969", "map4_s01/map4_s01_2.c:974",
+              "map4_s01/map4_s01_2.c:1019", "map4_s01/map4_s01_2.c:1029",
+              "map3_s00/map3_s00_2.c:177", "map3_s00/map3_s00_2.c:182"):
+    check("law3: the census carries %s" % _want,
+          any(_want in c[0] for c in census))
+
 cu = rd("src/maps/common/chara_util.c")
 check("law3: Chara_AnimLock/Unlock toggle AnimFlag_Unlocked (chara_util.c:72-85)",
       "chara->model.anim.flags &= ~AnimFlag_Unlocked;" in cu and
@@ -158,10 +187,14 @@ check("port: sh1_anm_npc_set_unlock toggles AnmFlag_Unlocked (chara_util.c:72-85
       "AnmFlag_Unlocked" in anm.split("sh1_anm_npc_set_unlock")[1][:2500])
 
 dms = open(os.path.join(ROOT, "src/sh1_dms.c")).read()
-check("port: k_semCNpcAnimLocks — HSPTL5 2/3 + LAST12 2/4",
+check("port: k_semCNpcAnimLocks — HSPTL5 2/3 + LAST12 2/4 + AQRM "
+      "12/13/22/24 (fn1) + HP1F03 2/3 — the 10-row corpus census",
       re.search(r'k_semCNpcAnimLocks\[\] = \{.*?"HSPTL5",\s*2,\s*0,\s*1.*?'
                 r'"HSPTL5",\s*3,\s*0,\s*0.*?"LAST12",\s*2,\s*0,\s*1.*?'
-                r'"LAST12",\s*4,\s*0,\s*0', dms, re.S) is not None)
+                r'"LAST12",\s*4,\s*0,\s*0.*?"AQRM",\s*12,\s*1,\s*1.*?'
+                r'"AQRM",\s*13,\s*1,\s*0.*?"AQRM",\s*22,\s*1,\s*1.*?'
+                r'"AQRM",\s*24,\s*1,\s*0.*?"HP1F03",\s*2,\s*0,\s*1.*?'
+                r'"HP1F03",\s*3,\s*0,\s*0', dms, re.S) is not None)
 check("port: sem_npcanimlock_fire wired into sem_enter_step",
       "sem_npcanimlock_fire(p, step);" in dms)
 check("port: the walk passes the row's seedFrom (both SetState sites)",

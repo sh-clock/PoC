@@ -7144,18 +7144,34 @@ static int npc_state_map_seed_from(const char *charaName, int state) {
     return -1;
 }
 
-/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 6 NPC-targeted
+/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 10 NPC-targeted
  * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
  * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
  * The map6_s04_2.c:2263/:2268 rows (the func_800E2950 driver) have NO
- * port cutscene (not in the corpus tables) — a REMAIN. lock=1 clears
- * AnimFlag_Unlocked (the timestep-0 pose freeze), lock=0 restores. */
+ * port cutscene (not in the corpus tables — func_800E2950 plays no DMS;
+ * map_events.c:83 eventParam 6) — a REMAIN. W212: the AQRM fn1
+ * (func_800D3420, the aquarium-door continuation — Cybil at NPC0,
+ * #define cybilChara &NPC_CHARA(0) map4_s01_2.c:361) and HP1F03 fn0
+ * (func_800D0CF8 — Kaufmann at NPC0, g_SysWork.npcs) pairs join the
+ * four W206 rows. lock=1 clears AnimFlag_Unlocked (the timestep-0
+ * pose freeze), lock=0 restores. */
 typedef struct { const char *cut; int16_t step, fnGroup; uint8_t lock; } Sh1SemCNpcAnimLock;
 static const Sh1SemCNpcAnimLock k_semCNpcAnimLocks[] = {
     { "HSPTL5",  2, 0, 1 },  /* map4_s04_2.c:498  (Lisa, NPC0) */
     { "HSPTL5",  3, 0, 0 },  /* map4_s04_2.c:503 */
     { "LAST12",  2, 0, 1 },  /* map7_s03_3.c:5753 (EndingCybil, NPC0, the prelude fn) */
     { "LAST12",  4, 0, 0 },  /* map7_s03_3.c:5761 */
+    /* W212: the AQRM continuation's Cybil pose-freeze windows — the
+     * aquarium-door cutscene's fn1 (func_800D3420): the step-12 lock
+     * holds her frozen through the 1.0s wait (the step-13 unlock), the
+     * step-22 lock through the fade + 0.3s wait (the step-24 unlock). */
+    { "AQRM",   12, 1, 1 },  /* map4_s01_2.c:969  (Cybil, NPC0, fn1) */
+    { "AQRM",   13, 1, 0 },  /* map4_s01_2.c:974 */
+    { "AQRM",   22, 1, 1 },  /* map4_s01_2.c:1019 */
+    { "AQRM",   24, 1, 0 },  /* map4_s01_2.c:1029 */
+    /* W212: HP1F03's Kaufmann freeze (the fn0's own case-2/3 pair). */
+    { "HP1F03",  2, 0, 1 },  /* map3_s00_2.c:177  (Kaufmann, NPC0) */
+    { "HP1F03",  3, 0, 0 },  /* map3_s00_2.c:182 */
 };
 
 static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
@@ -8165,10 +8181,10 @@ static void sem_weather_fire(Sh1DmsPlayer *p, int step,
 /* the ONE-SHOT weather rows — the envSet/target/arg3-0 forms at their
  * step entry. The engine's `== N` pre-switch guard is a step-entry
  * ONE-SHOT because the case-N body increments the SAME tick (ENDAA
- * case 31, map7_s03_3.c:7560; ENDBA case 8, :7722), and RSU's
- * in-switch forms are the case bodies' own one-shots (map6_s00.c:184-
- * 186 case 0, :236-237 case 10 — both bodies increment the same tick,
- * :190/:245) */
+ * case 31, map7_s03_3.c:7537/:7560; ENDBA case 8, :7759/:7789), and
+ * RSU's in-switch forms are the case bodies' own one-shots
+ * (map6_s00.c:184-186 case 0, :236-237 case 10 — both bodies increment
+ * the same tick, :191/:240) */
 static void sem_weather_group(Sh1DmsPlayer *p, int step) {
     const int fn = p->semFnIdx;
     if (p->semWeathersN > 0) {
