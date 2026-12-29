@@ -5897,6 +5897,30 @@ static const struct { const char *chara; int stateStep; int status;
     { NULL, 0, 0, 0 }
 };
 
+/* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN STATE —
+ * func_800E9498/func_800E94AC's write (map7_s03_3.c:8092-8100):
+ * g_MapOverlayHdr.charaUpdateFuncs[Chara_Incubator] = MonsterIncubator_
+ * Update / Incubator_Update. The engine's dispatch-table default is the
+ * incubator twin (map7_s03/header.c:152); the god-birth's no-vial path
+ * arms the monster twin (the case-8 staging :5454 / the default-clause
+ * re-arm :5504) and the god-death scene restores the incubator twin
+ * (func_800E7380 case 0 at :7096 — three lines before the MAR SetState
+ * 3 at :7099, so THAT row's controller is always the incubator twin).
+ * The twin is the ENGINE's dispatch-table write, not a walk cursor: it
+ * survives every sub-driver hand-off until the next 9498/94AC fire
+ * (only the walk's boot reset re-writes the default — sh1_dms.c's
+ * sh1_dms_player_init). The port consumers: sh1_dms.c's SetState
+ * resolution (sem_setstate_apply — the twin picks which controller's
+ * state map answers for the "Incubator"/"MonsterIncubator" slot) and
+ * the 9444 spawn-seed consult (the boss-seeds front's own seam, the
+ * open PR #1082 — its chain-side hard-code can adopt this bit at the
+ * merge point). */
+static int g_anmIncubatorTwinMonster = 0;
+
+void sh1_anm_incubator_twin_set(int monsterTwin) {
+    g_anmIncubatorTwinMonster = monsterTwin ? 1 : 0;
+}
+
 /* W187: the spawn-step VISIBILITY gate — the engine's NPC slot is
  * Chara_None until the driver's Chara_Spawn fires (Game_NpcUpdate skips
  * it, npc_main.c:256-260). Called once per arm from the walk's top for

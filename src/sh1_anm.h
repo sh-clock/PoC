@@ -138,6 +138,18 @@ void sh1_anm_chara_anim_file_restore(void);
  * state).  Returns 1 = the row's instance is live, 0 = the loud
  * refusal (no staged chara row / no live host instance). */
 int  sh1_anm_chara_slot_spawn(const char *charaName);
+/* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN STATE — the
+ * engine's charaUpdateFuncs[Chara_Incubator] entry (charaId 36, MAR.ILM
+ * — the same model on both ending paths). func_800E9498() writes
+ * MonsterIncubator_Update (map7_s03_3.c:8092-8095), func_800E94AC()
+ * writes Incubator_Update (:8097-8100); the dispatch-table default is
+ * the incubator twin (map7_s03/header.c:152). The walk side (sh1_dms.c's
+ * sem_ctrltwin_apply) fires the swap at the engine's own sites and
+ * carries the same bit here — the twin picks WHICH controller's law
+ * answers for the Chara_Incubator slot (the walk's SetState resolution
+ * consults it through sh1_dms.c's sem_setstate_apply; the 9444 spawn
+ * seed consult is the boss-seeds front's own seam, PR #1082). */
+void sh1_anm_incubator_twin_set(int monsterTwin);
 /* W188: the Chara_Spawn position law (spawn.c:111-115): the slot write
  * (the _at form calls sh1_anm_chara_slot_spawn) + posX/posZ/rotY on the
  * row's instances -- the floor via the room-plane datum (the

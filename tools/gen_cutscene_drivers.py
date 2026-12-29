@@ -864,6 +864,24 @@ def emit_w2a(out, tab, files, anim):
                " the flag). set = 1 Disable, 0 Enable. */")
     out.append("typedef struct { int16_t step, fnGroup;"
                " int32_t set; } Sh1SemCLensFlare;")
+    out.append("/* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN"
+               " SWAP rows -- the walk fn's own func_800E9498()/"
+               " func_800E94AC() fires (map7_s03_3.c:8092-8100: the write"
+               " re-routes g_MapOverlayHdr.charaUpdateFuncs[Chara_"
+               " Incubator] between MonsterIncubator_Update and"
+               " Incubator_Update -- the SAME model id, charaId 36 /"
+               " MAR.ILM, runs a different controller on the two ending"
+               " paths; the dispatch-table default is Incubator_Update,"
+               " map7_s03/header.c:152). The corpus ONE-and-ONLY walk-fn"
+               " site: func_800E7380 case 0's restore at map7_s03_3.c:7096"
+               " -- the line three BEFORE the MAR SetState 3 at :7099, so"
+               " the state resolution must consult the INCUBATOR twin for"
+               " that row (IncubatorControl_3 -> IncubatorAnim_1 = packed"
+               " status 2, incubator.c:73-76), not the monster twin's"
+               " honest no-map. to = 1 the monster twin (func_800E9498),"
+               " 0 the incubator twin (func_800E94AC). */")
+    out.append("typedef struct { int16_t step, fnGroup;"
+               " int32_t to; } Sh1SemCCtrlTwin;")
     out.append("/* W172 (world-env audit): the case body's INSTANT env-preset"
                " switch -- WorldEnv_PresetsSet(idx0, idx1)"
                " (world/effects.c:301-305 = WorldEnv_TransitionStart("
@@ -1554,6 +1572,19 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lensFlares") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "set"]))]
+        # W207 (the spawnmap/twin salvage): the controller twin swap
+        # rows -- the walk fn's own func_800E9498/func_800E94AC fires
+        # (func_800E7380 case 0's restore at map7_s03_3.c:7096, three
+        # lines before the MAR SetState 3 at :7099). Fired at the step
+        # ENTRY, BEFORE the states rows (the engine's own source order),
+        # so the twin bit is current for the same-step SetState
+        # resolution.
+        rows["ctrlTwinSwaps"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "to": 1 if r.get("to") == "monster" else 0}
+            for r in _dedupe(e.get("ctrlTwinSwaps") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "to"]))]
         # W172 (world-env audit): the case body's instant env-preset
         # switch -- WorldEnv_PresetsSet(idx0, idx1). Per-STEP rows (a
         # driver may switch twice: DWSTWY case 0 -> (16,16) then its
@@ -2120,6 +2151,14 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("set", 0)))
 
+    # W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP ROWS
+    # (map7_s03_3.c:8092-8100)
+    emit_rows("Sh1SemCCtrlTwin", "k_semCCtrlTwins",
+              [r for n in sem_rows for r in sem_rows[n]["ctrlTwinSwaps"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("to", 0)))
+
     # W172: THE INSTANT ENV-PRESET ROWS (world/effects.c:301)
     emit_rows("Sh1SemCEnvPair", "k_semCEnvPairs",
               [r for n in sem_rows for r in sem_rows[n]["worldEnvPairs"]],
@@ -2395,11 +2434,38 @@ def emit_w2a(out, tab, files, anim):
                 for pair in ((r.get("anmSwapDuring") or {}).get("last")
                              or []):
                     stem = dms_stem(pair.get("file", ""))
+            # W207 (the spawnmap/twin salvage): the guard class rides the
+            # chain spawns2 rows too -- the case-8 staging's modelLoad/
+            # slotSpawn pairs sit inside the vial if / no-vial else
+            # branches (map7_s03_3.c:5409/:5415 vs :5447/:5453), so class
+            # 0 (the old hardcode) would label BOTH the BOS and the MAR
+            # staging spawn unconditional. (The case-5..8 bodies are
+            # PAD-SKIP-ONLY -- the master's switch at map7_s03_3.c:5268
+            # has no case 4, so the unskipped walk never runs them; the
+            # rows carry the honest branch classes for the day the skip
+            # path is modeled.) The same guardcls law the dmsLoads/
+            # timerSets/machineSets chain rows ride.
             crow.append({"kind": k,
                          "step": r.get("step", 0),
                          "a": sp2slot(r.get("slot")),
                          "s": stem if stem else r.get("charaId", ""),
-                         "cite": r.get("cite", ""), "guard": 0})
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
+        # W207 (the spawnmap/twin salvage): the chain's controller twin
+        # swap rows -- kinds 17 (the monster twin, func_800E9498) / 18
+        # (the incubator twin, func_800E94AC). `a` = 1 the monster twin,
+        # 0 the incubator twin (the Sh1SemCCtrlTwin row class's own
+        # encoding). step 0 = the case-0 restore (:5316), 8 the no-vial
+        # staging swap (:5454, pad-skip dead data), -1 the default-
+        # clause re-arm (:5504, the no-vial else that fires at the
+        # walk END through sem_guard_pass).
+        for r in (ch.get("ctrlTwinSwaps") or []):
+            crow.append({"kind": 17 if r.get("to") == "monster" else 18,
+                         "step": r.get("step", 0),
+                         "a": 1 if r.get("to") == "monster" else 0,
+                         "s": None,
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         ownfns = set(fnshort(g.get("fn"))
                      for g in (e.get("fnGroups") or []))
         armed = 1 if any(fnshort(s[2]) in ownfns for s in segs) else 0
@@ -2478,6 +2544,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCHeroRotY *heroRotYs; int nHeroRotYs;")
     out.append("  const Sh1SemCLightInt *lightInts; int nLightInts;")
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
+    out.append("  const Sh1SemCCtrlTwin *ctrlTwinSwaps; int nCtrlTwinSwaps;")
     out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
     out.append("  const Sh1SemCTransparent *charaTransparents;")
     out.append("  int nCharaTransparents;")
@@ -2544,7 +2611,8 @@ def emit_w2a(out, tab, files, anim):
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
-             "lightIntensities", "lensFlares", "worldEnvPairs",
+             "lightIntensities", "lensFlares", "ctrlTwinSwaps",
+             "worldEnvPairs",
              "charaTransparents", "charaMaterialSets",
              "fireStarts", "fireKills", "smokeStages", "weathers",
              "bloodSplashes", "bloodPools", "bloodClears",
@@ -2588,6 +2656,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCHeroRotYs + %d, %d,'
                    ' k_semCLightInts + %d, %d,'
                    ' k_semCLensFlares + %d, %d,'
+                   ' k_semCCtrlTwins + %d, %d,'
                    ' k_semCEnvPairs + %d, %d,'
                    ' k_semCTransparents + %d, %d,'
                    ' k_semCMaterialSets + %d, %d,'
@@ -2642,6 +2711,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "lightIntensities")],
                       s.get("lightIntensities", 0),
                       off[(name, "lensFlares")], s.get("lensFlares", 0),
+                      off[(name, "ctrlTwinSwaps")],
+                      s.get("ctrlTwinSwaps", 0),
                       off[(name, "worldEnvPairs")],
                       s.get("worldEnvPairs", 0),
                       off[(name, "charaTransparents")],
