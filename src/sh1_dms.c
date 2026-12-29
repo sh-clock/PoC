@@ -1713,7 +1713,20 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     /* NOTE: does NOT touch p->dms — the caller loads the file INTO it
      * first (sh1_main.c: sh1_dms_load(&p->dms, ...) THEN init). Only the
      * playback state is initialized. */
-    p->timerQ12 = 0;
+    /* W214 (V1-verified): the engine global boots NO_VALUE (map2_s01_2.c:176
+     * 'q19_12 g_Cutscene_Timer = NO_VALUE;') and the per-tick feed gate is
+     * 'if (g_Cutscene_Timer >= Q12(0.0f))' (map0_s00_2.c:227) — CLOSED from
+     * boot until a case body writes the timer. Booting 0 here opened the
+     * feed from arm-time for the 9 drivers with NO step-0 timerSet row
+     * (AMUSE2B, DWSTWY, ENDAA, ENDAB, ENDBA, ENDBB, LAST12, LOCKER, OPEN —
+     * the load-wait window class): the camera sampled keyframe 0 while the
+     * engine held its pre-cutscene standing shot until the driver's own
+     * write (e.g. OPEN case 2, map0_s00_2.c:132). -1 alone is NOT enough —
+     * player_step's floor (12146 'timerQ12 < 0 && !semDmsOff') would zero
+     * it on the first tick — so semDmsOff boots 1 too (the latch the first
+     * timerSet >= 0 write clears at 9117-9119; the 8 boot-NO_VALUE drivers'
+     * writes keep it, 9111-9113, matching the engine's own NO_VALUE write). */
+    p->timerQ12 = -1;
     p->ended = 0;
     p->driver = NULL;
     p->driverRow = 0;
@@ -1782,7 +1795,8 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semSegDrv = NULL;
     p->semSegDms[0] = 0;
     p->semSeg = 0;
-    p->semDmsOff = 0;
+    p->semDmsOff = 1;   /* W214: the NO_VALUE boot — see the timerQ12 init
+                         * above; the first timerSet >= 0 write clears it */
     p->semSwapDone = 0;
     /* W137: the idle DMS buffer (a chain segment's sem_reset must not touch
      * it — the finale preloads across segments) */
@@ -4777,7 +4791,8 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semSegDrv = NULL;
     p->semSegDms[0] = 0;
     p->semSeg = 0;
-    p->semDmsOff = 0;
+    p->semDmsOff = 1;   /* W214: the NO_VALUE boot — see the timerQ12 init
+                         * above; the first timerSet >= 0 write clears it */
     p->semSwapDone = 0;
     /* W135-A2: the scripted-camera state */
     memset(p->semCamPosQ12, 0, sizeof(p->semCamPosQ12));
