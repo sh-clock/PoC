@@ -8165,10 +8165,10 @@ static void sem_weather_fire(Sh1DmsPlayer *p, int step,
 /* the ONE-SHOT weather rows — the envSet/target/arg3-0 forms at their
  * step entry. The engine's `== N` pre-switch guard is a step-entry
  * ONE-SHOT because the case-N body increments the SAME tick (ENDAA
- * case 31, map7_s03_3.c:7560; ENDBA case 8, :7722), and RSU's
- * in-switch forms are the case bodies' own one-shots (map6_s00.c:184-
- * 186 case 0, :236-237 case 10 — both bodies increment the same tick,
- * :190/:245) */
+ * case 31, map7_s03_3.c:7537/:7560; ENDBA case 8, :7759/:7789), and
+ * RSU's in-switch forms are the case bodies' own one-shots
+ * (map6_s00.c:184-186 case 0, :236-237 case 10 — both bodies increment
+ * the same tick, :191/:240) */
 static void sem_weather_group(Sh1DmsPlayer *p, int step) {
     const int fn = p->semFnIdx;
     if (p->semWeathersN > 0) {
