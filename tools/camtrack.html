@@ -19999,8 +19999,17 @@ function importDmsCsv(file) {
        * voices[].sites[].at rows, deduped (at, sfxId); null when the embed
        * carries no schedulable at-times — the manual panel play stays the
        * only path) + the fire cursor (the DMS playback frame the crossings
-       * key on; a seek re-arms it silently — dmsVoiceFireTick) */
-      fireSched: null, _fireCur: 0
+       * key on; a seek re-arms it silently — dmsVoiceFireTick).
+       * W212: the cursor starts at -Infinity so the FIRST advancing tick's
+       * window is (-inf, cur] — the C twin's own law is `t >= at`
+       * (sh1_audio.c:6491-6492), which fires an at == 0 row on the first
+       * armed tick (t = 0); the old 0 init made the window (0, cur] and
+       * at == 0 rows could NEVER fire (0 > 0 is false at every tick). The
+       * engine does fire timer-set + immediate rows (e.g. map7_s03_3.c:
+       * 7102-7104: g_Cutscene_Timer = Q12(69.0f) + SD_Call in one tick —
+       * the same-tick class). No corpus row is at 0 (the numeric kind:"xa"
+       * rows are all >= 24.0) — the latent twin-alignment fix. */
+      fireSched: null, _fireCur: -Infinity
     };
     tr.fireSched = dmsResolveFireSchedule(tr);
     m.tracks.push(tr);
