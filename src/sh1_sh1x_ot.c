@@ -156,9 +156,9 @@ static void glb_walk_node(Glb *g, const JValue *nodes, int nodeIdx, mat4 parent,
              * read is gated (animInst under animIdx >= 0 — the bind
              * pass at sh1_render.c:2537-2538/:2562-2563/:2592-2593 writes
              * both; the anchor pass zeroes hasInstAnchor for every item at
-             * :713 and sh1_render.c:1004 reads under it), so this changes no
+             * :716 and sh1_render.c:1004 reads under it), so this changes no
              * behavior today — but the values were garbage-by-luck, and
-             * the neighbor path (:889-890) already inits animIdx/animInst
+             * the neighbor path (:892-893) already inits animIdx/animInst
              * explicitly. Zeros = the gated-off semantics of all three. */
             item.animInst = 0;
             item.hasInstAnchor = 0;
@@ -907,7 +907,7 @@ static int scene_merge(Scene *dst, Scene *src) {
                                   :799-801 above) and (b) non-bindable — checked
                                   at the top of the bind candidate loop
                                   (the "neighbors render static"
-                                  contract, see :799-801 + the :889-890 inits below)   */
+                                  contract, see :799-801 + the :892-893 inits below)   */
         dst->item[dst->itemCount + i] = it;
     }
     dst->texCount += src->texCount;
