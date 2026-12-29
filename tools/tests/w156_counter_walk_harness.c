@@ -51,6 +51,15 @@
 #include "sh1_ufo.c"
 #include "sh1_dms.c"
 
+/* W208 (w156-dedup): this block is DELETED — the stub family
+ * double-landed on main (the #1083 W205 merge + the #1116 W212 merge
+ * each added its own set further down: the recording pair at the
+ * sem_setstate seam + the lightcon seam stub), and the three
+ * redefinitions broke this harness's compile outright. The surviving
+ * set lives further down this file: the W212 recording form
+ * (set_unlock prints NPCANIMLOCK/NPCANIMUNLOCK — the AnimLock-row
+ * E2E asserts on it) + the inert lightcon stub. */
+
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
 int sh1_log_verbose(void) { return 0; }
@@ -117,6 +126,19 @@ int sh1_anm_npc_rebind(const char *from, const char *to) {
 }
 void sh1_chara_bind_dms(const Sh1Dms *dms) { (void)dms; }
 int sh1_anm_chara_slot_spawn(const char *chara) { (void)chara; return 0; }
+/* W206 (seedadv): the fc48-seed variant + the NPC AnimLock/Unlock seam
+ * — sh1_dms.c's sem_setstate_apply/sem_charaarm_fire call the seed form
+ * (:838-839) and sem_npcanimlock_fire calls the unlock toggle (:840);
+ * the harness does not include sh1_anm.c, so the stubs keep the link.
+ * The unlock stub RECORDS (the same law as the W179 fire pair below):
+ * NPCANIMLOCK/NPCANIMUNLOCK <chara> — the W212 rows' E2E proof. */
+void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
+                                 int seedFrom) {
+    (void)charaName; (void)packedStatus; (void)seedFrom;
+}
+void sh1_anm_npc_set_unlock(const char *charaName, int set) {
+    printf("NPCANIM%s %s\n", set ? "UNLOCK" : "LOCK", charaName);
+}
 /* W196 stub: the #950 position-law seam (PRV-D fixup) */
 int sh1_anm_chara_slot_spawn_at(const char *n, int32_t x, int32_t z, int32_t r) { (void)n;(void)x;(void)z;(void)r; return 0; }
 /* W187 (the Chara_Spawn payload law — the walk's kind-0 fire + the
@@ -142,6 +164,15 @@ void sh1_cutscene_event_fade_cmd(int cmdStart, int fadeOut, int fadeType,
 }
 void vcam_cutscene_end(void) {}
 void sh1_cutscene_light_restore(void) {}
+/* W206 (lightcon): the fixed-pose light fire's seam — the carrier is
+ * sh1_playback_selfview.c's userLight takeover (sh1_dms.c:7665 declares
+ * it, the walk's sem_lightset_fire_group + sem_lightorbit_tick call it);
+ * this harness holds the walk only, so the stub keeps the link inert
+ * (the lightcon gate owns the pose proofs on the real build). */
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot) {
+    (void)posQ12; (void)rotQ12; (void)hasRot;
+}
 void sh1_lens_flare_enable(void) {}
 /* W171: the disable half of the same seam (lens_flare.c:36-39) */
 void sh1_lens_flare_disable(void) {}

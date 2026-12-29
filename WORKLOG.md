@@ -20064,6 +20064,112 @@ THE 5-BRANCH FLEET (IN FLIGHT AT CUTOFF; branches NOT yet pushed — if absent f
 
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
 
+## SESSION W205 RECORD (2026-12-28, the AutomatedCodeAuditor cron session — recovered post-recycle; the W206/W207 sessions ran concurrently) — THE TWIN-SYNC WAVE: BOTH C TWINS TO PoC 6a6ec705, THE JAVA DUP-KEY REFUSAL, THE ICU ANCHOR SIGN FIX, THE CITE REFRESH (8 PRs across 4 repos)
+
+THE MANDATE (Job 587966): the sequential workflow — commandments + worklog tail + open-PR state first
+(the twins mapped at PoC 147c4ea1 v33.359 = the W197 vintage, 135 commits behind; the tools repo's W197
+sync PRs #2/#3 still OPEN), the randomized chunk order (drawn: wallpaper-java-dupkey → camtrack delta →
+wallpaper/lively audio/particles/main/cutscene carries), the parallel zero-trust fleet, one PR per
+verified issue, no false positives, decomp cites in every PR, never force push.
+
+THE WAVE (all merged):
+1. **wallpaper #367 — THE V45 DUP-KEY REFUSAL AT CamtrackDoc.parse** (the endorsed W146-V follow-up, open
+   since the W146 deferral): the engine's mini parser is FIRST-wins on duplicate keys (the member loop
+   sh1_json.c:208-234; jpush :48-61 appends without de-dup; jget :353-359 returns the first match) while
+   the Android editor's Java parser mirrored JS JSON.parse LAST-wins — a hand-edited camdat with a
+   duplicated key silently previewed a DIFFERENT track than the engine boots. The fix mirrors the
+   reference editor's V45 law exactly: CamtrackJson.duplicateKey (the textual scanner twin — escape-aware,
+   backslash-uXXXX DECODED before comparing, per-object scopes, a string is a key iff the next non-ws
+   char is ':') + the REFUSAL at CamtrackDoc.parse (the ParseException with the reference's own message,
+   the scan BEFORE the strict parse — the reference order) + the boot toast names the reason. PROOFS:
+   CamtrackDocTest 28/28 (3 new tests); the JS-Java differential parity 5030/5030 vectors (26 pinned + 4
+   tricky + 5000 fuzz, the reference extracted verbatim) + the zero-trust agent's own 86,515-vector
+   adversarial sweep, ZERO verdict differences; both shipped camdats + the writer's round-trip CLEAN
+   (LinkedHashMaps cannot hold duplicates).
+2. **tools #2 + #3 merged** (the verified W197 camtrack sync to v1.4.17 + its record) — then
+   **tools #4 — THE W205 DELTA CARRY**: the deployed camtrack.html to PoC 1e0cdf21 v1.4.18 (the W202 wave:
+   the W137 stream-CC7 law, the kind gate, the CLI weather domain, the SHUI cite refresh; 151+/40-,
+   byte-copy, md5-proven no repo adaptations). Gates: the wave's own gates run against the DEPLOYED copy
+   (cc7 22/0, cli-weather 5/0, ambient 8/8, stopfade 40/0, bedgain 5/0) + the standing battery (volserial
+   7/0, xa-align 6/0, w128_d3 21/0, w130 31/0, w154 PASS) + 5/5 script blocks parse. The stale draft #1
+   CLOSED (superseded twice over).
+3. **PoC #1066 — THE AMUSE1 ICU SMOKE ANCHOR'S Y SIGN** (the W205 fleet's one real data deviation): the
+   parasite smokeStage rows (steps 8/9) carried offYQ12 +224 while the engine anchors at
+   Math_SetSVectorFastSum(&ptr->field_20, 0, 0xFFF2, 20) (map6_s04_2.c:4000) — 0xFFF2 as s16 = -14 Q8,
+   the Q12 carry x16 = -224 (the MSB rows' own 0xFFD7 = -41 -> -656 proves the convention). The parasite
+   smoke column spawned 448 Q12 (~0.11 m) too high. ROOT CAUSE: the generator's hardcoded stage-1 follow
+   target (gen_driver_semantics.py) — the extractor's own comment documents the true SVECTOR form; the
+   sign was dropped in the hand-conversion. Fixed at the generator + the json/table regenerated (the
+   2-row delta) + the w197_vfxwire gate's B2 re-pinned to the TRUE law (the gate was written with the
+   same sign error). Gates: driver_semantics 46 ok/0 FAIL (incl. the byte-identical regen idempotence),
+   w197_vfxwire ALL PASS (incl. the E2E stage order).
+4. **PoC #1067 — THE W205 CITE REFRESH** (7 clusters, ~190 stale lines re-pointed; content landed riding
+   #1066's branch — the branch-tip race is recorded in the PR comment): the W203-B hum block's sub-cites
+   (the guard :511-514, volumeLeft :517, the scan :531-538/:540-543, audioPitch :550, convertedVol
+   :551-552, the balance :556-567, the clamps :577-585), the XABOOT mapmsg cites :695-699, the sewerRain
+   boot sites :7151-7153/:7178, the "fb74/fc48" phantom symbol -> func_8007FB94/FC48 + the :8817-8886
+   span (sh1_anm.c + sh1_playback_selfview.c), the vcStartCameraSystem boot writer (NOT vcInitVCSystem),
+   the vcAutoRenewal call :346, the UFO ring degrees {0,72.0,144.0,216.0,287.9} + the self-contradictory
+   static-rows comment, the map4_s05 :366-270/:324-351 cites, the map0_s00_2 feed gate :227 (4 sites),
+   and the cutscene_anim_status.json (the 144x :8817-8895 -> :8817-8886 provenance strings + the 10
+   case-label funccall cites +1 to the actual call lines + CHRC's floor write :390). All 10 funccall
+   re-points verified against the live decomp header.
+5. **wallpaper #368 + lively #79 — THE TWIN CARRIES to 6a6ec705** (riding #1066/#1067): 16 TUs
+   byte-copied + the NEW sh1_npc_footstep.h + sh1_main.c (wallpaper: the 12-line Android seam re-grafted
+   +12/-0 exact; lively: the 3-way merge, the LIVELY_PLAYER IPC seam preserved verbatim — 1838 added
+   lines, 1841 vs HEAD / 65 vs the old twin, 0 conflicts; the W143-era "1423-line" label corrected to
+   the measured 1838/1841). The law families: the W203 footsteps/hum/unconditional-status-write, the
+   W201 exits tail, the W199/W201 UFO/smoke holds, the XABOOT boot form, the W204 at-literals, the
+   snow_reset_switch live-stream arm, + the lively seam's envpair comment fix (1..7 not 1..8). PROOFS
+   (both twins): md5-identical TUs; android_host_compile ALL 4 GATES PASS (wallpaper); the -DLIVELY_PLAYER
+   full link rc=0 + IPC16 PASS + the audio-carry gate's same-8-honest-FAILs control (the twin is NOT the
+   regressor) (lively); the DRU0100/THRF9FD renders BYTE-IDENTICAL to PoC main's own build on matching
+   invocation forms (all three builds agree, 3/3 deterministic).
+
+THE FLEET (4 zero-trust agents on the carried families — audio, particles, cutscene/DMS, main/seams/UFO):
+zero law deviations, zero seam deviations, zero IPC drift, zero twin-integration gaps; the ONE data
+deviation (the ICU sign, fixed as #1066) + the cite clusters (fixed as #1067) + the fleet's own
+false-positive kills (the W203-B hum sub-cites' 2-8-line drift was cite-only; the "1423-line" seam label
+was a stale figure; the lively envpair comment off-by-one). The twins' carried files are byte-identical
+to PoC HEAD, so every finding was a PoC-side fix — the correct division.
+
+THE ERRATUM (process): #1067's content landed riding #1066's branch (the cite-refresh commit was made
+while still on the ICU branch; both PRs merged the same branch tip). Both commits verified in main by
+merge-base; the PR comment on #1066 records it. THE LAW stands: one branch per PR — branch BEFORE
+committing the next issue.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO
+FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY;
+VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
+THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
+PER PR; ENGLISH ONLY.**
+## SESSION W208 RECORD (2026-12-29, the AUTOMATED AUDIT AGENT run) — THE RANDOMIZED ACCURACY SWEEP: 12 PRs (#1088-#1099) + THE CLOSED-PR BRANCH CLEANUP
+
+THE MANDATE (the cron task): the auditing secondary agent — bug tester, stress tester, fixer and ACCURACY auditor; renderer and logic accuracy vs the decomp; one PR per issue; no false positives; no force pushes; randomized chunk order every run.
+
+THE SETUP: the commandments read (agents.md, live); the worklog tail + ALL open PRs triaged first (the 7 standing: #1082/#1083/#1084/#1070 + the #1004/#1005/#1006 do-not-merge drafts — none duplicated); the decomp re-cloned fresh at /home/z/my-project/silent-hill-decomp (ae9ba34) + swanstation (b3ba834); the audit order RANDOMIZED with a time-seed: sh1_ufo.c -> sh1_glass.c -> sh1_worldobj.c -> (sh1_math.c, sh1_raster.c, sh1_mapmsg.c, fog_poc.c, sh1_fx_pass.c, sh1_dms.c, ... the remainder of the 37-file game-logic shuffle remains for the next runs).
+
+THE WAVE (every finding audit-agented, then lead-verified LINE BY LINE against the live decomp, then — for the behavioral ones — blind-verified by an independent agent that never saw the PoC answer):
+1. **#1088 fix(ufo) — THE ENBAN TIM HALF-DECODE (HIGH, behavioral)**: tools/extract_ufo_tim.py's nibble loop ran `range(iw)` with iw = the DIM width in HALFWORDS (32) while the row slice takes iw*2 BYTES — texels u 64..127 of every row stayed 0 in the compiled-in g_ufoTimIdx (5478/16384 texel positions wrong, ALL in the right half): the fallback path (GLBs without SH1X.ufoTex EXTRAs) rendered half-width saucers (the right 50% = CLUT 0 = hole under ABR-1). Ground: ufo.c:145-148 (the full-width UVs 128..255), fs_queue.c:657/660, map6_s01_2.c:724. Fix: the loop bound + the REGENERATED header (byte-exact vs a from-scratch decode, 0/16384 both halves) + the w149 F6 gate widened range(32)->range(64) (the old gate was blind — differential-proven: old header + widened gate FAILs 2798 bytes, fixed header PASSes). The prior W187-E "verification" had re-run the extractor itself (circular).
+2. **#1089 docs(ufo)**: the MAP6_S01 ENBAN TIM-load cite was :725 (the ANIM load) — the TIM load is map6_s01_2.c:724; fixed in all 4 copies (scene cite, extractor docstring + emitted template, generated header hand-synced to the corrected template).
+3. **#1090 docs(ufo)**: the RNG comment called the LCG constants (1664525/1013904223) a "seed" — they are the multiplier/increment (rng.c:9).
+4. **#1091 docs(ufo)**: the stale kUfoEmitMap6S01 "kept for the --no-cutscene room model" claim — ufo_reset computes the ring for EVERY overlay-3 path (the room model included); only size/jitter/flags survive the copy.
+5. **#1092 fix(glass) — THE MAP0 CAFE BREAK TICK (MEDIUM, behavioral)**: GLASS_BREAK_EVENT_TICK_MAP0_S01 was 206, derived with the FLAT SECONDS the project itself deprecated (the same banner's W185 note for MAP7) AND omitting case 6's deterministic Event_WaitTimer(Q12(0.5f)) entirely (while counting case 10's identical wait). The grid re-derivation: 23+16+31+46+45+66 = 227 (the case-15 frame; Event_WaitTimer accumulates g_DeltaTimeRaw into stepData[1] which EVERY SysWork_StateStepIncrement resets — game.h:448-468 — so each wait is fresh; ramps 2040/2448 per tick on the dt=136 grid). BLIND-VERIFIED: an independent agent, decomp-only, derived 227 with the identical per-phase table + a tick-by-tick exact-integer simulation. The old 206 fired ~0.7 s early. The E6 census gate re-derived live (the old test asserted the same flat arithmetic the source used).
+6. **#1093 fix(glass) — THE 2ND-BREAK SPACING (MEDIUM, behavioral, stacked on #1092)**: GLASS_BREAK2_DTICKS was 53 — but case 15 has NO break (events :688-:697): it FALLS THROUGH into case 16, so the 115->146 ramp's update #1 runs ON the fire tick; update #52 at fire+51; the step-17 frame is fire+52. Found by the blind verifier's cross-check (a); lead-confirmed by direct read.
+7. **#1094 docs(glass)**: the header named the break host MapEvent_CafeCutscene — it is MapEvent_AirScreamerIntroCutscene (:577; CafeCutscene is the :140 event, no glass call).
+8. **#1095 docs(glass)**: three stale internal cites (r2_ratan2 def playback:1155 not 1045-1053; the call sites :476-477/:514 not :463-464/:501; the 273 stall dt is the vCount-1052 law, not the loose "V_BLANKS_MAX").
+9. **#1096 fix(worldobj) — triggerParam0 SIGN CLASS (LOW, latent law divergence)**: extracted `(signed char)` but the decomp field is the UNSIGNED q24_8 (map.h:372 + types.h:32) — TouchAabb's radius (param * Q12(0.25), events_main.c:122) must be 0..261120, never negative (raw >= 128 made an always-false row). Data-unreachable today (max tp0 on any TouchAabb point = 100; the 146-row decomp cross-ref has 0 >= 128) but the law now matches the typing; the angle paths were sign-invariant mod 4096 (verified).
+10. **#1097 docs(worldobj)**: the 6 PoC-side cite clusters re-drifted since the W152 pinning (mapdata.c +10, render.c +254) — all 10 lines re-pointed.
+11. **#1098 docs(worldobj)**: the Button gate names its other two engine operands now (disableButtonEvents = attackReceived != NO_VALUE, game_sys_states.c:197; Player_IsBusy) — structurally always-false stand-ins, previously undisclosed.
+12. **#1099 docs(worldobj)**: the W119 note's arithmetic example corrected (the old >>12 form gave 8 = ~2mm, not "~2 instead of ~2048"/"~0.5mm").
+
+GATES: builds 0 warnings on every branch; w149 ufo 77/5/6 (baseline-identical, F1-F6 PASS incl. the widened F6); w199 0 FAIL; w189 ALL PASS; envfx census E6a PASS live (253 / 227 / +52); w151 glass walk 12/12 + rng 9/9; w152 worldobj 12/12; worldobj census ALL PASS.
+
+THE HOUSEKEEPING: 22 excess branches from CLOSED PRs deleted (19 merged + the 3 reconciled: w198-cam-guard-zero/#1013, w207-incubus/#1071, w207-seedadv/#1072 — all 19 open PRs protected, verified programmatically); archival disposition comments posted on the closed-unmerged #1013/#1071/#1072. No open-PR branch touched. No force pushes anywhere.
+
+THE NEXT QUEUE (the remainder of THIS run's randomized shuffle, seed-fresh next run): sh1_math.c, sh1_raster.c, sh1_mapmsg.c, fog_poc.c, sh1_fx_pass.c, sh1_dms.c (13k lines — the standing enemy-AI/controller-arm families), sh1_mapdata.c, sh1_drool.c, sh1_billboard.c, ... (37 game-logic files total; the standing open PRs #1082/#1083/#1084/#1070 + the drafts untouched).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; ENGLISH ONLY.**
 
 ## SESSION W209 RECORD (2026-12-29) — THE RANDOMIZED ACCURACY SWEEP (3 CHUNKS AUDITED IN PARALLEL, 9 PRs #1104-#1112)
 
