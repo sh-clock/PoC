@@ -309,18 +309,20 @@ def layer_g():
         print("SKIP — no ER03FD room GLB staged (the standalone walk "
               "cannot boot)")
         return
-    env = dict(os.environ, FOGPOC_STEPTRACE="1")
+    # sh1_dms_step_trace gates on FOGPOC_CUTTRACE (sh1_dms.c:219-224) —
+    # the [steptrace] ladder lines are FOGPOC_STEPTRACE's own stderr form
+    env = dict(os.environ, FOGPOC_CUTTRACE="1")
     with tempfile.NamedTemporaryFile("w+", delete=False) as tf:
         try:
             r = subprocess.run(
                 [os.path.join(REPO, "fog_poc"), "--glb", room,
                  "--cutscene", "LAST3", "--cutscene-rate", "400"],
                 cwd=REPO, env=env, stdout=tf,
-                stderr=subprocess.STDOUT, timeout=280)
+                stderr=subprocess.STDOUT, timeout=420)
             tf.seek(0)
             out = tf.read()
         except subprocess.TimeoutExpired:
-            print("SKIP — the walk did not finish in 280s (the known "
+            print("SKIP — the walk did not finish in 420s (the known "
                   "message-wait class)")
             return
     ok(r.returncode == 0, "G1 the LAST3 walk runs", "rc=%d" % r.returncode)
@@ -328,10 +330,13 @@ def layer_g():
         ok("CONTROLLER-ARM" in out and "control write 2" in out,
            "G2 step 53 fires the controller-arm (control 2 -> the "
            "Incubus intro anim, status 2)")
+        ok("the control write 10" in out,
+           "G3 the walk END fires the law-2 master-default fold "
+           "(control 10 — the honest no-map)")
     else:
         print("SKIP G2 — the walk never passed step 53 (the headless "
               "message-wait class) — THE SPEC: once it does, "
-              "FOGPOC_STEPTRACE must show '[cutscene] step 53: NPC2 "
+              "FOGPOC_CUTTRACE must show '[cutscene] step 53: NPC2 "
               "CONTROLLER-ARM Incubus — the control write 2 + the "
               "state-entry anim status'")
     if not bos:
