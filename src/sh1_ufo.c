@@ -150,8 +150,9 @@
 /*   buffer    g_Particle_Buffer[MAP_PARTICLE_COUNT_MAX]: 300             */
 /*             (map1_s03.h:23), 250 (map4_s05.h:17), 200 (map5_s01.h:12,  */
 /*             map6_s01.h:22, map6_s02.h:19).                              */
-/*   RNG       the GLOBAL kernel RNG (main/rng.c LCG, seed 1664525 /      */
-/*             1013904223; Rng_Rand16 = Rand32 >> 17, rng.c:5-18) — the    */
+/*   RNG       the GLOBAL kernel RNG (main/rng.c LCG — the constants     */
+/*             are the multiplier 1664525 / increment 1013904223,        */
+/*             NOT a seed; Rng_Rand16 = Rand32 >> 17, rng.c:5-18) — the  */
 /*             same fixed-seed module stream stand-in as the fire/snow    */
 /*             (--ufo-seed). The draw consumes 4 draws per jittered quad   */
 /*             (x, y, z offsets + the polyV gen), 12 per particle.         */
