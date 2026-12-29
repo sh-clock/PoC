@@ -395,7 +395,12 @@ static int wobj_event_walk(const Sh1xMapData *md, int32_t posX,
          * CLICK — the port takes the synthesized click, the
          * FOGPOC_EVENT_BUTTON latch (the harness seam: set = the click
          * is present, the documented stand-in for Pad_ButtonClickedBind
-         * (action); unset = no pad = the old skip). The :182-191
+         * (action); unset = no pad = the old skip). The engine's OTHER
+         * two operands of the same gate (events_main.c:108-113) stay
+         * structurally always-false stand-ins (no attack-received /
+         * busy surface in the render engine): disableButtonEvents
+         * (= player->attackReceived != NO_VALUE, game_sys_states.c:197)
+         * and Player_IsBusy(). The :182-191
          * WorldEnv_IsWorldLit second gate stays unported (no flashlight/
          * lit-state surface in the render engine; the engine's own
          * post-fn0 world IS lit — Game_TurnFlashlightOn at fn0's case 0
