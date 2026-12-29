@@ -5909,46 +5909,64 @@ def main():
         # D_800F4805 past the last case label (state 4 matches no case —
         # the crossfade fold's own recorded chain). The row rides the
         # vial-branch driver (the branch's true-leg fn's OWN fn group —
-        # LAST3's func_800E514C) at step -1. The no-vial legs stay in the
-        # chain's charaArms DATA (the no-vial walk ends at the LAST5
-        # chain's own default — the master's default never runs there;
-        # the case-8 skip-path rows likewise) — the honest record, no
-        # fold.
+        # LAST3's func_800E514C) at step -1. The case-8 skip-path rows
+        # stay in the chain's charaArms DATA (the skip path is not
+        # walked) — the honest record, no fold.
+        # W212 (the poison-leg twin): the default's ELSE leg
+        # (func_800DFB74(&NPC_CHARA(4)), :5505 — the MonsterIncubator
+        # arm) folds the SAME way onto the branch's FALSE-leg driver —
+        # but the engine fires it at the FALSE walk's SEGMENT BOUNDARY,
+        # not its END: the no-vial master's case 3 runs the LAST5
+        # PRIMARY (func_800E70F0 — LAST5.DMS timeline 0..68) whose
+        # default bumps D_800F4805 to state 4 (no case 4 -> the
+        # master's default runs the NEXT TICK: the poison arm + the
+        # unfreeze + flag 577), and the CONTINUATION (func_800E7380,
+        # the timeline 69..301) is a LATER map event (func_800E3D18
+        # case 1, map_events.c:98 eventParam 5 — events [8]/[9]/[10]
+        # sit between). The port's LAST5 chain concatenates primary +
+        # continuation, so the row rides the PRIMARY's fn group
+        # (func_800E70F0 = LAST5 fg0) and the walk fires it at the
+        # fg0->fg1 SEGMENT BOUNDARY (sh1_dms.c's boundary hook — the
+        # same fnGroup keying; the walk-END fold keeps the LAST
+        # segment's rows).
         if ch.get("charaArms"):
             own = [g["fn"].split(":")[1]
                    for g in entry["fnGroups"]]
             for br in (ch.get("branches") or []):
-                if br.get("true") not in own:
-                    continue
-                for r in ch["charaArms"]:
-                    if r.get("machine") != ch.get("master"):
+                for leg in ("true", "false"):
+                    if br.get(leg) not in own:
                         continue
-                    if r.get("step") != -1:      # the default clause only
-                        continue
-                    if "else (of" in (r.get("guard") or ""):
-                        continue   # the no-vial leg — not this branch
-                    # the row must sit under THIS branch's own flag (the
-                    # master-default arms all carry the vial flag — the
-                    # 449-branch drivers LAST12/ENDAA/ENDAB never match)
-                    if not br.get("flag") or br.get("flag") not in (
-                            r.get("guard") or ""):
-                        continue
-                    fg = own.index(br["true"])
-                    folded = {"kind": "charaArm", "step": -1,
-                              "helper": r.get("helper", ""),
-                              "npc": r.get("npc", -1),
-                              "target": r.get("target", ""),
-                              "chara": r.get("chara", ""),
-                              "control": r.get("control", 0),
-                              "status": r.get("status", -1),
-                              "law": 2, "machine": r.get("machine", ""),
-                              "cite": r.get("cite", ""), "fn": br["true"],
-                              "fnGroup": fg,
-                              "overlay": entry["overlays"][0]
-                              if entry["overlays"] else None}
-                    if r.get("statusCite"):
-                        folded["statusCite"] = r["statusCite"]
-                    entry["charaArms"].append(folded)
+                    for r in ch["charaArms"]:
+                        if r.get("machine") != ch.get("master"):
+                            continue
+                        if r.get("step") != -1:  # the default clause only
+                            continue
+                        is_else = "else (of" in (r.get("guard") or "")
+                        if is_else == (leg == "true"):
+                            continue   # the true leg takes the if-form rows,
+                                       # the false leg the else-form rows
+                        # the row must sit under THIS branch's own flag
+                        # (the master-default arms all carry the vial
+                        # flag — the 449-branch drivers never match)
+                        if not br.get("flag") or br.get("flag") not in (
+                                r.get("guard") or ""):
+                            continue
+                        fg = own.index(br[leg])
+                        folded = {"kind": "charaArm", "step": -1,
+                                  "helper": r.get("helper", ""),
+                                  "npc": r.get("npc", -1),
+                                  "target": r.get("target", ""),
+                                  "chara": r.get("chara", ""),
+                                  "control": r.get("control", 0),
+                                  "status": r.get("status", -1),
+                                  "law": 2, "machine": r.get("machine", ""),
+                                  "cite": r.get("cite", ""), "fn": br[leg],
+                                  "fnGroup": fg,
+                                  "overlay": entry["overlays"][0]
+                                  if entry["overlays"] else None}
+                        if r.get("statusCite"):
+                            folded["statusCite"] = r["statusCite"]
+                        entry["charaArms"].append(folded)
         # W134-A7 (gap 1): the per-driver DMS-load flag pairs — the
         # sub-drivers' own guarded loads (func_800E62CC case 38's
         # ENDAA/ENDBA by EventFlag_449, func_800E4714 case 29's
