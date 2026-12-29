@@ -52,6 +52,45 @@
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
 
+/* W205: the cross-module stubs — sh1_dms.c's later-component extern
+ * families (the no-sh1_ufo.c / no-sh1_anm.c / no-selfview link law):
+ * (a) the W199 UFO cutscene block (sh1_dms.c:867-874, defined in
+ *     sh1_ufo.c — commit 2506fc0 added the walk's calls without these
+ *     stubs; the harness link broke at ld);
+ * (b) the W206 seed variants (sh1_anm_npc_set_status_seed / set_unlock,
+ *     sh1_dms.c:838-840, defined in sh1_anm.c);
+ * (c) the W206 lightcon carrier (sh1_cutscene_light_fixed_pose,
+ *     sh1_dms.c:7438, defined in sh1_playback_selfview.c).
+ * The signatures mirror the externs VERBATIM; the inert bodies keep this
+ * harness's own proof surface untouched. */
+void sh1_ufo_cutscene_hold(void) {}
+void sh1_ufo_cutscene_arm(int overlayIdx) { (void)overlayIdx; }
+void sh1_ufo_cutscene_spawn(int sizeQ12, int jitterQ12, int flagsMode,
+                            uint32_t mask) {
+    (void)sizeQ12; (void)jitterQ12; (void)flagsMode; (void)mask;
+}
+void sh1_ufo_cutscene_emitter_get(int idx, int32_t *x, int32_t *y,
+                                  int32_t *z) {
+    (void)idx; if (x) *x = 0; if (y) *y = 0; if (z) *z = 0;
+}
+void sh1_ufo_cutscene_emitter_set(int idx, int32_t x, int32_t y, int32_t z) {
+    (void)idx; (void)x; (void)y; (void)z;
+}
+int  sh1_ufo_cutscene_skip(int idx) { (void)idx; return 0; }
+int  sh1_ufo_cutscene_count(void) { return 0; }
+int32_t sh1_ufo_cutscene_ring_vy(int idx) { (void)idx; return 0; }
+void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
+                                 int seedFrom) {
+    (void)charaName; (void)packedStatus; (void)seedFrom;
+}
+void sh1_anm_npc_set_unlock(const char *charaName, int set) {
+    (void)charaName; (void)set;
+}
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot) {
+    (void)posQ12; (void)rotQ12; (void)hasRot;
+}
+
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
 int sh1_log_verbose(void) { return 0; }
