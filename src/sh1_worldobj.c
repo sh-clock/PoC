@@ -216,7 +216,7 @@ static int wobj_collide_facing(const Sh1xMapPoint *pt, int32_t posX,
 /* Event_CollideObbCheck (events_main.c:346-393, 0x80037C5C) — VERBATIM */
 static int wobj_collide_obb(const Sh1xMapPoint *pt, int32_t posX,
                             int32_t posZ) {
-    int tp0 = (int)(signed char)((pt->packed4 >> 16) & 0xFF);
+    int tp0 = (int)((pt->packed4 >> 16) & 0xFF);   /* q24_8 UNSIGNED (map.h:372) */
     int tp1 = (int)((pt->packed4 >> 24) & 0xFF);
     int shift8Field_7 = tp1 << 8;
     int32_t deltaX = posX - pt->x;
@@ -252,7 +252,7 @@ static int wobj_collide_obb(const Sh1xMapPoint *pt, int32_t posX,
 /* VERBATIM (the decompiled control flow, condition-for-condition).      */
 static int wobj_collide_obb_facing(const Sh1xMapPoint *pt, int32_t posX,
                                    int32_t posZ, int32_t rotYQ12) {
-    int tp0 = (int)(signed char)((pt->packed4 >> 16) & 0xFF);
+    int tp0 = (int)((pt->packed4 >> 16) & 0xFF);   /* q24_8 UNSIGNED (map.h:372) */
     int tp1 = (int)((pt->packed4 >> 24) & 0xFF);
     /* Q12_ANGLE_FROM_Q8(tp0) = tp0 << 4 (fixed_point.h)                  */
     int halfSinRotY = fx_div_fast(sh_sin_q12(rotYQ12), 2);
@@ -405,7 +405,7 @@ static int wobj_event_walk(const Sh1xMapData *md, int32_t posX,
             ev->mapPointIdx < (unsigned)md->nPoints
                 ? &md->points[ev->mapPointIdx] : NULL;
         if (!pt) continue;
-        int tp0 = (int)(signed char)((pt->packed4 >> 16) & 0xFF);
+        int tp0 = (int)((pt->packed4 >> 16) & 0xFF);   /* q24_8 UNSIGNED (map.h:372) */
         int tp1 = (int)((pt->packed4 >> 24) & 0xFF);
         int hit = 0;
         switch (tt) {

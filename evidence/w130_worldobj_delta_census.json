@@ -356,7 +356,7 @@
  "schema": "w130-worldobj-delta-census-1",
  "src": {
   "catalogRows": 518,
-  "decomp": "/home/z/my-project/repos/silent-hill-decomp",
+  "decomp": "/home/z/my-project/silent-hill-decomp",
   "law": "the per-room object spawn tables: WorldObject_Init / WorldObject_PoseInit / WorldObject_PlacementInit / WorldObject_PosePositionInit (include/maps/common/shared.h:448-486: Init 6 numeric args, PlacementInit/PosePositionInit 3, PoseInit 6 no-name), WorldObject_ModelNameSet + WorldObjects_CommonAdd; the emission catalogs tools/ipd2gltf.py _PROP_ANIMS (the animated set) + _STATIC_WORLD_OBJECTS (the scenery set)",
   "sitesByKind": {
    "CommonAdd": 145,
