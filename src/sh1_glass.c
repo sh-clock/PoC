@@ -192,14 +192,32 @@
  *             +Q12(15)/s), the case-10 jump to 53 + Event_WaitTimer
  *             (Q12(1.5f)) (:651-655), 53 -> 75 (case 12 :663,
  *             +Q12(15)/s), the case-13 jump to 76 (:675) and 76 -> 115
- *             (case 14 :680, +Q12(18)/s): 11/15 + 15/15 + 22/15 +
- *             39/18 s + 1.5 s = 6.8667 s = 206 ticks; break 2 (step 17
- *             :701) at timer 146 = 53 ticks later. The two player-paced
- *             message steps (5 :627 / 7 :635) sit INSIDE the chain
- *             (cases 5-8, after the 26->37 ramp, before the 37->52
- *             ramp) and are excluded (event-internal I/O). */
+ *             (case 14 :680, +Q12(18)/s). W208 (grid re-derivation, the
+ *             same law as MAP7's 253): every phase counts on the
+ *             engine's own Q12 frame grid (g_DeltaTime = 136; the ramps
+ *             advance Q12_MULT_PRECISE(136, Q12(v)) = 2040 / 2448 Q12
+ *             units per tick, the MIN cap lands the >= target on the
+ *             ceil tick; Event_WaitTimer (:631/:651) accumulates
+ *             g_DeltaTimeRaw into sysStateStepData[1] — which every
+ *             SysWork_StateStepIncrement RESETS, game.h:448-468 — and
+ *             completes when acc > delay): case 4 ceil(45056/2040) = 23,
+ *             case 6's Event_WaitTimer(Q12(0.5f)) (:631 — a DETERMIN-
+ *             ISTIC wait the old flat-seconds form omitted entirely)
+ *             2048//136+1 = 16, case 9 ceil(61440/2040) = 31, case 10's
+ *             Event_WaitTimer(Q12(1.5f)) 6144//136+1 = 46, case 12
+ *             ceil(90112/2040) = 45, case 14 ceil(159744/2448) = 66 —
+ *             23+16+31+46+45+66 = 227: the case-15 frame IS tick 227
+ *             (the sum itself — the phases are contiguous from the
+ *             chain's tick 0 and each phase's completion tick carries
+ *             the increment; the old 206 was the flat seconds-grid
+ *             11/15+15/15+22/15+39/18+1.5 s x 30, 21 ticks early);
+ *             break 2 (step 17 :701) at timer 146 = 53 ticks later. The
+ *             two player-paced message steps (5 :627 / 7 :635) sit
+ *             INSIDE the chain (cases 5-8, after the 26->37 ramp,
+ *             before the 37->52 ramp) and are excluded (event-internal
+ *             I/O). */
 #define GLASS_BREAK_EVENT_TICK_MAP7_S01 253
-#define GLASS_BREAK_EVENT_TICK_MAP0_S01 206
+#define GLASS_BREAK_EVENT_TICK_MAP0_S01 227
 #define GLASS_SEED_DEFAULT     1u
 
 /* the decomp's fixed-point macros, verbatim (fixed_point.h / arithmetic.h) */
@@ -608,7 +626,7 @@ static float   g_glassAt[3];               /* glTF metres                       
 static int glass_event_tick(const Glass *G) {
     /* W117: the overlay's own break-event clock — MAP7_S01 the Nowhere
      * window (func_800D8FF8 step 6, 253 ticks), MAP0_S01 the cafe
-     * (MapEvent_AirScreamerIntroCutscene step 15, 206 ticks); the
+     * (MapEvent_AirScreamerIntroCutscene step 15, 227 ticks); the
      * derivation is the banner's verbatim arithmetic (W185: both
      * re-derived — the cafe's Q12(26.0f) head start, the Nowhere
      * window's 44-frame beat cycles on the dt=136 grid). */
