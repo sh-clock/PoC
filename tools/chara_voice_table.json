@@ -31,7 +31,7 @@
        "driver": "MapEvent_CafeCutscene case 22: the call follows Event_CharaAnimCmdExecute(&cybilChara, 7) at :304; Cybil spawned at :40 (Chara_Spawn(Chara_Cybil, ...))",
        "dms": "CAFE.DMS",
        "cutscene": "CAFE",
-       "at": 159.5
+       "at": 159.0
       }
      ],
      "cites": [
@@ -63,7 +63,9 @@
       {
        "cite": "src/maps/map7_s03/map7_s03_3.c:6878",
        "driver": "func_800E62CC case 36: the block stages func_800E9260(Chara_EndingCybil, 4) / func_800E9444(Chara_EndingCybil, g_SysWork.npcs) (attribution: the staged chara)",
-       "dms": null
+       "dms": null,
+       "cutscene": "LAST4",
+       "at": 975.0
       }
      ],
      "cites": [
@@ -36469,12 +36471,14 @@
        "driver": "func_800D7A60 (NURSE2, the Lisa death cutscene) case 10; Chara_Spawn(Chara_BloodyLisa) at :415; the DMS actor roster is HERO+BLS (:554-555)",
        "dms": "NURSE2.DMS",
        "cutscene": "NURSE2@MAP7_S01",
-       "at": 101.3
+       "at": 104.0
       },
       {
        "cite": "src/maps/map7_s02/map7_s02_2.c:619",
        "driver": "func_800DAA4C (NURSE2@MAP7_S02) case 10; Chara_Spawn(Chara_BloodyLisa) at :549",
-       "dms": "NURSE2.DMS"
+       "dms": "NURSE2.DMS",
+       "cutscene": "NURSE2@MAP7_S02",
+       "at": 104.0
       }
      ],
      "cites": [
@@ -37568,7 +37572,9 @@
       {
        "cite": "src/maps/map7_s03/map7_s03_3.c:6314",
        "driver": "func_800E514C case 30: the call block stages func_800E9260(Chara_Incubator, 3) + func_800E9444(Chara_Incubator, &NPC_CHARA(4)) (attribution: the staged chara)",
-       "dms": null
+       "dms": null,
+       "cutscene": "LAST3",
+       "at": 313.0
       }
      ],
      "cites": [
@@ -37606,7 +37612,9 @@
       {
        "cite": "src/maps/map7_s03/map7_s03_3.c:6647",
        "driver": "func_800E62CC case 3: the preload (:6642) follows func_800E9260(Chara_BloodyIncubator, 5) (attribution: the staged chara)",
-       "dms": null
+       "dms": null,
+       "cutscene": "LAST4",
+       "at": 24.0
       }
      ],
      "cites": [
@@ -37640,7 +37648,7 @@
        "driver": "func_800E787C (ENDAB.DMS scene) case 6: func_800E9260(Chara_BloodyIncubator, 5) at the scene head (attribution: the staged chara)",
        "dms": "ENDAB.DMS",
        "cutscene": "ENDAA",
-       "at": 69.0
+       "at": 68.0
       }
      ],
      "cites": [
