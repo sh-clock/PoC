@@ -20063,3 +20063,83 @@ THE CORPUS RE-RIP (LAUNCHED, IN FLIGHT AT CUTOFF — 162+/493 rooms, ~8/min with
 THE 5-BRANCH FLEET (IN FLIGHT AT CUTOFF; branches NOT yet pushed — if absent from origin the work is LOST, relaunch from the handoff briefs): **w207-last5** (the god-birth finale: the MonsterIncubator spawn/anim + the lightning state wiring + the visibility windows), **the census harness** (harnesses repo: the all-44-cutscene coverage detector — msg/dialogue/sfx/anim fired vs the tables, the never-end + hang detectors), **w207-arrows** (the five controller-arm helpers — the bosses' ONLY finale anim drivers, the "default animations playing" root cause), **the twin carries** (wallpaper + lively: the W206/W207 engine TUs + the new generated headers into their build lists), + **#1070's finishing checklist** posted on the PR.
 
 **THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
+
+## SESSION W205 RECORD (2026-12-28, the AutomatedCodeAuditor cron session — recovered post-recycle; the W206/W207 sessions ran concurrently) — THE TWIN-SYNC WAVE: BOTH C TWINS TO PoC 6a6ec705, THE JAVA DUP-KEY REFUSAL, THE ICU ANCHOR SIGN FIX, THE CITE REFRESH (8 PRs across 4 repos)
+
+THE MANDATE (Job 587966): the sequential workflow — commandments + worklog tail + open-PR state first
+(the twins mapped at PoC 147c4ea1 v33.359 = the W197 vintage, 135 commits behind; the tools repo's W197
+sync PRs #2/#3 still OPEN), the randomized chunk order (drawn: wallpaper-java-dupkey → camtrack delta →
+wallpaper/lively audio/particles/main/cutscene carries), the parallel zero-trust fleet, one PR per
+verified issue, no false positives, decomp cites in every PR, never force push.
+
+THE WAVE (all merged):
+1. **wallpaper #367 — THE V45 DUP-KEY REFUSAL AT CamtrackDoc.parse** (the endorsed W146-V follow-up, open
+   since the W146 deferral): the engine's mini parser is FIRST-wins on duplicate keys (the member loop
+   sh1_json.c:208-234; jpush :48-61 appends without de-dup; jget :353-359 returns the first match) while
+   the Android editor's Java parser mirrored JS JSON.parse LAST-wins — a hand-edited camdat with a
+   duplicated key silently previewed a DIFFERENT track than the engine boots. The fix mirrors the
+   reference editor's V45 law exactly: CamtrackJson.duplicateKey (the textual scanner twin — escape-aware,
+   backslash-uXXXX DECODED before comparing, per-object scopes, a string is a key iff the next non-ws
+   char is ':') + the REFUSAL at CamtrackDoc.parse (the ParseException with the reference's own message,
+   the scan BEFORE the strict parse — the reference order) + the boot toast names the reason. PROOFS:
+   CamtrackDocTest 28/28 (3 new tests); the JS-Java differential parity 5030/5030 vectors (26 pinned + 4
+   tricky + 5000 fuzz, the reference extracted verbatim) + the zero-trust agent's own 86,515-vector
+   adversarial sweep, ZERO verdict differences; both shipped camdats + the writer's round-trip CLEAN
+   (LinkedHashMaps cannot hold duplicates).
+2. **tools #2 + #3 merged** (the verified W197 camtrack sync to v1.4.17 + its record) — then
+   **tools #4 — THE W205 DELTA CARRY**: the deployed camtrack.html to PoC 1e0cdf21 v1.4.18 (the W202 wave:
+   the W137 stream-CC7 law, the kind gate, the CLI weather domain, the SHUI cite refresh; 151+/40-,
+   byte-copy, md5-proven no repo adaptations). Gates: the wave's own gates run against the DEPLOYED copy
+   (cc7 22/0, cli-weather 5/0, ambient 8/8, stopfade 40/0, bedgain 5/0) + the standing battery (volserial
+   7/0, xa-align 6/0, w128_d3 21/0, w130 31/0, w154 PASS) + 5/5 script blocks parse. The stale draft #1
+   CLOSED (superseded twice over).
+3. **PoC #1066 — THE AMUSE1 ICU SMOKE ANCHOR'S Y SIGN** (the W205 fleet's one real data deviation): the
+   parasite smokeStage rows (steps 8/9) carried offYQ12 +224 while the engine anchors at
+   Math_SetSVectorFastSum(&ptr->field_20, 0, 0xFFF2, 20) (map6_s04_2.c:4000) — 0xFFF2 as s16 = -14 Q8,
+   the Q12 carry x16 = -224 (the MSB rows' own 0xFFD7 = -41 -> -656 proves the convention). The parasite
+   smoke column spawned 448 Q12 (~0.11 m) too high. ROOT CAUSE: the generator's hardcoded stage-1 follow
+   target (gen_driver_semantics.py) — the extractor's own comment documents the true SVECTOR form; the
+   sign was dropped in the hand-conversion. Fixed at the generator + the json/table regenerated (the
+   2-row delta) + the w197_vfxwire gate's B2 re-pinned to the TRUE law (the gate was written with the
+   same sign error). Gates: driver_semantics 46 ok/0 FAIL (incl. the byte-identical regen idempotence),
+   w197_vfxwire ALL PASS (incl. the E2E stage order).
+4. **PoC #1067 — THE W205 CITE REFRESH** (7 clusters, ~190 stale lines re-pointed; content landed riding
+   #1066's branch — the branch-tip race is recorded in the PR comment): the W203-B hum block's sub-cites
+   (the guard :511-514, volumeLeft :517, the scan :531-538/:540-543, audioPitch :550, convertedVol
+   :551-552, the balance :556-567, the clamps :577-585), the XABOOT mapmsg cites :695-699, the sewerRain
+   boot sites :7151-7153/:7178, the "fb74/fc48" phantom symbol -> func_8007FB94/FC48 + the :8817-8886
+   span (sh1_anm.c + sh1_playback_selfview.c), the vcStartCameraSystem boot writer (NOT vcInitVCSystem),
+   the vcAutoRenewal call :346, the UFO ring degrees {0,72.0,144.0,216.0,287.9} + the self-contradictory
+   static-rows comment, the map4_s05 :366-270/:324-351 cites, the map0_s00_2 feed gate :227 (4 sites),
+   and the cutscene_anim_status.json (the 144x :8817-8895 -> :8817-8886 provenance strings + the 10
+   case-label funccall cites +1 to the actual call lines + CHRC's floor write :390). All 10 funccall
+   re-points verified against the live decomp header.
+5. **wallpaper #368 + lively #79 — THE TWIN CARRIES to 6a6ec705** (riding #1066/#1067): 16 TUs
+   byte-copied + the NEW sh1_npc_footstep.h + sh1_main.c (wallpaper: the 12-line Android seam re-grafted
+   +12/-0 exact; lively: the 3-way merge, the LIVELY_PLAYER IPC seam preserved verbatim — 1838 added
+   lines, 1841 vs HEAD / 65 vs the old twin, 0 conflicts; the W143-era "1423-line" label corrected to
+   the measured 1838/1841). The law families: the W203 footsteps/hum/unconditional-status-write, the
+   W201 exits tail, the W199/W201 UFO/smoke holds, the XABOOT boot form, the W204 at-literals, the
+   snow_reset_switch live-stream arm, + the lively seam's envpair comment fix (1..7 not 1..8). PROOFS
+   (both twins): md5-identical TUs; android_host_compile ALL 4 GATES PASS (wallpaper); the -DLIVELY_PLAYER
+   full link rc=0 + IPC16 PASS + the audio-carry gate's same-8-honest-FAILs control (the twin is NOT the
+   regressor) (lively); the DRU0100/THRF9FD renders BYTE-IDENTICAL to PoC main's own build on matching
+   invocation forms (all three builds agree, 3/3 deterministic).
+
+THE FLEET (4 zero-trust agents on the carried families — audio, particles, cutscene/DMS, main/seams/UFO):
+zero law deviations, zero seam deviations, zero IPC drift, zero twin-integration gaps; the ONE data
+deviation (the ICU sign, fixed as #1066) + the cite clusters (fixed as #1067) + the fleet's own
+false-positive kills (the W203-B hum sub-cites' 2-8-line drift was cite-only; the "1423-line" seam label
+was a stale figure; the lively envpair comment off-by-one). The twins' carried files are byte-identical
+to PoC HEAD, so every finding was a PoC-side fix — the correct division.
+
+THE ERRATUM (process): #1067's content landed riding #1066's branch (the cite-refresh commit was made
+while still on the ICU branch; both PRs merged the same branch tip). Both commits verified in main by
+merge-base; the PR comment on #1066 records it. THE LAW stands: one branch per PR — branch BEFORE
+committing the next issue.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO SHIPPING; NO
+FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY;
+VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
+THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
+PER PR; ENGLISH ONLY.**
