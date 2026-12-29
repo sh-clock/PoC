@@ -20215,6 +20215,81 @@ FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCU
 VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
 THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
 PER PR; ENGLISH ONLY.**
+
+## SESSION W208 RECORD (2026-12-29) — THE RESUME WAVE: 2 SALVAGES LANDED + THE HALLWAY VERDICT + THE MAIN-REGRESSION FIX + THE TWIN-SWAP FAMILY (4 PRs #1133-#1136)
+
+THE SESSION SHAPE (a server shutdown mid-fleet; the sandbox wiped TWICE — the repos,
+the worktrees, and the 13-room corpus re-rip were all lost; the CDN re-staged: all 47
+VIN BINs + the ANIM DMS fixtures. Parallel agent launches FAILED in this environment —
+context-deadline on every multi-launch; the fleet ran SEQUENTIALLY instead. Two dead
+agents' uncommitted worktrees were salvaged: the glassfx agent finished + pushed before
+the shutdown; the spawnmap agent died at the 200-turn limit with the full +868-line
+implementation uncommitted — recovered + coordinator-verified + shipped).
+
+THE PR WAVE (all laws re-read live at decomp rev ae9ba34f; every gate run on the branch;
+pristine-main discriminators proven where behavioral):
+1. **#1135 GLASSFX OPEN**: the glass-crash SFX family — the named-const
+   Sfx_WithFlagsPlay positions the W155 inline-literal pattern silently DROPPED (38
+   rows: CAFE2's glass pair, the DRIVR clock twins, AQSH1/HP1F03 doors, incl. the
+   BIN-only D_800D2530 read from MAP3_S00.BIN at VA-0x800C9578) + the exact Q12
+   truncation (3276 not 3277) + the DRIVR cooldown clock VERBATIM (seed Q12(0.3f),
+   re-arm Q12(1.2f), the <0 clamp) + the embed's sfxPoses field (the W164 arm-2
+   suppression was a NO-OP — the W123 double-fire class: LOCKER/SIP/KITCHEN1/
+   GARAGE1/CAFE/HP1F03 ids). ONE REFUTATION: AQRM 1540 (an SD_Call row, not a member).
+   Gate 78 PASS / pristine main 39 FAIL; the DRIVR cadence + BIN-read doors E2E ran
+   LIVE.
+2. **#1134 HALLWAY OPEN**: the owner's `Lack of transparency - HALLWAY cutscene`
+   AUDITED — **THE VERDICT: the chain is ALREADY WIRED on main** (the timer_C6
+   lighting-input dim + the file-shipped Additive blend + the WorldGfx_-
+   CharaModelTransparentSet toggle + the player-hide gate; every cite live:
+   map7_s02_2.c:2145/:2163/:2195-2202, draw.c:1250-1292, dahlia.c:37-40/:458-460,
+   chara_file_infos.c:38/:43). The gate (42 PASS) includes the LIVE HALLWAY.DMS
+   walk: both ghosts ramp 0->1.0 at 0.25/s, the cap cross fires the reset + END.
+   The real defect found: the w161 harness's inert UFO stubs -> the REAL
+   sh1_ufo.c include (the W204 w156 law).
+3. **#1133 W156-DEDUP OPEN**: A MAIN-BRANCH REGRESSION found mid-wave — three merges
+   (#1083 W205 + #1116 W212 + the W206-era lightcon seam) each landed their own copy
+   of the cross-module stub family into w156_counter_walk_harness.c: THREE
+   redefinition errors at compile, FOUR gates red on main. Fixed by keeping the
+   #1116 recording form (the W212 AnimLock E2E asserts on it) + deleting the W205
+   duplicate trio. Gate 6/6; the live HSPTL2+UFO5 walk legs re-run green (6 ok 0
+   FAIL).
+4. **#1136 SPAWNMAP OPEN**: the god-birth twin-swap family — func_800E9498/94AC
+   (map7_s03_3.c:8092-8100, the header.c:152 default, arms :5454/:5504, restores
+   :5316/:7096) + the Incubus helper-dispatch rows (2/3/4/5 -> 2/4/8/8; the direct
+   model.anim.status writes the ANIM_CALL regex never matched) + the honest
+   no-maps (12/13 guarded; MonsterIncubator's single :468 write). The twin state
+   survives segments (boot-only reset). Gate 25/25; regen raw-identical.
+
+THE ENV FINDINGS (for the record):
+- The w206_incubus C1/C2 + w207_arrows F4 regen-compare legs are PROVENANCE-PATH-
+  SENSITIVE (no #1051 normalization — proven byte-identical when normalized; the
+  same fix driver_semantics_test #11 got in W206. A FOLLOW-UP PR SHOULD CARRY IT
+  — it false-FAILs on any machine whose decomp/rip paths differ from the committer's).
+- The rip layout law: the BINs live under sh1_assets/VIN/ (the generators join
+  rip_root/VIN/MAP*.BIN — a bare BINs-at-root staging makes the generators
+  silently read ov.bin=None and CRASH in map_messages).
+
+THE NEXT QUEUE (the honest remains, largest first):
+1. THE BLOOD/FIRE VFX FRONT (never launched this session — the owner's missing-VFX
+   bug's visual half; the W178 CS-P_particles.md census is the starting map: the
+   engine's Particle_EnvironmentSet families + the drivers' fire/blood calls vs the
+   port's semBlood* (82 hits — which law?) + the render side).
+2. THE LAST5 LIGHTNING/VISIBILITY WINDOWS (the #1118 poison-arm covered ONE piece;
+   the lightning state wiring + the finale visibility/culling windows remain).
+3. The sfxPoses ENGINE-STATE positions (the &NPC_CHARA(n).position class — AMUSE2
+   1625/1624, the door drivers' &g_WorldObject_Door.position, map7_s03_3 func_800E514C).
+4. The corpus-wide re-embed roll-out (the sfxPoses field is additive — the D6
+   recipe) + the corpus re-rip itself (closes the E2E fixture SKIPs).
+5. The provenance-normalization follow-up (the w206_incubus/arrows gates).
+6. The :5454/:5504 arm-site coverage question (the master's spawn-chain bodies
+   outside the walk-fn sweep — the god-birth no-vial arm's reach).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER
+FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD;
+RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY
+EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ENGLISH ONLY.**
 ## SESSION W208 RECORD (2026-12-29, the AUTOMATED AUDIT AGENT run) — THE RANDOMIZED ACCURACY SWEEP: 12 PRs (#1088-#1099) + THE CLOSED-PR BRANCH CLEANUP
 
 THE MANDATE (the cron task): the auditing secondary agent — bug tester, stress tester, fixer and ACCURACY auditor; renderer and logic accuracy vs the decomp; one PR per issue; no false positives; no force pushes; randomized chunk order every run.
