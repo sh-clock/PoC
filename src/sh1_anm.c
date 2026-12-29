@@ -3441,7 +3441,9 @@ void sh1_anm_npc_state_apply(const char *charaName, int controlState) {
  * gate anim.c:267/332/387/451 passes on Visible). The corpus rows:
  * map4_s04_2.c:498/:503 (HSPTL5, Lisa), map6_s04_2.c:2263/:2268 (the
  * func_800E2950 driver — not in the port corpus), map7_s03_3.c:5753/:5761
- * (the LAST12 prelude, EndingCybil). */
+ * (the LAST12 prelude, EndingCybil), map4_s01_2.c:969/:974/:1019/:1029
+ * (AQRM fn1, Cybil — the W212 rows), map3_s00_2.c:177/:182 (HP1F03,
+ * Kaufmann — the W212 rows). */
 void sh1_anm_npc_set_unlock(const char *charaName, int set) {
     if (!charaName || !charaName[0]) return;
     int row = -1;
@@ -3680,7 +3682,18 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         int incPrevIdx = -1;
         if (!c->isPlayer) {
             const char *rowNm = sh1_anm_row_name(c, inst->idRow);
-            if (rowNm && strcmp(rowNm, "Incubus") == 0)
+            /* W207's liveness gate (credited from the #1071 variant):
+             * the tables are the MAP7_S03 OVERLAY's own .data — an
+             * Incubus-named row booted under a different overlay's
+             * compile would read a table the engine never loads there;
+             * no overlay known -> run (the row identity + the finale's
+             * own charaId binding still gate; the weather family's
+             * binding law, sh1_rain.c). */
+            int incOvOk = !(g_anmHostScene &&
+                           g_anmHostScene->sh1x.envOverlay[0]) ||
+                          !strcmp(g_anmHostScene->sh1x.envOverlay,
+                                  "MAP7_S03");
+            if (rowNm && strcmp(rowNm, "Incubus") == 0 && incOvOk)
                 incPrevIdx = anm_incubus_sfx_prev(inst);
         }
         /* 2. the ANM playback (Anim_CharaUpdate per tick — the anim runs

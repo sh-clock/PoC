@@ -654,6 +654,20 @@ def emit_w2a(out, tab, files, anim):
                # fires at the End tick, not the step's entry
                )
     out.append("  char target[12]; } Sh1SemCState;")
+    # W207 (ARROWS): THE CONTROLLER-ARM ROWS — the five boss-arm helpers
+    # (incubus.c:26-63 + monster_incubator.c:404-428): the ending
+    # master's + the LAST3/LAST4 case bodies' boss-ARM writes. control =
+    # the controlState word the helper writes (stateStep=0); status =
+    # the controller's OWN state-entry anim write where one exists
+    # (Incubus 2 -> ANIM_STATUS(IncubusAnim_1,false)=2, 3 ->
+    # ANIM_STATUS(IncubusAnim_2,false)=4 — incubus.c:214/:227, the RAW
+    # status writes; -1 = the honest no-map: control 10 hands to 11 with
+    # no write, the incubator's 2/4 write no anim at entry); target =
+    # the NPC slot; chara = the helper's own controller family (the
+    # engine's slot chara). step -1 = the law-2 chain-master fold (the
+    # master's default-clause vial arm fired at the walk END).
+    out.append("typedef struct { int16_t step, fnGroup, control, status;"
+               " char target[12]; char chara[24]; } Sh1SemCCharaArm;")
     out.append("typedef struct { int16_t step, fnGroup, kind;"
                " int8_t rosterShared, hasPos;"
                " int32_t xQ12, zQ12, rotYQ312; int16_t stateStep;"
@@ -726,8 +740,21 @@ def emit_w2a(out, tab, files, anim):
     # flags) (sfx.c:151-204). xQ12/yQ12/zQ12 = the Q12_VECTOR3 source
     # position (q19_12); volQ8 = the q23_8 volume; flags = the SfxFlag
     # bitmask (sfx.h:9-12).
+    # W208 (the glass-crash salvage): the named-const positions ride the
+    # same family — the extractor resolves the const (the #define macro /
+    # the const VECTOR3 initializer / the overlay-BIN bytes at VA -
+    # 0x800C9578) and the rows carry the EXACT Q12 ints (xQ12 from the
+    # JSON when present; the W155 inline rows keep the float*4096 path).
+    # intervalQ12/phaseQ12: the DRIVR cooldown-repeat law (the engine's
+    # `if (*var_s0 == 0) { SFX; *var_s0 = Q12(1.2f); } else { *var_s0
+    # -= g_DeltaTime; ... }` countdown, map7_s01_2.c:1691-1704 + the
+    # map7_s02 twin :2777-2794) — interval 0 = the once form (fire at the
+    # step entry); interval > 0 = the cooldown form: phaseQ12 seeds the
+    # countdown at the fn's case 0 (`D_800E1690.field_2 = Q12(0.3f)`,
+    # :1682) and the walk's per-tick hook re-fires every interval.
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags; }"
+               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags;"
+               " int16_t intervalQ12, phaseQ12; }"
                " Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
@@ -933,6 +960,25 @@ def emit_w2a(out, tab, files, anim):
     out.append("                 int32_t offXQ12, offYQ12, offZQ12; }")
     out.append("    Sh1SemCSmokeStage;")
 
+    out.append("/* W207 (ENDSNOW): THE CUTSCENE WEATHER ROWS -- the END")
+    out.append(" * family's pre-switch Particle_EnvironmentSet(2,127) + the")
+    out.append(" * per-tick WeatherParticle_SystemUpdate(0, mapIdx, steps !=")
+    out.append(" * N) window (map7_s03_3.c:7258-7266 ENDAA step 31 / :7665-")
+    out.append(" * 7673 ENDBA step 8 -- the endings map's ONLY weather path:")
+    out.append(" * GameState_InGame_Update skips the per-tick update for")
+    out.append(" * MapIdx_MAP7_S03, game_sys_states.c:166-169) + RSU's own")
+    out.append(" * recipe switches (map6_s00.c:184-186 case 0 the FULL")
+    out.append(" * switch + the D0B18(6) snow->rain cross-fade, :236-237")
+    out.append(" * case 10 + :303-304 default the INSTANT rain pair). form:")
+    out.append(" * 0 = envSet(arg0,arg1), 1 = sysUpdate, 2 = target(arg0)")
+    out.append(" * the D0B18 cross-fade; repeat 0 = the step-entry one-shot,")
+    out.append(" * 1 = the per-tick >= stepGe window (arg3 = step != stepGe);")
+    out.append(" * overlay = the driver fn's compile overlay (the family")
+    out.append(" * binding -- the engine's driver runs only on its map). */")
+    out.append("typedef struct { int16_t step, fnGroup, form, arg0, arg1,")
+    out.append("                 stepGe, repeat; const char *overlay; }")
+    out.append("    Sh1SemCWeather;")
+
     out.append("/* W199 (the UFO spawn audit): THE PER-FRAME SAUCER ROWS --")
     out.append(" * the five Channeling-Stone drivers' Particle_UfoSpawn")
     out.append(" * sites (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so")
@@ -1087,6 +1133,11 @@ def emit_w2a(out, tab, files, anim):
         rows["states"] = _dedupe(e.get("charaStates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "target", "state"]))
+        # W207 (ARROWS): the controller-arm rows
+        rows["charaArms"] = _dedupe(e.get("charaArms") or [],
+                                    lambda r: _rowkey(
+                                        r, ["fnGroup", "step", "target",
+                                            "helper", "control", "status"]))
         rows["spawns"] = _dedupe(e.get("spawns") or [],
                                   lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "chara", "kind"]))
@@ -1233,7 +1284,9 @@ def emit_w2a(out, tab, files, anim):
         rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "sfxId", "x", "y",
-                                                         "z", "volQ8"]))
+                                                         "z", "volQ8",
+                                                         "intervalQ12",
+                                                         "phaseQ12"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -1580,6 +1633,25 @@ def emit_w2a(out, tab, files, anim):
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "stage"]))]
 
+        # W207 (ENDSNOW): the cutscene weather rows -- the END family's
+        # EnvironmentSet/SystemUpdate pair + RSU's recipe switches (the
+        # cites in the Sh1SemCWeather block). Per-STEP rows keyed
+        # (fnGroup, step, form, args); form 0 envSet / 1 sysUpdate / 2
+        # target, repeat 1 = the per-tick >= stepGe window, overlay = the
+        # driver fn's compile overlay (the family binding).
+        rows["weathers"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "form": {"envSet": 0, "sysUpdate": 1,
+                      "target": 2}.get(r.get("form", ""), 0),
+             "arg0": r.get("arg0", 0), "arg1": r.get("arg1", 0),
+             "stepGe": r.get("stepGe", -1),
+             "repeat": 1 if r.get("repeat") == "tick" else 0,
+             "overlay": r.get("overlay", "")}
+            for r in _dedupe(e.get("weathers") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "form", "arg0", "arg1",
+                                                   "stepGe"]))]
+
         # W199 (the UFO spawn audit): the per-frame saucer rows -- the
         # spawn args + the emitter count + the tail flag (the full row
         # identity; the dedupe key mirrors the runtime loader's)
@@ -1707,6 +1779,13 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("state", 0), r.get("playbackGate", 0),
                          r.get("target", "PLAYER")))
+    # W207 (ARROWS): the controller-arm rows
+    emit_rows("Sh1SemCCharaArm", "k_semCCharaArms",
+              [r for n in sem_rows for r in sem_rows[n]["charaArms"]],
+              '{ %d, %d, %d, %d, "%s", "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("control", 0), r.get("status", -1),
+                         r.get("target", ""), r.get("chara", "")))
     # W188+W187 (the union): the engine's Chara_Spawn writes
     # (spawn.c:35-127) — the position trio (spawn.c:111-115:
     # posX/posZ/rotY; the load/fsimage kinds carry no position -- the
@@ -1903,14 +1982,19 @@ def emit_w2a(out, tab, files, anim):
 
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
-                         int(round((r.get("x") or 0.0) * 4096.0)),
-                         int(round((r.get("y") or 0.0) * 4096.0)),
-                         int(round((r.get("z") or 0.0) * 4096.0)),
+                         (r["xQ12"] if r.get("xQ12") is not None
+                          else int(round((r.get("x") or 0.0) * 4096.0))),
+                         (r["yQ12"] if r.get("yQ12") is not None
+                          else int(round((r.get("y") or 0.0) * 4096.0))),
+                         (r["zQ12"] if r.get("zQ12") is not None
+                          else int(round((r.get("z") or 0.0) * 4096.0))),
                          r.get("volQ8") or 0,
-                         sfxflag_mask(r.get("flags"))))
+                         sfxflag_mask(r.get("flags")),
+                         r.get("intervalQ12") or 0,
+                         r.get("phaseQ12") or 0))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',
@@ -2102,6 +2186,16 @@ def emit_w2a(out, tab, files, anim):
                          r.get("dmsChara", ""),
                          r.get("offXQ12", 0), r.get("offYQ12", 0),
                          r.get("offZQ12", 0)))
+
+    # W207 (ENDSNOW): THE CUTSCENE WEATHER ROWS (map7_s03_3.c:7258-7266/
+    # :7665-7673 + map6_s00.c:184-186/:236-237/:303-304)
+    emit_rows("Sh1SemCWeather", "k_semCWeathers",
+              [r for n in sem_rows for r in sem_rows[n]["weathers"]],
+              '{ %d, %d, %d, %d, %d, %d, %d, "%s" }',
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("form", 0), r.get("arg0", 0),
+                         r.get("arg1", 0), r.get("stepGe", -1),
+                         r.get("repeat", 0), r.get("overlay", "")))
 
     # W199: THE PER-FRAME SAUCER ROWS (ufo.c:13-29 -- the five
     # Channeling-Stone drivers' 20 sites + the UFO5 tail fan-out)
@@ -2372,6 +2466,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const int8_t *disp; int nGroups;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
     out.append("  const Sh1SemCState *states; int nStates;")
+    out.append("  const Sh1SemCCharaArm *charaArms; int nCharaArms;")
     out.append("  const Sh1SemCSpawn *spawns; int nSpawns;")
     out.append("  const Sh1SemCSpawn2 *spawns2; int nSpawns2;")
     out.append("  const Sh1SemCWait *waits; int nWaits;")
@@ -2411,6 +2506,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCFireStart *fireStarts; int nFireStarts;")
     out.append("  const Sh1SemCFireKill *fireKills; int nFireKills;")
     out.append("  const Sh1SemCSmokeStage *smokeStages; int nSmokeStages;")
+    out.append("  const Sh1SemCWeather *weathers; int nWeathers;")
     out.append("  const Sh1SemCBloodSplash *bloodSplashes;"
                " int nBloodSplashes;")
     out.append("  const Sh1SemCBloodPool *bloodPools; int nBloodPools;")
@@ -2458,7 +2554,8 @@ def emit_w2a(out, tab, files, anim):
     # the offsets accumulate over the SAME iteration order the row arrays
     # were emitted in (sorted driver names)
     off = {}
-    for k in ("msgs", "states", "spawns", "spawns2", "waits", "sfx",
+    for k in ("msgs", "states", "charaArms", "spawns", "spawns2", "waits",
+              "sfx",
               "timers", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
@@ -2469,7 +2566,7 @@ def emit_w2a(out, tab, files, anim):
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "worldEnvPairs",
              "charaTransparents", "charaMaterialSets",
-             "fireStarts", "fireKills", "smokeStages",
+             "fireStarts", "fireKills", "smokeStages", "weathers",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
              "ufoSpawns", "humLoops",
@@ -2490,6 +2587,7 @@ def emit_w2a(out, tab, files, anim):
         s = spans[name]
         out.append('    { "%s", k_semCDisp + %d, %d,'
                    ' k_semCMsgs + %d, %d, k_semCStates + %d, %d,'
+                   ' k_semCCharaArms + %d, %d,'
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCAnimTimers + %d, %d,'
@@ -2516,6 +2614,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCFireStarts + %d, %d,'
                    ' k_semCFireKills + %d, %d,'
                    ' k_semCSmokeStages + %d, %d,'
+                   ' k_semCWeathers + %d, %d,'
                    ' k_semCBloodSplashes + %d, %d,'
                    ' k_semCBloodPools + %d, %d,'
                    ' k_semCBloodClears + %d, %d,'
@@ -2528,7 +2627,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLightOrbits + %d, %d },'
                    % (name, dispoffs[name], len(sem_rows[name]["fnGroups"]),
                       off[(name, "msgs")], s.get("msgs", 0),
-                      off[(name, "states")], s.get("states", 0),
+       off[(name, "states")], s.get("states", 0),
+                      off[(name, "charaArms")], s.get("charaArms", 0),
                       off[(name, "spawns")], s.get("spawns", 0),
                       off[(name, "spawns2")], s.get("spawns2", 0),
                       off[(name, "waits")], s.get("waits", 0),
@@ -2571,6 +2671,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "fireStarts")], s.get("fireStarts", 0),
                       off[(name, "fireKills")], s.get("fireKills", 0),
                       off[(name, "smokeStages")], s.get("smokeStages", 0),
+                      off[(name, "weathers")], s.get("weathers", 0),
                       off[(name, "bloodSplashes")],
                       s.get("bloodSplashes", 0),
                       off[(name, "bloodPools")], s.get("bloodPools", 0),

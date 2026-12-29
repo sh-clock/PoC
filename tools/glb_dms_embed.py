@@ -813,6 +813,20 @@ def semantics_fields(name, sem):
                    "fnGroup": w.get("fnGroup", 0)}
                   for w in entry.get("waits", [])],
         "sfxCalls": [dict(s) for s in entry.get("sfxCalls", [])],
+        # W208 (the glass-crash salvage): the POSITIONAL
+        # Sfx_WithFlagsPlay rows (the W155 family + the named-const
+        # resolution — CAFE2's glass crash, the DRIVR clock twins, the
+        # AQSH1/HP1F03 doors). The W164 arm-2 bed-row suppression
+        # (cs_walk_covered_ids, sh1_audio.c) reads THIS field: without
+        # it the collector finds nothing and every sfxPos id with a W106
+        # bed twin fires TWICE (the W123 double-fire class — LOCKER
+        # 1436/1437/1446/1448/1449/1364, SIP 1604/1605/1609/1610,
+        # KITCHEN1 1667, GARAGE1 1595, CAFE 1357, HP1F03 1310, AQRM 1540
+        # — live on main; the embed never carried the family, so the
+        # arm's collection was a no-op). Embedded verbatim (dict rows,
+        # the same law as sfxCalls) so the suppression sees the ids and
+        # the walk becomes the sole firer.
+        "sfxPoses": [dict(s) for s in entry.get("sfxPoses", [])],
         # W122-A4: the player-walk gate fields — the timer rows with the
         # VERBATIM bools, the immediate fall-through markers, the fade /
         # crossfade gates and the END (stepReset) markers.
@@ -1144,6 +1158,26 @@ def semantics_fields(name, sem):
                           "cite": r["cite"], "fn": r["fn"],
                           "overlay": r["overlay"]}
                          for r in entry.get("smokeStages", [])],
+        # W207 (ENDSNOW): the cutscene weather rows -- the END family's
+        # pre-switch EnvironmentSet(2,127) + the per-tick SystemUpdate
+        # >= window (map7_s03_3.c:7258-7266/:7665-7673) + RSU's recipe
+        # switches incl. the D0B18(6) cross-fade (map6_s00.c:184-186/
+        # :236-237/:303-304). form "envSet"(arg0,arg1) / "sysUpdate"
+        # (arg3: 0 the case-0 re-init at entry, "ne"+stepGe the per-tick
+        # window arg3 = step != stepGe) / "target"(arg0 the D0B18);
+        # overlay = the driver fn's compile overlay (the family binding).
+        "weathers": [{"step": r.get("step", 0),
+                       "fnGroup": r.get("fnGroup", 0),
+                       "form": r.get("form", "envSet"),
+                       "arg0": r.get("arg0", 0),
+                       "arg1": r.get("arg1", 0),
+                       "stepGe": r.get("stepGe", -1),
+                       "repeat": r.get("repeat", "entry"),
+                       "arg3": r.get("arg3", 0),
+                       "arg3ne": 1 if r.get("arg3ne") else 0,
+                       "cite": r["cite"], "fn": r["fn"],
+                       "overlay": r["overlay"]}
+                      for r in entry.get("weathers", [])],
         # W181 (blood audit): the cutscene blood family -- the splash /
         # pool / clear rows (func_8005F6B0 / func_800625F4 /
         # func_8005E70C, env_effects.c:782-1089/:1861-1882/:311-344). The
@@ -1299,7 +1333,7 @@ def family_census(driver_node):
     completeness check: a family the census does not name is a family
     the walk will not arm on the GLB path)."""
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
-            "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
+            "sfxCalls", "sfxPoses", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",
@@ -1307,7 +1341,7 @@ def family_census(driver_node):
             "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",
 
-            "fireStarts", "fireKills", "smokeStages",
+            "fireStarts", "fireKills", "smokeStages", "weathers",
 
             "fireStarts", "fireKills",
             "ufoSpawns",

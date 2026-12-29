@@ -913,6 +913,19 @@ extern void sh1_blood_cutscene_clear(int filtered);
 extern void sh1_smoke_cutscene_hold(void);
 extern void sh1_smoke_cutscene_stage(int overlay, int stage,
                                      int32_t x, int32_t y, int32_t z);
+/* W207 (ENDSNOW): the walk's weather fire-hold (sh1_rain.c — the pending
+ * slots the module consumes at its per-frame sync; the family binding is
+ * the overlay string: the engine's driver fn runs only on its own map).
+ * env_set = Particle_EnvironmentSet (particle.c:3733); sys_update = the
+ * WeatherParticle_SystemUpdate arm (arg3 0 the case-0 re-init, 1 the
+ * per-tick default case that ARMs the MAP7_S03 draw window, game_sys_
+ * states.c:166-169); target = sharedFunc_800D0B18_0_s00 (particle.c:3881,
+ * the snow->rain cross-fade). */
+extern void sh1_weather_cutscene_env_set(const char *overlay, int arg0,
+                                        unsigned arg1);
+extern void sh1_weather_cutscene_sys_update(const char *overlay, int arg3);
+extern void sh1_weather_cutscene_target(const char *overlay, int arg0);
+extern void sh1_weather_cutscene_reset(void);
 extern void sh1_blood_emitter_follow(int npcIdx, int32_t x, int32_t y,
                                       int32_t z);
 /* W155: the positional SFX (sh1_audio.c — Sfx_WithFlagsPlay, sfx.c:151-204:
@@ -1332,6 +1345,20 @@ typedef struct { int step, fnGroup, stage, repeat;
                  char dmsChara[8]; int32_t offXQ12, offYQ12, offZQ12; }
     Sh1DmsSemSmokeStage;
 #define SH1_DMS_SEM_SMOKESTAGES 8
+/* W207 (ENDSNOW): the cutscene weather rows -- the END family's pre-switch
+ * Particle_EnvironmentSet(2,127) + the per-tick WeatherParticle_SystemUpdate
+ * (0, mapIdx, steps != N) window (map7_s03_3.c:7258-7266 ENDAA step 31 /
+ * :7665-7673 ENDBA step 8) + RSU's recipe switches (map6_s00.c:184-186
+ * case 0 incl. the D0B18(6) cross-fade, :236-237 case 10, :303-304 the
+ * default). form: 0 envSet(arg0,arg1) / 1 sysUpdate / 2 target(arg0 the
+ * D0B18); repeat 0 = the step-entry one-shot, 1 = the per-tick window
+ * (stepGe: fires every tick while step >= stepGe, arg3 = step != stepGe);
+ * overlay = the driver fn's compile overlay (the family binding -- the
+ * engine's driver runs only on its map). The corpus max is 7 rows on one
+ * driver; 8 is the loud-reject bound. */
+typedef struct { int step, fnGroup, form, arg0, arg1, stepGe, repeat;
+                 char overlay[12]; } Sh1DmsSemWeather;
+#define SH1_DMS_SEM_WEATHERS 8
 typedef struct { int step, fnGroup, kind, slot, guard;
                  char swapStem[24]; char chara[24]; } Sh1DmsSemSpawn2;
 /* the hostile-chunk count bound for the malloc'd A7 rows (the corpus
@@ -1527,11 +1554,23 @@ typedef struct Sh1DmsPlayer {
     int                   semBloodClearsN;
     int32_t               semBloodAccQ12;
     uint32_t              semBloodRng;
+    /* W208 (glass-crash): the DRIVR cooldown-countdown twin — the
+     * engine's own D_800E1690.field_2 / D_800EA494.field_2 s16 field
+     * (map7_s01_2.c:1682-1704 / map7_s02_2.c:2768-2794): seeded at the
+     * fn's case 0, decremented every tick the cooldown cases hold, the
+     * SFX fires the tick it reads 0 and re-arms. The field is the FN's
+     * own state (it carries across the cooldown cases 1->2); the walk
+     * seeds it at the first cooldown step it enters and only ticks it
+     * at a step that carries a cooldown row. */
+    int32_t               semSfxPosAccQ12;
+    int                   semSfxPosAccArmed;
     /* W197 (vfxwire): the smoke stage rows (the func_800E7944 family —
      * AMUSE1's parasite smoke: the start/re-anchor/shrink/kill stages
      * the engine's driver fires at its own case steps) */
     Sh1DmsSemSmokeStage   semSmokeStages[SH1_DMS_SEM_SMOKESTAGES];
     int                   semSmokeStagesN;
+    Sh1DmsSemWeather      semWeathers[SH1_DMS_SEM_WEATHERS];
+    int                   semWeathersN;
     /* W148: the timer_C6 ramp rows + the per-slot fade state (the
      * SubCharacter's own timer_C6 values — the draw consumes them) */
     Sh1DmsSemTimerC6  semTimerC6[SH1_DMS_SEM_TIMERS];
@@ -2376,7 +2415,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semBloodClearsN = 0;
                 p->semBloodAccQ12 = 0;
                 p->semBloodRng = 1u;
+                p->semSfxPosAccQ12 = 0;   /* W208: the DRIVR cooldown
+                                           * field re-arms with the fn */
+                p->semSfxPosAccArmed = 0;
                 p->semSmokeStagesN = 0;  /* W197: the smoke rows re-arm
+                                          * with the rest */
+                p->semWeathersN = 0;     /* W207: the weather rows re-arm
                                           * with the rest */
                 /* W148: the timer_C6 ramp state */
                 p->semTimerC6N = 0;
@@ -3650,6 +3694,55 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                                 cand;
                         }
                     }
+                    /* W207 (ENDSNOW): THE CUTSCENE WEATHER ROWS — the
+                     * END family's pre-switch pair + RSU's recipe
+                     * switches. Same embed-first law as every family: the
+                     * GLB's own rows serve, the compiled k_semCWeathers
+                     * twins are the no-embed fallback. form is the
+                     * extractor's own string; stepGe -1 = none (the entry
+                     * forms); overlay = the family binding. */
+                    {
+                        const JValue *wJ = jarr(drv, "weathers");
+                        for (int i = 0; i < jcount(wJ); i++) {
+                            const JValue *rv = jat(wJ, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semWeathersN >= SH1_DMS_SEM_WEATHERS)
+                                break;
+                            Sh1DmsSemWeather cand;
+                            memset(&cand, 0, sizeof(cand));
+                            cand.step = jint(rv, "step", 0);
+                            cand.fnGroup = jint(rv, "fnGroup", 0);
+                            const char *fm = jstr(rv, "form", "envSet");
+                            cand.form = !strcmp(fm, "sysUpdate") ? 1 :
+                                        (!strcmp(fm, "target") ? 2 : 0);
+                            cand.arg0 = jint(rv, "arg0", 0);
+                            cand.arg1 = jint(rv, "arg1", 0);
+                            cand.stepGe = jint(rv, "stepGe", -1);
+                            cand.repeat = strcmp(jstr(rv, "repeat",
+                                                      "entry"),
+                                                 "tick") ? 0 : 1;
+                            snprintf(cand.overlay,
+                                     sizeof(cand.overlay), "%s",
+                                     jstr(rv, "overlay", ""));
+                            /* the dup key = the GENERATOR's own row
+                             * identity (fnGroup/step/form/args) */
+                            int dup = 0;
+                            for (int e = 0;
+                                 e < p->semWeathersN && !dup; e++) {
+                                const Sh1DmsSemWeather *q =
+                                    &p->semWeathers[e];
+                                if (q->step == cand.step &&
+                                    q->fnGroup == cand.fnGroup &&
+                                    q->form == cand.form &&
+                                    q->arg0 == cand.arg0 &&
+                                    q->arg1 == cand.arg1 &&
+                                    q->stepGe == cand.stepGe)
+                                    dup = 1;
+                            }
+                            if (dup) continue;
+                            p->semWeathers[p->semWeathersN++] = cand;
+                        }
+                    }
                 }
                 /* W136-T4: THE A7 ROW FAMILIES — the ten the W127-era
                  * pinned schema did not carry (the stale-embed root
@@ -4143,6 +4236,15 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             p->semSmokeStages[i].step)
                             mx[p->semSmokeStages[i].fnGroup] =
                                 p->semSmokeStages[i].step;
+
+                    /* W207 (ENDSNOW): the weather rows bound the walk the
+                     * same way (the ENDAA/ENDBA window rows at 31/8) */
+                    for (int i = 0; i < p->semWeathersN; i++)
+                        if (FGOK(p->semWeathers[i].fnGroup) &&
+                            mx[p->semWeathers[i].fnGroup] <
+                            p->semWeathers[i].step)
+                            mx[p->semWeathers[i].fnGroup] =
+                                p->semWeathers[i].step;
 
                     /* W199: the saucer rows bound the walk the same way
                      * (the UFO5 tail rows at steps 10/12/13 — under
@@ -4659,6 +4761,9 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
     p->semWaitsN = p->semSfxN = p->semTimersN = p->semFadesN = 0;
     p->semAnimTimersN = 0;
+    /* W207 (ENDSNOW): drop any queued weather call at the re-arm (a
+     * stale queue would fire a dead driver's row into the fresh walk) */
+    sh1_weather_cutscene_reset();
     /* W187: the arm re-arms the spawn-pending pass (the walk's top
      * consumes it once the boot's instances exist) */
     p->semSpawnPending = 1;
@@ -4726,6 +4831,21 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semBloodClearsN = 0;
     p->semBloodAccQ12 = 0;
     p->semBloodRng = 1u;
+    p->semSfxPosAccQ12 = 0;   /* W208: the DRIVR cooldown field re-arms
+                               * on the compiled route too (the WIP
+                               * missed this one — the accumulate-on-
+                               * reload class the smoke rows' comment
+                               * documents above) */
+    p->semSfxPosAccArmed = 0;
+    p->semSmokeStagesN = 0;  /* W197: same reset law — the smoke rows
+                              * re-arm from zero (the omission was latent:
+                              * AMUSE1 loads once; the W207 ENDAA/ENDBA
+                              * drivers RE-LOAD per container swap and
+                              * exposed the accumulate-on-reload class) */
+    p->semWeathersN = 0;     /* W207: same reset law — the weather rows
+                              * re-arm from zero (ENDAA's three compiled
+                              * loads would else triple-fire the step-31
+                              * one-shot) */
     p->semLightIntBootQ12 = sh1_scene_light_intensity_q12_get();
     /* W136-T4: the embed's malloc'd A7 rows — the compiled loader's
      * reset frees them so the compiled route serves under the chain (a
@@ -5190,6 +5310,22 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->offYQ12 = d->smokeStages[i].offYQ12;
         t->offZQ12 = d->smokeStages[i].offZQ12;
     }
+    /* W207 (ENDSNOW): the cutscene weather rows (k_semCWeathers — the
+     * compiled twins of the embed's weathers[]) */
+    for (int i = 0; i < d->nWeathers &&
+         p->semWeathersN < SH1_DMS_SEM_WEATHERS; i++) {
+        Sh1DmsSemWeather *t = &p->semWeathers[p->semWeathersN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->weathers[i].step;
+        t->fnGroup = d->weathers[i].fnGroup;
+        t->form = d->weathers[i].form;
+        t->arg0 = d->weathers[i].arg0;
+        t->arg1 = d->weathers[i].arg1;
+        t->stepGe = d->weathers[i].stepGe;
+        t->repeat = d->weathers[i].repeat;
+        snprintf(t->overlay, sizeof(t->overlay), "%s",
+                 d->weathers[i].overlay);
+    }
     /* W148: THE timer_C6 RAMP ROWS — the SubCharacter fade factor the
      * chara draw consumes (WorldGfx_CharaDraw's `timer` arg, draw.c:
      * 1250-1292; LAST5 fn1 case 6's NPC4 grow 0.25/s cap 1.0 = the
@@ -5299,6 +5435,15 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
             if (FGOK(p->semSmokeStages[i].fnGroup) &&
                 mx[p->semSmokeStages[i].fnGroup] < p->semSmokeStages[i].step)
                 mx[p->semSmokeStages[i].fnGroup] = p->semSmokeStages[i].step;
+
+        /* W207 (ENDSNOW): the weather rows bound the walk the same way
+         * (the ENDAA/ENDBA window rows sit at steps 31/8 — a driver whose
+         * ONLY high-step evidence is the weather pair must still walk
+         * into the window, not END at the last timer cap) */
+        for (int i = 0; i < p->semWeathersN; i++)
+            if (FGOK(p->semWeathers[i].fnGroup) &&
+                mx[p->semWeathers[i].fnGroup] < p->semWeathers[i].step)
+                mx[p->semWeathers[i].fnGroup] = p->semWeathers[i].step;
 
         /* W199: the saucer rows bound the walk the same way */
         for (int i = 0; i < p->semUfoSpawnsN; i++)
@@ -5466,6 +5611,37 @@ static void sh1_dms_sem_load_animtimers(Sh1DmsPlayer *p,
         tt->step = t->step; tt->fnGroup = t->fnGroup;
         tt->activeGate = t->activeGate; tt->capQ12 = t->capQ12;
         tt->clampToEnd = t->clampToEnd; tt->sfxId = t->sfxId;
+    }
+}
+
+/* W207 (ENDSNOW): the same patch class for the WEATHER rows — every
+ * embed made before W207 carries no weathers[] (the family is new:
+ * the END family's pre-switch EnvironmentSet/SystemUpdate pair +
+ * RSU's recipe switches), and the compiled rows must back-fill them
+ * or the endings' weather never wires (the published corpus GLBs all
+ * predate the family). The rows also re-bind the walk's step bound —
+ * the patch runs AFTER the embed loader's own mx pass, and a driver
+ * whose ONLY high-step evidence is the weather pair must still walk
+ * into the window (the W199 saucer-row precedent). */
+static void sh1_dms_sem_load_weathers(Sh1DmsPlayer *p,
+                                      const Sh1SemCDriver *d) {
+    if (!d || p->semWeathersN > 0)
+        return;   /* the embed's own rows own the fire — nothing to do */
+    for (int i = 0; i < d->nWeathers &&
+                    p->semWeathersN < SH1_DMS_SEM_WEATHERS; i++) {
+        Sh1DmsSemWeather *t = &p->semWeathers[p->semWeathersN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->weathers[i].step;
+        t->fnGroup = d->weathers[i].fnGroup;
+        t->form = d->weathers[i].form;
+        t->arg0 = d->weathers[i].arg0;
+        t->arg1 = d->weathers[i].arg1;
+        t->stepGe = d->weathers[i].stepGe;
+        t->repeat = d->weathers[i].repeat;
+        snprintf(t->overlay, sizeof(t->overlay), "%s",
+                 d->weathers[i].overlay);
+        if (FGOK(t->fnGroup) && t->step > p->semMaxStep[t->fnGroup])
+            p->semMaxStep[t->fnGroup] = t->step;
     }
 }
 
@@ -6066,6 +6242,10 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                 /* W187: the anim-clock rows — every published embed
                  * predates the family */
                 sh1_dms_sem_load_animtimers(p, semc);
+                /* W207 (ENDSNOW): the weather rows — every published
+                 * embed predates the family (the END family's pre-switch
+                 * pair + RSU's recipe switches) */
+                sh1_dms_sem_load_weathers(p, semc);
             }
             return;
         }
@@ -6983,18 +7163,34 @@ static int npc_state_map_seed_from(const char *charaName, int state) {
     return -1;
 }
 
-/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 6 NPC-targeted
+/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 10 NPC-targeted
  * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
  * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
  * The map6_s04_2.c:2263/:2268 rows (the func_800E2950 driver) have NO
- * port cutscene (not in the corpus tables) — a REMAIN. lock=1 clears
- * AnimFlag_Unlocked (the timestep-0 pose freeze), lock=0 restores. */
+ * port cutscene (not in the corpus tables — func_800E2950 plays no DMS;
+ * map_events.c:83 eventParam 6) — a REMAIN. W212: the AQRM fn1
+ * (func_800D3420, the aquarium-door continuation — Cybil at NPC0,
+ * #define cybilChara &NPC_CHARA(0) map4_s01_2.c:361) and HP1F03 fn0
+ * (func_800D0CF8 — Kaufmann at NPC0, g_SysWork.npcs) pairs join the
+ * four W206 rows. lock=1 clears AnimFlag_Unlocked (the timestep-0
+ * pose freeze), lock=0 restores. */
 typedef struct { const char *cut; int16_t step, fnGroup; uint8_t lock; } Sh1SemCNpcAnimLock;
 static const Sh1SemCNpcAnimLock k_semCNpcAnimLocks[] = {
     { "HSPTL5",  2, 0, 1 },  /* map4_s04_2.c:498  (Lisa, NPC0) */
     { "HSPTL5",  3, 0, 0 },  /* map4_s04_2.c:503 */
     { "LAST12",  2, 0, 1 },  /* map7_s03_3.c:5753 (EndingCybil, NPC0, the prelude fn) */
     { "LAST12",  4, 0, 0 },  /* map7_s03_3.c:5761 */
+    /* W212: the AQRM continuation's Cybil pose-freeze windows — the
+     * aquarium-door cutscene's fn1 (func_800D3420): the step-12 lock
+     * holds her frozen through the 1.0s wait (the step-13 unlock), the
+     * step-22 lock through the fade + 0.3s wait (the step-24 unlock). */
+    { "AQRM",   12, 1, 1 },  /* map4_s01_2.c:969  (Cybil, NPC0, fn1) */
+    { "AQRM",   13, 1, 0 },  /* map4_s01_2.c:974 */
+    { "AQRM",   22, 1, 1 },  /* map4_s01_2.c:1019 */
+    { "AQRM",   24, 1, 0 },  /* map4_s01_2.c:1029 */
+    /* W212: HP1F03's Kaufmann freeze (the fn0's own case-2/3 pair). */
+    { "HP1F03",  2, 0, 1 },  /* map3_s00_2.c:177  (Kaufmann, NPC0) */
+    { "HP1F03",  3, 0, 0 },  /* map3_s00_2.c:182 */
 };
 
 static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
@@ -7031,6 +7227,65 @@ static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
                     "anim.c:22-28)\n", r->cut, step, charaName,
                     r->lock ? "Lock" : "Unlock");
     }
+}
+
+/* W207 (ARROWS): THE CONTROLLER-ARM FIRE — the five boss-arm helpers
+ * (incubus.c:26-63 + monster_incubator.c:404-428) the ending master and
+ * the LAST3/LAST4 case bodies fire on the finale's boss slots. THE LAW
+ * (the enemy-controller ARM class, NOT Chara_AnimStateSet): the helper
+ * writes the model's OWN controlState + stateStep=0 — or, when the
+ * controller is not running yet (controlState == None), the stateStep
+ * SEED the boss's own Init promotes (Incubus_Init incubus.c:103-108 /
+ * MonsterIncubator_Init monster_incubator.c:457-466). The boss's OWN
+ * Update switch (Incubus_Update incubus.c:1036-1061 -> func_800DEC74
+ * :855-906) then maps the control word to the anim status every tick:
+ * control 2 -> func_800DDDB0 (:210-217) writes the RAW
+ * model.anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2; control 3
+ * -> func_800DDDD8 (:219-231) writes ANIM_STATUS(IncubusAnim_2, false)
+ * = 4; control 10 (func_800DD9D4's arm) hands straight to control 11
+ * with NO anim write (func_800DEA54 :760-767 — the honest no-map); the
+ * incubator's 2/4 (func_800E0528 :819-846 / func_800DFEF0 :554-567)
+ * write no anim at entry either (its anim rides the Init's
+ * Chara_AnimSet seed, monster_incubator.c:468). The RAW status writes
+ * are NOT the Model_AnimStatus*Set macros (model.h:129-151) — so the
+ * port fires the status WITHOUT the fc48 time/keyframe seed (the
+ * #1077/W206 split: the seed only at KeyframeSet sites; incubus.c has
+ * none). The CONTROL half lands unconditionally
+ * (sh1_anm_npc_set_control_state — the W187 law: the word the NPC
+ * controllers' SFX gates gate on). The row's chara is the HELPER's own
+ * controller family (the engine's NPC_CHARA(n) slot held it — the row
+ * re-attributes the slot so the later rows resolve the same chara). */
+static void sem_charaarm_fire(Sh1DmsPlayer *p, int step,
+                              const Sh1SemCCharaArm *r) {
+    int slot = -1;
+    if (!strncmp(r->target, "NPC", 3))
+        slot = atoi(r->target + 3);
+    /* the slot re-attribution — the engine's NPC_CHARA(n) IS this
+     * chara at the arm (func_800E9444 spawned it there, or the master's
+     * case-8 skip-path spawn; the walk's roster fallback may hold a
+     * different name — the row's family is the engine's truth) */
+    if (slot >= 0 && slot < SH1_DMS_SEM_SLOTS)
+        snprintf(p->semSlots[slot], sizeof(p->semSlots[0]), "%s",
+                 r->chara);
+    /* 1. THE CONTROL HALF — unconditional (incubus.c:30/:43/:56,
+     * monster_incubator.c:408/:421) */
+    sh1_anm_npc_set_control_state(r->chara, r->control);
+    /* 2. THE STATUS HALF — the controller's OWN state-entry anim write
+     * (status >= 0), the RAW status-only form: no fc48 seed (incubus.c
+     * :214/:227 — the direct anim.status assignments) */
+    if (r->status >= 0)
+        sh1_anm_npc_set_status_seed(r->chara, r->status, -1);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: %s CONTROLLER-ARM %s — the control "
+               "write %d + %s (the boss's own Update switch maps it; "
+               "%s)%s\n",
+               step, r->target, r->chara, r->control,
+               r->status >= 0 ? "the state-entry anim status" :
+               "NO state-entry anim (the honest no-map — the controller "
+               "hands on / the runtime owns it)",
+               r->status >= 0 ? "status-only, no fc48 seed" :
+               "incubus.c:760-767 / monster_incubator.c:554-567,:819-846",
+               "");
 }
 
 static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
@@ -7223,6 +7478,43 @@ int sh1_dms_player_state(const Sh1DmsPlayer *p) {
     return p ? p->semPlState : 0;
 }
 
+/* W208: the ONE row fire — shared by the step-entry pass (the once
+ * rows) and the cooldown tick (the DRIVR clock re-fires). The listener
+ * pair + the dispatch are the W155 law verbatim (the block below). */
+static void sem_sfxpos_row_fire(Sh1DmsPlayer *p, const Sh1SemCSfxPos *r,
+                                int step) {
+    double sx = r->xQ12 / 4096.0;
+    double sy = r->yQ12 / 4096.0;
+    double sz = r->zQ12 / 4096.0;
+    /* the PLAYER position — the DMS HERO entry's sample at the
+     * current timer (the drivers' own read) */
+    int32_t pp[3], pr[3];
+    if (!dms_character_transform_get(pp, pr, "HERO", p->timerQ12,
+                                     &p->dms)) {
+        pp[0] = pp[1] = pp[2] = 0;
+    }
+    /* the CAMERA position — the DMS feed's own target */
+    int32_t cp[3], cl[3];
+    int proj = 0;
+    int haveCam = sh1_dms_camera_targets(p, cp, cl, &proj) != 0;
+    if (!haveCam) {                    /* no feed: the player stands in */
+        cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
+    }
+    sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
+                                pp[0] / 4096.0, pp[1] / 4096.0,
+                                pp[2] / 4096.0,
+                                cp[0] / 4096.0, cp[1] / 4096.0,
+                                cp[2] / 4096.0, r->flags);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d, "
+               "Q12_VECTOR3(%.3f, %.3f, %.3f), Q8(%d/256), flags %d) "
+               "— src %.1f m from the player\n", step, r->sfxId,
+               sx, sy, sz, r->volQ8, r->flags,
+               sqrt((sx - pp[0] / 4096.0) * (sx - pp[0] / 4096.0) +
+                    (sy - pp[1] / 4096.0) * (sy - pp[1] / 4096.0) +
+                    (sz - pp[2] / 4096.0) * (sz - pp[2] / 4096.0)));
+}
+
 static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
     if (!cd) return;
@@ -7230,37 +7522,56 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < cd->nSfxPoses; i++) {
         const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
         if (r->fnGroup != fn || r->step != step) continue;
-        double sx = r->xQ12 / 4096.0;
-        double sy = r->yQ12 / 4096.0;
-        double sz = r->zQ12 / 4096.0;
-        /* the PLAYER position — the DMS HERO entry's sample at the
-         * current timer (the drivers' own read) */
-        int32_t pp[3], pr[3];
-        if (!dms_character_transform_get(pp, pr, "HERO", p->timerQ12,
-                                         &p->dms)) {
-            pp[0] = pp[1] = pp[2] = 0;
-        }
-        /* the CAMERA position — the DMS feed's own target */
-        int32_t cp[3], cl[3];
-        int proj = 0;
-        int haveCam = sh1_dms_camera_targets(p, cp, cl, &proj) != 0;
-        if (!haveCam) {                    /* no feed: the player stands in */
-            cp[0] = pp[0]; cp[1] = pp[1]; cp[2] = pp[2];
-        }
-        sh1_audio_sfx_play_at_world(r->sfxId, r->volQ8, sx, sy, sz,
-                                    pp[0] / 4096.0, pp[1] / 4096.0,
-                                    pp[2] / 4096.0,
-                                    cp[0] / 4096.0, cp[1] / 4096.0,
-                                    cp[2] / 4096.0, r->flags);
-        if (sh1_dms_step_trace())
-            printf("[cutscene] step %d: Sfx_WithFlagsPlay(%d, "
-                   "Q12_VECTOR3(%.3f, %.3f, %.3f), Q8(%d/256), flags %d) "
-                   "— src %.1f m from the player\n", step, r->sfxId,
-                   sx, sy, sz, r->volQ8, r->flags,
-                   sqrt((sx - pp[0] / 4096.0) * (sx - pp[0] / 4096.0) +
-                        (sy - pp[1] / 4096.0) * (sy - pp[1] / 4096.0) +
-                        (sz - pp[2] / 4096.0) * (sz - pp[2] / 4096.0)));
+        /* W208: the cooldown rows never fire at the step ENTRY — the
+         * engine's countdown fires phaseQ12 into the case (the DRIVR
+         * clock, map7_s01_2.c:1691-1710: the case-0 seed Q12(0.3f)
+         * runs down BEFORE the first fire). sem_sfxpos_tick owns them. */
+        if (r->intervalQ12 > 0) continue;
+        sem_sfxpos_row_fire(p, r, step);
     }
+}
+
+/* W208: THE COOLDOWN TICK — the DRIVR clock's own countdown law,
+ * VERBATIM (map7_s01_2.c:1691-1704, the map7_s02 twin map7_s02_2.c:
+ * 2777-2794):
+ *   case 0:  D_800E1690.field_2 = Q12(0.3f);          (the seed)
+ *   case 1/2 (every tick the case holds):
+ *     if (*var_s0 == 0) { Sfx_WithFlagsPlay(...); *var_s0 = Q12(1.2f); }
+ *     else { *var_s0 -= g_DeltaTime; if (*var_s0 < 0) *var_s0 = 0; }
+ * The field is the FN's own state: seeded once at the fn's step-0
+ * entry (the case-0 write — armed below), carried across the cooldown
+ * cases, and only ticked at a step that carries a cooldown row (the
+ * engine's cases 1/2; every other case leaves the field untouched).
+ * The fire tick is the FIRST tick the field READS 0 — the decrement
+ * sequence 1228, 1092, ..., 4, 0 (the < 0 clamp) fires on the NEXT
+ * tick, exactly the engine's own tick order. */
+static void sem_sfxpos_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    int fn = p->semFnIdx;
+    const Sh1SemCSfxPos *row = NULL;
+    for (int i = 0; i < cd->nSfxPoses; i++) {
+        const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
+        if (r->fnGroup != fn || r->step != step) continue;
+        if (r->intervalQ12 > 0) { row = r; break; }
+    }
+    if (!row) return;                    /* this step owns no countdown */
+    if (!p->semSfxPosAccArmed) {
+        /* the fn's case-0 seed (the engine's field write runs ONCE, at
+         * the fn's step 0 — the walk arms here on the first cooldown
+         * step it enters; the seed value is the row's phaseQ12) */
+        p->semSfxPosAccQ12 = row->phaseQ12;
+        p->semSfxPosAccArmed = 1;
+    }
+    int32_t acc = p->semSfxPosAccQ12;
+    if (acc == 0) {
+        sem_sfxpos_row_fire(p, row, step);
+        acc = row->intervalQ12;          /* the Q12(1.2f) re-arm */
+    } else {
+        acc -= DMS_DT_Q12(dt);           /* g_DeltaTime */
+        if (acc < 0) acc = 0;            /* the < 0 clamp */
+    }
+    p->semSfxPosAccQ12 = acc;
 }
 
 /* W137: THE STEP-EXIT CALLS (k_semCExits) — is this step row one of the
@@ -7867,6 +8178,174 @@ static void sem_smoke_tick(Sh1DmsPlayer *p, int step) {
             sem_smoke_stage_apply(p, step, r->dmsChara,
                                   r->offXQ12, r->offYQ12, r->offZQ12,
                                   r->stage, "the compiled row");
+        }
+    }
+}
+
+/* W207 (ENDSNOW): THE CUTSCENE WEATHER FIRE — the END family's
+ * pre-switch pair + RSU's recipe switches into sh1_rain.c's pending
+ * fire-hold slots (the module consumes them at its per-frame sync,
+ * the engine's own driver-body-before-render order).
+ *
+ * THE ENGINE LAWS (every cite re-derived @ae9ba34f3):
+ *   Particle_EnvironmentSet(2, 127) — particle.c:3733+: the recipe
+ *     re-pack (arg1 127 = keep the draw case; arg0 2 = snow + the
+ *     wind flag; the E0CB0 packing + the sharedFunc_800D0A60 merge).
+ *   WeatherParticle_SystemUpdate(0, mapIdx, 0) — the case-0 re-init
+ *     arm (particle.c:186-423): DD598 = 0, PrevPosition = 0, the
+ *     transition lock re-armed, E0CB8/E0CB6/E0CB4 = E0CB0, then
+ *     WeatherParticle_SnowInit re-runs — NO Update/draw that tick.
+ *   WeatherParticle_SystemUpdate(0, mapIdx, 1) — the default case
+ *     (particle.c:425-635): the transition driver +
+ *     WeatherParticle_Update (:625 — the draw) + the beyond-banks
+ *     zero; on the endings map this arm is the ONLY per-tick weather
+ *     source (GameState_InGame_Update skips the automatic call for
+ *     MapIdx_MAP7_S03, game_sys_states.c:166-169).
+ *   sharedFunc_800D0B18_0_s00(N) — particle.c:3881+: the snow->rain
+ *     TARGET cross-fade (the 512-tick sine ramp; RSU's case-0 site is
+ *     the corpus's ONLY DMS-driver D0B18, map6_s00.c:186).
+ *
+ * THE ROW FORMS: envSet(arg0, arg1) / sysUpdate (repeat entry = the
+ * arg3-0 re-init at the case entry; repeat tick + stepGe = the
+ * per-tick `>= stepGe` window with arg3 = step != stepGe) / target
+ * (arg0). The overlay string is the family binding: the engine's
+ * driver fn is compiled only on its own map (the smoke family's own
+ * law, sh1_smoke.c:616-619) — sh1_rain.c's consume refuses a
+ * cross-map row. */
+static void sem_weather_fire(Sh1DmsPlayer *p, int step,
+                             const Sh1DmsSemWeather *r, int arg3,
+                             const char *src) {
+    switch (r->form) {
+    case 1:
+        sh1_weather_cutscene_sys_update(r->overlay, arg3);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: WeatherParticle_SystemUpdate"
+                   "(0, mapIdx, %d) — the %s (arg3 %s; %s)\n",
+                   step, arg3,
+                   arg3 == 0 ? "case-0 re-init — the recipe sync, the "
+                                "lock re-arm, SnowInit; NO draw this "
+                                "tick (particle.c:186-423)"
+                             : "per-tick default case — the transition "
+                                "driver + WeatherParticle_Update (the "
+                                "draw) + the beyond-banks zero "
+                                "(particle.c:425-635)",
+                   arg3 == 0 ? "0 (the literal)" :
+                              "steps[0] != the gate step",
+                   src);
+        break;
+    case 2:
+        sh1_weather_cutscene_target(r->overlay, r->arg0);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: sharedFunc_800D0B18_0_s00(%d) — "
+                   "the snow->rain TARGET cross-fade (the 512-tick sine "
+                   "ramp, particle.c:3881+; %s)\n", step, r->arg0, src);
+        break;
+    default:
+        sh1_weather_cutscene_env_set(r->overlay, r->arg0,
+                                     (unsigned)r->arg1);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: Particle_EnvironmentSet(%d, %d) "
+                   "— the recipe re-pack (arg1 127 keeps the draw case; "
+                   "arg0 2 = snow + wind; E0CB0 + the D0A60 merge, "
+                   "particle.c:3733+; %s)\n",
+                   step, r->arg0, r->arg1, src);
+        break;
+    }
+}
+
+/* the ONE-SHOT weather rows — the envSet/target/arg3-0 forms at their
+ * step entry. The engine's `== N` pre-switch guard is a step-entry
+ * ONE-SHOT because the case-N body increments the SAME tick (ENDAA
+ * case 31, map7_s03_3.c:7537/:7560; ENDBA case 8, :7759/:7789), and
+ * RSU's in-switch forms are the case bodies' own one-shots
+ * (map6_s00.c:184-186 case 0, :236-237 case 10 — both bodies increment
+ * the same tick, :191/:240) */
+static void sem_weather_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semWeathersN > 0) {
+        for (int i = 0; i < p->semWeathersN; i++) {
+            const Sh1DmsSemWeather *r = &p->semWeathers[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->repeat) continue;   /* the window rows ride the tick */
+            sem_weather_fire(p, step, r, 0, "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nWeathers; i++) {
+            const Sh1SemCWeather *cr = &cd->weathers[i];
+            if (cr->fnGroup != fn || cr->step != step) continue;
+            if (cr->repeat) continue;
+            Sh1DmsSemWeather tmp;
+            memset(&tmp, 0, sizeof(tmp));
+            tmp.step = cr->step; tmp.fnGroup = cr->fnGroup;
+            tmp.form = cr->form; tmp.arg0 = cr->arg0;
+            tmp.arg1 = cr->arg1; tmp.stepGe = cr->stepGe;
+            tmp.repeat = cr->repeat;
+            snprintf(tmp.overlay, sizeof(tmp.overlay), "%s", cr->overlay);
+            sem_weather_fire(p, step, &tmp, 0, "the compiled row");
+        }
+    }
+}
+
+/* the PER-TICK weather window — the pre-switch `>= N` SystemUpdate
+ * arm (ENDAA's `if (steps[0] >= 31)`, map7_s03_3.c:7263-7266; ENDBA's
+ * `>= 8`, :7670-7673): fires EVERY walk tick from the gate step on,
+ * arg3 = (step != gate) — 0 at the entry tick (the re-init), 1 every
+ * later tick (the draw arm). The row is repeat "tick" with stepGe. */
+static void sem_weather_tick(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semWeathersN > 0) {
+        for (int i = 0; i < p->semWeathersN; i++) {
+            const Sh1DmsSemWeather *r = &p->semWeathers[i];
+            if (r->fnGroup != fn || !r->repeat) continue;
+            if (r->stepGe < 0 || step < r->stepGe) continue;
+            sem_weather_fire(p, step, r, step != r->stepGe,
+                             "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nWeathers; i++) {
+            const Sh1SemCWeather *cr = &cd->weathers[i];
+            if (cr->fnGroup != fn || !cr->repeat) continue;
+            if (cr->stepGe < 0 || step < cr->stepGe) continue;
+            Sh1DmsSemWeather tmp;
+            memset(&tmp, 0, sizeof(tmp));
+            tmp.step = cr->step; tmp.fnGroup = cr->fnGroup;
+            tmp.form = cr->form; tmp.arg0 = cr->arg0;
+            tmp.arg1 = cr->arg1; tmp.stepGe = cr->stepGe;
+            tmp.repeat = cr->repeat;
+            snprintf(tmp.overlay, sizeof(tmp.overlay), "%s", cr->overlay);
+            sem_weather_fire(p, step, &tmp, step != cr->stepGe,
+                             "the compiled row");
+        }
+    }
+}
+
+/* W207: the DEFAULT-CLAUSE weather rows — the step==-1 sentinel (RSU's
+ * terminal `default:` instant-rain pair, map6_s00.c:303-304), fired at
+ * the walk's END paths exactly like the default-clause sfx/spawn rows
+ * (the same -1 form, sem_default_sfx_rows' law). */
+static void sem_weather_default_rows(Sh1DmsPlayer *p) {
+    const int fn = p->semFnIdx;
+    if (p->semWeathersN > 0) {
+        for (int i = 0; i < p->semWeathersN; i++) {
+            const Sh1DmsSemWeather *r = &p->semWeathers[i];
+            if (r->fnGroup != fn || r->step != -1) continue;
+            sem_weather_fire(p, -1, r, 0, "the default-clause row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nWeathers; i++) {
+            const Sh1SemCWeather *cr = &cd->weathers[i];
+            if (cr->fnGroup != fn || cr->step != -1) continue;
+            Sh1DmsSemWeather tmp;
+            memset(&tmp, 0, sizeof(tmp));
+            tmp.step = cr->step; tmp.fnGroup = cr->fnGroup;
+            tmp.form = cr->form; tmp.arg0 = cr->arg0;
+            tmp.arg1 = cr->arg1; tmp.stepGe = cr->stepGe;
+            tmp.repeat = cr->repeat;
+            snprintf(tmp.overlay, sizeof(tmp.overlay), "%s", cr->overlay);
+            sem_weather_fire(p, -1, &tmp, 0, "the default-clause row");
         }
     }
 }
@@ -8581,6 +9060,16 @@ static const Sh1SemLnHook k_semLnHooks[] = {
      * case 4 (:4830-4847 + :7043-7045) */
     { "LAST5", 0, 4, 0, 5 },
     { "LAST5", 0, 4, 1, 1 },
+    /* W211-D: the DB154 static-on-Harry walk is gated on the global
+     * step 5..7 (map7_s03_3.c:7072-7075: step >= 5 && step < 8). The
+     * fn0 case-4 row arms it at step 4; the draw must not start
+     * until step 5, so the arm is cleared at step 4 and re-armed at
+     * step 5; the E7380 fn1 walk continues past 7, so the arm is
+     * cleared again at step 8 — without it the port drew the 17 sprites
+     * every tick until sh1_lightning_reset. */
+    { "LAST5", 0, 4, 1, 0 },
+    { "LAST5", 1, 5, 1, 1 },
+    { "LAST5", 1, 8, 1, 0 },
     /* E36: the death strikes state 7, the E7380 case 0 (:7107) */
     { "LAST5", 1, 0, 0, 7 },
     /* E37: state 8 + the epilogue dolly, case 5 (:7141 + :7196-7220) */
@@ -8683,6 +9172,12 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
      * parasite smoke's start/re-anchor/shrink/kill — the engine's own
      * func_800E7944 case calls) */
     sem_smoke_group(p, step);
+    /* W207 (ENDSNOW): the step's own weather one-shots (the END
+     * family's pre-switch EnvironmentSet(2,127) — a step-entry ONE-SHOT
+     * because the case body increments the same tick — + RSU's case
+     * recipe switches; the per-tick `>= N` window rows ride the tick
+     * block below) */
+    sem_weather_group(p, step);
     /* W183-E1b: the case body's own Savegame_EventFlagSet/Clear sites
      * (the E-SPLIT chain's own writes — AQRM fn1's EventFlag_312 at its
      * case 0, PARK fn1's EventFlag_461 at its case 0) */
@@ -8885,6 +9380,18 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         const Sh1DmsSemAwait *a = &p->semAwaits[i];
         if (a->fnGroup != fn || a->step != step || !a->form) continue;
         sem_setstate_apply(p, step, a->target, a->state);
+    }
+    /* W207 (ARROWS): THE CONTROLLER-ARM ROWS — the boss-ARM writes at
+     * their step entry (LAST3 case 53 map7_s03_3.c:6507 -> control 2 ->
+     * the Incubus intro anim; LAST4 case 3 :6648 -> control 3 -> the
+     * egg-laying anim — the fire helper carries the law) */
+    {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCharaArms; i++) {
+            const Sh1SemCCharaArm *r = &cd->charaArms[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_charaarm_fire(p, step, r);
+        }
     }
     for (int i = 0; i < p->semSpawnsN; i++) {
         const Sh1DmsSemSpawn *s = &p->semSpawns[i];
@@ -9523,6 +10030,21 @@ static void sem_end(Sh1DmsPlayer *p) {
      * chain-master class, law 2 — the master's own crossfade past the
      * finale, fired at the walk END) */
     sem_default_crossfade_rows(p);
+    /* W207 (ARROWS): the MASTER-DEFAULT controller-arm rows (law 2, the
+     * crossfade precedent): the master's own default
+     * (map7_s03_3.c:5493-5522) fires the vial-leg func_800DD9D4(
+     * &NPC_CHARA(2)) (:5500) after the vial walk's fn default bumps
+     * D_800F4805 past the last case label — the folded step -1 row
+     * fires here, at the walk END (control 10 hands straight to 11,
+     * incubus.c:760-767 — the control word only, the honest no-map) */
+    {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nCharaArms; i++) {
+            const Sh1SemCCharaArm *r = &cd->charaArms[i];
+            if (r->fnGroup != p->semFnIdx || r->step != -1) continue;
+            sem_charaarm_fire(p, -1, r);
+        }
+    }
     /* W175 (the W163-B re-audit): THE DRIVER'S OWN -1 ROWS carry the
      * whole player-write law of the END — nothing else writes. The old
      * `!sem_player_calls(...) && p->semChain -> sem_player_write
@@ -10386,6 +10908,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
                 /* W135-A7 (PR #580): the sub-driver's default-clause SD_Call rows */
                 sem_default_sfx_rows(p);
+                /* W207 (ENDSNOW): the sub-driver's default-clause weather
+                 * rows (RSU's terminal instant-rain pair) */
+                sem_weather_default_rows(p);
                 /* W203: the sub-driver's own `default:` HIDE rows —
                  * func_800E9490 fires in the sub-fn's default body
                  * BEFORE the master advances (LAST5 fn0's Dahlia hide
@@ -10406,6 +10931,29 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * exactly like sem_default_sfx_rows' single fire. */
                 if (p->semSeg + 1 < p->semChain->nSegs)
                     sem_default_fade_rows(p);
+                /* W212 (ARROWS-B2): the law-2 master-default controller-
+                 * arm rows fire at the SEGMENT BOUNDARY too — the engine
+                 * runs the sub-fn's default (its D_800F4805++ bumps the
+                 * master to a label-miss state, e.g. the no-vial case-3
+                 * walk's state 4) and the MASTER's own default fires the
+                 * NEXT TICK: the poison leg's func_800DFB74(&NPC_CHARA(4))
+                 * (map7_s03_3.c:5505, the MonsterIncubator control 2)
+                 * lands BETWEEN the LAST5 primary (fg0, the 0..68
+                 * timeline) and the continuation (fg1, 69..301 — a later
+                 * map event, func_800E3D18 case 1). The row rides the
+                 * ENDING segment's fn group (the extractor's false-leg
+                 * fold); the LAST segment's rows stay with the sem_end
+                 * fold below (the vial leg's single-fn LAST3 walk — its
+                 * walk END *is* its primary's default). */
+                if (p->semSeg + 1 < p->semChain->nSegs) {
+                    const Sh1SemCDriver *cdb = sem_cdrv(p);
+                    for (int i = 0; cdb && i < cdb->nCharaArms; i++) {
+                        const Sh1SemCCharaArm *r = &cdb->charaArms[i];
+                        if (r->fnGroup != p->semFnIdx || r->step != -1)
+                            continue;
+                        sem_charaarm_fire(p, -1, r);
+                    }
+                }
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
@@ -10465,6 +11013,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * of the ending fn; the swap hand-off above is NOT (the
              * ONE-fn continuation has no default between its segments) */
             sem_default_sfx_rows(p);
+            /* W207 (ENDSNOW): the default-clause weather rows — RSU's
+             * terminal instant-rain pair (map6_s00.c:303-304), the same
+             * -1 sentinel class as the sfx rows above */
+            sem_weather_default_rows(p);
             /* W134-W2a/3: the event-dispatched groups are NOT
              * concatenated — the loud print + the END here */
             if (p->semC && p->semFnIdx < p->semC->nGroups &&
@@ -10996,11 +11548,28 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * env_effects.c:526-534). */
         sem_blood_tick(p, step, dt);
 
+        /* (b1.45b) W208 (glass-crash): THE PER-TICK SFX COOLDOWN — the
+         * DRIVR clock's countdown field re-reads every tick the cooldown
+         * case holds (the engine's own statement order AFTER the timer
+         * advance, map7_s01_2.c:1691-1704), in the same per-tick slot
+         * as the blood family. */
+        sem_sfxpos_tick(p, step, dt);
+
         /* (b1.45b) W197 (vfxwire): THE PER-TICK SMOKE RE-ANCHOR — the
          * stage-2 rows of the case-7/9 timer-advance steps re-run every
          * tick the step holds (the engine's own case body order,
          * map6_s04_2.c:2519-2522/:2531-2535). */
         sem_smoke_tick(p, step);
+
+        /* (b1.45b) W207 (ENDSNOW): THE PER-TICK WEATHER WINDOW — the
+         * END drivers' pre-switch `>= N` SystemUpdate arm re-fires
+         * every tick from the gate step (map7_s03_3.c:7263-7266 ENDAA
+         * `>= 31` / :7670-7673 ENDBA `>= 8`), arg3 = (step != gate):
+         * the re-init at the entry tick, the draw arm every later tick
+         * — on the endings map this row is the weather's ONLY tick
+         * source (game_sys_states.c:166-169 skips the automatic call
+         * on MapIdx_MAP7_S03). */
+        sem_weather_tick(p, step);
 
         /* (b1.45b) W203-B/W201: THE SAUCER-HUM ENVELOPE — the UFO
          * drivers' fn-TOP Sd_SfxAttributesUpdate block (the five-driver

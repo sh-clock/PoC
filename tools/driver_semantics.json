@@ -5767,7 +5767,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/projects/SH/work/silent-hill-decomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -5970,6 +5970,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2554 (func_800E3244, case 12)",
@@ -7728,6 +7729,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AMUSE2": {
@@ -7867,6 +7869,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2934 (func_800E3EF4, case 29)",
@@ -9992,6 +9995,7 @@
      "step": 34
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AMUSE2B": {
@@ -10093,6 +10097,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3142 (func_800E3EF4, case 66)",
@@ -11598,6 +11603,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "AQRM": {
@@ -11770,6 +11776,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -13432,6 +13439,7 @@
      "step": 27
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:944 (func_800D3420, case 9)",
@@ -13631,6 +13639,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:635 (func_800D2408, default)",
@@ -16475,7 +16484,46 @@
      "step": -1
     }
    ],
-   "sfxPoses": [],
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:408 (func_800D2408, case 4)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP4_S01",
+     "posSource": "the fn-local #define soundPos Q12_VECTOR3(...) macro",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 4,
+     "volQ8": 128,
+     "x": 182.0,
+     "xQ12": 745472,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 58.89990234375,
+     "zQ12": 241254
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:417 (func_800D2408, case 6)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP4_S01",
+     "posSource": "the fn-local #define soundPos Q12_VECTOR3(...) macro",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 6,
+     "volQ8": 128,
+     "x": 182.0,
+     "xQ12": 745472,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 58.89990234375,
+     "zQ12": 241254
+    }
+   ],
    "skipGates": [
     {
      "action": "set",
@@ -16999,6 +17047,7 @@
      "step": 32
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CAFE": {
@@ -17110,6 +17159,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:425 (MapEvent_CafeCutscene, case 48)",
@@ -19076,8 +19126,11 @@
      "step": 47,
      "volQ8": 128,
      "x": 0.8,
+     "xQ12": 3276,
      "y": -1.2,
-     "z": 269.5
+     "yQ12": -4915,
+     "z": 269.5,
+     "zQ12": 1103872
     }
    ],
    "skipGates": [
@@ -19817,6 +19870,7 @@
      "step": 50
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CAFE2": {
@@ -19886,6 +19940,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -20334,7 +20389,65 @@
      "step": 0
     }
    ],
-   "sfxPoses": [],
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:689 (MapEvent_AirScreamerIntroCutscene, case 15)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "posSource": "src/maps/map0_s01/map0_s01_events.c:572 (const VECTOR3 initializer)",
+     "sfxEnum": "Sfx_Unk1373",
+     "sfxId": 1373,
+     "step": 15,
+     "volQ8": 128,
+     "x": 0.7998046875,
+     "xQ12": 3276,
+     "y": -1.7998046875,
+     "yQ12": -7372,
+     "z": 267.699951171875,
+     "zQ12": 1096499
+    },
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:702 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "posSource": "src/maps/map0_s01/map0_s01_events.c:575 (const VECTOR3 initializer)",
+     "sfxEnum": "Sfx_Unk1374",
+     "sfxId": 1374,
+     "step": 17,
+     "volQ8": 128,
+     "x": 0.7998046875,
+     "xQ12": 3276,
+     "y": -1.7998046875,
+     "yQ12": -7372,
+     "z": 264.099853515625,
+     "zQ12": 1081753
+    },
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:703 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "flags": "SfxFlag_None",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP0_S01",
+     "posSource": "src/maps/map0_s01/map0_s01_events.c:575 (const VECTOR3 initializer)",
+     "sfxEnum": "Sfx_Unk1375",
+     "sfxId": 1375,
+     "step": 17,
+     "volQ8": 128,
+     "x": 0.7998046875,
+     "xQ12": 3276,
+     "y": -1.7998046875,
+     "yQ12": -7372,
+     "z": 264.099853515625,
+     "zQ12": 1081753
+    }
+   ],
    "skipGates": [],
    "smokeStages": [],
    "songChanges": [],
@@ -20625,6 +20738,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "CHRC": {
@@ -20737,6 +20851,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:443 (func_800CED88, case 29)",
@@ -21954,8 +22069,11 @@
      "step": 27,
      "volQ8": 128,
      "x": 12.0,
+     "xQ12": 49152,
      "y": -1.2,
-     "z": 24.0
+     "yQ12": -4915,
+     "z": 24.0,
+     "zQ12": 98304
     },
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:442 (func_800CED88, case 29)",
@@ -21969,8 +22087,11 @@
      "step": 29,
      "volQ8": 128,
      "x": 12.0,
+     "xQ12": 49152,
      "y": -1.2,
-     "z": 24.0
+     "yQ12": -4915,
+     "z": 24.0,
+     "zQ12": 98304
     }
    ],
    "skipGates": [
@@ -22498,6 +22619,7 @@
      "step": 30
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "DRIVR": {
@@ -22561,6 +22683,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -22882,7 +23005,134 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
-   "sfxPoses": [],
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1694 (func_800DAE00, case 1)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800DAE00",
+     "fnGroup": 0,
+     "intervalQ12": 4915,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S01",
+     "phaseQ12": 1228,
+     "posSource": "src/maps/map7_s01/map7_s01_2.c:1663 (const VECTOR3 initializer)",
+     "repeat": "cooldown",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "step": 1,
+     "volQ8": 128,
+     "x": -63.199951171875,
+     "xQ12": -258867,
+     "y": -1.449951171875,
+     "yQ12": -5939,
+     "z": -139.0498046875,
+     "zQ12": -569548
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1715 (func_800DAE00, case 2)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800DAE00",
+     "fnGroup": 0,
+     "intervalQ12": 4915,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S01",
+     "phaseQ12": 1228,
+     "posSource": "src/maps/map7_s01/map7_s01_2.c:1663 (const VECTOR3 initializer)",
+     "repeat": "cooldown",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "step": 2,
+     "volQ8": 128,
+     "x": -63.199951171875,
+     "xQ12": -258867,
+     "y": -1.449951171875,
+     "yQ12": -5939,
+     "z": -139.0498046875,
+     "zQ12": -569548
+    },
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:1729 (func_800DAE00, case 3)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800DAE00",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S01",
+     "posSource": "src/maps/map7_s01/map7_s01_2.c:1664 (const VECTOR3 initializer)",
+     "sfxEnum": "Sfx_Unk1655",
+     "sfxId": 1655,
+     "step": 3,
+     "volQ8": 128,
+     "x": -62.89990234375,
+     "xQ12": -257638,
+     "y": 0.0,
+     "yQ12": 0,
+     "z": -139.099853515625,
+     "zQ12": -569753
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2780 (func_800E0CB4, case 1)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800E0CB4",
+     "fnGroup": 0,
+     "intervalQ12": 4915,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S02",
+     "phaseQ12": 1228,
+     "posSource": "src/maps/map7_s02/map7_s02_2.c:2749 (const VECTOR3 initializer)",
+     "repeat": "cooldown",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "step": 1,
+     "volQ8": 128,
+     "x": -63.199951171875,
+     "xQ12": -258867,
+     "y": -1.449951171875,
+     "yQ12": -5939,
+     "z": -139.0498046875,
+     "zQ12": -569548
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2801 (func_800E0CB4, case 2)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800E0CB4",
+     "fnGroup": 0,
+     "intervalQ12": 4915,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S02",
+     "phaseQ12": 1228,
+     "posSource": "src/maps/map7_s02/map7_s02_2.c:2749 (const VECTOR3 initializer)",
+     "repeat": "cooldown",
+     "sfxEnum": "Sfx_Unk1656",
+     "sfxId": 1656,
+     "step": 2,
+     "volQ8": 128,
+     "x": -63.199951171875,
+     "xQ12": -258867,
+     "y": -1.449951171875,
+     "yQ12": -5939,
+     "z": -139.0498046875,
+     "zQ12": -569548
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2815 (func_800E0CB4, case 3)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800E0CB4",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP7_S02",
+     "posSource": "src/maps/map7_s02/map7_s02_2.c:2750 (const VECTOR3 initializer)",
+     "sfxEnum": "Sfx_Unk1655",
+     "sfxId": 1655,
+     "step": 3,
+     "volQ8": 128,
+     "x": -62.89990234375,
+     "xQ12": -257638,
+     "y": 0.0,
+     "yQ12": 0,
+     "z": -139.099853515625,
+     "zQ12": -569753
+    }
+   ],
    "skipGates": [],
    "smokeStages": [],
    "songChanges": [],
@@ -23072,6 +23322,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "DWSTWY": {
@@ -23132,6 +23383,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -23468,6 +23720,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map3_s02/map3_s02_2.c:330 (func_800D0608, case 0)",
@@ -23713,6 +23966,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -24401,6 +24717,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -25522,6 +25839,32 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7260 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "entry",
+     "step": 31
+    },
+    {
+     "arg3ne": 1,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7265 (func_800E787C, pre-switch)",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "tick",
+     "step": 31,
+     "stepGe": 31
+    }
+   ],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7556 (func_800E787C, case 31)",
@@ -25734,6 +26077,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -26422,6 +26828,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -27006,6 +27413,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7481 (func_800E787C, case 23)",
@@ -27208,6 +27616,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -27896,6 +28367,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -28419,6 +28891,32 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7667 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "entry",
+     "step": 8
+    },
+    {
+     "arg3ne": 1,
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7672 (func_800E86BC, pre-switch)",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP7_S03",
+     "repeat": "tick",
+     "step": 8,
+     "stepGe": 8
+    }
+   ],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7779 (func_800E86BC, case 8)",
@@ -28621,6 +29119,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -29309,6 +29870,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -29660,6 +30222,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "ENDC": {
@@ -29881,6 +30444,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -30569,6 +31195,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -31237,6 +31864,7 @@
      "step": 7
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "GARAGE1": {
@@ -31354,6 +31982,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:502 (func_800D1AF8, case 27)",
@@ -32324,8 +32953,11 @@
      "step": 0,
      "volQ8": 128,
      "x": 101.706,
+     "xQ12": 416587,
      "y": -0.889,
-     "z": 19.7684
+     "yQ12": -3641,
+     "z": 19.7684,
+     "zQ12": 80971
     },
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:356 (func_800D1AF8, case 3)",
@@ -32339,8 +32971,11 @@
      "step": 3,
      "volQ8": 128,
      "x": 101.706,
+     "xQ12": 416587,
      "y": -0.889,
-     "z": 19.7684
+     "yQ12": -3641,
+     "z": 19.7684,
+     "zQ12": 80971
     },
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:427 (func_800D1AF8, case 13)",
@@ -32354,8 +32989,11 @@
      "step": 13,
      "volQ8": 128,
      "x": 103.0,
+     "xQ12": 421888,
      "y": -1.2,
-     "z": 17.6
+     "yQ12": -4915,
+     "z": 17.6,
+     "zQ12": 72089
     },
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:503 (func_800D1AF8, case 27)",
@@ -32369,8 +33007,11 @@
      "step": 27,
      "volQ8": 128,
      "x": 103.0,
+     "xQ12": 421888,
      "y": -1.2,
-     "z": 17.6
+     "yQ12": -4915,
+     "z": 17.6,
+     "zQ12": 72089
     }
    ],
    "skipGates": [
@@ -32810,6 +33451,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HALLWAY": {
@@ -32922,6 +33564,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2219 (func_800DF21C, default)",
@@ -33988,6 +34631,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HIDDEN1": {
@@ -34067,6 +34711,7 @@
    "boneCams": [],
    "camSets": [],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1936 (func_800DE1FC, case 5)",
@@ -34874,6 +35519,7 @@
      "step": 7
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HP1F03": {
@@ -35029,6 +35675,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:403 (func_800D0CF8, case 30)",
@@ -36416,8 +37063,49 @@
      "step": 0,
      "volQ8": 128,
      "x": 94.6,
+     "xQ12": 387481,
      "y": -1.2,
-     "z": 101.5
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:412 (func_800D0CF8, case 32)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S00",
+     "posSource": "MAP3_S00.BIN:0x8FB8 (VA 0x800D2530 - the W120 overlay base 0x800C9578 = the file offset; the extern VECTOR3's BIN-only bytes \u2014 three LE s32 Q12 words)",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 32,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "xQ12": 387481,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
+    },
+    {
+     "cite": "src/maps/map3_s00/map3_s00_2.c:420 (func_800D0CF8, case 34)",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0CF8",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "overlay": "MAP3_S00",
+     "posSource": "MAP3_S00.BIN:0x8FB8 (VA 0x800D2530 - the W120 overlay base 0x800C9578 = the file offset; the extern VECTOR3's BIN-only bytes \u2014 three LE s32 Q12 words)",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 34,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "xQ12": 387481,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
     }
    ],
    "skipGates": [
@@ -36984,6 +37672,7 @@
      "step": 35
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL2": {
@@ -37102,6 +37791,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:319 (func_800D0C14, case 27)",
@@ -38709,6 +39399,7 @@
      "step": 22
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL3": {
@@ -38808,6 +39499,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:436 (func_800D2668, default)",
@@ -40518,6 +41210,7 @@
      "step": 21
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL4": {
@@ -40632,6 +41325,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:415 (func_800D1910, default)",
@@ -41660,6 +42354,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:335 (func_800D1910, case 0)",
@@ -41791,6 +42486,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:634 (func_800D23E4, default)",
@@ -42930,8 +43626,11 @@
      "step": 0,
      "volQ8": 128,
      "x": 54.6,
+     "xQ12": 223641,
      "y": -1.2,
-     "z": 141.5
+     "yQ12": -4915,
+     "z": 141.5,
+     "zQ12": 579584
     },
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:605 (func_800D23E4, case 22)",
@@ -42945,8 +43644,11 @@
      "step": 22,
      "volQ8": 128,
      "x": 54.6,
+     "xQ12": 223641,
      "y": -1.2,
-     "z": 141.5
+     "yQ12": -4915,
+     "z": 141.5,
+     "zQ12": 579584
     },
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:614 (func_800D23E4, case 24)",
@@ -42960,8 +43662,11 @@
      "step": 24,
      "volQ8": 128,
      "x": 54.6,
+     "xQ12": 223641,
      "y": -1.2,
-     "z": 141.5
+     "yQ12": -4915,
+     "z": 141.5,
+     "zQ12": 579584
     }
    ],
    "skipGates": [
@@ -43366,6 +44071,7 @@
      "step": 13
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "HSPTL6": {
@@ -43457,6 +44163,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:248 (func_800D0B64, case 18)",
@@ -44608,8 +45315,11 @@
      "step": 18,
      "volQ8": 128,
      "x": 14.6,
+     "xQ12": 59801,
      "y": -1.2,
-     "z": -138.5
+     "yQ12": -4915,
+     "z": -138.5,
+     "zQ12": -567296
     },
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:264 (func_800D0B64, case 20)",
@@ -44623,8 +45333,11 @@
      "step": 20,
      "volQ8": 128,
      "x": 14.6,
+     "xQ12": 59801,
      "y": -1.2,
-     "z": -138.5
+     "yQ12": -4915,
+     "z": -138.5,
+     "zQ12": -567296
     }
    ],
    "skipGates": [
@@ -45078,6 +45791,7 @@
      "step": 21
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "KITCHEN1": {
@@ -45170,6 +45884,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -45400,8 +46115,11 @@
      "step": 0,
      "volQ8": 128,
      "x": 21.1,
+     "xQ12": 86425,
      "y": -1.5,
-     "z": -60.75
+     "yQ12": -6144,
+     "z": -60.75,
+     "zQ12": -248832
     }
    ],
    "skipGates": [],
@@ -45525,6 +46243,7 @@
      "step": 9
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST12": {
@@ -45898,6 +46617,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -46586,6 +47368,7 @@
      }
     ]
    },
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -48931,6 +49714,7 @@
      "step": 30
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST3": {
@@ -49277,6 +50061,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -49965,6 +50812,41 @@
      }
     ]
    },
+   "charaArms": [
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6507 (func_800E514C, case 53)",
+     "control": 2,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "guard": null,
+     "helper": "func_800DD9B0",
+     "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+     "kind": "charaArm",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": 2,
+     "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+     "step": 53,
+     "target": "NPC2"
+    },
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+     "control": 10,
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "helper": "func_800DD9D4",
+     "kind": "charaArm",
+     "law": 2,
+     "machine": "func_800E3390",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": -1,
+     "step": -1,
+     "target": "NPC2"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -52583,6 +53465,7 @@
      "step": 34
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST4": {
@@ -52794,6 +53677,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -53482,6 +54428,25 @@
      }
     ]
    },
+   "charaArms": [
+    {
+     "chara": "Incubus",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6648 (func_800E62CC, case 3)",
+     "control": 3,
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "guard": null,
+     "helper": "func_800DD9F8",
+     "helperCite": "src/maps/common/characters/incubus.c:52-63 (func_800DD9F8 -> IncubusControl_3 / stateStep 3)",
+     "kind": "charaArm",
+     "npc": 2,
+     "overlay": "MAP7_S03",
+     "status": 4,
+     "statusCite": "src/maps/common/characters/incubus.c:219-231 (func_800DDDD8: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_2, false) = 4 -- the RAW write)",
+     "step": 3,
+     "target": "NPC2"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [
     {
@@ -55224,6 +56189,7 @@
      "step": 2
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LAST5": {
@@ -55513,6 +56479,69 @@
       "guard": null,
       "machine": "func_800E3E84",
       "step": 1
+     }
+    ],
+    "charaArms": [
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5416 (func_800E3390, case 8)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9B0",
+      "helperCite": "src/maps/common/characters/incubus.c:26-37 (func_800DD9B0 -> IncubusControl_2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": 2,
+      "statusCite": "src/maps/common/characters/incubus.c:210-217 (func_800DDDB0: stateStep==0 -> anim.status = ANIM_STATUS(IncubusAnim_1, false) = 2 -- the RAW write)",
+      "step": 8,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5469 (func_800E3390, case 8)",
+      "control": 4,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB50",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:404-415 (func_800DFB50 -> controlState 4 / stateStep 4)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": 8,
+      "target": "NPC4"
+     },
+     {
+      "chara": "Incubus",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5500 (func_800E3390, default)",
+      "control": 10,
+      "fn": "func_800E3390",
+      "guard": "if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {",
+      "helper": "func_800DD9D4",
+      "helperCite": "src/maps/common/characters/incubus.c:39-50 (func_800DD9D4 -> IncubusControl_10 / stateStep 10)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 2,
+      "status": -1,
+      "step": -1,
+      "target": "NPC2"
+     },
+     {
+      "chara": "MonsterIncubator",
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+      "control": 2,
+      "fn": "func_800E3390",
+      "guard": "else (of if (Savegame_EventFlagGet(EventFlag_M5S03_KaufmannHasMotorcycleVial)) {) {",
+      "helper": "func_800DFB74",
+      "helperCite": "src/maps/common/characters/monster_incubator.c:417-428 (func_800DFB74 -> controlState 2 / stateStep 2)",
+      "kind": "charaArm",
+      "machine": "func_800E3390",
+      "npc": 4,
+      "status": -1,
+      "step": -1,
+      "target": "NPC4"
      }
     ],
     "crossfades": [
@@ -56201,6 +57230,24 @@
      }
     ]
    },
+   "charaArms": [
+    {
+     "chara": "MonsterIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+     "control": 2,
+     "fn": "func_800E70F0",
+     "fnGroup": 0,
+     "helper": "func_800DFB74",
+     "kind": "charaArm",
+     "law": 2,
+     "machine": "func_800E3390",
+     "npc": 4,
+     "overlay": "MAP7_S03",
+     "status": -1,
+     "step": -1,
+     "target": "NPC4"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -57506,6 +58553,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LOCKER": {
@@ -57545,6 +58593,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:950 (func_800D87C0, case 14)",
@@ -57952,8 +59001,11 @@
      "step": 8,
      "volQ8": 128,
      "x": -59.0,
+     "xQ12": -241664,
      "y": -0.5,
-     "z": 18.6
+     "yQ12": -2048,
+     "z": 18.6,
+     "zQ12": 76185
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:902 (func_800D87C0, case 8)",
@@ -57967,8 +59019,11 @@
      "step": 8,
      "volQ8": 128,
      "x": -58.8,
+     "xQ12": -240844,
      "y": -1.2,
-     "z": 18.8
+     "yQ12": -4915,
+     "z": 18.8,
+     "zQ12": 77004
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:949 (func_800D87C0, case 14)",
@@ -57982,8 +59037,11 @@
      "step": 14,
      "volQ8": 128,
      "x": -56.4,
+     "xQ12": -231014,
      "y": -0.8,
-     "z": 16.8
+     "yQ12": -3276,
+     "z": 16.8,
+     "zQ12": 68812
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:958 (func_800D87C0, case 16)",
@@ -57997,8 +59055,11 @@
      "step": 16,
      "volQ8": 128,
      "x": -56.4,
+     "xQ12": -231014,
      "y": -0.8,
-     "z": 16.8
+     "yQ12": -3276,
+     "z": 16.8,
+     "zQ12": 68812
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:966 (func_800D87C0, case 18)",
@@ -58012,8 +59073,11 @@
      "step": 18,
      "volQ8": 128,
      "x": -57.6,
+     "xQ12": -235929,
      "y": 0.0,
-     "z": 16.0
+     "yQ12": 0,
+     "z": 16.0,
+     "zQ12": 65536
     },
     {
      "cite": "src/maps/map1_s01/map1_s01.c:967 (func_800D87C0, case 18)",
@@ -58027,8 +59091,11 @@
      "step": 18,
      "volQ8": 64,
      "x": -57.6,
+     "xQ12": -235929,
      "y": 0.0,
-     "z": 16.0
+     "yQ12": 0,
+     "z": 16.0,
+     "zQ12": 65536
     }
    ],
    "skipGates": [
@@ -58408,6 +59475,7 @@
      "step": 19
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "LOOKAR": {
@@ -58447,6 +59515,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -58879,6 +59948,7 @@
    "ufoSpawns": [],
    "vibPlays": [],
    "waits": [],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "NURSE1": {
@@ -59021,6 +60091,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:381 (func_800D725C, default)",
@@ -61157,6 +62228,7 @@
      "step": 4
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "NURSE2": {
@@ -61245,6 +62317,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:474 (func_800D7A60, case 8)",
@@ -62725,6 +63798,7 @@
      "step": 15
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "OPEN": {
@@ -62764,6 +63838,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -63351,6 +64426,7 @@
      "step": 13
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "PARK": {
@@ -63533,6 +64609,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2398 (MapEvent_CutsceneCybilDeath, default)",
@@ -64830,6 +65907,7 @@
      "step": 5
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "POOL1": {
@@ -64996,6 +66074,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:606 (MapEvent_KaufmannBarFightCutscene, case 12)",
@@ -66041,8 +67120,11 @@
      "step": 37,
      "volQ8": 128,
      "x": 134.5,
+     "xQ12": 550912,
      "y": -1.2,
-     "z": 17.9
+     "yQ12": -4915,
+     "z": 17.9,
+     "zQ12": 73318
     },
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:738 (MapEvent_KaufmannBarFightCutscene, case 39)",
@@ -66056,8 +67138,11 @@
      "step": 39,
      "volQ8": 128,
      "x": 134.5,
+     "xQ12": 550912,
      "y": -1.2,
-     "z": 17.9
+     "yQ12": -4915,
+     "z": 17.9,
+     "zQ12": 73318
     }
    ],
    "skipGates": [
@@ -66765,6 +67850,7 @@
      "step": 40
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "RSU": {
@@ -66836,6 +67922,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -67752,6 +68839,88 @@
      "step": 16
     }
    ],
+   "weathers": [
+    {
+     "arg0": 2,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:184 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:185 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg0": 6,
+     "cite": "src/maps/map6_s00/map6_s00.c:186 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "target",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 0
+    },
+    {
+     "arg0": 6,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:236 (func_800EB11C, case 10)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 10
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:237 (func_800EB11C, case 10)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": 10
+    },
+    {
+     "arg0": 6,
+     "arg1": 127,
+     "cite": "src/maps/map6_s00/map6_s00.c:303 (func_800EB11C, default)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "envSet",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": -1
+    },
+    {
+     "arg3": 0,
+     "cite": "src/maps/map6_s00/map6_s00.c:304 (func_800EB11C, default)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "form": "sysUpdate",
+     "kind": "weather",
+     "overlay": "MAP6_S00",
+     "repeat": "entry",
+     "step": -1
+    }
+   ],
    "worldEnvPairs": []
   },
   "SIP": {
@@ -67965,6 +69134,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:447 (func_800D13D8, case 35)",
@@ -70785,8 +71955,11 @@
      "step": 15,
      "volQ8": 128,
      "x": -21.3,
+     "xQ12": -87244,
      "y": -1.2,
-     "z": 58.7
+     "yQ12": -4915,
+     "z": 58.7,
+     "zQ12": 240435
     },
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:350 (func_800D13D8, case 17)",
@@ -70800,8 +71973,11 @@
      "step": 17,
      "volQ8": 128,
      "x": -21.3,
+     "xQ12": -87244,
      "y": -1.2,
-     "z": 58.7
+     "yQ12": -4915,
+     "z": 58.7,
+     "zQ12": 240435
     },
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:448 (func_800D13D8, case 35)",
@@ -70815,8 +71991,11 @@
      "step": 35,
      "volQ8": 128,
      "x": -19.95,
+     "xQ12": -81715,
      "y": -1.2,
-     "z": 60.7
+     "yQ12": -4915,
+     "z": 60.7,
+     "zQ12": 248627
     },
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:457 (func_800D13D8, case 36)",
@@ -70830,8 +72009,11 @@
      "step": 36,
      "volQ8": 128,
      "x": -19.95,
+     "xQ12": -81715,
      "y": -1.2,
-     "z": 60.7
+     "yQ12": -4915,
+     "z": 60.7,
+     "zQ12": 248627
     },
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:508 (func_800D13D8, case 46)",
@@ -70845,8 +72027,11 @@
      "step": 46,
      "volQ8": 128,
      "x": -21.3,
+     "xQ12": -87244,
      "y": -1.2,
-     "z": 58.7
+     "yQ12": -4915,
+     "z": 58.7,
+     "zQ12": 240435
     },
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:516 (func_800D13D8, case 48)",
@@ -70860,8 +72045,11 @@
      "step": 48,
      "volQ8": 128,
      "x": -21.3,
+     "xQ12": -87244,
      "y": -1.2,
-     "z": 58.7
+     "yQ12": -4915,
+     "z": 58.7,
+     "zQ12": 240435
     }
    ],
    "skipGates": [
@@ -71659,6 +72847,7 @@
      "step": 51
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:268 (func_800D13D8, case 0)",
@@ -71749,6 +72938,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [
@@ -72514,6 +73704,7 @@
      "step": 11
     }
    ],
+   "weathers": [],
    "worldEnvPairs": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1185 (func_800D4410, case 0)",
@@ -72622,6 +73813,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -73122,6 +74314,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO2": {
@@ -73209,6 +74402,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -73697,6 +74891,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO3": {
@@ -73824,6 +75019,7 @@
      "valueF": 20.0
     }
    ],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -74325,6 +75521,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO4": {
@@ -74412,6 +75609,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -74912,6 +76110,7 @@
      "step": 10
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   },
   "UFO5": {
@@ -75036,6 +76235,7 @@
     }
    ],
    "camShifts": [],
+   "charaArms": [],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [],
@@ -76422,6 +77622,7 @@
      "step": 22
     }
    ],
+   "weathers": [],
    "worldEnvPairs": []
   }
  },
@@ -78085,7 +79286,7 @@
   },
   "law": "the per-driver NPC-only Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC_CHARA(n), state) rows \u2014 the source table for the runtime's k_dmsNpcSetState-Files \u2014 the GENERATED table since W134-W2a/5 (156e574; sh1_dms.c:5654-5676 consumes it for all 44 drivers; A3 RC-5). The PLAYER rows stay in charaStates[]. The fn-local chara aliases (cybilChara/dahliaChara/lisaChara macros, the `player` pointer) resolve to their NPC slots."
  },
- "ripRoot": "/home/z/projects/SH/work/sh1_assets",
+ "ripRoot": "/home/z/my-project/sh1_assets",
  "schema": "SH1X-DRIVERSEMANTICS",
  "source": "silent-hill-decomp sweep of the 51 table rows / 55 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse; W181: UFO5 3 \u2014 the event-chain class); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W181: a THIRD class event-chain \u2014 the row's eventChain evidence (room_cutscene_table.json) names the DETERMINISTIC scanner hand-offs (a link's fromFn ends with its savegame flag set; the next gameplay tick's MAP_EVENTS scan fires the link's toFn \u2014 the UFO ending's flag-469/flag-588 Tick chain, map6_s02_2.c:558-561/:954): the fns stay their own map events but the ending path chains them back-to-back, so the compiled class is the sequential hand-off (disp 0); chainLink{} carries the link's flag + cites. W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds \u2014 sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). W181 (sub-bug 3): a crossfades[] row may carry `law` \u2014 0 = Bgm_CrossfadeToTrack (the default), 1 = Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-MASTER class: the master's own crossfade past the finale (func_800E3390 case 6's Track40, map7_s03_3.c:5365), compiled onto the VIAL-BRANCH driver (the branch true-leg fn's own fn group) as a default-clause row (step -1) the walk fires at its END \u2014 the engine's plain walk never reaches the master's state 6 (LAST3's own default bumps D_800F4805 3->4, :6571-6572; state 4 matches no case -> the master default :5520 ends the chain); the row's runtime form is the engine's own already-active no-op (Track40 active from LAST3's case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W148: timerC6s[] = the per-tick NPC timer_C6 writes (chara.h:160 \u2014 the SubCharacter fade factor WorldGfx_CharaDraw's `timer` arg consumes, draw.c:1250-1295: the chara draw's lighting dims to (1 - timer) * worldTintColor; op grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp with its cap/floor block, op set = the Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-7150). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1; + the W201 bare-int writes \u2014 g_Cutscene_Timer = 0, the raw q19_12 with no TO_FIXED scale, UFO3 case 3 map5_s01.c:857 + HSPTL3 case 0 map3_s04_2.c:304). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 GENERATED for all 44 drivers since W134-W2a/5 (156e574), consumed at sh1_dms.c:5654-5676; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
  "version": 3
