@@ -120,7 +120,7 @@ def _default_decomp():
           "checkout; a wrong root makes the fresh sweep read 0 sites and "
           "every comparison degenerates to drift (the W214/V4 class)")
     sys.exit(1)
-DECOMP = os.environ.get("SH1_DECOMP", _default_decomp())
+DECOMP = os.environ.get("SH1_DECOMP") or _default_decomp()
 RIP = os.environ.get("SH1_RIP", "/home/z/my-project/sh1_assets")
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "fog_poc")
 E2E = sys.argv[2] if len(sys.argv) > 2 else \
