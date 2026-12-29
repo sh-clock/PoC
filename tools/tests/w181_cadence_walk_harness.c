@@ -50,6 +50,12 @@
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
 
+/* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
+void sh1_anm_chara_spawn_seed(const char *charaName,
+                              const char *controllerName, int stateStep) {
+    (void)charaName; (void)controllerName; (void)stateStep;
+}
+
 /* W205: the cross-module stubs — sh1_dms.c's later-component extern
  * families (the no-sh1_ufo.c / no-sh1_anm.c / no-selfview link law):
  * (a) the W199 UFO cutscene block (sh1_dms.c:867-874, defined in
