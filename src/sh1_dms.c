@@ -11832,13 +11832,29 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * the sub-machine walks its own cases 0->1->2->3 — case 0
          * (the not-active branch: StepSet(1,3)) or the mute+SD_Call(23)
          * then Sd_BgmSet chain — the MAIN step advances at case 3
-         * (`SysWork_StateStepIncrement(0)`, bgm_utils.c:62-64) after the
-         * ~3 SUB-STEP TICKS; the practical duration is ~4 ticks
-         * (4/30 s) — W127/F8 replaces the old nominal 1.0 s hold
-         * with the engine's own tick count). */
+         * (`SysWork_StateStepIncrement(0)`, bgm_utils.c:62-64) after
+         * the ~3 SUB-STEP TICKS; the practical duration is 4 DISPATCH
+         * TICKS — W127/F8 replaced the old nominal 1.0 s hold with the
+         * engine's own tick count; W214 re-keyed the counter to walk
+         * TICKS (1 VSync each), not 4/30 s wall seconds). */
         if (sem_cross_in(p, step)) {
-            p->semCrossAcc += dt;
-            if (p->semCrossAcc >= 4.0 / 30.0) {
+            /* W214 (V1-verified): the engine's crossfade is a TICK-COUNT
+             * law — Bgm_CrossfadeToTrack (bgm_utils.c:24-64) is a
+             * one-sub-step-per-call machine: a real track change walks
+             * cases 0->1->2->3 = 4 separate EventCallback dispatches = 4
+             * MainLoop iterations = 4 x 1 VSync in the cutscene domain
+             * (game_main.c:258-263; the interval=2 grid is Gameplay-only,
+             * game_sys_states.c:90). The old 4.0/30.0 wall constant was
+             * EIGHT nominal 1-vblank ticks — 2x the engine's hold on the
+             * live path (the W181 dump path's ~2 vb/tick cadence masked
+             * it). The gate runs exactly once per walk call, so counting
+             * iterations == counting ticks; the existing reset sites
+             * (advance, the segment/fn hand-offs, sem_reset, scrub) all
+             * re-arm the counter. (Case 2 can stall past 4 while a MIDI
+             * channel task drains and the entry gate holds during XA
+             * streaming — 4 is the full-path floor, the nominal law.) */
+            p->semCrossAcc += 1.0;
+            if (p->semCrossAcc >= 4.0) {
                 p->semStep = step + 1;
                 p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semCountAcc = 0.0; p->semCountStep = -1; p->semCountFn = -1;
