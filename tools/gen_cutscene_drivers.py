@@ -740,8 +740,21 @@ def emit_w2a(out, tab, files, anim):
     # flags) (sfx.c:151-204). xQ12/yQ12/zQ12 = the Q12_VECTOR3 source
     # position (q19_12); volQ8 = the q23_8 volume; flags = the SfxFlag
     # bitmask (sfx.h:9-12).
+    # W208 (the glass-crash salvage): the named-const positions ride the
+    # same family — the extractor resolves the const (the #define macro /
+    # the const VECTOR3 initializer / the overlay-BIN bytes at VA -
+    # 0x800C9578) and the rows carry the EXACT Q12 ints (xQ12 from the
+    # JSON when present; the W155 inline rows keep the float*4096 path).
+    # intervalQ12/phaseQ12: the DRIVR cooldown-repeat law (the engine's
+    # `if (*var_s0 == 0) { SFX; *var_s0 = Q12(1.2f); } else { *var_s0
+    # -= g_DeltaTime; ... }` countdown, map7_s01_2.c:1691-1704 + the
+    # map7_s02 twin :2777-2794) — interval 0 = the once form (fire at the
+    # step entry); interval > 0 = the cooldown form: phaseQ12 seeds the
+    # countdown at the fn's case 0 (`D_800E1690.field_2 = Q12(0.3f)`,
+    # :1682) and the walk's per-tick hook re-fires every interval.
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
-               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags; }"
+               " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags;"
+               " int16_t intervalQ12, phaseQ12; }"
                " Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
@@ -1289,7 +1302,9 @@ def emit_w2a(out, tab, files, anim):
         rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "step",
                                                          "sfxId", "x", "y",
-                                                         "z", "volQ8"]))
+                                                         "z", "volQ8",
+                                                         "intervalQ12",
+                                                         "phaseQ12"]))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -1998,14 +2013,19 @@ def emit_w2a(out, tab, files, anim):
 
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
-                         int(round((r.get("x") or 0.0) * 4096.0)),
-                         int(round((r.get("y") or 0.0) * 4096.0)),
-                         int(round((r.get("z") or 0.0) * 4096.0)),
+                         (r["xQ12"] if r.get("xQ12") is not None
+                          else int(round((r.get("x") or 0.0) * 4096.0))),
+                         (r["yQ12"] if r.get("yQ12") is not None
+                          else int(round((r.get("y") or 0.0) * 4096.0))),
+                         (r["zQ12"] if r.get("zQ12") is not None
+                          else int(round((r.get("z") or 0.0) * 4096.0))),
                          r.get("volQ8") or 0,
-                         sfxflag_mask(r.get("flags"))))
+                         sfxflag_mask(r.get("flags")),
+                         r.get("intervalQ12") or 0,
+                         r.get("phaseQ12") or 0))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',

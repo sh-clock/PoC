@@ -254,13 +254,13 @@ primary is the share-weighted pick — offer the alternates if desired.
 
 The sewer IPDs carry a material named `"DWAVE"`; the engine redirects
 it at EVERY chunk load (`WorldMap_ChunkPropertiesSet` →
-`func_8008E4EC`, lens_flare.c:497-502 + map.c:1167-1186) to tpage 13
+`func_8008E4EC`, lens_flare.c:502-507 + map.c:1167-1186) to tpage 13
 (x=832) — the region `func_8008E5B4` rewrites per frame (the 32x32
 two-quad composite at (832,224)). The ripper flags such materials:
 
 ```
 "materials[i]": { ..., "extras": { "SH1X": { "waterLive": true,
-  "src": "func_8008E4EC lens_flare.c:497-502 + ..." } } }
+  "src": "func_8008E4EC lens_flare.c:502-507 + ..." } } }
 ```
 The PoC v33+ samples the ANIMATED tile for these materials (u/v wrap
 mod 32); other consumers keep the static art (no-op contract).

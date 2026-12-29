@@ -3817,7 +3817,14 @@ window.SHView = (function () {
       minFilter: three.NearestFilter, magFilter: three.NearestFilter,
       colorSpace: three.NoColorSpace, depthBuffer: true
     });
-    V.rtCam = new three.PerspectiveCamera(60, V.RT_W / V.RT_H, 0.05, 120);
+    /* W207: near = 1/32 m — ONE OT BUCKET, the engine-derived hero-camera
+     * near plane (see the full derivation at frameModel's pipCam.near site:
+     * the PS1 has NO near plane; every kept quad's flat OT slab is
+     * >= 9/64 m and the adjacent-bucket depth separation at the far-cull
+     * slab 60.890625 m must stay >= the 24-bit RT depth ULP). The old 0.05
+     * placeholder was safe for the slab law but was never the derived
+     * value; syncAndDraw mirrors pipCam's near/far here every frame. */
+    V.rtCam = new three.PerspectiveCamera(60, V.RT_W / V.RT_H, 1.0 / 32.0, 120);
 
     V.postScene = new three.Scene();
     V.postCam = new three.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -9065,7 +9072,10 @@ async function initThree() {
 
   orbitCam = new THREE.PerspectiveCamera(55, 1, 0.05, 100);
   orbitCam.position.set(6, 4, 8);
-  pipCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.05, 100);   /* W78: the PiP frame's 4:3 shape (re-derived from the rect each frame) */
+  /* W207: near = 1/32 m — the engine-derived hero near plane (the full
+   * derivation lives at frameModel's pipCam.near site); frameModel keeps
+   * it constant, decoupled from the orbit camera's editor heuristic. */
+  pipCam = new THREE.PerspectiveCamera(60, 4 / 3, 1.0 / 32.0, 100);   /* W78: the PiP frame's 4:3 shape (re-derived from the rect each frame) */
 
   trackRoot = new THREE.Group();
   gizmoRoot = new THREE.Group();
@@ -12239,6 +12249,334 @@ function sh1xBgmDecodeVag(bytes) {
            sustain: sustain && ls >= 0 && loopEnd > loopStart };
 }
 
+/* ==========================================================================
+ * W209 (BUG 1) — THE W111 SPU-ADSR ENVELOPE LAW (the JS port of the C
+ * twin's verbatim SwanStation family, src/sh1_audio.c:123-372 — the law
+ * the C's BGM player already runs and this player NEVER had: the audit
+ * found 0 "adsr" matches in this file while the C twin branches at
+ * bgm_release (sh1_bgm.c:688-700 — under the envelope branch the sustain
+ * loop KEEPS LOOPING through the release and the voice dies when the
+ * envelope level reaches 0; the pair is parsed at sh1_bgm.c:1870-1884,
+ * fired at :753-755, the mix shapes each frame (smp * v->adsr.level) >> 15
+ * at :1586-1599). Every constant below cites the C twin's own cite
+ * (the decomp + swanstation grounding sh1_audio.c carries):
+ *   - the register pair is the VAB's own VagAtr.adsr1/adsr2 (u16 each,
+ *     libsnd.h:131-132; the game writes them VERBATIM per voice —
+ *     adsr_set, smf_io.c:798-806 — into the SPU voice registers
+ *     0x08/0x0A, WriteVoiceRegister spu.cpp:642-656);
+ *   - the field decode (spu.h:106-125): ADSR1 — sustain_level 0-3,
+ *     decay_rate_shr2 4-7, attack_rate 8-14, attack_exponential 15;
+ *     ADSR2 — release_rate_shr2 16-20, release_exponential 21,
+ *     sustain_rate 22-28, sustain_direction_decrease 30,
+ *     sustain_exponential 31;
+ *   - the phases (UpdateADSREnvelope spu.cpp:1160-1193): Attack — target
+ *     32767 increasing; Decay — target min((sustain_level+1)*0x800,
+ *     0x7FFF) ALWAYS exponential decreasing; Sustain — target 0, the
+ *     sustain rate/direction/mode (the phase never advances on its
+ *     target, spu.cpp:1199); Release — target 0 decreasing. The advance
+ *     law (TickADSR spu.cpp:1195-1209): a non-Sustain phase whose level
+ *     crossed its target advances (GetNextADSRPhase spu.cpp:1008-1031;
+ *     Release -> Off = the voice ENDS);
+ *   - key on/off (spu.cpp:972-1006): KeyOn = Attack from level 0;
+ *     KeyOff (a no-op from Off/Release) = Release;
+ *   - THE PLAYER CONTRACT (the W110-B interop, sh1_audio.c:171-177): the
+ *     envelope engages ONLY when the voice carries an ADSR pair (the
+ *     GLB voice payload's "adsr": [adsr1, adsr2]) — a pair-less voice
+ *     keeps the flat W110/W99 law EXACTLY; the rr_off pair (0,0 — the
+ *     driver's own silence form, smf_io.c:808-816) is the flat law too.
+ * ======================================================================== */
+
+/* the phase enum — SH1_ADSR_* (sh1_audio.c:179-180; the ADSRPhase enum,
+ * spu.h:225) */
+const SH1X_BGM_ADSR_OFF = 0, SH1X_BGM_ADSR_ATTACK = 1,
+      SH1X_BGM_ADSR_DECAY = 2, SH1X_BGM_ADSR_SUSTAIN = 3,
+      SH1X_BGM_ADSR_RELEASE = 4;
+
+/* the rate table — ComputeADSRTableEntries verbatim (spu.cpp:1033-1072;
+ * the C twin sh1_audio.c:205-228): rate < 48 -> ticks 1, step
+ * (decreasing ? -8+(rate&3) : 7-(rate&3)) << (11-(rate>>2)); rate >= 48
+ * -> ticks 1<<((rate>>2)-11), step -8+(rate&3) / 7-(rate&3). The C's
+ * (unsigned)(-8+(rate&3)) << shift is the int32 two's-complement value
+ * JS's own << produces (mod 2^32). */
+function sh1xBgmAdsrTable(decreasing, rate) {
+  if (rate < 48) {
+    if (decreasing)
+      return { ticks: 1, step: ((-8 + (rate & 3)) << (11 - (rate >> 2))) | 0 };
+    return { ticks: 1, step: (7 - (rate & 3)) << (11 - (rate >> 2)) };
+  }
+  if (decreasing)
+    return { ticks: 1 << ((rate >> 2) - 11), step: -8 + (rate & 3) };
+  return { ticks: 1 << ((rate >> 2) - 11), step: 7 - (rate & 3) };
+}
+
+/* the register decode: a pair of u16s -> the live envelope (sh1_audio.c:
+ * 352-372, the ADSRRegister field decode spu.h:106-125). Returns null
+ * for the flat law — the pair (0,0) is the driver's own rr_off silence
+ * form (smf_io.c:808-816; sh1_audio.c:355-358) — exactly the C twin's
+ * `on = 0`, which keeps the W110 flat release law at every branch. */
+function sh1xBgmAdsrSetRegs(adsr1, adsr2) {
+  const a = {
+    adsr1: adsr1 & 0xFFFF, adsr2: adsr2 & 0xFFFF,
+    phase: SH1X_BGM_ADSR_OFF, target: 0, level: 0,
+    counter: 0, rate: 0, decreasing: 0, exponential: 0,
+    on: 0, frame: 0    /* frame: the scheduling-domain walk index (below) */
+  };
+  if (a.adsr1 === 0 && a.adsr2 === 0) return null;   /* rr_off: flat */
+  a.sustainLevel = a.adsr1 & 0xF;                    /* bits 0-3      */
+  a.decayRate = (a.adsr1 >> 4) & 0xF;                /* bits 4-7      */
+  a.attackRate = (a.adsr1 >> 8) & 0x7F;              /* bits 8-14     */
+  a.attackExp = (a.adsr1 >> 15) & 1;                 /* bit 15        */
+  a.releaseRate = a.adsr2 & 0x1F;                    /* bits 16-20    */
+  a.releaseExp = (a.adsr2 >> 5) & 1;                 /* bit 21        */
+  a.sustainRate = (a.adsr2 >> 6) & 0x7F;             /* bits 22-28    */
+  a.sustainDec = (a.adsr2 >> 14) & 1;                /* bit 30        */
+  a.sustainExp = (a.adsr2 >> 15) & 1;                /* bit 31        */
+  a.on = 1;
+  return a;
+}
+
+/* VolumeEnvelope::Reset (spu.cpp:1074-1082; sh1_audio.c:231-238) */
+function sh1xBgmAdsrEnvReset(a, rate, decreasing, exponential) {
+  a.rate = rate;
+  a.decreasing = decreasing;
+  a.exponential = exponential;
+  a.counter = sh1xBgmAdsrTable(decreasing, rate).ticks;
+}
+
+/* UpdateADSREnvelope (spu.cpp:1160-1193; sh1_audio.c:241-267) — the
+ * phase's target + rate. NOTE the C's decay/release env_reset feeds the
+ * register's own rate << 2 (spu.cpp:1177/:1187). */
+function sh1xBgmAdsrUpdate(a) {
+  switch (a.phase) {
+    case SH1X_BGM_ADSR_OFF:
+      a.target = 0;
+      sh1xBgmAdsrEnvReset(a, 0, 0, 0);
+      return;
+    case SH1X_BGM_ADSR_ATTACK:
+      a.target = 32767;                      /* spu.cpp:1170            */
+      sh1xBgmAdsrEnvReset(a, a.attackRate, 0, a.attackExp);
+      return;
+    case SH1X_BGM_ADSR_DECAY:
+      a.target = (a.sustainLevel + 1) * 0x800;   /* spu.cpp:1175        */
+      if (a.target > 0x7FFF) a.target = 0x7FFF;
+      sh1xBgmAdsrEnvReset(a, a.decayRate << 2, 1, 1);  /* :1177 — ALWAYS exp */
+      return;
+    case SH1X_BGM_ADSR_SUSTAIN:
+      a.target = 0;                          /* spu.cpp:1181           */
+      sh1xBgmAdsrEnvReset(a, a.sustainRate, a.sustainDec, a.sustainExp);
+      return;
+    case SH1X_BGM_ADSR_RELEASE:
+      a.target = 0;                          /* spu.cpp:1185            */
+      sh1xBgmAdsrEnvReset(a, a.releaseRate << 2, 1, a.releaseExp);
+      return;
+  }
+}
+
+/* GetNextADSRPhase (spu.cpp:1008-1031; sh1_audio.c:270-278) — Release
+ * falls through to Off (spu.cpp:1025-1030): the voice's own END        */
+function sh1xBgmAdsrNextPhase(phase) {
+  if (phase === SH1X_BGM_ADSR_ATTACK) return SH1X_BGM_ADSR_DECAY;
+  if (phase === SH1X_BGM_ADSR_DECAY) return SH1X_BGM_ADSR_SUSTAIN;
+  if (phase === SH1X_BGM_ADSR_SUSTAIN) return SH1X_BGM_ADSR_SUSTAIN;
+  return SH1X_BGM_ADSR_OFF;
+}
+
+/* VolumeEnvelope::Tick (spu.cpp:1102-1135; sh1_audio.c:281-310) — the
+ * per-frame level step, returns the NEW level. The exponential divide
+ * (step*level)>>15 floors like C's arithmetic shift; the past-0x6000
+ * rise slowdown is the increasing branch's own law (spu.cpp:1118-1131). */
+function sh1xBgmAdsrTick(a) {
+  a.counter--;                              /* spu.cpp:1104            */
+  if (a.counter > 0) return a.level;        /* spu.cpp:1105-1106        */
+  const te = sh1xBgmAdsrTable(a.decreasing, a.rate);
+  let step = te.step;                       /* spu.cpp:1109             */
+  a.counter = te.ticks;                     /* spu.cpp:1110             */
+  if (a.exponential) {                      /* spu.cpp:1112-1131         */
+    if (a.decreasing) {
+      step = (step * a.level) >> 15;        /* spu.cpp:1115             */
+    } else if (a.level >= 0x6000) {         /* spu.cpp:1118             */
+      if (a.rate < 40) step >>= 2;          /* spu.cpp:1121             */
+      else if (a.rate >= 44) a.counter >>= 2;   /* spu.cpp:1123          */
+      else { step >>= 1; a.counter >>= 1; } /* spu.cpp:1126-1127        */
+    }
+  }
+  let nl = a.level + step;
+  if (nl < 0) nl = 0;                       /* ENVELOPE_MIN_VOLUME, spu.h:52 */
+  if (nl > 0x7FFF) nl = 0x7FFF;             /* ENVELOPE_MAX_VOLUME, spu.h:53 */
+  a.level = nl;
+  return nl;
+}
+
+/* TickADSR (spu.cpp:1195-1209; sh1_audio.c:313-323) — the level tick +
+ * the phase advance (a non-Sustain phase whose level crossed its target
+ * advances; Sustain never advances — spu.cpp:1199)                    */
+function sh1xBgmAdsrFrame(a) {
+  a.level = sh1xBgmAdsrTick(a);
+  if (a.phase !== SH1X_BGM_ADSR_SUSTAIN) {
+    const reached = a.decreasing
+      ? (a.level <= a.target) : (a.level >= a.target);
+    if (reached) {
+      a.phase = sh1xBgmAdsrNextPhase(a.phase);
+      sh1xBgmAdsrUpdate(a);
+    }
+  }
+}
+
+/* Voice::KeyOn (spu.cpp:972-988; sh1_audio.c:326-331) — Attack from 0   */
+function sh1xBgmAdsrKeyOn(a) {
+  a.level = 0;                      /* regs.adsr_volume = 0 (spu.cpp:976) */
+  a.phase = SH1X_BGM_ADSR_ATTACK;   /* adsr_phase = Attack (spu.cpp:986)  */
+  sh1xBgmAdsrUpdate(a);
+}
+
+/* Voice::KeyOff (spu.cpp:990-997; sh1_audio.c:334-340) — a no-op from
+ * Off/Release (spu.cpp:992); else the Release phase (spu.cpp:995)      */
+function sh1xBgmAdsrKeyOff(a) {
+  if (a.phase === SH1X_BGM_ADSR_OFF || a.phase === SH1X_BGM_ADSR_RELEASE)
+    return;
+  a.phase = SH1X_BGM_ADSR_RELEASE;
+  sh1xBgmAdsrUpdate(a);
+}
+
+/* W209: THE HOLD-FRAME ADVANCE CASCADE. TickADSR runs its advance check
+ * after EVERY frame's tick (sh1_audio.c:313-323 — the mix's once-per-
+ * 44100-Hz-output-frame cadence, sh1_bgm.c:1593-1594), not only at the
+ * counter expiries where the level changes: a phase ENTERED with its own
+ * target already satisfied advances on the VERY NEXT frame's tick — the
+ * level holds, but the target changed, so the check can newly fire on a
+ * hold frame. The C law's own cases: (a) the sl=15 clamp — the Attack
+ * peak 32767 EQUALS the Decay target min((15+1)*0x800, 0x7FFF) = 32767
+ * (sh1_audio.c:252-253), so the Decay is entered AT its target and the
+ * next frame's check walks straight on to Sustain (no decay step ever
+ * sounds — the sustain plateau is the attack peak); (b) a key-off at
+ * level 0 (a sustain already walked to 0) enters Release AT its target
+ * 0 and the voice dies on the NEXT frame, not at the release rate's own
+ * first expiry. One frame per advance — each cascade step is the next
+ * frame's TickADSR. */
+function sh1xBgmAdsrCascade(a) {
+  while (a.phase !== SH1X_BGM_ADSR_OFF &&
+         a.phase !== SH1X_BGM_ADSR_SUSTAIN &&
+         (a.decreasing ? a.level <= a.target
+                       : a.level >= a.target)) {
+    a.phase = sh1xBgmAdsrNextPhase(a.phase);
+    sh1xBgmAdsrUpdate(a);
+    a.frame++;   /* the advance sounds one frame later (a hold tick's check) */
+  }
+}
+
+/* the scheduling-domain caps (WebAudio delivery, not the law — the gate
+ * drives the law functions with the exact forms) */
+const SH1X_BGM_ADSR_BREAKS = 16384;  /* the emitted-breakpoint cap — above
+                                      * the worst audible walk (~12.6k
+                                      * changes: an exponential release's
+                                      * geometric phase + its -1 tail)  */
+const SH1X_BGM_ADSR_EPS = 8;         /* the sustain-decay hold threshold
+                                      * (envelope LEVELS/SECOND — 8 of
+                                      * 32768 is 0.024%/s, inaudible;
+                                      * the level at any later frame is
+                                      * still exact through the re-derived
+                                      * walk at the key-off, below)      */
+
+/* THE WALK — the scheduling form of the same per-frame law. The C's mix
+ * advances the envelope ONCE PER 44100-Hz OUTPUT FRAME, TickADSR AFTER
+ * the frame's sample (sh1_bgm.c:1593-1594 — the SampleVoice cadence,
+ * spu.cpp:1395-1396), and the voice DIES at envelope Off (sh1_bgm.c:
+ * 1595-1599: Release -> Off ends the voice). Between counter expiries
+ * the level HOLDS, so the walk advances at expiry granularity and emits
+ * every level change as a breakpoint [frame, level] on the same 1/44100
+ * grid — frame f is the FIRST frame the level sounds at (the frame whose
+ * tick produced it never does); the TickADSR advance check also runs on
+ * the hold frames right after any phase entry (the cascade above — the
+ * target changed), so a phase entered at its own target advances on the
+ * next frame exactly as the per-frame law does. The walk stops at: the
+ * phase Off (dead: endF = the death frame — frames < endF sound, the
+ * boundary is the voice's end), a STABLE sustain (nothing changes until
+ * a key-off), a sustain decay slower than sustainEps levels/second (the
+ * inaudible hold), or maxF (the state keeps the mid-cycle counter
+ * remainder). maxBreaks caps the EMITTED breakpoints only — the walk
+ * itself runs on so the death frame is always exact. Mutates a in place
+ * (a.frame = the walked-to frame). */
+function sh1xBgmAdsrWalk(a, maxF, maxBreaks, sustainEps) {
+  const breaks = [];
+  let emitted = 0, lastLvl = a.level;
+  /* the entry cascade — the walk may be entered at a phase whose target
+   * the level already satisfies (a key-off at level 0: Release -> Off on
+   * the very next frame, sh1_audio.c:313-323)                           */
+  sh1xBgmAdsrCascade(a);
+  if (a.phase === SH1X_BGM_ADSR_OFF)
+    return { breaks, dead: true, endF: a.frame };
+  while (a.frame < maxF && a.phase !== SH1X_BGM_ADSR_OFF) {
+    const f0 = a.frame;
+    /* the frames to the next expiry; a >>=2'd reload of 1 tick 0 is the
+     * C's every-frame expiry (the counter goes negative, the `> 0` test
+     * never holds — spu.cpp:1104-1106)                                */
+    const hold = a.counter > 0 ? a.counter : 1;
+    const fExp = f0 + hold;
+    if (fExp > maxF) {          /* the mid-cycle stop: keep the remainder */
+      a.counter -= (maxF - f0);
+      a.frame = maxF;
+      break;
+    }
+    a.frame = fExp;
+    /* the expiry: Tick's reload + step application (spu.cpp:1109-1134) */
+    const te = sh1xBgmAdsrTable(a.decreasing, a.rate);
+    let step = te.step;                        /* spu.cpp:1109          */
+    a.counter = te.ticks;                       /* spu.cpp:1110          */
+    if (a.exponential) {                        /* spu.cpp:1112-1131     */
+      if (a.decreasing) {
+        step = (step * a.level) >> 15;          /* spu.cpp:1115          */
+      } else if (a.level >= 0x6000) {           /* spu.cpp:1118          */
+        if (a.rate < 40) step >>= 2;            /* spu.cpp:1121          */
+        else if (a.rate >= 44) a.counter >>= 2; /* spu.cpp:1123          */
+        else { step >>= 1; a.counter >>= 1; }   /* spu.cpp:1126-1127     */
+      }
+    }
+    let nl = a.level + step;
+    if (nl < 0) nl = 0;                     /* spu.h:52 (ENVELOPE_MIN)  */
+    if (nl > 0x7FFF) nl = 0x7FFF;            /* spu.h:53 (ENVELOPE_MAX)  */
+    a.level = nl;
+    /* TickADSR's phase advance (spu.cpp:1199-1207) — the expiry's own
+     * check, then the hold-frame cascade for a phase entered AT its
+     * target (above — the check runs every frame, the level only
+     * changes at expiries)                                            */
+    if (a.phase !== SH1X_BGM_ADSR_SUSTAIN) {
+      const reached = a.decreasing
+        ? (a.level <= a.target) : (a.level >= a.target);
+      if (reached) {
+        a.phase = sh1xBgmAdsrNextPhase(a.phase);
+        sh1xBgmAdsrUpdate(a);
+        sh1xBgmAdsrCascade(a);
+      }
+    }
+    if (a.phase === SH1X_BGM_ADSR_OFF)
+      return { breaks, dead: true, endF: a.frame };
+    if (a.level !== lastLvl) {
+      /* the inaudible sustain decay: hold the last scheduled level (the
+       * true level at any later frame is re-derived at the key-off)   */
+      if (a.phase === SH1X_BGM_ADSR_SUSTAIN &&
+          Math.abs(a.level - lastLvl) * 44100 <= sustainEps * hold)
+        break;
+      /* the level first sounds at the EXPIRY frame fExp — a cascade that
+       * followed the advance moved a.frame past it without moving the
+       * level (the phase entry sounds a frame later; the level did not) */
+      if (emitted < maxBreaks) { breaks.push([fExp, a.level]); emitted++; }
+      lastLvl = a.level;
+    } else if (a.phase === SH1X_BGM_ADSR_SUSTAIN) {
+      break;   /* the stable sustain plateau/zero — nothing more changes */
+    }
+  }
+  return { breaks, dead: a.phase === SH1X_BGM_ADSR_OFF, endF: a.frame };
+}
+
+/* the level sounding at envelope frame f from the ledger's breakpoint
+ * list (the hold semantics: the level changes only at the emitted
+ * frames; before the first break the level is the key-on's 0)          */
+function sh1xBgmAdsrLvlAtBreaks(breaks, f) {
+  let lvl = 0;   /* the Attack starts from level 0 (spu.cpp:976)          */
+  if (breaks) for (const b of breaks) { if (b[0] > f) break; lvl = b[1]; }
+  return lvl;
+}
+
 /* the playable-voice resolution: the VAG decoded once per vag (the
  * ADPCM walk — the cost), the AudioBuffer cached per (vag,pitch) — the
  * same (vag,pitch) repeats across notes; the SPU rate + the layer-cap
@@ -12311,7 +12649,26 @@ function sh1xBgmVoicePv(data, ev, v) {
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
    * would have multiplied raw. sh1xJi = this file's jint mirror.    */
   const toneVol = sh1xJi(v, 'toneVol', 127);
-  return { buf, dec, rate, gain: (ev.vel / 127) * (toneVol / 127) / 32 };
+  /* W209 (BUG 1): the tone's ADSR register pair — the event voice's own
+   * "adsr": [adsr1, adsr2] (the GLB voice payload; the ripper's kdt_bgm.py
+   * emission — the same VagAtr law the bed voices ride, ipd2gltf.py:3531).
+   * The element reads mirror the C twin's parse (sh1_bgm.c:1870-1884): an
+   * array of >= 2 elements, each read JV_NUM-strict (typeof number —
+   * strings/booleans take the element's 0, the C's memset default) and
+   * gated to the (-65536, 65536) magnitude window (the C's own okA/okB
+   * range test — a hostile magnitude drops that ELEMENT only, each
+   * element INDEPENDENTLY), truncated toward zero like the (int) cast.
+   * An absent field keeps the flat law (null — the pair never arms). */
+  let adsrPair = null;
+  if (Array.isArray(v.adsr) && v.adsr.length >= 2) {
+    const e0 = v.adsr[0], e1 = v.adsr[1];
+    const okA = typeof e0 === 'number' && e0 > -65536 && e0 < 65536;
+    const okB = typeof e1 === 'number' && e1 > -65536 && e1 < 65536;
+    adsrPair = [okA ? (Math.trunc(e0) | 0) : 0,
+                okB ? (Math.trunc(e1) | 0) : 0];
+  }
+  return { buf, dec, rate, gain: (ev.vel / 127) * (toneVol / 127) / 32,
+           adsr: adsrPair };
 }
 
 /* the earliest-stop law: a voice's ledger stop only moves EARLIER (a
@@ -12398,7 +12755,27 @@ function sh1xBgmEvent(data, ev, tAbs) {
         for (const l of sounding) if (l.tAbs < old.tAbs) old = l;
         sh1xBgmStopAt(old, tAbs);
       }
-      let src = null, gn = null;
+      let src = null, gn = null, envGain = null;
+      /* W209 (BUG 1): the W111 key-on envelope arm — the C twin's fire
+       * (sh1_bgm.c:749-755): sh1_adsr_set_regs (the tone's OWN pair —
+       * the voice payload's "adsr" parsed above) + sh1_adsr_key_on:
+       * the envelope starts its Attack from level 0 (Voice::KeyOn,
+       * spu.cpp:972-988). A pair-less or rr_off (0,0) voice decodes to
+       * null and keeps the flat W110/W99 law EXACTLY (the sh1_audio.c:
+       * 171-177 contract — the C's own `on = 0`). Computed before the
+       * muted test so the PARKED key-on's ledger carries the envelope
+       * too (the unmute schedules it from the walk data). */
+      let adsrEnv = null, adsrBreaks = null;
+      if (pv.adsr) {
+        adsrEnv = sh1xBgmAdsrSetRegs(pv.adsr[0], pv.adsr[1]);
+        if (adsrEnv) {
+          sh1xBgmAdsrKeyOn(adsrEnv);
+          adsrEnv.frame = 0;
+          const w = sh1xBgmAdsrWalk(adsrEnv, Infinity,
+                                   SH1X_BGM_ADSR_BREAKS, SH1X_BGM_ADSR_EPS);
+          adsrBreaks = w.breaks;
+        }
+      }
       /* W202 (the W137 carry): the unmanaged-channel stream CC7 rides
        * the voice's key-on gain — the C twin's bake (sh1_bgm.c:741-747;
        * the engine bakes volume_calc's mvol_3 term at key-on,
@@ -12426,23 +12803,55 @@ function sh1xBgmEvent(data, ev, tAbs) {
           }
           gn = ctx.createGain();
           gn.gain.value = sh1xBgmMixGain(data, ev.channel, gain0);   /* W109+W202: the layer + stream-CC7 factors */
-          src.connect(gn).connect(sh1xAudio.master);
+          if (adsrEnv) {
+            /* W209 (BUG 1): the envelope's OWN gain node — the C's mix
+             * shapes each frame's sample (smp * v->adsr.level) >> 15
+             * BEFORE the layer/gain volume (sh1_bgm.c:1586-1592 —
+             * ApplyVolume, spu.h:309), so the envelope rides its own
+             * node AHEAD of the layer gain and the per-frame layer
+             * re-apply (sh1xBgmLayersTick's gn.gain.value writes) never
+             * touches the envelope's scheduled automation. The float
+             * product level/32768 is the wide-bus form of the C's
+             * truncating multiply. The Attack starts at level 0 (frame
+             * 0 sounds at 0) and each breakpoint holds its level from
+             * its frame on the same 1/44100 grid the C's per-frame tick
+             * walks (sh1_bgm.c:1593-1594 — TickADSR after the frame's
+             * sample, one tick per 44100-Hz output frame). */
+            envGain = ctx.createGain();
+            envGain.gain.setValueAtTime(0, tAbs);
+            for (const bk of adsrBreaks)
+              envGain.gain.setValueAtTime(bk[1] / 32768,
+                tAbs + bk[0] / 44100);
+            src.connect(envGain).connect(gn);
+          } else {
+            src.connect(gn);
+          }
+          gn.connect(sh1xAudio.master);
           src.start(tAbs);
         } catch (e) {
           try { if (src) src.stop(); } catch (e2) { }
           try { if (src) src.disconnect(); } catch (e2) { }
+          try { if (envGain) envGain.disconnect(); } catch (e2) { }
           try { if (gn) gn.disconnect(); } catch (e2) { }
           src = null;               /* a failed key-on: dropped */
           gn = null;
+          envGain = null;
         }
       }
       if (src) {
         sh1xBgm.live.push({
-          src, gainNode: gn, key, tAbs, channel: ev.channel,
+          src, gainNode: gn, envGain, key, tAbs, channel: ev.channel,
           evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: pv.dec.sustain ? Infinity : tAbs + pv.dec.frames / pv.rate,
-          pv, gain0
+          pv, gain0,
+          /* W209 (BUG 1): the envelope state — the armed env (null = the
+           * flat law, mirroring the C's adsr.on), the envelope node, the
+           * frame-0 time base, the walk's breakpoints, the frozen frame
+           * (K_X), the release's death frame, and the key-off flag (the
+           * C's key_off no-op from Off/Release, spu.cpp:992) */
+          adsrEnv, adsrT0: tAbs, adsrBreaks, adsrFr: 0,
+          adsrEndF: null, adsrOff: false
         });
       } else if (sh1xAudio.muted) {
         /* the C's silent key-on: PARKED — stopT rides Infinity (the C's
@@ -12452,27 +12861,109 @@ function sh1xBgmEvent(data, ev, tAbs) {
          * at the unmute; the event stream's own stops still land on the
          * ledger (earlier) through sh1xBgmStopAt                    */
         sh1xBgm.live.push({
-          src: null, gainNode: null, key, tAbs, channel: ev.channel,
+          src: null, gainNode: null, envGain: null, key, tAbs,
+          channel: ev.channel,
           evSeq: keyOnSeq,
           off0: 0, frozenOff: 0,
           stopT: Infinity,
           stopAfter: pv.dec.sustain ? undefined : pv.dec.frames / pv.rate,
-          pv, gain0
+          pv, gain0,
+          /* W209 (BUG 1): the parked envelope — the C's cursor=0 voice
+           * never advances under the gated mix (level 0, Attack armed);
+           * the unmute creates the node and schedules the walk from the
+           * resume moment */
+          adsrEnv, adsrT0: tAbs, adsrBreaks, adsrFr: 0,
+          adsrEndF: null, adsrOff: false
         });
       }
     }
   } else if (ev.type === 'noteOff' || ev.type === 'keyOff') {
-    /* v50 F-F1: the C's key_off is bgm_release (sh1_bgm.c:567-586) — the
-     * sustain loop RELEASES (looping = 0) and the voice plays its tail to
-     * the VAG's NATURAL END ("an immediate stop is NOT the law" — the C's
-     * own comment; the mix walk's `end = v->looping ? loopEnd : frames`);
-     * a one-shot is ALREADY headed to its natural end — the release is a
-     * NO-OP for it (v->looping is already 0). The old form stopped every
-     * matching source dead at the noteOff time — cutting the tail the
-     * engine plays (103,288 noteOff events across the corpus).          */
+    /* v50 F-F1 + W209 (BUG 1): the C's key_off is bgm_release
+     * (sh1_bgm.c:684-704) and it BRANCHES on the envelope first —
+     * `if (v->adsr.on) { sh1_adsr_key_off(&v->adsr); } else { if (v->
+     * looping) v->looping = 0; }` (sh1_bgm.c:688-700). The FLAT branch:
+     * the sustain loop RELEASES (looping = 0) and the voice plays its
+     * tail to the VAG's NATURAL END ("an immediate stop is NOT the law"
+     * — the C's own comment; the mix walk's `end = v->looping ? loopEnd
+     * : frames`); a one-shot is ALREADY headed to its natural end — the
+     * release is a NO-OP for it (v->looping is already 0). The old form
+     * stopped every matching source dead at the noteOff time — cutting
+     * the tail the engine plays (103,288 noteOff events across the
+     * corpus). The ENVELOPE branch (below, first — the C's own order):
+     * key_off, the loop KEEPS LOOPING, the voice dies at level 0.      */
     const key = ev.channel + '|' + ev.note;
     for (const l of sh1xBgm.live) {
       if (l.key !== key || l.stopT <= tAbs || tAbs < l.tAbs) continue;
+      if (l.adsrEnv) {
+        /* W209 (BUG 1): bgm_release's ENVELOPE branch (sh1_bgm.c:688-695)
+         * — an armed envelope's key-off is sh1_adsr_key_off (the engine's
+         * own key_off: adsr_set (the tone's own pair) + SpuSetKey(
+         * SPU_OFF), smf_io.c:1221-1263 -> the SPU KeyOff spu.c:532-539 =
+         * the Release phase): the sustain loop KEEPS LOOPING through the
+         * release (the key-off never touches the loop flags — spu.c:678-
+         * 693) and the voice dies when the envelope level reaches 0
+         * (Release -> Off ends the voice, sh1_bgm.c:1595-1599). The old
+         * JS gave every ADSR-carrying voice the flat law — the loop cut
+         * at noteOff and a fixed-gain linear tail played instead. A
+         * one-shot is already headed to its natural end (whichever end
+         * comes first — the ledger's earliest-stop law); a second
+         * key-off is the C's own no-op (Off/Release -> return,
+         * spu.cpp:992). */
+        if (!l.adsrOff) {
+          l.adsrOff = true;
+          /* the key-off frame: the live voice's own event frame (the
+           * envelope advances one tick per 44100-Hz output frame,
+           * sh1_bgm.c:1593-1594); a frozen/parked voice keys off at its
+           * FROZEN frame — the C's mix is gated under K_X (the envelope
+           * froze with the cursor) but bgm_release still fires: the
+           * phase flips, the level waits for the unmute               */
+          const F = l.src
+            ? Math.max(0, Math.round((tAbs - l.adsrT0) * 44100))
+            : (l.adsrFr || 0);
+          /* the level at F: the law re-derived — a PURE function of the
+           * pair (set_regs + key_on + the quiet walk to F, the same law
+           * the key-on scheduled), then key_off + the release walk      */
+          const env = sh1xBgmAdsrSetRegs(l.pv.adsr[0], l.pv.adsr[1]);
+          sh1xBgmAdsrKeyOn(env);
+          env.frame = 0;
+          sh1xBgmAdsrWalk(env, F, 0, 0);   /* quiet: the state at F     */
+          env.frame = F;                   /* the key-off instant       */
+          sh1xBgmAdsrKeyOff(env);          /* -> Release (spu.cpp:995)  */
+          const w = sh1xBgmAdsrWalk(env, Infinity,
+                                     SH1X_BGM_ADSR_BREAKS, 0);
+          /* the ledger's break list keeps only the frames that still
+           * sound: the stale sustain tail past F dies with the node's
+           * cancel; the release breaks append (the resume re-schedules
+           * the whole list from its frozen frame)                     */
+          l.adsrBreaks = (l.adsrBreaks || []).filter(b => b[0] <= F);
+          for (const b of w.breaks) l.adsrBreaks.push(b);
+          if (w.dead) {
+            l.adsrEndF = w.endF;
+            if (l.src && l.envGain) {
+              /* the LIVE release: the node's automation takes the
+               * release curve on the same 1/44100 grid, and the source
+               * stops at the envelope's own end — the death (frames <
+               * endF sound; the C's mix kills the voice at phase Off) */
+              try {
+                l.envGain.gain.cancelScheduledValues(tAbs);
+                for (const bk of w.breaks)
+                  l.envGain.gain.setValueAtTime(bk[1] / 32768,
+                    l.adsrT0 + bk[0] / 44100);
+              } catch (e) { }
+              sh1xBgmStopAt(l, l.adsrT0 + w.endF / 44100);
+            } else {
+              /* the frozen/parked release: the ledger alone (the resume
+               * schedules the release breaks and re-delivers the death
+               * — the parked-stop law); a parked ONE-SHOT keeps the
+               * earlier of its natural span and the death            */
+              const dSpan = Math.max(0, (w.endF - F) / 44100);
+              l.stopAfter = (l.stopAfter !== undefined)
+                ? Math.min(l.stopAfter, dSpan) : dSpan;
+            }
+          }
+        }
+        continue;   /* the flat law never touches an armed envelope voice */
+      }
       if (!l.pv.dec.sustain) continue;   /* a one-shot: the engine's no-op */
       if (l.released) continue;          /* a second release clears nothing */
       if (!l.src) {
@@ -12792,6 +13283,7 @@ function sh1xBgmStop() {
   for (const l of b.live) {
     try { if (l.src) l.src.stop(); } catch (e) { }
     try { if (l.src) l.src.disconnect(); } catch (e) { }
+    try { if (l.envGain) l.envGain.disconnect(); } catch (e) { }  /* W209 */
     try { if (l.gainNode) l.gainNode.disconnect(); } catch (e) { }
   }
   b.live = [];
@@ -12851,9 +13343,21 @@ function sh1xBgmPause() {
       l.stopAfter = isFinite(l.stopT)
         ? l.stopT - (started ? now : l.tAbs) : undefined;
       l.stopT = Infinity;
+      /* W209 (BUG 1): the envelope freezes with the voice — the C's mix
+       * walk is gated under K_X (sh1_bgm_mix never runs while muted),
+       * so the envelope's frame counter stops at the freeze: park the
+       * frame index (the resume rebases the walk onto it)            */
+      if (l.adsrEnv)
+        l.adsrFr = started
+          ? Math.max(0, Math.round((now - l.adsrT0) * 44100)) : 0;
     }
     try { l.src.stop(); } catch (e) { }     /* K_X: every source stops   */
     try { l.src.disconnect(); } catch (e) { }
+    try { if (l.envGain) {          /* W209: the envelope node parks too */
+      try { l.envGain.gain.cancelScheduledValues(now); } catch (e2) { }
+      l.envGain.disconnect();
+    } } catch (e) { }
+    l.envGain = null;
     try { l.gainNode.disconnect(); } catch (e) { }
     l.src = null;              /* the frozen voice: ledger-only */
     l.gainNode = null;
@@ -12886,7 +13390,7 @@ function sh1xBgmResume() {
      * (a not-yet-due key-on the freeze cancelled), else now (the C's
      * frozen voice resumes advancing at the unmute)                     */
     const when = Math.max(now, l.tAbs);
-    let src = null, gn = null;
+    let src = null, gn = null, eg = null;
     try {
       src = ctx.createBufferSource();
       src.buffer = pv.buf;
@@ -12894,14 +13398,37 @@ function sh1xBgmResume() {
       if (pv.dec.sustain && !l.released) {
         /* v50 F-F1: a RELEASED voice resumes UNLOOPED — the noteOff's
          * bgm_release cleared its loop (sh1_bgm.c:357-364); the resume
-         * plays the remaining tail to the natural end (`end = frames`) */
+         * plays the remaining tail to the natural end (`end = frames`).
+         * W209 (BUG 1): an ADSR voice's released stays FALSE — the
+         * sustain loop KEEPS LOOPING through the release (the key-off
+         * never touches the loop flags, sh1_bgm.c:688-695) — so it
+         * resumes looping, the envelope release shaping it to the death */
         src.loop = true;
         src.loopStart = pv.dec.loopStart / 44100;
         src.loopEnd = pv.dec.loopEnd / 44100;
       }
       gn = ctx.createGain();
       gn.gain.value = sh1xBgmMixGain(b.data, l.channel, l.gain0);   /* W109+W202: the CURRENT layer + baked stream-CC7 factors */
-      src.connect(gn).connect(sh1xAudio.master);
+      if (l.adsrEnv) {
+        /* W209 (BUG 1): the envelope resumes with the voice — the C's
+         * frozen cursor AND envelope re-advance at the unmute (the mix
+         * walk un-gates): the frame base rebases so breakpoint f sounds
+         * at when + (f - adsrFr)/44100, the node starts at the level
+         * the freeze parked on, and every breakpoint past the frozen
+         * frame re-schedules from the list (the key-on walk + any
+         * release walk the noteOff appended while frozen)            */
+        eg = ctx.createGain();
+        eg.gain.value = sh1xBgmAdsrLvlAtBreaks(l.adsrBreaks, l.adsrFr || 0) / 32768;
+        l.adsrT0 = when - (l.adsrFr || 0) / 44100;
+        for (const bk of (l.adsrBreaks || []))
+          if (bk[0] > (l.adsrFr || 0))
+            eg.gain.setValueAtTime(bk[1] / 32768,
+              l.adsrT0 + bk[0] / 44100);
+        src.connect(eg).connect(gn);
+      } else {
+        src.connect(gn);
+      }
+      gn.connect(sh1xAudio.master);
       src.start(when, off / 44100);   /* the frozen position (frames) */
       /* the parked stop restores onto the start moment (the remaining
        * span of the natural end or a stop scheduled before the freeze);
@@ -12913,11 +13440,13 @@ function sh1xBgmResume() {
         src.stop(l.stopT);             /* the re-delivered scheduled stop */
       l.src = src;
       l.gainNode = gn;
+      l.envGain = eg || null;           /* W209: the resumed envelope node */
       l.tAbs = when;                  /* the resume's time base ...  */
       l.off0 = off;                  /* ... at the frozen offset    */
     } catch (e) {
       try { if (src) src.stop(); } catch (e2) { }
       try { if (src) src.disconnect(); } catch (e2) { }
+      try { if (eg) eg.disconnect(); } catch (e2) { }
       try { if (gn) gn.disconnect(); } catch (e2) { }
     }
   }
@@ -13321,7 +13850,48 @@ function frameModel() {
   orbitCam.near = Math.max(diag / 2000, 0.005);
   orbitCam.far = diag * 40;
   orbitCam.updateProjectionMatrix();
-  pipCam.near = orbitCam.near;
+  /* W207 — THE HERO CAMERA'S NEAR PLANE (the engine law; the orbit camera
+   * above keeps its pure editor heuristic — the orbit render is the plain-
+   * material EDITOR view, never the faithful pass). pipCam is the faithful
+   * RT pass's camera (syncAndDraw mirrors pos/quat/near/far into V.rtCam
+   * before perVertexPass), and the PS1 it mirrors has NO near plane: a quad
+   * crossing the camera is drawn STRETCHED — Gfx_MeshDraw keeps it at the
+   * clamped MAX-vertex OTZ (`<= 32 -> 32', bodyprog_80056D8C.c:726-728)
+   * and addPrim's it; a behind corner carries PushSZ's saturated SZ3 = 0
+   * plus PushSXY's saturated screen pin (swanstation gte.cpp:382-399/
+   * :414-420/:353-380; the C twin's w77 no-near-clip stretch,
+   * sh1_render.c:1217-1254, and its `the PS1 has NO near plane' law note,
+   * sh1_water.c:5782-5794; SH_VERT consumes the same GTE outputs as
+   * shGtePos). The RT pass carries each quad at its flat OT slab as the
+   * clip w — SH_VERT `gl_Position = vec4(ndc * bucketDepth, zclip,
+   * bucketDepth)' with slab = (MAX_SZ_Q8 >> 3)/32 + 1/64 >= 9/64 m (the
+   * `OTZ <= 32 -> 32' clamp's floor) — so the GPU near clip drops a quad
+   * WHOLE exactly when near > its slab (every vertex of the quad shares
+   * the one slab). The old law here (near = orbitCam.near = diag/2000)
+   * exceeded the 9/64 m floor for every room with diag > 281.25 m:
+   * THRF9FD (box diag 300.26 m) drew at near = 0.15013 m and DROPPED the
+   * `OTZ <= 32 -> 32' clamped quads — the at-camera stretch class the
+   * engine always draws. The engine-derived value is ONE OT BUCKET:
+   *   near = 1/32 m, from the two bounds —
+   *  (upper, the no-near-clip law) every kept quad's slab >= 9/64 m, so
+   *   near < 9/64 m keeps the whole slab grid inside the clip volume
+   *   (1/32 = 2/64: a 3.5-bucket margin; z_ndc(9/64) = 1 - 2n/d ~ +0.556,
+   *   far-plane-insensitive);
+   *  (lower, the depth-precision law) the v5/W128-D bucket-order contract
+   *   needs ADJACENT OT buckets (1/32 m apart) separable in the RT's
+   *   24-bit depth buffer at the farthest drawn depth — the far-cull slab
+   *   60.890625 m ((0x79C<<3 Q8)>>3 /32 + 1/64): d(window)/dd =
+   *   n*f/((f-n)*d^2), so the adjacent-bucket gap is n*f/((f-n)*32*d^2)
+   *   = 2.636e-7 = 4.42 ULP (2^-24) — above the ~4-ULP float32 zclip
+   *   rounding floor. The 1-ULP theoretical floor is n = 32*d^2*2^-24 =
+   *   0.0070718 m; the old small-room floor (0.005) sat BELOW it (the
+   *   adjacent-bucket collision / z-fight class), so the constant repairs
+   *   both ends of the old diag law.
+   * The far plane stays the editor's diag*40: the engine far cull
+   * (`> field_1C -> skip', bodyprog_80056D8C.c:731-733; perVertexPass'
+   * farCullQ8) caps every drawn slab at 60.89 m, so far only remaps the
+   * depth monotonically — order-preserving for every depth comparison. */
+  pipCam.near = 1.0 / 32.0;        /* one OT bucket — the Q8>>3 grid unit */
   pipCam.far = orbitCam.far;
   pipCam.updateProjectionMatrix();
 }

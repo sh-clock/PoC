@@ -813,6 +813,20 @@ def semantics_fields(name, sem):
                    "fnGroup": w.get("fnGroup", 0)}
                   for w in entry.get("waits", [])],
         "sfxCalls": [dict(s) for s in entry.get("sfxCalls", [])],
+        # W208 (the glass-crash salvage): the POSITIONAL
+        # Sfx_WithFlagsPlay rows (the W155 family + the named-const
+        # resolution — CAFE2's glass crash, the DRIVR clock twins, the
+        # AQSH1/HP1F03 doors). The W164 arm-2 bed-row suppression
+        # (cs_walk_covered_ids, sh1_audio.c) reads THIS field: without
+        # it the collector finds nothing and every sfxPos id with a W106
+        # bed twin fires TWICE (the W123 double-fire class — LOCKER
+        # 1436/1437/1446/1448/1449/1364, SIP 1604/1605/1609/1610,
+        # KITCHEN1 1667, GARAGE1 1595, CAFE 1357, HP1F03 1310, AQRM 1540
+        # — live on main; the embed never carried the family, so the
+        # arm's collection was a no-op). Embedded verbatim (dict rows,
+        # the same law as sfxCalls) so the suppression sees the ids and
+        # the walk becomes the sole firer.
+        "sfxPoses": [dict(s) for s in entry.get("sfxPoses", [])],
         # W122-A4: the player-walk gate fields — the timer rows with the
         # VERBATIM bools, the immediate fall-through markers, the fade /
         # crossfade gates and the END (stepReset) markers.
@@ -1319,7 +1333,7 @@ def family_census(driver_node):
     completeness check: a family the census does not name is a family
     the walk will not arm on the GLB path)."""
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
-            "sfxCalls", "timerSteps", "fades", "stepInc", "stepReset",
+            "sfxCalls", "sfxPoses", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets",
             "lightIntensities", "lensFlares", "worldEnvPairs",

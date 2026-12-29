@@ -75,7 +75,14 @@ check(/} else if \(ev\.cc7 >= 0\) \{/.test(html) &&
 check(/const gain0 = pv\.gain \* sh1xBgmStreamCc7\(data, ev\.channel\);/.test(html) &&
   /gn\.gain\.value = sh1xBgmMixGain\(data, ev\.channel, gain0\)/.test(html),
   'the fire bake: gain0 = pv.gain * the stream factor, applied at key-on (sh1_bgm.c:741-747)');
-check(/pv, gain0\s*$/.test(html) || /, gain0$/m.test(html),
+/* W209 note: the ledger entry now also carries the W111 ADSR state
+ * AFTER gain0 (the ledger's pv/adsr fields mirror the C's own
+ * BgmLiveVoice, which carries `double gain` AND `Sh1Adsr adsr`
+ * together — sh1_bgm.c:233-235). The LAW is that the ledger entry
+ * CARRIES gain0 (the C's v->gain persists through release/resume), not
+ * that gain0 is the object's last property — accept both forms (the
+ * pre-W209 tail form and the gain0, + adsr-fields form).        */
+check(/pv, gain0[,\n]/.test(html),
   'the ledger entry carries gain0 (the C\'s v->gain persists through release/resume)');
 check(/sh1xBgmMixGain\(b\.data, l\.channel, l\.gain0\)/.test(html) &&
   /sh1xBgmMixGain\(data, l\.channel, l\.gain0\)/.test(html),

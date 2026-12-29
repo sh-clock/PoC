@@ -404,7 +404,9 @@ def main():
         ok = iw == 32 and ih == 128 and cw == 16 and ch == 1 and len(pix) >= 32 * 2 * 128
         fails = failCnt(fails, "F6 ENBAN.TIM is 4bpp 128x128 + ONE 16-row CLUT",
                         ok, "geometry %dx%d clut %dx%d" % (iw * 4, ih, cw, ch))
-        # the nibble sheet vs the header
+        # the nibble sheet vs the header — ALL 64 bytes per row (iw=32
+        # halfwords = 64 bytes = 128 texels): the OLD range(32) bound was
+        # blind to the sheet's right half (u 64..127)
         hidx = [[int(x) for x in r.split(",")]
                 for r in re.findall(r"\{([0-9,]+)\}",
                                     re.search(r"g_ufoTimIdx\[128\]\[128\] = \{(.*?)\n\};",
@@ -412,7 +414,7 @@ def main():
         bad = 0
         for v in range(128):
             row = pix[v * 64:(v + 1) * 64]
-            for ub in range(32):
+            for ub in range(64):
                 if hidx[v][ub * 2] != (row[ub] & 0xF) or \
                    hidx[v][ub * 2 + 1] != (row[ub] >> 4):
                     bad += 1

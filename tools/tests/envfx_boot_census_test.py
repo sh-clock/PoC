@@ -41,11 +41,16 @@ THE LAW (verbatim, parsed LIVE — never hardcoded):
          577-745): the break at step 15 (:688) after case 0's HEAD START
          g_Cutscene_Timer = Q12(26.0f) (:599 -- W185/PR #910: the old
          derivation started at 0 and overstated by the full 26/15 s) and
-         the ramp chain 26->37->52 (+Q12(15)/s, :619/:643), the jump to
-         53 + Event_WaitTimer(Q12(1.5f)) (:651-655), 53->75 (:663), the
-         jump to 76 (:675), 76->115 (+Q12(18)/s, :680) -> 11/15 + 15/15
-         + 1.5 + 22/15 + 39/18 s = 6.8667 s = 206 ticks; break 2 (:701)
-         at timer 146 = +53 ticks.
+         the ramp chain 26->37->52 (+Q12(15)/s, :619/:643), case 6's
+         Event_WaitTimer(Q12(0.5f)) (:631 — a DETERMINISTIC wait the
+         old flat form omitted), the jump to 53 +
+         Event_WaitTimer(Q12(1.5f)) (:651-655), 53->75 (:663), the
+         jump to 76 (:675), 76->115 (+Q12(18)/s, :680) — on the engine's
+         own Q12 frame grid: ceil(11*4096/2040) + (2048//136+1) +
+         ceil(15*4096/2040) + (6144//136+1) + ceil(22*4096/2040) +
+         ceil(39*4096/2448) = 23+16+31+46+45+66 = 227 ticks (the old
+         206 was the flat seconds-grid); break 2 (:701) at timer 146 =
+         +52 ticks (the case-15 -> case-16 FALL-THROUGH).
 
 CHECKS (exit 0 = all PASS):
   E1  the decomp env_effects rows parse LIVE (the 8 mapIdx rows + the
@@ -61,7 +66,7 @@ CHECKS (exit 0 = all PASS):
   E5  the ER04FD specifics: glass ENABLED with breaks=1 @ the event tick
       (the LIVE-derived MAP7_S01 clock); fire/acid/smoke/drool disabled.
   E6  the event-clock derivation: the ticks re-derived LIVE from the two
-      decomp event sources == the module's constants (253 / 206 / +53),
+      decomp event sources == the module's constants (253 / 227 / +52),
       and the player's logged glass tick == the derived MAP7_S01 number.
   E7  the ripper's _OVERLAY_ENV_FX table (tools/ipd2gltf.py) == the
       decomp rows (the flag names, the TIM lists, the event gates).
@@ -190,6 +195,7 @@ def derive_event_ticks(decomp):
         r"MIN\(g_Cutscene_Timer \+ Q12_MULT_PRECISE\(g_DeltaTime, Q12\(15\.0f\)\), Q12\(37\.0f\)\)",
         r"MIN\(g_Cutscene_Timer \+ Q12_MULT_PRECISE\(g_DeltaTime, Q12\(15\.0f\)\), Q12\(52\.0f\)\)",
         r"g_Cutscene_Timer = MAX\(g_Cutscene_Timer, Q12\(53\.0f\)\)",
+        r"Event_WaitTimer\(Q12\(0\.5f\), false\)",
         r"Event_WaitTimer\(Q12\(1\.5f\), false\)",
         r"MIN\(g_Cutscene_Timer \+ Q12_MULT_PRECISE\(g_DeltaTime, Q12\(15\.0f\)\), Q12\(75\.0f\)\)",
         r"g_Cutscene_Timer = Q12\(76\.0f\);",
@@ -198,17 +204,41 @@ def derive_event_ticks(decomp):
     ]
     if not all(re.search(a, t0) for a in anchors):
         return round(t), None, None
-    # W185 (PR #910): the chain starts at case 0's HEAD START
-    # Q12(26.0f) (:599) -- 26->37 and 37->52 at 15/s, the jump to 53,
-    # the 1.5 s wait, 53->75 at 15/s, the jump to 76, 76->115 at 18/s
-    secs = (11 / 15.0) + (15 / 15.0) + 1.5 + (22 / 15.0) + (39 / 18.0)
-    # the pair spacing, the module's OWN documented arithmetic (the W82
-    # GLASS_BREAK2_DTICKS derivation): the timer grows Q12_MULT_PRECISE
-    # (g_DeltaTime=136, Q12(18)) = 2448 Q12 units per tick; covering the
-    # 146-115 = 31-unit span takes ceil(31*4096/2448) = 52 step-16 ticks,
-    # and the step-17 frame (the break) is the 53rd.
-    pair = -(-31 * 4096 // 2448) + 1
-    return round(t), round(secs * 30.0), pair
+    # W208 (the grid re-derivation, the same law as MAP7's 253): every
+    # phase counts on the engine's own Q12 frame grid (g_DeltaTime =
+    # 136; the ramps advance Q12_MULT_PRECISE(136, Q12(v)) = 2040/2448
+    # per tick, the MIN cap lands the >= target on the ceil tick;
+    # Event_WaitTimer accumulates g_DeltaTimeRaw into stepData[1] --
+    # which every SysWork_StateStepIncrement RESETS, game.h:448-468 --
+    # and completes when acc > delay, i.e. delay//136 + 1 frames).
+    # Phase by phase (the case-6 Q12(0.5f) wait is a DETERMINISTIC wait
+    # the old flat-seconds form omitted):
+    #   case 4  26->37 @2040 : ceil(11*4096/2040)  = 23
+    #   case 6  wait Q12(0.5): 2048//136 + 1       = 16
+    #   case 9  37->52 @2040 : ceil(15*4096/2040)  = 31
+    #   case 10 wait Q12(1.5): 6144//136 + 1       = 46
+    #   case 12 53->75 @2040 : ceil(22*4096/2040)  = 45
+    #   case 14 76->115 @2448: ceil(39*4096/2448)  = 66
+    # the phases are contiguous from the chain's tick 0 and each one's
+    # completion tick carries the increment -- the case-15 frame IS
+    # the sum: 227 (the old 206 was the flat seconds-grid form, 21
+    # ticks early).
+    def _ramp(a, b, v):
+        return -(-((b - a) * 4096) // ((136 * (v * 4096)) >> 12))
+    def _wait(sec):
+        return int(sec * 4096) // 136 + 1
+    secs = (_ramp(26, 37, 15) + _wait(0.5) + _ramp(37, 52, 15)
+            + _wait(1.5) + _ramp(53, 75, 15) + _ramp(76, 115, 18))
+    # the pair spacing (the GLASS_BREAK2_DTICKS derivation, W208): the
+    # timer grows Q12_MULT_PRECISE(g_DeltaTime=136, Q12(18)) = 2448 Q12
+    # units per tick; covering the 146-115 = 31-unit span takes
+    # ceil(31*4096/2448) = 52 step-16 updates -- and case 15 has NO
+    # break (events :688-:697): it FALLS THROUGH into case 16, so update
+    # #1 runs on the case-15 fire tick itself, #52 on fire+51, and the
+    # step-17 frame (the break) is fire+52 (the old 53 assumed the ramp
+    # started the tick AFTER the fire).
+    pair = -(-31 * 4096 // 2448)
+    return round(t), round(secs), pair
 
 
 # --------------------------------------------------------------------------
@@ -331,10 +361,11 @@ def main():
     print("    MAP7_S01 (the Nowhere window): %s ticks" % t7)
     print("    MAP0_S01 (the cafe): %s ticks; break2 +%s" % (t0, pair))
     check("E6a: the decomp event sources derive the module's ticks "
-          "(253 / 206 / +53)",
-          t7 == 253 and t0 == 206 and pair == 53,
+          "(253 / 227 / +52)",
+          t7 == 253 and t0 == 227 and pair == 52,
           "derived %s / %s / +%s — the decomp event text drifted vs the "
-          "sh1_glass.c W185 constants (PR #910)" % (t7, t0, pair))
+          "sh1_glass.c W185/W208 constants (PR #910 / the grid "
+          "re-derivation)" % (t7, t0, pair))
 
     print("")
     print("== E3/E4/E5: the staged rooms' census ==")
