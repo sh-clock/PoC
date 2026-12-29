@@ -57230,7 +57230,24 @@
      }
     ]
    },
-   "charaArms": [],
+   "charaArms": [
+    {
+     "chara": "MonsterIncubator",
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5505 (func_800E3390, default)",
+     "control": 2,
+     "fn": "func_800E70F0",
+     "fnGroup": 0,
+     "helper": "func_800DFB74",
+     "kind": "charaArm",
+     "law": 2,
+     "machine": "func_800E3390",
+     "npc": 4,
+     "overlay": "MAP7_S03",
+     "status": -1,
+     "step": -1,
+     "target": "NPC4"
+    }
+   ],
    "charaClears": [],
    "charaMaterialSets": [],
    "charaStates": [

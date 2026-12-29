@@ -10931,6 +10931,29 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * exactly like sem_default_sfx_rows' single fire. */
                 if (p->semSeg + 1 < p->semChain->nSegs)
                     sem_default_fade_rows(p);
+                /* W212 (ARROWS-B2): the law-2 master-default controller-
+                 * arm rows fire at the SEGMENT BOUNDARY too — the engine
+                 * runs the sub-fn's default (its D_800F4805++ bumps the
+                 * master to a label-miss state, e.g. the no-vial case-3
+                 * walk's state 4) and the MASTER's own default fires the
+                 * NEXT TICK: the poison leg's func_800DFB74(&NPC_CHARA(4))
+                 * (map7_s03_3.c:5505, the MonsterIncubator control 2)
+                 * lands BETWEEN the LAST5 primary (fg0, the 0..68
+                 * timeline) and the continuation (fg1, 69..301 — a later
+                 * map event, func_800E3D18 case 1). The row rides the
+                 * ENDING segment's fn group (the extractor's false-leg
+                 * fold); the LAST segment's rows stay with the sem_end
+                 * fold below (the vial leg's single-fn LAST3 walk — its
+                 * walk END *is* its primary's default). */
+                if (p->semSeg + 1 < p->semChain->nSegs) {
+                    const Sh1SemCDriver *cdb = sem_cdrv(p);
+                    for (int i = 0; cdb && i < cdb->nCharaArms; i++) {
+                        const Sh1SemCCharaArm *r = &cdb->charaArms[i];
+                        if (r->fnGroup != p->semFnIdx || r->step != -1)
+                            continue;
+                        sem_charaarm_fire(p, -1, r);
+                    }
+                }
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
