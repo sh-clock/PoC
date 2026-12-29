@@ -20537,3 +20537,76 @@ FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCU
 VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE
 THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH
 PER PR; ENGLISH ONLY.**
+
+## SESSION W214 RECORD (2026-12-30, the primary agent) — THE PR-TRIAGE GRAND WAVE (43 MERGES + 4 DRAFTS COMPLETED) + THE WORKSPACE INCIDENT + THE FULL RECOVERY + THE CORPUS/CENSUS RE-ESTABLISHMENT
+
+THE START: the sandbox was wiped (the standing wipe protocol) — all repos re-cloned, the full 578 MB
+rip re-downloaded from the CDN (all 11 dirs + the 3 root .inc files, byte-size-verified vs the prior
+copy before it was removed), the PoC rebuilt clean (0 warnings) + smoke-rendered.
+
+THE INCIDENT (recorded for the process law): /home/z/my-project is a BIND-MOUNT ALIAS of the live
+project root — a cleanup of the "stale old workspace" deleted the LIVE workspace (repos + the
+verified rip + the corpus in flight). Full recovery performed: repos re-cloned again, the rip
+re-downloaded and verified complete again, the corpus re-ripped. LAW: never treat /home/z/my-project
+as a separate workspace — it IS the project root.
+
+THE TRIAGE (5 zero-trust agents across 4 batches, all verdicts honored; merges 43 total):
+- Wave 1+2: PoC #1100/#1113/#1123/#1132 (records, chronological tail), #1133 (the w156 harness
+  dedup — the compile break reproduced on main first), #1134 (hallway 23/0/2), #1135 (glass SFX
+  family — every cite verified, gate PASSED); wallpaper #370-#377 (the md5-mirror law); lively #80
+  (RETARGETED to core-separation per the verdict — the as-opened PR targeted an orphan branch).
+- Wave 3 (g41b): PoC #1091-#1099 — the cafe break 227 (exact-integer re-derivation), the +52
+  fall-through, the unsigned tp0, the cite waves. Merge order honored (#1092 before stacked #1093).
+- Wave 4 (k82b): PoC #1101-#1104/#1109/#1115/#1118/#1126-#1128. #1118 (the LAST5 poison-leg
+  controller-arm) merged after the merge-in + REGENERATION resolution (the standing regen law; the
+  F4 "failure" = the machine-path artifact — all 44 drivers byte-identical, only the ripRoot/decomp
+  path scalars differ). #1127/#1128 merged after the primary's cite repairs (:2606→:2611;
+  :713→:716, :889-890→:892-893). #1109's rebased resolution = MAIN-side for the 3 conflict hunks
+  (the union resolution duplicated code and was discarded; cc7 22/0 + adsr 68/0 after).
+- Wave 5 (r44): PoC #1088 (the ENBAN half-decode — the agent's own from-scratch TIM decoder proved
+  the right half all-zero), #1090, #1070 (the 1/32 near plane), #1084/#1137 (records), #1089 (the
+  stray `--out` file dropped), #1136 (the twin-swap family, rebase + regen, w208 gate 25/0/0).
+  #1082 CLOSED → **#1138 REIMPLEMENTED** (the #1013→#1073 protocol precedent): the 1023-file
+  exec-bit pollution dropped, the FALSE PuppetNurse_Init no-alpha claim corrected (puppet_nurse.c:164
+  writes anim.alpha = Q12(0.0f) — the rows now carry alphaReset 1), rebased. MERGED af867be31.
+- The 4 W214 drafts (#1125/#1129/#1130/#1131) COMPLETED by the primary (builds + full gates ALL
+  PASS on each; #1125 gained the primary's lazy-env fix — the eager os.environ.get default
+  evaluated _default_decomp() → exit 1 even with SH1_DECOMP set). Un-draft blocked by the PAT's
+  permission (ready_for_review = Not Found) — the completion verdicts are posted on the PRs for
+  the owner.
+
+THE OPEN INVESTIGATION (the census's NEVER_ENDS row): STALE — the walk now reaches its DEFAULT-
+clause END on current main (verified live). Event_WaitTimer's accumulator law verified faithful
+(events_util.c:88-95 + game.h:448-456: SysWork_StateStepIncrement(0) zeroes sysStateStepData[1]).
+The OPEN driver remains the hand-specialized s_openDriver struct (the owner's no-special-case
+directive says the generic semantics walk should own it — recorded as the next cleanup).
+
+THE INFRASTRUCTURE: the corpus re-rip (493 rooms, --audio all, 6 parallel shards after the
+sequential-shard fix), the chara corpus (39 GLBs incl. HERO/BOS/LISA/SIBYL/MAR/KAU/BAR/ICU +
+voice_index.json), the embeds chain (rowanims + dms — the W163 law), the census re-run armed
+(the fresh defect ranking — the owner's ALL-cutscenes directive quantified), the twin carry
+delegated (the md5 law, the seams: fog_poc.c never; sh1_main.c grafted per twin).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY
+OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
+OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER
+PR; ENGLISH ONLY.
+
+THE CLOSING ADDENDUM: the census landed (493-room corpus + embeds + the fresh 44-cutscene walk at
+vintage b2cc45e: 31/44 with gaps — 28 STALL>10s, 15 MISSING_MSGS, 12 MISSING_ANIM, 10 MISSING_TAIL,
+7 MISSING_DIALOGUE); the OPEN false-verdict class root-caused + fixed (#1139 — the specialized
+sub-machine's trace forms; the census re-run drops OPEN to MISSING_ANIM alone); the twin carry
+completed (wallpaper #378, 14 TUs, merge 6cca705, ALL 4 host gates + the md5 binary proof; lively #81,
+16 TUs, merge ad47c02, the twin md5 law byte-identical — the no-re-graft wave: sh1_main.c unchanged
+since W201 so both seams rode hunk-exact; wallpaper's twin-side W211-D sh1_dms.c rows subsumed by the
+PoC's own HEAD family). SESSION TOTAL: 47 PRs merged + 4 drafts completed (blocked only on the
+PAT's un-draft permission; the verdicts are on the PRs).
+
+THE NEXT QUEUE: (1) the MISSING_* census verdicts' per-cutscene root-cause (the OPEN case proves a
+fraction are trace-form gaps — read /tmp/census_w214/logs/<NAME>.log before writing fix waves);
+(2) the OPEN-on-sem-walk port (the no-special-case cleanup — s_openDriver retires into the generic
+walk); (3) the renderer/camera/content focus queue (the GTE fixed-point transform, the no-near-clip
+stretched polys, the billboard/OT bucketing, the fog G4/STP blend, the CLUT pipeline, the weather
+compile gate, the envEffects, the 18 WorldObjects, the lens flare); (4) the 4 drafts' one-click
+owner merges.
