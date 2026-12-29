@@ -11861,9 +11861,12 @@ const sh1xBgm = {
   armed: false,      /* the room has a PLAYABLE bgm (the C g_active)      */
   keyOnSeq: 0,       /* v50 F-F1b (W107): the monotone noteOn ordinal — the
                         same-key re-key guard (the C's g_bgmKeyOnSeq)   */
-  on: false,         /* the walk is running — INCLUDING while K_X-muted
+  on: false,         /* the player is alive — INCLUDING while K_X-muted
                         (the C law: sh1_bgm_tick fires unconditionally;
-                        only the mix is gated under g_muted)             */
+                        only the mix is gated under g_muted) and through
+                        a one-shot's drain tail (the C plays until
+                        NOTHING sounds, sh1_bgm.c:920-926; the tick's
+                        exhaustion test clears this)                    */
   paused: false,     /* K_X: the audible output gated — the sources frozen
                         at their positions; the walk keeps advancing      */
   cycleT0: 0,        /* ctx time of the current cycle's time-0            */
@@ -12487,11 +12490,14 @@ function sh1xBgmTick() {
      * has REACHED the endTick's time, else wait for a later scan      */
     if (b.cycleT0 + data.dur > horizon) break;
     /* W117: the ONE-SHOT (g_bgmHaveLoop == 0, sh1_bgm.c:594-599): no
-     * wrap ever fires — the C's cursor exhausts and g_bgmPlaying = 0
-     * once nothing is sounding; the live voices drain to their own
-     * stopT (the C's mix keeps sounding them). Stop the WALK here (the
-     * scan/goal keeper idles; the ledger below keeps pruning).        */
-    if (!data.haveLoop) { b.on = false; break; }
+     * wrap ever fires — the C's cursor exhausts (g_bgmCursor reaches
+     * g_bgmEventCount; a one-shot's dur sits past the LAST event, so
+     * this branch is reached only after every event was scheduled) and
+     * the event walk IDLES from here on (the scan breaks here every
+     * pass — no spin). The player itself does NOT stop at the horizon:
+     * the drain-tail law below (sh1_bgm.c:920-926) keeps b.on while
+     * any ledger voice still sounds.                                     */
+    if (!data.haveLoop) break;
     /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
      * (a phase offset of one period); the events at/past the endTick
      * (the endOfTrack/loop markers) are bookkeeping, never scheduled.
@@ -12508,6 +12514,24 @@ function sh1xBgmTick() {
     b.cursor = data.wrapIdx;
   }
   b.live = b.live.filter(l => l.stopT > now);
+  /* W209-B: THE ONE-SHOT DRAIN TAIL — the C's own exhaustion law
+   * (sh1_bgm.c:920-926: `if (g_bgmCursor >= g_bgmEventCount &&
+   * !g_bgmHaveLoop) { ...if (!live) g_bgmPlaying = 0; }` — the player
+   * keeps playing until NOTHING sounds): the event walk may idle once
+   * the one-shot's events are exhausted, but the player stays ALIVE
+   * while any ledger voice is still sounding (a note keyed at
+   * tau <= dur whose span runs past the horizon — the C's mix keeps
+   * sounding it; here its stopT > now keeps it in the pruned ledger),
+   * so the tick keeps running — the layer fade above, this prune, and
+   * sh1xBgmPause's K_X freeze all keep covering the tail — and b.on
+   * clears ONLY when the one-shot's events are all scheduled AND the
+   * pruned ledger is empty. The old form cleared b.on at the
+   * horizon-reaching-end scan above; the early return at the tick's
+   * top then stranded the tail: the prune and the layer fade stopped,
+   * and sh1xBgmPause's own !b.on early return never froze a K_X mute
+   * during the tail (it stayed audible).                                */
+  if (!data.haveLoop && b.cursor >= evs.length && !b.live.length)
+    b.on = false;
 }
 
 /* W202 (the W137 carry): the stream's OWN CC7 for a channel the layer
