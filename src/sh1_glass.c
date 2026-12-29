@@ -5,7 +5,7 @@
 /* Engine truth (silent-hill-decomp):                                    */
 /*   spawn      sharedFunc_800CCB8C_0_s01(arg0..arg7) (glass.c:32-158) = */
 /*              the glass BREAK EVENT, called by the cutscene code:      */
-/*                MAP0_S01 MapEvent_CafeCutscene steps 15 / 17           */
+/*                MAP0_S01 MapEvent_AirScreamerIntroCutscene steps      */
 /*                  (map0_s01_events.c:688 / :701, the Air Screamer      */
 /*                  crashing through the cafe window — EventFlag_47):    */
 /*                  break 1 (&D_800CCA1C, &D_800CCA28, Q12(2.5f),        */
