@@ -100,13 +100,26 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # nonexistent path, so the A1/A2 fresh sweeps found 0 sites and every
 # comparison degenerated to drift).
 def _default_decomp():
+    # W214: the W128-C silent-fallback class, closed. The candidate list
+    # gains the sibling-name layout (the draft workspace clones the decomp
+    # as <root-sibling>/decomp), and the fallthrough now FAILS LOUDLY
+    # instead of returning a nonexistent path: a root that resolves to
+    # nothing makes fresh_sweep read 0 files, want=[] for all 44 drivers,
+    # and EVERY JSON row reports as drift (27 A1 + 6 A2 RED lines) — the
+    # exact false-positive storm this session's V4 verification agent
+    # diagnosed (the data was 1:1 correct; only the path was dead).
     for p in ("/home/z/my-project/silent-hill-decomp",
               os.path.join(os.path.dirname(ROOT), "silent-hill-decomp"),
+              os.path.join(os.path.dirname(ROOT), "decomp"),
               "/home/z/my-project/repos/decomp",
               "/home/z/my-project/repos/silent-hill-decomp"):
         if os.path.isdir(os.path.join(p, "src", "maps")):
             return p
-    return os.path.join(os.path.dirname(ROOT), "silent-hill-decomp")
+    print("[FAIL] SH1 decomp root not found (probed the W128-C list + "
+          "the sibling decomp/) — set SH1_DECOMP to the silent-hill-decomp "
+          "checkout; a wrong root makes the fresh sweep read 0 sites and "
+          "every comparison degenerates to drift (the W214/V4 class)")
+    sys.exit(1)
 DECOMP = os.environ.get("SH1_DECOMP", _default_decomp())
 RIP = os.environ.get("SH1_RIP", "/home/z/my-project/sh1_assets")
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "fog_poc")
