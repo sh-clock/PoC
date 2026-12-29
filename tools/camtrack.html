@@ -8437,7 +8437,7 @@ function sanitizeEnv(raw) {
   }
   /* v13: the Auto-Mode day/night presets (v40 B-B4: JV_NUM strict — the
    * PoC C parses NO dayEnv/nightEnv (its JV_NUM env-field gates are
-   * sh1_camdat.c:490-513: weatherTarget/bootWeather/lensFlare); the strict
+   * sh1_camdat.c:667-693: weatherTarget/bootWeather/lensFlare); the strict
    * dayEnv/nightEnv consumer is the wallpaper Java twin's strictClamp
    * (Sh1Camdat.java:292-293: 0..20, absent -> -1). W68-v5 citation
    * correction: a6's sh1_camdat.c:490-513 cited lines that parse other
@@ -8457,7 +8457,7 @@ function sanitizeEnv(raw) {
   if (typeof raw.animsDemo === 'boolean') e.animsDemo = raw.animsDemo;
   return Object.keys(e).length ? e : null;
 }
-/* v40 audit (B-B4): jnum parity (sh1_json.c:325-328) — ONLY a JSON
+/* v40 audit (B-B4): jnum parity (sh1_json.c:371-374) — ONLY a JSON
  * number counts: strings/booleans/null take the default (the C's
  * JV_NUM strictness; the old `+v` coerced '2.5'→2.5, null→0, true→1).
  * ±Infinity (JSON.parse of 1e999 = the C's strtod→inf JV_NUM) flows to
@@ -8485,7 +8485,7 @@ function num(v, def) { return (typeof v === 'number') ? v : def; }
  * above — the twin of the W86-d fixCam isFinite rule, for the
  * measurement fields). The old note about the C keeping JV_NUM inf
  * went stale at V45 H1-F1: the C now gates via jnumfin (sh1_camdat.c:
- * 250) — editor and engine agree. */
+ * 269-272) — editor and engine agree. */
 function fin(v, def) { return (typeof v === 'number' && isFinite(v)) ? v : def; }
 /* v13.5 (T7 — task 3) / v41 (CT-IMPL fix 4): the USER LIGHT sanitizer —
  * the export whitelist (strict types, per-field presence, clamps; the
@@ -8499,9 +8499,10 @@ function sanitizeLight(raw) {
    * parse ignores unknown keys — the mode fields are editor-carried) */
   if (raw.mode === 'fixed' || raw.mode === 'rotate' || raw.mode === 'line') l.mode = raw.mode;
   /* v41 audit (B-3): typeof-number gates on every element (the C's
-   * all-three-JV_NUM rule, sh1_camdat.c:543-545) — the old isFinite(+x)
-   * coerced "1.5"->1.5 and true->1; ahead likewise (the C's jnum,
-   * sh1_camdat.c:568). ±Infinity remains B-4's domain. */
+   * all-three-JV_NUM rule, sh1_camdat.c:782-790) — the old isFinite(+x)
+   * coerced "1.5"->1.5 and true->1; ahead likewise (the C's jnumfin read +
+   * isfinite presence gate, sh1_camdat.c:816-819). ±Infinity remains
+   * B-4's domain. */
   if (Array.isArray(raw.pos) && raw.pos.length >= 3 && raw.pos.slice(0, 3).every(x => typeof x === 'number' && isFinite(x)))
     l.pos = [raw.pos[0], raw.pos[1], raw.pos[2]];
   if (Array.isArray(raw.rot) && raw.rot.length >= 3 && raw.rot.slice(0, 3).every(x => typeof x === 'number' && isFinite(x)))
@@ -8518,10 +8519,10 @@ function sanitizeLight(raw) {
   if (raw.ahead != null && typeof raw.ahead === 'number' && isFinite(raw.ahead)) l.ahead = Math.max(0, raw.ahead);
   return Object.keys(l).length ? l : null;
 }
-/* v40 audit (B-B4): jvec3 parity (sh1_json.c:422-429) — ANY array with
+/* v40 audit (B-B4): jvec3 parity (sh1_json.c:486-493) — ANY array with
  * >=3 elements is accepted and read element-wise: number → itself,
  * true → 1, anything else (string/false/null) → 0, exactly the C's
- * calloc'd JValue.num (sh1_json.c:26-30, :226). The old
+ * calloc'd JValue.num (sh1_json.c:26-34, :267). The old
  * all-or-nothing defaulting diverged from the C's element rule.
  * (Self-contained: no external helper, so function-extracting
  * consumers — camtrack_audit.js — keep working unchanged.) */
@@ -8530,7 +8531,7 @@ function vec3(v, def) {
     /* W87-H: a non-finite element falls to the junk slot (0) — the same
      * non-finite-counts-as-absent rule as fin(). The old note about the
      * C's element rule keeping (float)inf went stale at V45 H1-F1: the
-     * C now gates via jvec3fin (sh1_camdat.c:257) — the rules agree. */
+     * C now gates via jvec3fin (sh1_camdat.c:276-285) — the rules agree. */
     const el = (x) => (typeof x === 'number' && isFinite(x)) ? x : (x === true ? 1 : 0);
     return [el(v[0]), el(v[1]), el(v[2])];
   }
@@ -8550,7 +8551,7 @@ function sanitizeTrack(raw) {
    * room's boot recipe persists); absent/null/invalid = inherit the model
    * env default.
    * v41 audit (B-3): strict = typeof-number (the C's JV_NUM gate,
-   * sh1_camdat.c:235-243) — the old isFinite(+v) coerced "6"->6 and
+   * sh1_camdat.c:334-344) — the old isFinite(+v) coerced "6"->6 and
    * true->1 where the C rejects both (no D0B18 boot). ±Infinity stays
    * B-4's domain (isFinite rejects it; the C's JV_NUM inf flows to the
    * jint clamp) — unchanged here by design. */
@@ -8611,7 +8612,7 @@ function sanitizeTrack(raw) {
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
     tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'curve') {
-    /* v41 audit (B-2): sh1_camdat.c:301-316 parity — ONE SLOT PER RAW
+    /* v41 audit (B-2): sh1_camdat.c:441-462 parity — ONE SLOT PER RAW
      * points[] entry: a non-array / <3-element entry coerces to the
      * [0,1,0] default anchor (the C's {0,1,0}) and the <2/>64 tests apply
      * to the RAW count. The old drop-then-validate diverged from the C on
@@ -8622,7 +8623,7 @@ function sanitizeTrack(raw) {
      * (number | true->1 | else 0) is already the C's calloc'd ->num. */
     const rp = Array.isArray(raw.points) ? raw.points : [];
     if (rp.length < 2) return null;             /* a curve needs at least 2 anchors (RAW count) */
-    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:305) */
+    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:445) */
     tr.points = [];
     for (let i = 0; i < nPts; i++) {
       const v = vec3(rp[i], null);
@@ -8642,11 +8643,11 @@ function sanitizeTrack(raw) {
     tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else if (type === 'polyline') {
     /* v41 audit (B-2): the polyline twin of the curve rule above —
-     * sh1_camdat.c:301-316 parity (one slot per RAW entry, malformed ->
+     * sh1_camdat.c:441-462 parity (one slot per RAW entry, malformed ->
      * [0,1,0], <2/>64 on the RAW count). */
     const rp = Array.isArray(raw.points) ? raw.points : [];
     if (rp.length < 2) return null;             /* a polyline needs at least 2 waypoints (RAW count) */
-    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:305) */
+    const nPts = Math.min(rp.length, 64);       /* first 64 RAW (sh1_camdat.c:445) */
     tr.points = [];
     for (let i = 0; i < nPts; i++) {
       const v = vec3(rp[i], null);
@@ -8720,23 +8721,24 @@ function sanitizeTrack(raw) {
     tr.lookAt = vec3(raw.lookAt, tr.center.slice());
     tr.yawDeg = fin(raw.yawDeg, 0); tr.pitchDeg = fin(raw.pitchDeg, 0);
   } else {
-    /* v40 audit (B-B10): the C parser's default is {1,1,0} (sh1_camdat.c:386
-     * `if (!jvec3(raw, "position", p)) { p[0] = 1; p[1] = 1; p[2] = 0; }`)
+    /* v40 audit (B-B10): the C parser's default is {1,1,0} (sh1_camdat.c:551
+     * `if (!jvec3fin(raw, "position", p)) { p[0] = 1; p[1] = 1; p[2] = 0; }`)
      * — the old [0,1,0] was the only default mismatch in the field-by-
      * field diff: a hand-edited fixed track without a position rendered
      * 1m apart between editor preview and engine. */
     tr.position = vec3(raw.position, [1, 1, 0]);
     /* v45 audit (F-1): the C parses lookMode / lazyRateDegS /
-     * normalDirection for EVERY type (sh1_camdat.c:281-283 — the three
+     * normalDirection for EVERY type (sh1_camdat.c:299-305 — the three
      * jstr/jnum reads sit BEFORE the type switch); the fixed branch was
      * the only one of the eight that dropped them. A hand-authored
      * {"type":"fixed","lookMode":"lazy","lazyRateDegS":30} keeps
-     * LOOK_LAZY in the engine (cam_update_track sh1_camera.c:721-745
+     * LOOK_LAZY in the engine (cam_update_track sh1_camera.c:1244; the
+     * turn_step_limited(..., tr->lazyRateDegS) lazy step at :1285-1305
      * rate-limits the orientation at <= lazyRateDegS) while the editor
      * preview turned at the outer turn.rateDegS=160, and trackToJSON
      * silently stripped the fields on round-trip.
      * camdat_parse_look_typed's fixed row is def=LOOK_PATH,
-     * allowCenter=0 (sh1_camdat.c:159) — the same list as line/polyline. */
+     * allowCenter=0 (sh1_camdat.c:190-192) — the same list as line/polyline. */
     tr.lookMode = pick(raw.lookMode, ['path', 'lazy', 'point', 'fixed', 'normal'], 'path');
     tr.normalDirection = pick(raw.normalDirection, ['forward', 'backward'], 'forward');
     tr.lazyRateDegS = clamp(num(raw.lazyRateDegS, 25), 1, 720);
@@ -8779,7 +8781,7 @@ function sanitizeDoc(raw) {
          * never reached by clearVisuals -> one orphaned, undisposed
          * THREE.Group per rebuildVisuals() (unbounded), plus the selTrack
          * first-match ambiguity. The engine never reads id (index-based
-         * --track N, sh1_main.c:1874-1888), so the least-surprise option:
+         * --track N, sh1_main.c:4951-4963), so the least-surprise option:
          * the FIRST occurrence keeps the authored id, every later
          * duplicate gets a fresh newId() (editor-authored ids are newId()
          * timestamps+random — collisions are a hand-edited-file class
@@ -8847,9 +8849,9 @@ function restoreAutosave() {
 /* v13: the import core takes raw JSON TEXT — shared by the file picker
  * (importCamdat) and the in-app bridge (EMBED.loadCamdat). */
 /* V45 (G4-F2 / H1-F3): duplicate-key parity with the C engine. The C
- * mini parser keeps every member in document order (sh1_json.c:186-200,
- * jpush :39-47 appends without de-dup) and every accessor returns the FIRST
- * match (jget, sh1_json.c:307-313) — FIRST-wins. ECMAScript JSON.parse
+ * mini parser keeps every member in document order (sh1_json.c:208-233,
+ * jpush :48-60 appends without de-dup) and every accessor returns the FIRST
+ * match (jget, sh1_json.c:353-359) — FIRST-wins. ECMAScript JSON.parse
  * is LAST-wins (verified: JSON.parse('{"a":1,"a":2}') -> {a:2}): a
  * hand-edited camdat with a duplicated key ({"type":"fixed",...,
  * "type":"line"}) silently booted a DIFFERENT track in the engine than
@@ -8959,8 +8961,8 @@ async function importCamdat(file) {
 }
 /* v40 audit (B-B5): the editor auto-adds every opened GLB as a model
  * (often with tracks: []) and exports unconditionally — but BOTH C
- * consumers (sh1_camdat.c:787 camdat_load's `n <= 0` fail +
- * sh1_main.c:5771-5773 the caller's whole-camdat exit; the
+ * consumers (sh1_camdat.c:884 camdat_load's `n <= 0` fail +
+ * sh1_main.c:6213-6216 the caller's whole-camdat exit; the
  * wallpaper's identical parse) hard-fail the WHOLE camdat with
  * "no usable track" for a trackless model. Warn at the moment of
  * writing instead of dropping the model (dropping would trade the
@@ -8974,7 +8976,7 @@ function warnTracklessModels() {
 }
 /* v45 audit (F-3): >64 curve/polyline anchors are authorable and the
  * preview draws them all (curveLUT/polylineLUT are unbounded), but the
- * engine takes the FIRST 64 (sh1_camdat.c:427 `if (n > 64) n = 64;`)
+ * engine takes the FIRST 64 (sh1_camdat.c:445 `if (n > 64) n = 64;`)
  * and the editor's own import sanitize truncates the same way
  * (Math.min(rp.length, 64)) — a 70-anchor corridor polyline previewed
  * fine but played a different (truncated) path in the engine, and
@@ -9208,8 +9210,8 @@ function placePointerPoint(e) {
  *   is the same law in vector form; every engine look offset feeds it Q8 ints
  *   (vcMakeOfsCamTgtAng, vc_main.c:2764-2775).
  * THE ANGLE GRID: ratan2 truncates atan2 onto the 4096/turn circle (1 q3_12
- * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:169-174, r2_ratan2
- * sh1_playback_selfview.c:840-850 — the SIGNED [-2048,2047] wrap). The GTE
+ * = 0.088 deg; the PoC policy — vc_ratan2 sh1_vcam.c:170-175, r2_ratan2
+ * sh1_playback_selfview.c:1155-1163 — the SIGNED [-2048,2047] wrap). The GTE
  * RotMatrix consumes exactly these s16 angles, so the rotation stage
  * differs from the old THREE.Matrix4.lookAt float form by at most ~one
  * grid step (0.088 deg incl. the s16 sine-LUT noise); end-to-end the Q8
@@ -9218,7 +9220,7 @@ function placePointerPoint(e) {
  * THE FRAME MAP: the engine frame is glTF (x,y,z) -> engine (x,-y,-z) (the
  * ripper's axis map, S = diag(1,-1,-1) — the same flip every vcam/camdat/
  * r2view site uses); the rotation comes back as the glTF camera MODEL quat
- * like vcam_pose_from_matrix (sh1_vcam.c:2586-2642): the engine camera
+ * like vcam_pose_from_matrix (sh1_vcam.c:2623-2679): the engine camera
  * world matrix columns are X (right), Y (DOWN), Z (forward), and the glTF
  * camera axes are right = S*X, up = -(S*Y), back = -(S*Z) — Shepperd + norm.
  *
@@ -9227,7 +9229,20 @@ function placePointerPoint(e) {
  * byte-exact g_SineTable (sh1xSineTable — SH1X-DRIVERS, same module scope).
  */
 function sh1LookSqrt0(a) {              /* SquareRoot0 — the GTE floor sqrt */
-  if (!(a > 0)) return 0;               /* a is an integer-valued double >= 0 */
+  if (!(a > 0)) return 0;               /* a >= 0, an integer-valued double —
+                                           the EXACT-integer domain: every
+                                           integer < 2^53 is double-exact and
+                                           the loops below compare r*r exactly
+                                           there; past 2^53 the double grid
+                                           goes 2-even/4-spaced so an integer
+                                           sum is NOT representable — the lookAt
+                                           mag path (the only caller) feeds
+                                           this just the fl() seed of the
+                                           EXACT int64 sum (the same (double)a
+                                           rounding the C's clk_sqrt0 makes,
+                                           sh1_camera.c:1069) and owns the
+                                           exact comparisons itself, in
+                                           sh1LookMagSqrt0 below (W209) */
   let r = Math.floor(Math.sqrt(a));
   while (r > 0 && r * r > a) r--;
   while ((r + 1) * (r + 1) <= a) r++;
@@ -9244,9 +9259,56 @@ function sh1LookQ12(v) {                /* TO_FIXED(x,12) trunc; v is float32 (f
     return p > 0 ? 2147483647 : (p < 0 ? -2147483648 : 0);
   return Math.trunc(p);
 }
+/* ---- the exact int64 mag sum (W209) ------------------------------------
+ * The C twin's mag feed is EXACT int64 arithmetic: (int64)dQ8[0]*dQ8[0] +
+ * (int64)dQ8[2]*dQ8[2] (sh1_camera.c:1160-1163). dQ8 is the s32 wrap >>4,
+ * so entries reach +-(2^27-1) (the Q12 saturating clamp allows
+ * +-524,288 m: |deltaQ12| <= INT_MAX -> |dQ8| <= 2^27) and the sum reaches
+ * 2*((2^27-1)^2) < 2^55 > 2^53 — there the shipped float64 form
+ * `dQ8[0]*dQ8[0] + dQ8[2]*dQ8[2]` ROUNDS (134217727^2 = 18014398241046529
+ * is odd — ulp 2 at 2^54 — the old code fed sqrt0 the rounded ...528).
+ * Exact in doubles via the 8192-split: v = h*8192 + l with
+ * h = Math.floor(v/8192) (|h| <= 2^15) and 0 <= l <= 8191, so
+ *   v*v = (h*h)*2^26 + (2*h*l)*2^13 + l*l
+ * with every partial an integer < 2^30 — held as the PAIR [hi, lo]:
+ *   hi = (h*h)*67108864 — a 2^26 multiple, quotient h*h <= 2^30 < 2^53, so
+ *        the power-of-two scaling is exact;
+ *   lo = (2*h*l)*8192 + l*l — an integer, |lo| < 2^42 < 2^53, exact;
+ * hi + lo = v*v EXACTLY, even where the square itself (odd, up to 2^54)
+ * is not representable. The two squares add TERM-WISE (sh1LookMagSum):
+ * hi+hi is another 2^26 multiple <= 2^55 with quotient <= 2^30 — exact;
+ * lo+lo is an integer < 2^43 — exact; every intermediate stays on the
+ * double grid (the shGteUnrDivide/shGteSext44 discipline — no value the
+ * C holds in int64 is ever rounded here). */
+function sh1LookSqHiLo(v) {             /* v*v as the exact [hi, lo] pair, |v| <= 2^27.5 */
+  const h = Math.floor(v / 8192), l = v - h * 8192;
+  return [(h * h) * 67108864, (2 * h * l) * 8192 + l * l];
+}
+/* the EXACT int64 sum dQ8[0]^2 + dQ8[2]^2 (sh1_camera.c:1162-1163) as the
+ * [hi, lo] pair — the value the C feeds clk_sqrt0, never rounded */
+function sh1LookMagSum(a, c) {
+  const A = sh1LookSqHiLo(a), C = sh1LookSqHiLo(c);
+  return [A[0] + C[0], A[1] + C[1]];    /* term-wise — both adds exact */
+}
+/* clk_sqrt0 (sh1_camera.c:1067-1073) over the EXACT sum: the double seed is
+ * fl(hi+lo) — the very rounding the C's own `(double)a` cast makes at
+ * :1069 — then the C's u64 correction loops with SIGN-EXACT integer
+ * comparisons: r*r decomposes the same way, and the true integer gap
+ * gap(q) = S - q*q = (Sh - Qh) + (Sl - Ql) is exact at every step (each
+ * part exact: a 2^26-multiple difference with quotient <= 2^30, an integer
+ * < 2^43; the gap itself is < 2^30 in the correction region, far below
+ * 2^53, so the final add never rounds). */
+function sh1LookMagSqrt0(a, c) {        /* the lookAt mag — exact int64 like the C twin */
+  const S = sh1LookMagSum(a, c), Sh = S[0], Sl = S[1];
+  let r = sh1LookSqrt0(Sh + Sl);        /* the double seed (fl(S)); the exact loops below own the answer */
+  const gap = q => { const Q = sh1LookSqHiLo(q); return (Sh - Q[0]) + (Sl - Q[1]); };
+  while (r > 0 && gap(r) < 0) r--;      /* r*r > S — clk_sqrt0:1070 */
+  while (gap(r + 1) >= 0) r++;          /* (r+1)*(r+1) <= S — clk_sqrt0:1071 */
+  return r;
+}
 /* Math_RotMatrixZxyNeg (libkmath.s:360-382; ZxyNegGte is the different
  * routine at :490-511) — the register-exact build (the fog_poc
- * sh1x_rot_matrix_zxy_neg twin, sh1_render.c:2626-2660): row-major
+ * sh1x_rot_matrix_zxy_neg twin, sh1_render.c:2880-2914): row-major
  * Ry(vy)*Rx(vx)*Rz(vz) from the g_SineTable lookups.
  * The >>12 products are the engine's int64 arithmetic shifts (floor); the /2
  * sums are the C integer division (trunc toward 0) — each site mirrors its
@@ -9299,7 +9361,7 @@ function sh1LookRotZxyNeg(rot, m9) {
  *      different routine, vw_main.c:85 — the header above is correct).
  *   5. the glTF camera model quat: columns right|up|back =
  *      (S*X | -(S*Y) | -(S*Z))/4096 -> Shepperd -> norm (the
- *      vcam_pose_from_matrix route, sh1_vcam.c:2586-2642).               */
+ *      vcam_pose_from_matrix route, sh1_vcam.c:2623-2679).               */
 function engineLookAtQuat(pos, lookAt) {
   const f32 = Math.fround;
   const pQ12 = [sh1LookQ12(f32(pos[0])), sh1LookQ12(f32(-pos[1])), sh1LookQ12(f32(-pos[2]))];
@@ -9311,20 +9373,22 @@ function engineLookAtQuat(pos, lookAt) {
     const d12 = (tQ12[i] - pQ12[i]) | 0;
     dQ8.push(d12 >> 4);
   }
-  /* vwVectorToAngle (vw_calc.c:861-876) */
-  const mag = sh1LookSqrt0(dQ8[0] * dQ8[0] + dQ8[2] * dQ8[2]);
+  /* vwVectorToAngle (vw_calc.c:861-876) — the mag sum is EXACT int64 like
+   * the C twin (sh1_camera.c:1160-1163): the float64 product/sum rounded
+   * past 2^53 on the hostile |dQ8| -> 2^27 class (W209) */
+  const mag = sh1LookMagSqrt0(dQ8[0], dQ8[2]);
   const rot = [sh1LookRatan2(-dQ8[1], mag), sh1LookRatan2(dQ8[0], dQ8[2]), 0];
   const m9 = [];
   sh1LookRotZxyNeg(rot, m9);
   for (let i = 0; i < 9; i++) m9[i] = (m9[i] << 16) >> 16;   /* the MATRIX s16 stores */
   /* the camera world matrix columns X|Y|Z (row-major m9) -> the glTF camera
-   * axes right|up|back (vcam_pose_from_matrix:2600-2608) */
+   * axes right|up|back (vcam_pose_from_matrix:2639-2647) */
   const ax = [ m9[0] / 4096, -m9[3] / 4096, -m9[6] / 4096];
   const ay = [-m9[1] / 4096,  m9[4] / 4096,  m9[7] / 4096];
   const az = [-m9[2] / 4096,  m9[5] / 4096,  m9[8] / 4096];
   /* rotation matrix with columns ax|ay|az -> quaternion (the Shepperd
 
-   * extraction of quat_from_basis, sh1_math.c:141-173 — same branches) */
+   * extraction of quat_from_basis, sh1_math.c:167-199 — same branches) */
   const m00 = ax[0], m10 = ax[1], m20 = ax[2];
   const m01 = ay[0], m11 = ay[1], m21 = ay[2];
   const m02 = az[0], m12 = az[1], m22 = az[2];
@@ -9343,7 +9407,7 @@ function engineLookAtQuat(pos, lookAt) {
     const s = Math.sqrt(1 + m22 - m00 - m11) * 2;
     q = [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
   }
-  /* quat_norm (sh1_math.c:67-82) — the LUT basis is only approximately
+  /* quat_norm (sh1_math.c:79-96) — the LUT basis is only approximately
    * orthonormal (the engine's own camera-matrix error); the norm carries
    * exactly that rotation. */
   const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
@@ -10445,8 +10509,11 @@ function sh1xCutsceneNames(aud) {
  *     { at: "per message page (5 lines)", kind: "xa-voice", sfxId: null, ... }
  * The `at` on the schedulable rows is the DMS PLAYBACK FRAME (the same
  * counter the --cutscene-dump CSV's `frame` column and dmsTrackFrame()
- * use — ERFBFC NURSE1 dmsSize 5376 B / 158 frames ≈ 5.3 s at the DMS's
- * own 30 FPS nominal, the emitted note "XA/35_26008 chan 6, ~5.3s").
+ * use — ERFBFC NURSE1 dmsSize 5376 B / 158 frames; the ENGINE plays
+ * them at the driver's own timer rate (the corpus's dominant 10 fr/s —
+ * the W179 law; 158 frames ≈ 15.8 s), and the emitted note states the
+ * XA row's OWN length: "XA/35_26008 chan 6, 369 engine ticks = 6.15 s
+ * (gSDXATable row 568, sd_dat.c:652; audioLength 369 at 60 Hz)").
  * The corpus census of the events: 12 {at:number, kind:"xa", sfxId:number}
  * (the VOICE fires — these schedule), 2 {at:number, kind:"xa-voice",
  * sfxId:null} (a row-per-page table the embed cannot time — data-only), 1
@@ -10454,7 +10521,9 @@ function sh1xCutsceneNames(aud) {
  * {at:number, kind:"pre-dms"} (pre-cutscene audio — outside the DMS
  * timeline) and the string-at descriptive rows. THIS parse keeps ONLY the
  * schedulable class — the C twin's OWN timeline kind (kind:"xa" ALONE,
- * sh1_audio.c:5422-5423): a numeric at + a numeric sfxId — everything
+ * sh1_audio.c:5789-5790: `if (!kind || strcmp(kind, "xa")) continue;` —
+ * the cutscene-arm events parse; the room-events twin gate is :4309):
+ * a numeric at + a numeric sfxId — everything
  * else is recognized and skipped silently (the graceful no-op contract).
  * W202: the old form ALSO accepted kind:"xa-voice" — a divergence the
  * corpus never exercises (every 'xa-voice' row is sfxId:null/string-at,
@@ -10476,8 +10545,9 @@ function sh1xCutsceneSchedFromExtras(aud) {
       if (!e || typeof e !== 'object') continue;
       const kind = sh1xJs(e, 'kind', '');
       /* W202: the C twin's own timeline gate — kind=="xa" ALONE
-       * (sh1_audio.c:5422-5423: `if (!kind || strcmp(kind, "xa")) continue;`).
-       * 'xa-voice' is the MESSAGE-PAGE voice table the W122 walk owns —
+       * (sh1_audio.c:5789-5790: `if (!kind || strcmp(kind, "xa")) continue;`
+       * — the cutscene-arm events parse; the room-events twin gate is
+       * :4309). 'xa-voice' is the MESSAGE-PAGE voice table the W122 walk owns —
        * the corpus rows are all sfxId:null/string-at (data-only here too),
        * but a hand-authored numeric row of that kind must NOT fire on the
        * DMS timeline while the C drops it. stop/pre-dms likewise stay out. */
@@ -11793,8 +11863,10 @@ function sh1xXaAuditDecode(idx) {
  * render loop calls sh1xBgmTick every frame; the scan grid is 250 ms,
  * the horizon 1 s) starts each noteOn's voices as BufferSources at the
  * event's ABSOLUTE time (cycleT0 + ev.time), playbackRate =
- * sampleRate/44100 (the SPU rate law 44100*pitch/0x1000 the ripper
- * baked into voice.sampleRate), gain = vel/127 * toneVol/127 / 32 (the
+ * (44100*pitch/4096)/44100 — the PITCH REGISTER the C's counter walk
+ * advances (ctr += v->pitch, sh1_bgm.c:1560/:1601, capped at the fire
+ * min(pitch, 0x3FFF), :739-740; the emitted sampleRate is the C's
+ * dv->rate provenance field only — W209), gain = vel/127 * toneVol/127 / 32 (the
  * layer-volume cap Q12(0.0312), bgm_update.c:260-264 — the same
  * documented simplification the ripper's render_wav uses), looping the
  * SPU sustain region [loopStart, loopEnd) the ADPCM block flags carry.
@@ -11861,9 +11933,12 @@ const sh1xBgm = {
   armed: false,      /* the room has a PLAYABLE bgm (the C g_active)      */
   keyOnSeq: 0,       /* v50 F-F1b (W107): the monotone noteOn ordinal — the
                         same-key re-key guard (the C's g_bgmKeyOnSeq)   */
-  on: false,         /* the walk is running — INCLUDING while K_X-muted
+  on: false,         /* the player is alive — INCLUDING while K_X-muted
                         (the C law: sh1_bgm_tick fires unconditionally;
-                        only the mix is gated under g_muted)             */
+                        only the mix is gated under g_muted) and through
+                        a one-shot's drain tail (the C plays until
+                        NOTHING sounds, sh1_bgm.c:920-926; the tick's
+                        exhaustion test clears this)                    */
   paused: false,     /* K_X: the audible output gated — the sources frozen
                         at their positions; the walk keeps advancing      */
   cycleT0: 0,        /* ctx time of the current cycle's time-0            */
@@ -12178,7 +12253,32 @@ function sh1xBgmVoicePv(data, ev, v) {
     data.vagPcm.set(vag, dec);
   }
   if (!dec || !dec.frames) return null;
-  const pitch = v.pitch | 0;
+  /* v50 (F-F3) + W209: the sampleRate READS are the C's VERBATIM parse
+   * chain (sh1_bgm.c:1821-1842) — sh1xJi (the JV_NUM-strict jint mirror:
+   * a numeric STRING "22050" takes the default, exactly like the C);
+   * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12 —
+   * the EMISSION's own rounding (kdt_bgm.py:1037; the C's parse
+   * fallback, sh1_bgm.c:1822-1824): Math.floor == the arithmetic
+   * shift's floor-division (negatives included) and |0 == the (int)
+   * cast's int32 wrap (a hostile pitch >= ~199.8M wraps NEGATIVE on
+   * both sides, the V48 C-F1 class); a fallback still <= 0 DROPS the
+   * voice as payload-less (return null -> the noteOn loop's !pv
+   * continue — the C's cacheIdx=-1 drop, sh1_bgm.c:1825-1842); RAW
+   * positives pass verbatim (no clamp, no flat fallback). The sr value
+   * is the C's dv->rate — the dump/provenance field, set at :1843 and
+   * NEVER read for playback (W209).                                           */
+  let pitch = sh1xJi(v, 'pitch', 0);                /* dv->pitch, sh1_bgm.c:1805 */
+  let sr = sh1xJi(v, 'sampleRate', 0);              /* sh1_bgm.c:1821 */
+  if (sr <= 0)
+    sr = Math.floor((44100 * pitch + 0x800) / 4096) | 0;
+  if (sr <= 0) return null;   /* the payload-less drop, sh1_bgm.c:1825-1842 */
+  /* W209: a block that carries no pitch (<= 0) DERIVES it from the
+   * emitted sampleRate — the rateLaw's own inverse
+   * (sr*0x1000+22050)/44100, integer division (sh1_bgm.c:1850-1852) —
+   * BEFORE the fire cap; the buffer cache keys the DERIVED pitch
+   * (bgm_pcm_cache keys (vag, dv->pitch), sh1_bgm.c:1860-1861).       */
+  if (pitch <= 0)
+    pitch = Math.floor((sr * 0x1000 + 22050) / 44100);
   const key = vag + '|' + pitch;
   let buf = data.bufCache.get(key);
   if (!buf) {
@@ -12189,33 +12289,23 @@ function sh1xBgmVoicePv(data, ev, v) {
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
     data.bufCache.set(key, buf);
   }
-  /* v50 (F-F3): the sampleRate ladder is the C's VERBATIM chain
-   * (sh1_bgm.c:1416-1435) — sh1xJi (the JV_NUM-strict jint mirror: a
-   * numeric STRING "22050" takes the default, exactly like the C);
-   * sr <= 0 -> the pitch-derived fallback (44100*pitch+0x800)>>12:
-   * Math.floor == the arithmetic shift's floor-division (negatives
-   * included) and |0 == the (int) cast's int32 wrap (a hostile pitch
-   * >= ~199.8M wraps NEGATIVE on both sides, the V48 C-F1 class); a
-   * fallback still <= 0 DROPS the voice as payload-less (return null
-   * -> the noteOn loop's !pv continue — the C's cacheIdx=-1 drop);
-   * RAW positives pass verbatim (no clamp, no flat fallback). The old
-   * flat-44100 fallback was this player's own invention — it masked
-   * the pitch fallback and the drop class.                             */
-  let rate = sh1xJi(v, 'sampleRate', 0);
-  if (rate <= 0)
-    rate = Math.floor((44100 * sh1xJi(v, 'pitch', 0) + 0x800) / 4096) | 0;
-  if (rate <= 0) return null;   /* the payload-less drop, sh1_bgm.c:634-651 */
-  /* W117: the SPU pitch register cap — the counter advance is
-   * step = min(pitch, 0x3FFF) (spu.cpp:1405; the C's v->pitch,
-   * sh1_bgm.c:611-613), so the HARDWARE playback rate tops out at
-   * 44100 * 0x3FFF / 4096 = 176389.23 Hz (~4.0x overspeed). The C's
-   * mix walks the capped pitch (ctr += pitch); the emitted sampleRate
-   * is provenance only. Cap the effective rate the same way (a
-   * hostile sampleRate/pitch above the cap plays at the cap, not the
-   * raw value). Normal corpus pitches (~0x1000 = 44100 Hz) are far
-   * below the cap and unaffected. */
-  const SPU_RATE_CAP = 44100 * 0x3FFF / 4096;   /* 176389.23 Hz */
-  if (rate > SPU_RATE_CAP) rate = SPU_RATE_CAP;
+  /* W117 (the true law, W209 re-cited): the PITCH REGISTER is
+   * AUTHORITATIVE — the C's mix advances the sample counter by the
+   * pitch register alone (ctr += v->pitch, sh1_bgm.c:1560/:1601, the
+   * walk at the 44100 device rate :387-388), v->pitch = the capped
+   * evv->pitch at the fire (min(pitch, 0x3FFF), sh1_bgm.c:739-740 —
+   * spu.c:672-673), so the effective playback rate is
+   * 44100*min(pitch, 0x3FFF)/4096 with the hardware cap
+   * 44100*0x3FFF/4096 = 176389.23 Hz (~4.0x overspeed). The emitted
+   * sampleRate NEVER plays: on pitch-consistent data it carries the
+   * ripper's +0x800 rounding (up to ~0.5 Hz off the C's exact
+   * fractional rate — pitch 0x0E00: the C 38587.5, the emitted
+   * 38588); on hostile inconsistent data (sampleRate above the cap
+   * with pitch <= 0x3FFF) the C plays the PITCH-derived rate, not
+   * the cap. The old form fed the emitted sampleRate (capped) to
+   * WebAudio — this law plays the pitch register exactly.           */
+  if (pitch > 0x3FFF) pitch = 0x3FFF;   /* the fire cap, sh1_bgm.c:739-740 */
+  const rate = 44100 * pitch / 4096;    /* the counter-walk law: ctr += pitch */
   /* w104 (D5, the C law): the toneVol rides the gain verbatim — the
    * C's `int toneVol = jint(vj, "toneVol", 127)` (sh1_bgm.c:1405) with
    * no clamp; the old [0,127] clamp capped a hostile toneVol the C
@@ -12487,11 +12577,14 @@ function sh1xBgmTick() {
      * has REACHED the endTick's time, else wait for a later scan      */
     if (b.cycleT0 + data.dur > horizon) break;
     /* W117: the ONE-SHOT (g_bgmHaveLoop == 0, sh1_bgm.c:594-599): no
-     * wrap ever fires — the C's cursor exhausts and g_bgmPlaying = 0
-     * once nothing is sounding; the live voices drain to their own
-     * stopT (the C's mix keeps sounding them). Stop the WALK here (the
-     * scan/goal keeper idles; the ledger below keeps pruning).        */
-    if (!data.haveLoop) { b.on = false; break; }
+     * wrap ever fires — the C's cursor exhausts (g_bgmCursor reaches
+     * g_bgmEventCount; a one-shot's dur sits past the LAST event, so
+     * this branch is reached only after every event was scheduled) and
+     * the event walk IDLES from here on (the scan breaks here every
+     * pass — no spin). The player itself does NOT stop at the horizon:
+     * the drain-tail law below (sh1_bgm.c:920-926) keeps b.on while
+     * any ledger voice still sounds.                                     */
+    if (!data.haveLoop) break;
     /* THE LOOP WRAP: at the endTick's time, re-walk from the startTick
      * (a phase offset of one period); the events at/past the endTick
      * (the endOfTrack/loop markers) are bookkeeping, never scheduled.
@@ -12508,6 +12601,24 @@ function sh1xBgmTick() {
     b.cursor = data.wrapIdx;
   }
   b.live = b.live.filter(l => l.stopT > now);
+  /* W209-B: THE ONE-SHOT DRAIN TAIL — the C's own exhaustion law
+   * (sh1_bgm.c:920-926: `if (g_bgmCursor >= g_bgmEventCount &&
+   * !g_bgmHaveLoop) { ...if (!live) g_bgmPlaying = 0; }` — the player
+   * keeps playing until NOTHING sounds): the event walk may idle once
+   * the one-shot's events are exhausted, but the player stays ALIVE
+   * while any ledger voice is still sounding (a note keyed at
+   * tau <= dur whose span runs past the horizon — the C's mix keeps
+   * sounding it; here its stopT > now keeps it in the pruned ledger),
+   * so the tick keeps running — the layer fade above, this prune, and
+   * sh1xBgmPause's K_X freeze all keep covering the tail — and b.on
+   * clears ONLY when the one-shot's events are all scheduled AND the
+   * pruned ledger is empty. The old form cleared b.on at the
+   * horizon-reaching-end scan above; the early return at the tick's
+   * top then stranded the tail: the prune and the layer fade stopped,
+   * and sh1xBgmPause's own !b.on early return never froze a K_X mute
+   * during the tail (it stayed audible).                                */
+  if (!data.haveLoop && b.cursor >= evs.length && !b.live.length)
+    b.on = false;
 }
 
 /* W202 (the W137 carry): the stream's OWN CC7 for a channel the layer
@@ -12930,8 +13041,9 @@ function registerModel(name, gltf) {
     sh1xCutscenes: sh1xCutsceneNames(sh1x && sh1x.audio),
     /* T7 (v1.4.13): the CUTSCENE VOICELINE FIRE SCHEDULE — the room GLB's
      * SH1X.audio.cutscenes[NAME].events[] rows with a NUMERIC at (the DMS
-     * playback frame) + a numeric sfxId (the kinds xa/xa-voice; stop/pre-
-     * dms commands and the descriptive string rows are NOT schedulable —
+     * playback frame) + a numeric sfxId (kind "xa" ALONE — the W202/#1042
+     * law; xa-voice/stop/pre-dms commands and the descriptive string rows
+     * are NOT schedulable —
      * see sh1xCutsceneSchedFromExtras). This is the source the DMS track
      * import resolves against (dmsResolveFireSchedule) — the owner's
      * embed law: the timeline's voice at-times come from the GLB EXTRAs
@@ -19999,8 +20111,17 @@ function importDmsCsv(file) {
        * voices[].sites[].at rows, deduped (at, sfxId); null when the embed
        * carries no schedulable at-times — the manual panel play stays the
        * only path) + the fire cursor (the DMS playback frame the crossings
-       * key on; a seek re-arms it silently — dmsVoiceFireTick) */
-      fireSched: null, _fireCur: 0
+       * key on; a seek re-arms it silently — dmsVoiceFireTick).
+       * W212: the cursor starts at -Infinity so the FIRST advancing tick's
+       * window is (-inf, cur] — the C twin's own law is `t >= at`
+       * (sh1_audio.c:6491-6492), which fires an at == 0 row on the first
+       * armed tick (t = 0); the old 0 init made the window (0, cur] and
+       * at == 0 rows could NEVER fire (0 > 0 is false at every tick). The
+       * engine does fire timer-set + immediate rows (e.g. map7_s03_3.c:
+       * 7102-7104: g_Cutscene_Timer = Q12(69.0f) + SD_Call in one tick —
+       * the same-tick class). No corpus row is at 0 (the numeric kind:"xa"
+       * rows are all >= 24.0) — the latent twin-alignment fix. */
+      fireSched: null, _fireCur: -Infinity
     };
     tr.fireSched = dmsResolveFireSchedule(tr);
     m.tracks.push(tr);

@@ -34,6 +34,45 @@
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
+
+/* W205: the cross-module stubs — sh1_dms.c's later-component extern
+ * families this harness does not include: the W199 UFO cutscene block
+ * (sh1_dms.c:867-874, defined in sh1_ufo.c) + the W206 lightcon carrier
+ * (sh1_dms.c:7438, sh1_cutscene_light_fixed_pose, defined in
+ * sh1_playback_selfview.c). The seed variants (sh1_anm_npc_set_status_
+ * seed/set_unlock) are NOT stubbed — this harness includes the REAL
+ * src/sh1_anm.c below, the definitions are live. */
+void sh1_ufo_cutscene_hold(void) {}
+void sh1_ufo_cutscene_arm(int overlayIdx) { (void)overlayIdx; }
+void sh1_ufo_cutscene_spawn(int sizeQ12, int jitterQ12, int flagsMode,
+                            uint32_t mask) {
+    (void)sizeQ12; (void)jitterQ12; (void)flagsMode; (void)mask;
+}
+void sh1_ufo_cutscene_emitter_get(int idx, int32_t *x, int32_t *y,
+                                  int32_t *z) {
+    (void)idx; if (x) *x = 0; if (y) *y = 0; if (z) *z = 0;
+}
+void sh1_ufo_cutscene_emitter_set(int idx, int32_t x, int32_t y, int32_t z) {
+    (void)idx; (void)x; (void)y; (void)z;
+}
+int  sh1_ufo_cutscene_skip(int idx) { (void)idx; return 0; }
+int  sh1_ufo_cutscene_count(void) { return 0; }
+int32_t sh1_ufo_cutscene_ring_vy(int idx) { (void)idx; return 0; }
+void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
+                                   const int32_t rotQ12[3], int hasRot) {
+    (void)posQ12; (void)rotQ12; (void)hasRot;
+}
+/* W205 (w190-specific): the sh1_mapdata.c pair this harness's link also
+ * needs (sh1_anm.c externs both — the floor datum + the W188 probe).
+ * g_mapdataPlaneY defined inert (the -1e30 unset sentinel value, the
+ * same initializer sh1_mapdata.c:678 carries); the probe stub returns
+ * the datum's own fallback floor. The harness's pose proofs ride the
+ * prebuilt 'pose' binary (its runner compiles nothing), so these are
+ * link-closure stubs only. */
+float g_mapdataPlaneY = -1e30f;
+float sh1x_floor_at_engine(float x, float zEngine) {
+    (void)x; (void)zEngine; return 0.0f;
+}
 /* ---- the sh1_render.c / other-module pieces the unity TU serves ---- */
 /* sh1x_rot_matrix_zxy_neg (sh1_render.c:2764-2798, VERBATIM) */
 static void sh1x_rot_matrix_zxy_neg_impl(const int rotQ12[3], int m9[9]) {
