@@ -169,6 +169,51 @@ def pcm_of(path):
     return list(struct.unpack("<%dh" % n, w.readframes(n)))
 
 
+# ---------------------------------------------------------------- 0. THE JOIN --
+# W212: the site at-values join integrity — gen_chara_voice_table.py keys
+# at_by_cite on the cite HEAD (the "file:line" before any " (annotation)"
+# tail); the W116-era exact-string join silently dropped every annotated
+# cite, leaving the STALE pre-W116 site times (NURSE2 101.3, CAFE 159.5,
+# ENDAA 69) beside the corrected room rows — the camtrack chara-sites
+# merge double-fired them. This layer runs BEFORE the fixture loads (the
+# data check stands even when the corpus is not staged).
+print("== 0. the site at-values join (chara_voice_table vs "
+      "cutscene_audio_table) ==")
+_cv = json.load(open(os.path.join(REPO, "tools",
+                                  "chara_voice_table.json")))
+_cs = json.load(open(os.path.join(REPO, "tools",
+                                  "cutscene_audio_table.json")))
+_at = {}
+for _n, _c in _cs.get("cutscenes", {}).items():
+    for _e in _c.get("events", []):
+        for _cit in _e.get("cites", []):
+            _at[_cit.split(" (", 1)[0]] = (_n, _e.get("at"))
+_join_bad, _join_n = [], 0
+for _stem, _rec in _cv.get("charas", {}).items():
+    for _ln in _rec.get("lines", []):
+        for _s in _ln.get("sites", []):
+            if "at" not in _s:
+                continue
+            _join_n += 1
+            _want = _at.get((_s.get("cite") or "").split(" (", 1)[0])
+            if _want and (_want[0] != _s.get("cutscene") or
+                          _want[1] != _s.get("at")):
+                _join_bad.append("%s %d@%s!=%s@%s" % (
+                    _stem, _ln["sfxId"], _s.get("at"),
+                    _want[0], _want[1]))
+ok(not _join_bad,
+   "0a every site at/cutscene == the room-table event (the head join)",
+   "; ".join(_join_bad[:3]) if _join_bad else "%d sites" % _join_n)
+ok(any(_s.get("at") == 104.0 for _ln in _cv["charas"]["BLISA"]
+       ["lines"] if _ln["sfxId"] == 4662 for _s in _ln["sites"]),
+   "0b NURSE2 4662 @ 104.0 (the W116 wait law — was the stale 101.3)")
+ok(any(_s.get("at") == 68.0 for _ln in _cv["charas"]["BAR"]["lines"]
+       if _ln["sfxId"] == 4708 for _s in _ln["sites"]),
+   "0c ENDAA 4708 @ 68.0 (was the stale 69)")
+ok(any(_s.get("at") == 159.0 for _ln in _cv["charas"]["SIBYL"]["lines"]
+       if _ln["sfxId"] == 4108 for _s in _ln["sites"]),
+   "0d CAFE 4108 @ 159.0 (was the stale 159.5)")
+
 # ---------------------------------------------------------------- 1. ANM --
 print("== 1. BLISA.glb carries BLS.ANM embedded (the GLB-alone law) ==")
 j = glb_json(BLISA)
