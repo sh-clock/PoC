@@ -234,6 +234,25 @@ int main(void) {
     CHECK(clear == 0 && sh1_lightning_stats(SH1_LN_STAT_STATE) == 0,
           "T7: reset clears every stat, state 0 (func_800E16FC)");
 
+    /* ---- T8: the beam-mesh u8 brightness cap ---- */
+    /* func_800E2968's arg11 is u8 (map7_s03_3.c:5073): the cap is
+     * field_14 & 0xFF, not the raw s16. With arg10=4915 and env=5324
+     * the colorComp is 388; the engine caps it to 1638 & 0xFF = 102,
+     * the old port stored 388 into a u8 = 132. */
+    {
+        int16_t grid[6][16][2];
+        uint8_t gridCol[6][16][3];
+        static const uint8_t colors[3] = { 250, 200, 150 };
+        int32_t sp0[2] = { 0, 0 }, sp1[2] = { 100, 0 };
+        ln_build_mesh(grid, gridCol, sp0, sp1, 0, 100, 0, LN_Q12(1.0f),
+                      colors, 4915, 1638);
+        printf("T8 u8cap: gridCol[0][0]=%d,%d,%d\n",
+               gridCol[0][0][0], gridCol[0][0][1], gridCol[0][0][2]);
+        CHECK(gridCol[0][0][0] == 102 && gridCol[0][0][1] == 102 &&
+              gridCol[0][0][2] == 102,
+              "T8: the beam-mesh brightness cap is the u8 field_14 & 0xFF");
+    }
+
     printf(g_fail ? "LIGHTNING TEST: FAIL\n" : "LIGHTNING TEST: PASS\n");
     return g_fail ? 1 : 0;
 }

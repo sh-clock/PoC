@@ -200,13 +200,25 @@ def layer_c():
        last3[1].get("control") == 10 and last3[1].get("status") == -1,
        "C2 LAST3 walk-END fold: DD9D4 ctl 10, law 2 (the master default "
        ":5500 — the crossfade precedent)")
+    last5 = d["drivers"]["LAST5"].get("charaArms", [])
+    ok(len(last5) == 1 and last5[0].get("step") == -1 and
+       last5[0].get("law") == 2 and
+       last5[0].get("helper") == "func_800DFB74" and
+       last5[0].get("control") == 2 and last5[0].get("status") == -1 and
+       last5[0].get("target") == "NPC4" and
+       last5[0].get("chara") == "MonsterIncubator" and
+       last5[0].get("fnGroup") == 0 and
+       last5[0].get("fn", "").endswith("func_800E70F0"),
+       "C2b LAST5 SEGMENT-BOUNDARY fold: DFB74 NPC4 ctl 2, law 2, fg 0 "
+       "(the master default's poison leg :5505 — rides the PRIMARY "
+       "func_800E70F0; the continuation is a later map event)")
     ok(len(last4) == 1 and last4[0].get("step") == 3 and
        last4[0].get("helper") == "func_800DD9F8" and
        last4[0].get("control") == 3 and last4[0].get("status") == 4,
        "C3 LAST4 case-3 row: DD9F8 NPC2 ctl 3 status 4 (:6648)")
     # no other driver carries a stray fold
     stray = [n for n, e in d["drivers"].items()
-             if n not in ("LAST3", "LAST4") and e.get("charaArms")]
+             if n not in ("LAST3", "LAST4", "LAST5") and e.get("charaArms")]
     ok(not stray, "C4 no stray folds on other drivers", str(stray))
     # the chain's 4 master rows
     ch = d["drivers"]["LAST3"]["chain"].get("charaArms", [])
@@ -232,7 +244,8 @@ def layer_d():
                  a, b, c, d, e, f in rows)
     exp = sorted([(53, 0, 2, 2, "NPC2", "Incubus"),
                  (3, 0, 3, 4, "NPC2", "Incubus"),
-                 (-1, 0, 10, -1, "NPC2", "Incubus")])
+                 (-1, 0, 10, -1, "NPC2", "Incubus"),
+                 (-1, 0, 2, -1, "NPC4", "MonsterIncubator")])
     ok(got == exp, "D1 k_semCCharaArms == the walk rows (53/3 + the -1 "
        "fold)", "got %s" % got)
     ok("const Sh1SemCCharaArm *charaArms; int nCharaArms;" in hdr,
@@ -259,6 +272,16 @@ def layer_e():
     i_enter = dms.find("/* W207 (ARROWS): THE CONTROLLER-ARM ROWS —")
     i_end = dms.find("/* W207 (ARROWS): the MASTER-DEFAULT controller-arm")
     ok(i_enter > 0 and i_end > 0, "E5 both fire sites exist")
+    # W212: the SEGMENT-BOUNDARY fire — the law-2 rows whose fnGroup is
+    # the ENDING segment's group fire at the chain hand-off (the engine:
+    # the primary's D_800F4805++ -> the label-miss state -> the master's
+    # default the NEXT TICK — between the LAST5 primary and the
+    # continuation)
+    i_bnd = dms.find("W212 (ARROWS-B2): the law-2 master-default controller-")
+    ok(i_bnd > 0 and "sem_charaarm_fire(p, -1, r);" in
+       dms[i_bnd:i_bnd + 2600],
+       "E7 the segment-boundary fold fires the law-2 rows at the chain "
+       "hand-off (the W212 poison leg)")
     anm = open(os.path.join(REPO, "src", "sh1_anm.c")).read()
     ok(re.search(r"const AnmInfo \*ai = \(seedFrom >= 0 && seedFrom < "
                  r"infoCount\)", anm) is not None,
@@ -297,6 +320,39 @@ def layer_f():
 # ---------- G. the E2E ----------
 def layer_g():
     print("== G. the E2E (the standalone walks) ==")
+    # W212 FIRST: the boundary E2E needs NO room GLB (the harness walk)
+    harness = os.path.join(REPO, "tools", "tests",
+                           "w156_counter_walk_harness.c")
+    last5 = os.path.join(REPO, "input", "anim", "LAST5.DMS")
+    if not os.path.isfile(last5):
+        print("SKIP G4 — no input/anim/LAST5.DMS (the loose-file corpus)")
+    else:
+        with tempfile.TemporaryDirectory() as td:
+            exe = os.path.join(td, "w212_boundary")
+            rc = subprocess.run(
+                ["cc", "-O1", "-std=c99", "-I",
+                 os.path.join(REPO, "src"), "-o", exe,
+                 harness, "-lm"], capture_output=True, text=True)
+            if rc.returncode != 0:
+                print("SKIP G4 — the harness does not link (the W206/W207 "
+                      "anm/lightcon stubs, PR #1116) — merge #1116 first")
+            else:
+                r = subprocess.run([exe, last5, "20000", "0"],
+                                   capture_output=True, text=True,
+                                   env=dict(os.environ,
+                                            FOGPOC_CUTTRACE="1"),
+                                   timeout=900)
+                out = r.stdout
+                i_bnd = out.find("fn group 0 END")
+                i_arm = out.find("NPC4 CONTROLLER-ARM MonsterIncubator")
+                ok(i_bnd > 0 and i_arm > i_bnd,
+                   "G4 the LAST5 walk fires the poison-leg arm AFTER the "
+                   "fg0 segment END (the boundary order)",
+                   "bnd@%d arm@%d" % (i_bnd, i_arm))
+                ok(out.count("CONTROLLER-ARM MonsterIncubator") == 1,
+                   "G5 the poison-leg arm fires EXACTLY ONCE (no walk-END "
+                   "double fire)", "%d fires" %
+                   out.count("CONTROLLER-ARM MonsterIncubator"))
     corpus = "/home/z/projects/SH/work/corpus/glbs_chara"
     bos = os.path.isfile(os.path.join(corpus, "BOS.glb"))
     room = None

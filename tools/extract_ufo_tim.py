@@ -140,10 +140,15 @@ def main():
         log.warning("ENBAN.TIM is %dx%d texels (expect %dx%d) — emitting "
                     "as-is", iw * 4, ih, W, H)
     # sheet texel (u, v) -> the nibble (low nibble = even u, TimFile packing)
+    # iw is the DIM width in HALFWORDS (parse_tim): one 4bpp row is iw*2
+    # BYTES = iw*4 texels (2 per byte), so the byte loop must run over
+    # iw*2 — the WHOLE row (capped at the fixed W-texel table for the
+    # off-spec warning path), never just its first iw bytes (the audit
+    # half-decode: iw bytes = W/2 texels left the right half all-zero).
     idx = [[0] * W for _ in range(H)]
     for v in range(min(ih, H)):
         row = pix[v * iw * 2:(v + 1) * iw * 2]
-        for ub in range(iw):
+        for ub in range(min(iw * 2, W // 2)):
             idx[v][ub * 2] = row[ub] & 0xF
             idx[v][ub * 2 + 1] = row[ub] >> 4
     if out is None:

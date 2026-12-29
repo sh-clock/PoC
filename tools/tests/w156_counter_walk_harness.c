@@ -51,21 +51,14 @@
 #include "sh1_ufo.c"
 #include "sh1_dms.c"
 
-/* W205: the W206 cross-module stubs (sh1_dms.c's later-component
- * externs — sh1_anm_npc_set_status_seed/set_unlock defined in sh1_anm.c,
- * sh1_cutscene_light_fixed_pose in sh1_playback_selfview.c; this harness
- * includes the real sh1_ufo.c so the UFO family needs no stub). */
-void sh1_anm_npc_set_status_seed(const char *charaName, int packedStatus,
-                                 int seedFrom) {
-    (void)charaName; (void)packedStatus; (void)seedFrom;
-}
-void sh1_anm_npc_set_unlock(const char *charaName, int set) {
-    (void)charaName; (void)set;
-}
-void sh1_cutscene_light_fixed_pose(const int32_t posQ12[3],
-                                   const int32_t rotQ12[3], int hasRot) {
-    (void)posQ12; (void)rotQ12; (void)hasRot;
-}
+/* W208 (w156-dedup): this block is DELETED — the stub family
+ * double-landed on main (the #1083 W205 merge + the #1116 W212 merge
+ * each added its own set further down: the recording pair at the
+ * sem_setstate seam + the lightcon seam stub), and the three
+ * redefinitions broke this harness's compile outright. The surviving
+ * set lives further down this file: the W212 recording form
+ * (set_unlock prints NPCANIMLOCK/NPCANIMUNLOCK — the AnimLock-row
+ * E2E asserts on it) + the inert lightcon stub. */
 
 /* ---- the sh1_main.c accessors (sh1_main.c is NOT included here) ------- */
 const char *sh1_main_glb_dir(void) { return ""; }
