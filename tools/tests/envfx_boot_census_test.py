@@ -50,7 +50,7 @@ THE LAW (verbatim, parsed LIVE — never hardcoded):
          ceil(15*4096/2040) + (6144//136+1) + ceil(22*4096/2040) +
          ceil(39*4096/2448) = 23+16+31+46+45+66 = 227 ticks (the old
          206 was the flat seconds-grid); break 2 (:701) at timer 146 =
-         +53 ticks.
+         +52 ticks (the case-15 -> case-16 FALL-THROUGH).
 
 CHECKS (exit 0 = all PASS):
   E1  the decomp env_effects rows parse LIVE (the 8 mapIdx rows + the
@@ -66,7 +66,7 @@ CHECKS (exit 0 = all PASS):
   E5  the ER04FD specifics: glass ENABLED with breaks=1 @ the event tick
       (the LIVE-derived MAP7_S01 clock); fire/acid/smoke/drool disabled.
   E6  the event-clock derivation: the ticks re-derived LIVE from the two
-      decomp event sources == the module's constants (253 / 227 / +53),
+      decomp event sources == the module's constants (253 / 227 / +52),
       and the player's logged glass tick == the derived MAP7_S01 number.
   E7  the ripper's _OVERLAY_ENV_FX table (tools/ipd2gltf.py) == the
       decomp rows (the flag names, the TIM lists, the event gates).
@@ -229,12 +229,15 @@ def derive_event_ticks(decomp):
         return int(sec * 4096) // 136 + 1
     secs = (_ramp(26, 37, 15) + _wait(0.5) + _ramp(37, 52, 15)
             + _wait(1.5) + _ramp(53, 75, 15) + _ramp(76, 115, 18))
-    # the pair spacing, the module's OWN documented arithmetic (the W82
-    # GLASS_BREAK2_DTICKS derivation): the timer grows Q12_MULT_PRECISE
-    # (g_DeltaTime=136, Q12(18)) = 2448 Q12 units per tick; covering the
-    # 146-115 = 31-unit span takes ceil(31*4096/2448) = 52 step-16 ticks,
-    # and the step-17 frame (the break) is the 53rd.
-    pair = -(-31 * 4096 // 2448) + 1
+    # the pair spacing (the GLASS_BREAK2_DTICKS derivation, W208): the
+    # timer grows Q12_MULT_PRECISE(g_DeltaTime=136, Q12(18)) = 2448 Q12
+    # units per tick; covering the 146-115 = 31-unit span takes
+    # ceil(31*4096/2448) = 52 step-16 updates -- and case 15 has NO
+    # break (events :688-:697): it FALLS THROUGH into case 16, so update
+    # #1 runs on the case-15 fire tick itself, #52 on fire+51, and the
+    # step-17 frame (the break) is fire+52 (the old 53 assumed the ramp
+    # started the tick AFTER the fire).
+    pair = -(-31 * 4096 // 2448)
     return round(t), round(secs), pair
 
 
@@ -358,8 +361,8 @@ def main():
     print("    MAP7_S01 (the Nowhere window): %s ticks" % t7)
     print("    MAP0_S01 (the cafe): %s ticks; break2 +%s" % (t0, pair))
     check("E6a: the decomp event sources derive the module's ticks "
-          "(253 / 227 / +53)",
-          t7 == 253 and t0 == 227 and pair == 53,
+          "(253 / 227 / +52)",
+          t7 == 253 and t0 == 227 and pair == 52,
           "derived %s / %s / +%s — the decomp event text drifted vs the "
           "sh1_glass.c W185/W208 constants (PR #910 / the grid "
           "re-derivation)" % (t7, t0, pair))

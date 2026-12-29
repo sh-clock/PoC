@@ -163,9 +163,13 @@
 #define GLASS_GRAVITY_STALL    2675  /* vCount 1052 -> (1052 * 10419) >> 12    */
 #define GLASS_OT_SIZE          2048  /* ORDERING_TABLE_SIZE                     */
 #define GLASS_TYPE             23    /* ParticleType_Glass0 + arg7 (0)          */
-#define GLASS_BREAK2_DTICKS    53    /* the cafe's 2nd break: cutscene timer 115 -> 146
-                                       * at Q12(18)/s = 2448/tick = 52 step-16 ticks,
-                                       * the step-17 frame is the 53rd (events :693/:701) */
+#define GLASS_BREAK2_DTICKS    52    /* the cafe's 2nd break: cutscene timer 115 -> 146
+                                       * at Q12(18)/s = 2448/tick = 52 step-16 updates —
+                                       * case 15 has NO break (events :688-:697): it FALLS
+                                       * THROUGH into case 16, so update #1 runs on the
+                                       * case-15 fire tick itself, #52 on fire+51, and the
+                                       * step-17 frame (:701) is fire+52 (the old 53
+                                       * assumed the ramp started the tick AFTER the fire) */
 /* W117 — the break EVENT clocks (the game's own event timing, verbatim
  * arithmetic over the decomp's own constants; the deterministic waits
  * only — the fade / TIM-load / player-message frames inside the same
@@ -211,7 +215,9 @@
  *             chain's tick 0 and each phase's completion tick carries
  *             the increment; the old 206 was the flat seconds-grid
  *             11/15+15/15+22/15+39/18+1.5 s x 30, 21 ticks early);
- *             break 2 (step 17 :701) at timer 146 = 53 ticks later. The
+ *             break 2 (step 17 :701) at timer 146 = 52 ticks later
+ *             (the case-15 -> case-16 FALL-THROUGH: update #1 runs on
+ *             the fire tick, :693-:697). The
  *             two player-paced message steps (5 :627 / 7 :635) sit
  *             INSIDE the chain (cases 5-8, after the 26->37 ramp,
  *             before the 37->52 ramp) and are excluded (event-internal
