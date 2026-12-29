@@ -263,10 +263,10 @@ static int wobj_collide_obb_facing(const Sh1xMapPoint *pt, int32_t posX,
      * The Q16 product is reduced ONCE by
      * DIV_FAST(x,16) = >>4 at the temp_a0 site (:288/:314) -> Q12
      * meters. The OLD port pre-shifted >>12 here as well: the extents
-     * came out ~4096x too small (temp_a0 ~ 2 instead of ~2048 for
-     * tp1=8/cos=4096) and the whole TouchObbFacing walk rejected
-     * everything outside a ~0.5mm window — the trigger class was
-     * dead. |cos*tp1| <= 4096*255 = 1,044,480 — fits int32 raw. */
+     * came out ~4096x too small (temp_a0 = 8 — a ~2mm extent — instead
+     * of the raw 32768 for tp1=8/cos=4096) and the whole TouchObbFacing
+     * walk rejected everything outside a ~2mm window — the trigger
+     * class was dead. |cos*tp1| <= 4096*255 = 1,044,480 — fits int32 raw. */
     int scaledCosRotY = -(int)(sh_cos_q12(tp0 << 4) * tp1);
     int clamped = halfSinRotY > 0 ? halfSinRotY : 0;   /* MAX(h, 0) */
     int32_t deltaX = pt->x - posX;
