@@ -546,7 +546,7 @@ static void live_draw_overlay(LiveApp *A) {
             const char *st = A->r2.active ? "ON " :
                              (A->r2.returning ? "RET" :
                               (A->r2.restricted ? "ZONE" : "OFF"));
-            snprintf(c4, sizeof(c4), "R2 %s Y%+05.1f P%+04.1f L82/7",
+            snprintf(c4, sizeof(c4), "R2 %s Y%+05.1f P%+04.1f L82/7.7",
                      st, hy, hp);
         }
         {
