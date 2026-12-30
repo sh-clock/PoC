@@ -28,6 +28,7 @@ ANIM_STATUS argument is resolved against the decomp's own enum headers.
 """
 import logging
 import os, re, sys, glob
+import struct
 
 log = logging.getLogger("gen_map_anim_infos")
 
@@ -162,7 +163,48 @@ def conv_q12(tok, overlay=None):
     # W135-A3: the weapon rows carry NEGATIVE rates (Q12(-35.0f) etc. —
     # weapon_anim_data.c rows 9/19/29/...: the sheath/holster reverse-
     # play class, time runs backward in Anim_PlayOnce) — keep the sign.
-    return "ANM_Q12(%s)" % num
+    #
+    # W217-E1: the INTEGER-form literal is INT arithmetic in the decomp —
+    # TO_FIXED(x,12) = (s32)((x) * (1<<12)) with x an int (fixed_point.h:30-
+    # 31/:311-312) — and PS1 gcc constant-folds it with 32-bit two's-
+    # complement WRAP. The map1_s03/map7_s01/map7_s02 reverse-play rows
+    # carry literals that OVERFLOW: Q12(1048575) folds to 0xFFFFF000 =
+    # Q12(-1.0f), Q12(1048566) to Q12(-10.0f), Q12(1048568) to
+    # Q12(-8.0f) (map1_s03_anim_info.c:42/:46/:50, map7_s01:36,
+    # map7_s02:42 — the ROM truth is the WRAPPED value).
+    # The FLOAT form overflows identically: map1_s02_anim_info.c:42/:44
+    # carry Q12(1048564.0f)/Q12(1048568.0f) whose float products
+    # (0xFFFF4000/0xFFFF8000) exceed int31 — the decomp toolchain's static
+    # initializer fold WRAPS them too. ROM-PROVEN (the VIN BINs are the
+    # ground truth, read at the tables' VAs via the OVERLAY_LOAD_BASE
+    # law): MAP1_S02.BIN@0x157E0 rows 37/39 carry 0xFFFF4000/0xFFFF8000
+    # = Q12(-12.0f)/Q12(-8.0f); MAP1_S03.BIN@0x15A00 rows 37/41/45 carry
+    # 0xFFFFF000/0xFFFF6000/0xFFFF8000; MAP7_S01 row 31 and MAP7_S02
+    # row 37 carry 0xFFFF6000. The PoC's own binary-decoded NPC tables
+    # agree (NPC_STALKER row status-45: NPCINF_Q12(-12.0f), the wrapped
+    # stalker.h:203 Q12(1048564)). The PoC's ANM_Q12 is the FLOAT path
+    # (exact for the decomp's float-form literals in range); feeding it
+    # an overflowed literal of EITHER form is UB (x86-64 cast -> INT_MIN).
+    # So: fold any literal whose product leaves int32 to its wrapped
+    # value and emit that as the exact float form. In-range integers
+    # (|k| <= 524287) are exact through the float path (k*4096 needs
+    # <= 31 bits; the product is a 19-bit significand << 12).
+    if "." in num or num.endswith("f"):
+        f = float(num.rstrip("f"))
+        prod = struct.unpack("<f", struct.pack("<f", f * 4096.0))[0]
+        pi = int(prod)                     # the C float product, truncated
+        if -2**31 <= pi <= 2**31 - 1:
+            return "ANM_Q12(%s)" % num     # in range: keep the literal
+    else:
+        k = int(num)
+        if -524288 <= k <= 524287:
+            return "ANM_Q12(%s)" % num     # in range: keep the literal
+        pi = k * 4096
+    w = ((pi + 2**31) % 2**32) - 2**31     # int32 wrap of the product
+    if w % 4096 != 0:
+        log.warning("Q12(%s) wraps to non-multiple-of-4096 %d — literal kept", num, w)
+        return "ANM_Q12(%s)" % num
+    return "ANM_Q12(%d.0f)" % (w // 4096)  # exact: |m| < 2^20
 
 def conv_row(src, overlay=None):
     """one decomp s_AnimInfo initializer row -> the PoC AnmInfo dialect"""
@@ -337,6 +379,13 @@ hdr.append(" * -> FILE enum 60+i; the specials HBM6_S4B/S4C/HBM7_SLS are the")
 hdr.append(" * drivers' direct Fs_QueueStartRead loads into the same FS_BUFFER_4).")
 hdr.append(" * %d overlays, %d registry files, %d weapon rows / %d weapon registry rows."
            % (len(tables), len(registry), len(weapon_rows), len(WEAPON_FILE_BINDINGS)))
+hdr.append(" * W217-E1: overflowed Q12(k) literals — BOTH spellings — are")
+hdr.append(" * INT-wrap folds in the decomp (fixed_point.h:30-31 TO_FIXED, PS1")
+hdr.append(" * gcc 32-bit wrap; ROM-proven from the VIN BINs): the reverse-play")
+hdr.append(" * rates fold Q12(1048575)=Q12(-1.0f), Q12(1048566)=Q12(-10.0f),")
+hdr.append(" * Q12(1048568)=Q12(-8.0f), Q12(1048564)=Q12(-12.0f) — the int forms")
+hdr.append(" * (map1_s03_anim_info.c:42/:46/:50, map7_s01:36, map7_s02:42) and the")
+hdr.append(" * float forms (map1_s02_anim_info.c:42/:44) — emitted WRAPPED.")
 hdr.append(" * Regenerate: SH1_DECOMP=<decomp> python3 tools/gen_map_anim_infos.py")
 hdr.append(" */")
 hdr.append("#ifndef SH1_ANM_MAP_INFOS_H")
