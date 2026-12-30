@@ -7532,6 +7532,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2463 (func_800E3244, case 0)",
@@ -9617,6 +9618,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2759 (func_800E3EF4, case 0)",
@@ -11476,6 +11478,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3069 (func_800E3EF4, case 50)",
@@ -13133,6 +13136,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:700 (func_800D2F74, case 0)",
@@ -16751,6 +16755,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:380 (func_800D2408, case 0)",
@@ -19465,6 +19470,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:181 (MapEvent_CafeCutscene, case 0)",
@@ -20546,6 +20552,18 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [
+    {
+     "cite": "src/maps/map0_s01/map0_s01_events.c:651 (MapEvent_AirScreamerIntroCutscene, case 10)",
+     "floorF": 53.0,
+     "floorQ12": 217088,
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "kind": "timerMax",
+     "overlay": "MAP0_S01",
+     "step": 10
+    }
+   ],
    "timerSets": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:599 (MapEvent_AirScreamerIntroCutscene, case 0)",
@@ -22284,6 +22302,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:228 (func_800CED88, case 0)",
@@ -23189,6 +23208,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:1683 (func_800DAE00, case 0)",
@@ -23692,6 +23712,7 @@
    ],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [],
    "timerSteps": [
     {
@@ -25676,6 +25697,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7284 (func_800E787C, case 1)",
@@ -27368,6 +27390,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7397 (func_800E787C, case 17)",
@@ -28916,6 +28939,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7762 (func_800E86BC, case 8)",
@@ -30306,6 +30330,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7722 (func_800E86BC, case 4)",
@@ -31855,6 +31880,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7903 (func_800E8D20, case 0)",
@@ -33392,6 +33418,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:332 (func_800D1AF8, case 0)",
@@ -34678,6 +34705,7 @@
      "step": 10
     }
    ],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2121 (func_800DF21C, case 0)",
@@ -35613,6 +35641,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1821 (func_800DE1FC, case 0)",
@@ -37470,6 +37499,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:159 (func_800D0CF8, case 0)",
@@ -39268,6 +39298,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map3_s06/map3_s06_2.c:149 (func_800D0C14, case 0)",
@@ -41146,6 +41177,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map3_s04/map3_s04_2.c:304 (func_800D2668, case 0)",
@@ -42384,6 +42416,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:308 (func_800D1910, case 0)",
@@ -44004,6 +44037,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:464 (func_800D23E4, case 0)",
@@ -45679,6 +45713,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:144 (func_800D0B64, case 0)",
@@ -46356,6 +46391,7 @@
    "stepSet": [],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1458 (func_800DD2D4, case 0)",
@@ -49497,6 +49533,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [],
    "timerSteps": [
     {
@@ -53172,6 +53209,7 @@
      "step": 49
     }
    ],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6126 (func_800E514C, case 0)",
@@ -56058,6 +56096,7 @@
      "step": 10
     }
    ],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6618 (func_800E62CC, case 0)",
@@ -58616,6 +58655,7 @@
      "step": 6
     }
    ],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:7018 (func_800E70F0, case 0)",
@@ -59553,6 +59593,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:869 (func_800D87C0, case 4)",
@@ -60173,6 +60214,7 @@
    ],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3298 (func_800E558C, case 0)",
@@ -62205,6 +62247,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:240 (func_800D725C, case 0)",
@@ -63750,6 +63793,7 @@
    ],
    "texts": {},
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:417 (func_800D7A60, case 0)",
@@ -64524,6 +64568,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map0_s00/map0_s00_2.c:132 (MapEvent_CutsceneOpening, case 2)",
@@ -66002,6 +66047,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:1947 (func_800E1D50, case 0)",
@@ -67788,6 +67834,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:532 (MapEvent_KaufmannBarFightCutscene, case 0)",
@@ -68939,6 +68986,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s00/map6_s00.c:179 (func_800EB11C, case 0)",
@@ -72691,6 +72739,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:256 (func_800D13D8, case 0)",
@@ -73761,6 +73810,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:1168 (func_800D4410, case 0)",
@@ -74455,6 +74505,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map1_s03/map1_s03.c:1482 (func_800DCDDC, case 0)",
@@ -75033,6 +75084,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map4_s05/map4_s05.c:363 (func_800D6BC0, case 0)",
@@ -75663,6 +75715,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map5_s01/map5_s01.c:833 (func_800EC42C, case 0)",
@@ -76254,6 +76307,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:726 (func_800D2658, case 0)",
@@ -77641,6 +77695,7 @@
     }
    },
    "timerC6s": [],
+   "timerMaxes": [],
    "timerSets": [
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:426 (func_800CFC34, case 0)",

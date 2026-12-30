@@ -688,6 +688,17 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t fromQ12,"
                " rateQ12, capQ12; int8_t clamp, autoAdv, handMin;"
                " int32_t floorQ12; } Sh1SemCTimer;")
+    out.append("/* W217-F2: the STANDALONE MAX lift — a case body's"
+               " `g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(v))`")
+    out.append(" * with NO hand-MIN in the same case. The corpus's one"
+               " site: CAFE2 case 10 (map0_s01_events.c:651) —")
+    out.append(" * case 9's MIN caps at 52.0 and case 10 LIFTS to 53.0"
+               " at its entry tick (write-only-if-lower, re-run every")
+    out.append(" * tick the case holds, a no-op once lifted; the case-11"
+               " SetState at :659 fires at 53 — the anim layer's at=53")
+    out.append(" * row, W204 PR #1061). */")
+    out.append("typedef struct { int16_t step, fnGroup; int32_t floorQ12; }"
+               " Sh1SemCTimerMax;")
     out.append("/* W187 (the HERO anim-clock audit): KITCHEN1's OWN timer "
                "law -- g_Cutscene_Timer = PLAYER_CHARA().model.anim.time - "
                "Q12(Player_AnimGetSomething()) (map7_s02_2.c:1489/:1512/"
@@ -1204,6 +1215,18 @@ def emit_w2a(out, tab, files, anim):
                                                         "autoAdvance",
                                                         "handMin",
                                                         "floorQ12"]))
+        # W217-F2: the STANDALONE MAX lift rows — a case whose body
+        # writes `g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(v))`
+        # with NO hand-MIN in the same case (CAFE2 case 10,
+        # map0_s01_events.c:651 — the corpus's one site; the LOCKER
+        # pairs ride the handMin rows' floorQ12). The walk applies the
+        # lift-only-if-lower every tick the case holds.
+        rows["timerMaxes"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "floorQ12": r.get("floorQ12", -1)}
+            for r in _dedupe(e.get("timerMaxes") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "floorQ12"]))]
         rows["animTimers"] = _dedupe(e.get("animTimers") or [],
                                      lambda r: _rowkey(
                                          r, ["fnGroup", "step",
@@ -1901,6 +1924,12 @@ def emit_w2a(out, tab, files, anim):
                          1 if r.get("handMin") else 0,
                          r.get("floorQ12", -1) if r.get("floorQ12")
                          is not None else -1))
+    # W217-F2: the standalone MAX lifts (CAFE2 case 10 — the one site)
+    emit_rows("Sh1SemCTimerMax", "k_semCTimerMaxes",
+              [r for n in sem_rows for r in sem_rows[n]["timerMaxes"]],
+              "{ %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("floorQ12", -1)))
     emit_rows("Sh1SemCAnimTimer", "k_semCAnimTimers",
               [r for n in sem_rows for r in sem_rows[n]["animTimers"]],
               "{ %d, %d, %d, %d, %d, %d }",
@@ -2539,6 +2568,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCSfx *sfx; int nSfx;")
     out.append("  const Sh1SemCTimer *timers; int nTimers;")
     out.append("  const Sh1SemCAnimTimer *animTimers; int nAnimTimers;")
+    out.append("  const Sh1SemCTimerMax *timerMaxes; int nTimerMaxes;")
     out.append("  const Sh1SemCFade *fades; int nFades;")
     out.append("  const Sh1SemCStepRow *stepInc; int nStepInc;")
     out.append("  const Sh1SemCStepRow *stepReset; int nStepReset;")
@@ -2623,7 +2653,7 @@ def emit_w2a(out, tab, files, anim):
     off = {}
     for k in ("msgs", "states", "charaArms", "spawns", "spawns2", "waits",
               "sfx",
-              "timers", "animTimers", "fades", "stepInc", "stepReset", "cross",
+              "timers", "timerMaxes", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
               "awaits",
@@ -2659,6 +2689,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCSpawns + %d, %d, k_semCSpawns2 + %d, %d,'
                    ' k_semCWaits + %d, %d, k_semCSfx + %d, %d,'
                    ' k_semCTimers + %d, %d, k_semCAnimTimers + %d, %d,'
+                   ' k_semCTimerMaxes + %d, %d,'
                    ' k_semCFades + %d, %d,'
                    ' k_semCStepInc + %d, %d, k_semCStepReset + %d, %d,'
                    ' k_semCCross + %d, %d, k_semCSongChange + %d, %d, k_semCRumbles + %d, %d,'
@@ -2704,6 +2735,7 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "sfx")], s.get("sfx", 0),
                       off[(name, "timers")], s.get("timers", 0),
                       off[(name, "animTimers")], s.get("animTimers", 0),
+                      off[(name, "timerMaxes")], s.get("timerMaxes", 0),
                       off[(name, "fades")], s.get("fades", 0),
                       off[(name, "stepInc")], s.get("stepInc", 0),
                       off[(name, "stepReset")], s.get("stepReset", 0),

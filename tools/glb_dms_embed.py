@@ -848,6 +848,18 @@ def semantics_fields(name, sem):
                          "overlay": t["overlay"],
                          "fnGroup": t.get("fnGroup", 0)}
                         for t in entry.get("timerSteps", [])],
+        # W217-F2: the STANDALONE MAX lifts — a case body's
+        # `g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(v))` with NO
+        # hand-MIN in the same case (CAFE2 case 10,
+        # map0_s01_events.c:651 — the corpus's one site; the LOCKER
+        # pairs ride the timerSteps rows' floorQ12). The walk applies
+        # the lift-only-if-lower every tick the case holds.
+        "timerMaxes": [{"step": t["step"],
+                        "fnGroup": t.get("fnGroup", 0),
+                        "floorQ12": t.get("floorQ12", -1),
+                        "cite": t["cite"], "fn": t["fn"],
+                        "overlay": t.get("overlay")}
+                       for t in entry.get("timerMaxes", [])],
         # W127/F3: the flat step lists carry the fn group per row (the
         # walk keys (fnGroup, step)); the legacy INT form stays as the
         # backward-compat twin (a pre-W127 embed reads the same)
@@ -1335,7 +1347,7 @@ def family_census(driver_node):
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
             "sfxCalls", "sfxPoses", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
-            "awaitAnims", "timerC6s", "timerSets",
+            "awaitAnims", "timerC6s", "timerSets", "timerMaxes",
             "lightIntensities", "lensFlares", "worldEnvPairs",
             "humLoops",
             "lightSets", "lightOrbitParams", "lightOrbits",
