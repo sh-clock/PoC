@@ -62,14 +62,22 @@ with tempfile.TemporaryDirectory() as td:
         print("  FAIL harness compile:", r.stderr[-500:])
         sys.exit(1)
     env = dict(os.environ, FOGPOC_CUTTRACE="1")
-    # W218 re-derivation: tick 1140 = mid case-12 fade (the fade fires
-    # at the case-12 ENTRY ~1128, 1.0 s = 30 ticks, completes ~1158). The
-    # authored tick 1113 predated the W217 wave's timer law fixes
-    # (#1153-#1156) which shifted the SQSU step schedule forward ~18
-    # ticks — the walk is now MORE engine-accurate, so the scenario's
-    # fixed click tick tracks it (verified live: click@1140 -> no
-    # step-14 re-fire, 14->15 at 1161 riding the in-flight fade).
-    r = subprocess.run([exe, DMS, "1140", "3000"], capture_output=True,
+    # W219 re-derivation (the harness layer's OWN timeline): the W218
+    # note below derived click@1140 from the LIVE binary's walk (case-12
+    # entry ~1128) — but THIS gate runs the HARNESS, whose stubbed
+    # dialogue lengths pull the case-12 ENTRY to tick 1109 (19 ticks
+    # earlier than the live walk), so the 1.0 s fade spans 1109-1139 and
+    # click@1140 landed AFTER its completion (the advance at +2 ticks
+    # was the already-complete poll, not the in-flight carry — the
+    # scenario degenerated and B went RED from the day the constant
+    # landed). Mid-fade in the HARNESS timeline = 1109 + 15 ≈ 1124:
+    # click@1124 -> the fade is 15/30 in flight, no step-14 re-fire,
+    # 14->15 at 1142 riding the in-flight fade's ~1139 completion
+    # (~18 ticks after the click). The W218 live-timeline note (kept
+    # for the record): the authored tick 1113 predated the W217 wave's
+    # timer law fixes (#1153-#1156) which shifted the SQSU schedule
+    # forward ~18 ticks; the live walk's mid-fade click is ~1140.
+    r = subprocess.run([exe, DMS, "1124", "3000"], capture_output=True,
                        text=True, env=env, timeout=600)
     out = r.stdout + r.stderr
     lines = out.splitlines()
@@ -83,16 +91,16 @@ with tempfile.TemporaryDirectory() as td:
              None)
     tick14 = int(re.search(r"STEP (\d+)", m).group(1)) if m else None
     check("B. the 14 -> 15 advance rides the IN-FLIGHT fade's completion "
-          "(~21 ticks after the 1140 skip, at the fade's ~1158 end; the "
-          "pre-W217 re-fire advanced ~11 ticks after, at the fallback "
-          "rate)",
-          tick14 is not None and 1158 <= tick14 <= 1163,
+          "(~18 ticks after the 1124 skip, at the harness fade's ~1139 "
+          "end; the pre-W217 re-fire advanced ~11 ticks after, at the "
+          "fallback rate)",
+          tick14 is not None and 1139 <= tick14 <= 1144,
           "STEP 14->15 at tick %s" % tick14)
 
-    click = any("CLICK 1140" in l for l in lines)
+    click = any("CLICK 1124" in l for l in lines)
     gate = any("the SKIP gate -> StateStepSet(0, 14)" in l and
                "raw sysStateSteps[0] = N form" in l for l in lines)
-    check("C. the scenario itself (the click at 1140 + the kind-2 gate "
+    check("C. the scenario itself (the click at 1124 + the kind-2 gate "
           "fired from case 12's fade window)", click and gate)
 
 print()
