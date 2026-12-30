@@ -21153,3 +21153,73 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; ENGLISH ONLY.
+
+## W219c (2026-12-31, the LAST5 render-freeze #2 closed) — PR #1177 (merged d6504e1, v33.393)
+
+THE OWNER'S REPORT (the LAST5 finale): "the majority of the end of the cutscene doesn't
+play (where god is supposed to be born and lightning effects)". Measured: every frame
+t>=218 byte-identical while the 80-slot world pool was FULL (worldActive=38-39) and the
+bridge painted ZERO quads — the family spawned but nothing rendered. THREE laws, one
+symptom (each independently insufficient):
+
+1. THE END-STACK SURVIVAL (sem_end, sh1_dms.c): the engine's master default — the
+   cutscene END stack, map7_s03_3.c:5493-5522 — carries NO D_800F4820 clear: the
+   epilogue static family armed at case 5 (:7139) renders THROUGH the END stack into
+   the ending screens; the clears live in the LATER fns' own clauses (:7539/:7592 in
+   func_800E787C, :7781 in func_800E86BC, :6624 in func_800E62CC, :5630 in
+   func_800E3D18). The port's old unconditional sh1_lightning_reset() killed the
+   family exactly at the finale's start (the W218-era #1169's reset-leftover).
+
+2. THE PER-TICK FAST-FORWARD ADVANCE (sh1_lightning_tick_sim + sh1_main.c's two
+   deterministic loops): the engine ticks the family's hook (func_800E9874,
+   :8233-8252) EVERY game frame (game_sys_states.c:119 -> :153-156) — the shot paths
+   fast-forward WITHOUT rendering intermediate frames, so the render-bridge-only tick
+   advanced the family once per RUN: the D_800ED8B0 dolly rows (rows 6-11,
+   D_800CC5C8) never walked between shots. The debt form: each whole tick's advance
+   flushed at the next iteration top (walk(k) -> family(k) -> walk(k+1) preserved),
+   the boundary tick's advance+paint = the render bridge (the walk's stored clock,
+   sh1_dms.c:11301). Multi-shot == fresh single-shot runs bit-identical (V47 parity
+   re-verified). The live/benchmark paths render every frame — unchanged.
+
+3. THE ENGINE-FRAME PROJECTION FEED (ln_project, sh1_lightning.c): the GTE view
+   (gte_build_view, sh1_render.c) IS the ENGINE frame; the mesh path feeds
+   ENGINE-frame Q8 verts raw (gte_compose_view, sh1_render.c:295-301). The module's
+   points are ALL the ENGINE frame — the old (y,z) negation mirrored every family
+   point into the wrong half-space: the god-birth entries ((135,0,-105) engine) at
+   GTE z=+105 vs the camera's -102 — 207 m BEHIND — every ln_project returned 0
+   (the UNRDivide overflow gate) and the family drew NOTHING with a full pool.
+
+E2E: t=188/190/192 md5s fe4a64fd/648ef471/635b395b (pairwise distinct; previously one
+frozen md5). The bridge paints 1057-2831 sprite pixels through the storm window. OPEN /
+NURSE1 / CAFE / AMUSE1 / UFO5 byte-identical base==fix (no cross-family regression);
+all nine MAP7_S03-family walks rc=0. The w198 gate ALL PASS (the harness's own ctx was
+tuned to the old mirrored feed — carried to the engine frame; the B2 discriminator
+retired: the W198 same-tick promotion is already in origin/main).
+
+THE TWIN CARRIES: wallpaper #384 + lively #84 (both merged) — the 16-TU cumulative
+carry (the prior session's unpushed W219-wave staging verified == PoC 78d9ac7 + the
+#1177 files; sh1_main.c the PoC base + each twin's documented seam re-applied —
+wallpaper's 2-graft __ANDROID__ seam, lively's 1840-line LIVELY_PLAYER seam via the
+context patch; the full-TU host gcc compiles rc=0 both sides).
+
+THE OPEN FOLLOW-UPS (the remaining visible half of the owner's report — measured,
+root-caused, each its own PR):
+(a) THE SCREENFADECMD_AUTO DELEGATION LAW — events_util.c:219-227: the Auto cmd
+    delegates to sysStateSteps[2] ("This field is manipulated often in map event
+    functions"); the port treats Auto as a literal fade-out and blacks the LAST5
+    mid-walk: the measured all-black frames t 145-187 (the fade tile rides OVER the
+    family — the bolts under the fade law) covering the god-birth storm.
+(b) THE ENDING-CHAIN MACHINES — func_800E62CC (steps 0-41, the god-birth ending
+    sequence driven by func_800E3B6C's room-event case 1; the D_800ED7E0[step]
+    particle rows walked in its tail :6984-7010 via func_800DA774 -> func_800DA550;
+    the weather machine D_800F4824 + the D_800F4830 bolts at steps 30-39; the
+    D7D08 noise grid — the 200-speck stamp/CA-decay/LUT-quad static, specks seeded
+    ONLY by the weather machine (the engine's arm D7E50 seeds NO specks). The
+    ending chain = the engine's ENDAB/ENDBB-class boot machines (E787C/E86BC — the
+    port's ENDAA/ENDBA walks exist; E62CC does not).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER
+FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
+WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED
+TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
