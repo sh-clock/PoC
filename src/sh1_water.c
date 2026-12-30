@@ -1427,6 +1427,110 @@ static void sh1x_water_fx_collect(Frame *fb, const Renderer *R,
                 gte_build_view(&rgv, &view, &cam->pos, 112.0f * proj.m[5]);
                 rg = &rgv;
             }
+            /* W219 (B-1, binary-verified): the map5_s00 mesh lattice's
+             * PHANTOM-VERTEX DEPTH CLOBBER. The engine fills the 5x5
+             * lattice in rtpt batches of 3 under `for (i = 0; i < 25;
+             * i += 3)` (map5_s00.c:172-186) — NINE batches storing 27
+             * slots into the 25-entry arrays DVECTOR sp10[5][5] / s32
+             * sp78[5][5]: the i=24 batch's stsxy3c/stsz3c triples reach
+             * flats 24, 25, 26, and the third SXY store — SXY2 of the
+             * phantom "row 5" vertex 26 (flat 26 = col 1, row 5) —
+             * lands at sp+0x78 = sp78[0][0], lattice corner (0,0)'s
+             * DEPTH slot. Binary-verified by W219-INV1: the function
+             * recompiled with the decomp repo's own Psy-Q GCC 2.8.1 cc1
+             * under the repo's exact build flags (the slti 25 bound, the
+             * sp+16/sp+120 array bases, the swc2 $12/$13/$14 + $17/$18/
+             * $19 triples at +0/+4/+8; decomp.dev 113/113 functions
+             * matched at that commit); the frame layout leaves a 4-byte
+             * pad at 0x74 and dead slots at 0xDC/0xE0, so the OTHER
+             * three OOB stores are unobservable and are NOT emulated.
+             * sp78[0][0] is then read by the quad loop's depth cull
+             * (:204) and the OT bucket (:232) — on hardware quad
+             * [0][0]'s "depth" is the packed SXY2 screen word
+             * (sy26<<16)|(sx26&0xFFFF) of the phantom point: engine
+             * world (x,y,z) = (-92.75, +0.5, +5.84765625) m — x =
+             * ((1*3072-382976)>>4) = -23744 Q8, z = ((39321-5*3072)>>4)
+             * = 1497 Q8 (the row-5 extension of the v45 D-1 z lattice,
+             * 0.75 m past the near edge), y = Q8(0.5) = 128. Read as
+             * the s32 depth, that word fails `<=0 || >>3>=2048` for
+             * every sy26 != 0 and for sy26 == 0 with sx26 <= 0; only
+             * sy26 == 0 with 1 <= sx26 <= 1023 survives (a 1-px
+             * center-line crossing, right-of-center) and then draws at
+             * the JUNK bucket. Net hardware law: the far-corner water
+             * tile [0][0] is effectively never drawn. Emulated here
+             * EXACTLY: project the phantom once per frame through the
+             * SAME GTE path as the mesh corners (the glTF feed
+             * (wx,-wy,-wz) = (-92.75, -0.5, -5.84765625); sz26's own
+             * OOB store is dead — sp+0xE0 is rewritten by the quad loop
+             * before its first read), pack the PushSXY pair into the
+             * SXY2 register word, and let ONLY quad [mi==0][mj==0]'s
+             * depth cull + OT-bucket corner-0 term read it (the XY cull
+             * and the quad geometry keep the TRUE corner-0 SXY —
+             * sp10[0][0] is never clobbered; the 12 sprites, the
+             * waterfall and every other water surface are untouched;
+             * the true depth is re-stored and re-clobbered every frame,
+             * so the quirk re-arms per frame).
+             * Naming note (W219-INV1): map5_s00 is the SEWERS' water
+             * room per the decomp project's own naming (decomp.dev:
+             * "5_00 — Sewers lower and upper levels"), NOT the school
+             * courtyard — the "school" descriptors and the legacy
+             * sh1x_school_water_draw name are mislabels kept for
+             * continuity (NOT renamed in this wave).                      */
+            int32_t junk26 = 0;   /* sp78[0][0] <- SXY2 of phantom 26  */
+            {
+                int32_t sx26, sy26, sz26;   /* sz26's store is dead    */
+                if (rg) {
+                    gte_rtps_world(&sx26, &sy26, &sz26, rg,
+                                   -92.75f, -0.5f, -5.84765625f);
+                } else {
+                    /* the --modern float fallback's mirror of the
+                     * phantom projection — the same view/floor/PushSXY-
+                     * saturation form the corner loop below uses (the F16
+                     * family form), with NO d<=0.05 skip: the console
+                     * always projects vertex 26. Inside the UNR warp
+                     * zone (sz3*2 <= H = 224, i.e. d <= 0.4375 m —
+                     * sh1_gte.c:90-91) or behind the plane (PushSZ
+                     * clamps MAC3 < 0 to 0) UNRDivide returns 0x1FFFF,
+                     * so S = (0x1FFFF*IR)>>16 ~= 2*IR — mirrored on the
+                     * IR ints rather than a divide-by-tiny-d float.    */
+                    float p26x = view.m[0] * -92.75f + view.m[4] * -0.5f
+                               + view.m[8] * -5.84765625f + view.m[12];
+                    float p26y = view.m[1] * -92.75f + view.m[5] * -0.5f
+                               + view.m[9] * -5.84765625f + view.m[13];
+                    float p26z = view.m[2] * -92.75f + view.m[6] * -0.5f
+                               + view.m[10] * -5.84765625f + view.m[14];
+                    float d26 = -p26z;
+                    int mqx, mqy;
+                    if (d26 > 0.4375f) {
+                        float iv = 224.0f / d26;
+                        mqx = (int)floorf(p26x * iv);
+                        mqy = (int)floorf(-p26y * iv);
+                    } else {
+                        int ir1 = (int)floorf(p26x * 256.0f);
+                        int ir2 = (int)floorf(-p26y * 256.0f);
+                        mqx = (int)(((int64_t)0x1FFFF * ir1) >> 16);
+                        mqy = (int)(((int64_t)0x1FFFF * ir2) >> 16);
+                    }
+                    if (mqx < -1024) mqx = -1024;
+                    else if (mqx > 1023) mqx = 1023;
+                    if (mqy < -1024) mqy = -1024;
+                    else if (mqy > 1023) mqy = 1023;
+                    sx26 = mqx;
+                    sy26 = mqy;
+                }
+                /* the SXY2 register word: x | y<<16, both 16-bit
+                 * two's-complement fields — what swc2 $14 writes at
+                 * sp+0x78 (gte_stsxy3c's third store)                  */
+                junk26 = (int32_t)(((uint32_t)(uint16_t)sx26) |
+                                   ((uint32_t)(uint16_t)sy26 << 16));
+            }
+            /* W219: the default-off test hook (the WATERDBG class) — the
+             * gate (tools/tests/w219_water_corner0_quirk_gate.py) reads
+             * the collect's OWN junk word per frame.                       */
+            if (getenv("FOGPOC_W219DBG"))
+                fprintf(stderr, "W219DBG junk=%d sx26=%d sy26=%d\n", junk26,
+                        (int)(int16_t)(junk26 & 0xFFFF),
+                        (int)(int16_t)(((uint32_t)junk26 >> 16) & 0xFFFF));
             /* V43 E-14-2: the mesh/sprite projections below are ENGINE px
              * (the GTE 320x224 screen) — scale to fb px with the SAME
              * factors the sibling FX use (the glint blit: fb->w/320,
@@ -1442,6 +1546,11 @@ static void sh1x_water_fx_collect(Frame *fb, const Renderer *R,
                     float dsum = 0.0f;
                     float d0 = 0.0f;   /* v41 (A-4): corner [i][j]'s depth */
                     int m0xe = 0, m0ye = 0;  /* E-14-2: corner-0 engine px */
+                    int sz3q[4] = {0, 0, 0, 0};  /* W219: the rg path's
+                                 * per-corner Q8 SZ3 ints — the engine's
+                                 * own s32 sp78 values the OT bucket
+                                 * sums (map5_s00.c:232)             */
+                    const int q0quirk = (mi == 0 && mj == 0); /* W219 */
                     /* grid corners (engine coords -> glTF)             */
                     float wx[4] = { -93.5f + mj * 0.75f, -93.5f + (mj + 1) * 0.75f,
                                     -93.5f + mj * 0.75f, -93.5f + (mj + 1) * 0.75f };
@@ -1478,6 +1587,7 @@ static void sh1x_water_fx_collect(Frame *fb, const Renderer *R,
                              * there, the w77 no-near-clip stretch). */
                             int32_t sx2, sy2, sz3;
                             gte_rtps_world(&sx2, &sy2, &sz3, rg, gx, gy, gz);
+                            sz3q[k] = (int)sz3;  /* W219: the s32 Q8 SZ */
                             float dz = (float)sz3 * (1.0f / 256.0f);
                             if (k == 0) d0 = dz;  /* sp78[i][j], cull corner */
                             dsum += dz;
@@ -1531,7 +1641,17 @@ static void sh1x_water_fx_collect(Frame *fb, const Renderer *R,
                          * captured in the loop above), not the fb-px sxq  */
                         int m0x = m0xe;
                         int m0y = m0ye;
-                        int mzQ8 = (int)(d0 * 256.0f);
+                        /* W219: quad [0][0]'s corner-0 DEPTH is the junk
+                         * word (sp78[0][0] <- SXY2 of phantom vertex 26)
+                         * — the depth cull reads it FIRST, exactly like
+                         * map5_s00.c:204; the ±200/±160 XY cull below
+                         * keeps the TRUE corner-0 SXY (sp10[0][0] is
+                         * never clobbered). The exact int form on BOTH
+                         * paths (the (float)junk/256 mirror round-trips
+                         * to the same word for every value whose cull
+                         * verdict it could flip — |junk| >= 2^24 culls
+                         * by a landslide on either form).                 */
+                        int mzQ8 = q0quirk ? junk26 : (int)(d0 * 256.0f);
                         if (mzQ8 <= 0 || (mzQ8 >> 3) >= 2048) continue;
                         if (m0x > 200 || m0x < -200 ||
                             m0y > 160 || m0y < -160) continue;
@@ -1550,8 +1670,30 @@ static void sh1x_water_fx_collect(Frame *fb, const Renderer *R,
                      * mesh: tpage 43 = ADD; prim color (field_160, 0, 0)
                      * r-only — map5_s00.c:223-224 (v32.3 audit fix: g
                      * was brt). */
-                    fx_emit_water(post, nPost, seq, maxPost,
-                                  (((int)(dsum * 0.25f * 256.0f) + 128) >> 3),
+                    /* W219: the bucket's corner-0 term — the engine sums
+                     * the s32 Q8 SZ slots (map5_s00.c:232: sp78[i][j] +
+                     * sp78[i+1][j] + sp78[i][j+1] + sp78[i+1][j+1]) >> 2,
+                     * then (+128)>>3 at the addPrim :234) with the JUNK
+                     * word in corner (0,0)'s slot: the rg path uses the
+                     * exact ints (junk26 + the true sz3 of corners (0,1),
+                     * (1,0), (1,1)); the float fallback mirrors with
+                     * d0 := (float)junk26/256. Only reachable in the rare
+                     * survive case (sy26 == 0 && 1 <= sx26 <= 1023) — the
+                     * cull above skips the quad otherwise.               */
+                    int bucket26;
+                    if (q0quirk) {
+                        if (rg) {
+                            bucket26 = (((junk26 + sz3q[1] + sz3q[2] +
+                                          sz3q[3]) >> 2) + 128) >> 3;
+                        } else {
+                            float dj = (float)junk26 * (1.0f / 256.0f);
+                            bucket26 = (((int)((dsum - d0 + dj) * 0.25f *
+                                               256.0f)) + 128) >> 3;
+                        }
+                    } else {
+                        bucket26 = (((int)(dsum * 0.25f * 256.0f) + 128) >> 3);
+                    }
+                    fx_emit_water(post, nPost, seq, maxPost, bucket26,
                                   sxq, syq,
                                   8 * mj, 8 * mi, 8 * mj + 7, 8 * mi + 7,
                                   sel, 1, brt, 0, 0, 1);
