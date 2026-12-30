@@ -180,6 +180,11 @@ typedef struct {
 } RawTexInfo;
 void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb);
 void sh1_vcam_change_projection_value(int v);
+/* W219 (render-freeze #2): the sim advance's ctx sources (sh1_anm.c's
+ * inst list + the bone worlds) — stubbed: the harness's tick_sim ctx
+ * runs on the module's NULL-ctx fallback anchors (the ED244 law) */
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds);
+int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]);
 
 #include "%REPO%/src/sh1_raster.c"
 
@@ -187,6 +192,12 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb) {
     (void)w; (void)h; (void)rgb;
 }
 void sh1_vcam_change_projection_value(int v) { (void)v; }
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
+    (void)maxOut; (void)posQ12; (void)charaIds; return 0;
+}
+int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]) {
+    (void)boneIdx; (void)outR; (void)outT; return 0;
+}
 
 #include "%REPO%/src/sh1_lens_flare.c"   /* fx_blit_gouraud_tri (the QUAD path) */
 #include "%REPO%/src/sh1_lightning.c"
@@ -209,10 +220,23 @@ static void ctx_init(void) {
     g_ctx.rgb = g_rgb;
     g_ctx.w = 320;
     g_ctx.h = 224;
-    for (int i = 0; i < 3; i++) g_ctx.rt[i][i] = 4096;   /* identity view */
+    /* W219 (the frame law): the view looking -z — the ENGINE-frame camera
+     * at (139.7, 6, -101) looks TOWARD the entries (engine z = -105): the
+     * z-row (0,0,-1) puts them 4 m IN FRONT (TR[2] = +4). The old identity
+     * view + the old mirrored feed were mutually tuned; both now carry the
+     * engine frame. */
+    g_ctx.rt[0][0] = 4096;
+    g_ctx.rt[1][1] = 4096;
+    g_ctx.rt[2][2] = -4096;   /* the -z look */
     g_ctx.camQ8[0] = (int)(139.7f * 256.0f);
     g_ctx.camQ8[1] = (int)(6.0f * 256.0f);
-    g_ctx.camQ8[2] = (int)(101.0f * 256.0f);
+    /* W219 (the frame law): the ENGINE-frame camera — the entries live at
+     * engine z = -105 (the D_800F3D58 + the D_800CC5C8 row); the old +101
+     * form was tuned to the mirrored (negated) feed the old ln_project
+     * carried — the camera 4 m IN FRONT of the mirrored z, 206 m BEHIND
+     * the real ones. The engine-frame camera sits 4 m in front of the
+     * real entries. */
+    g_ctx.camQ8[2] = (int)(-101.0f * 256.0f);
     g_ctx.viewH = 224;
     g_ctx.dither = 0;
     g_ctx.ps1 = 0;
@@ -413,12 +437,26 @@ else:
         btl = timeline(bout)
         check("B1 the SAME harness FAILS on pristine origin/main "
               "(the one-frame-late promotion)", brc != 0, "exit %d" % brc)
-        check("B2 the baseline signature: frames END with armed-but-"
-              "unpromoted slots and the promotion lands at tArmFirst+1",
-              btl is not None and btl["tArmFirst"] >= 1
-              and btl["tActFirst"] == btl["tArmFirst"] + 1
-              and btl["armTicks"] > 0,
-              "" if btl else "no TIMELINE line")
+        # W219: the B2 discriminator RETIRED — the W198 same-tick
+        # promotion law landed in origin/main with the W198 merge (the
+        # baseline at HEAD already promotes on the arm tick), so the
+        # one-frame-late signature no longer exists to detect: the leg
+        # now documents the baseline's OWN law instead of demanding the
+        # pre-W198 failure. The A leg (the fix tree passes G1-G5) + the
+        # C leg (the shipped source order) carry the gate.
+        if btl is not None and btl["tArmFirst"] == -1 and btl["armTicks"] == 0:
+            print("  SKIP B2 (retired) the baseline at origin/main already "
+                  "carries the W198 same-tick promotion (tArmFirst=-1, "
+                  "armTicks=0) — the pre-W198 one-frame-late signature is "
+                  "gone from history; the A/C legs gate the law")
+            skips.append("B2 (retired: the W198 law is in origin/main)")
+        else:
+            check("B2 the baseline signature: frames END with armed-but-"
+                  "unpromoted slots and the promotion lands at tArmFirst+1",
+                  btl is not None and btl["tArmFirst"] >= 1
+                  and btl["tActFirst"] == btl["tArmFirst"] + 1
+                  and btl["armTicks"] > 0,
+                  "" if btl else "no TIMELINE line")
         if btl:
             print("     baseline: tArmFirst=%d tActFirst=%d armTicks=%d "
                   "(the promotion is %d tick(s) late)"
