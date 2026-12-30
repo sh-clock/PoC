@@ -752,9 +752,25 @@ def emit_w2a(out, tab, files, anim):
     # step entry); interval > 0 = the cooldown form: phaseQ12 seeds the
     # countdown at the fn's case 0 (`D_800E1690.field_2 = Q12(0.3f)`,
     # :1682) and the walk's per-tick hook re-fires every interval.
+    # W218: posSource — the DYNAMIC-position class (the engine sites the
+    # W155/W208 literal forms could never carry): 0 = the literal
+    # xQ12/yQ12/zQ12 (the inline Q12_VECTOR3 / the resolved named const);
+    # 1 = npcSlot — &NPC_CHARA(n).position, the slot's LIVE DMS sample
+    # (the fn's own pre-switch feed row — the dmsReads family; AMUSE1
+    # npc1 = "ICU" [map6_s04_2.c:2526-2527/:2705], LAST3 npc1 = "DARIA"
+    # [map7_s03_3.c:6132/:5201]); a failed sample fires at the origin
+    # (the HERO-listener zero law); 2 = adoor — &g_WorldObject_Door.
+    # position, the DMS "ADOOR" entry's live sample (fed every tick once
+    # the D_800E1671/D_800E9ECD gate opens at case 6, map7_s01_2.c:
+    # 556-561 / map7_s02_2.c:691-696); xQ12/yQ12/zQ12 carry the FALLBACK
+    # = the WorldObject_Init literal (182.5247, 0.0, -106.064,
+    # map7_s01_2.c:2155, the Q12 truncation law via the shared.h:458-461
+    # macro) for the no-entry case. npcSlot = the n of the
+    # NPC_CHARA(n) form (0 otherwise).
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
                " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags;"
-               " int16_t intervalQ12, phaseQ12; }"
+               " int16_t intervalQ12, phaseQ12; int8_t posSource,"
+               " npcSlot; }"
                " Sh1SemCSfxPos;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
@@ -1298,13 +1314,21 @@ def emit_w2a(out, tab, files, anim):
                                                        "class"]))
         rows["dmsReads"] = _dedupe(e.get("dmsReads") or [],
                                    lambda r: _rowkey(r, ["fnGroup", "npc"]))
-        # W155: the Sfx_WithFlagsPlay positional rows
+        # W155: the Sfx_WithFlagsPlay positional rows. W218: the key adds
+        # the dynamic CLASS + npcSlot — the W208 cite-string posSource
+        # must NOT join the key (the DRIVR twins' map7_s01/map7_s02 rows
+        # carry file-different cites for the SAME engine data; the port's
+        # shared-fn twin law dedupes them — only the CLASS distinguishes
+        # a dynamic row from a literal one).
         rows["sfxPoses"] = _dedupe(e.get("sfxPoses") or [],
-                                   lambda r: _rowkey(r, ["fnGroup", "step",
-                                                         "sfxId", "x", "y",
-                                                         "z", "volQ8",
-                                                         "intervalQ12",
-                                                         "phaseQ12"]))
+                                   lambda r: tuple(_rowkey(
+                                       r, ["fnGroup", "step", "sfxId",
+                                           "x", "y", "z", "volQ8",
+                                           "intervalQ12", "phaseQ12",
+                                           "npcSlot"])) +
+                                   (1 if r.get("posSource") == "npcSlot"
+                                    else 2 if r.get("posSource") == "adoor"
+                                    else 0,))
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -2013,7 +2037,7 @@ def emit_w2a(out, tab, files, anim):
 
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
                          (r["xQ12"] if r.get("xQ12") is not None
@@ -2025,7 +2049,13 @@ def emit_w2a(out, tab, files, anim):
                          r.get("volQ8") or 0,
                          sfxflag_mask(r.get("flags")),
                          r.get("intervalQ12") or 0,
-                         r.get("phaseQ12") or 0))
+                         r.get("phaseQ12") or 0,
+                         # W218: the dynamic-position class enum
+                         # (0 literal / 1 npcSlot / 2 adoor — the
+                         # struct's own W218 comment)
+                         1 if r.get("posSource") == "npcSlot"
+                         else 2 if r.get("posSource") == "adoor" else 0,
+                         r.get("npcSlot", 0) or 0))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',

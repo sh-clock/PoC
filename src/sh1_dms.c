@@ -7622,12 +7622,62 @@ int sh1_dms_player_state(const Sh1DmsPlayer *p) {
 
 /* W208: the ONE row fire — shared by the step-entry pass (the once
  * rows) and the cooldown tick (the DRIVR clock re-fires). The listener
- * pair + the dispatch are the W155 law verbatim (the block below). */
+ * pair + the dispatch are the W155 law verbatim (the block below).
+ * W218: posSource resolves the SOURCE position — the literal class
+ * (0) reads the compiled xQ12/yQ12/zQ12; the dynamic classes read
+ * LIVE DMS state, the engine's own read at the fire tick:
+ *   1 (npcSlot) — &NPC_CHARA(n).position: the engine's pre-switch
+ *     feed block writes the slot's pose every tick
+ *     (Dms_CharacterTransformGet(&NPC_CHARA(n).position, ..., "NAME",
+ *     g_Cutscene_Timer, ...) — AMUSE1's "ICU", map6_s04_2.c:2705;
+ *     LAST3's "DARIA", map7_s03_3.c:5201). The port resolves the
+ *     slot's entry name from the armed dmsReads rows (the compiled
+ *     twin of the same feed block) and samples it at the walk's
+ *     timer. A failed sample (no row / no entry in the DMS) fires at
+ *     the origin — the SAME zero law the HERO listener applies
+ *     (sh1_dms_sfx_listeners).
+ *   2 (adoor) — &g_WorldObject_Door.position: fed every tick by the
+ *     DMS "ADOOR" entry once the driver's D_800E1671/D_800E9ECD gate
+ *     opens at its case 6 (map7_s01_2.c:556-561, the map7_s02 twin
+ *     :691-696 — the gate var is set INSIDE case 6, so the engine's
+ *     case-6 open fires at the STILL-INIT pose and only the case-8
+ *     close sees the fed sample; the port prefers the live sample
+ *     and falls back to the compiled xQ12/yQ12/zQ12 = the
+ *     WorldObject_Init literal (182.5247, 0.0, -106.064,
+ *     map7_s01_2.c:2155) when the entry is absent). */
 static void sem_sfxpos_row_fire(Sh1DmsPlayer *p, const Sh1SemCSfxPos *r,
                                 int step) {
-    double sx = r->xQ12 / 4096.0;
-    double sy = r->yQ12 / 4096.0;
-    double sz = r->zQ12 / 4096.0;
+    double sx, sy, sz;
+    if (r->posSource == 1) {            /* &NPC_CHARA(n).position */
+        const char *entry = NULL;
+        for (int i = 0; i < p->semDmsReadsN; i++) {
+            const Sh1DmsSemDmsRead *dr = &p->semDmsReads[i];
+            if (dr->npc != r->npcSlot) continue;
+            if (dr->fnGroup == p->semFnIdx) { entry = dr->name; break; }
+            if (!entry) entry = dr->name;
+        }
+        int32_t sp[3], srot[3];
+        if (entry && dms_character_transform_get(sp, srot, entry,
+                                                 p->timerQ12, &p->dms)) {
+            sx = sp[0] / 4096.0; sy = sp[1] / 4096.0; sz = sp[2] / 4096.0;
+        } else {
+            sx = sy = sz = 0.0;         /* the HERO-listener zero law */
+        }
+    } else if (r->posSource == 2) {     /* &g_WorldObject_Door.position */
+        int32_t sp[3], srot[3];
+        if (dms_character_transform_get(sp, srot, "ADOOR", p->timerQ12,
+                                        &p->dms)) {
+            sx = sp[0] / 4096.0; sy = sp[1] / 4096.0; sz = sp[2] / 4096.0;
+        } else {
+            /* the fallback: the WorldObject_Init literal */
+            sx = r->xQ12 / 4096.0; sy = r->yQ12 / 4096.0;
+            sz = r->zQ12 / 4096.0;
+        }
+    } else {
+        sx = r->xQ12 / 4096.0;
+        sy = r->yQ12 / 4096.0;
+        sz = r->zQ12 / 4096.0;
+    }
     /* the PLAYER position — the DMS HERO entry's sample at the
      * current timer (the drivers' own read) */
     int32_t pp[3], pr[3];
