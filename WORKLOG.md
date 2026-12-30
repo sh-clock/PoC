@@ -20610,3 +20610,85 @@ walk); (3) the renderer/camera/content focus queue (the GTE fixed-point transfor
 stretched polys, the billboard/OT bucketing, the fog G4/STP blend, the CLUT pipeline, the weather
 compile gate, the envEffects, the 18 WorldObjects, the lens flare); (4) the 4 drafts' one-click
 owner merges.
+
+## SESSION W215 RECORD (2026-12-30, the audit fleet) — THE CENSUS RE-COMMITTED AS A REPO TOOL (44/44 END, ZERO WALK-DIMENSION PORT GAPS) + THE GLASS VISUAL BREAK FROM THE DRIVER WALK (2 PRs #1145-#1146) + THE HONEST DEFERS
+
+THE START: the sandbox wiped AGAIN (3rd time; repos/, the w208 worktrees, FLEET_CONVENTIONS
+all gone; the corpus's 13-room glbs_all + 39-GLB glbs_chara + the VIN/ANIM/XA assets
+survived). Ground truth re-established before any work: PoC main = 95549c67 (v33.387),
+decomp = ae9ba34f3, all 300 PR titles re-fetched + the merge status of every W208-era
+draft. THE BIG DISCOVERY: the W208 fleet all landed (the r2 PRs #1133-#1136 merged +
+the record #1137) and W209-W214 landed a further ~50 (the W214 record's 47-merge triage
+wave; the 493-room corpus re-rip + the census; #1118 the LAST5 poison-arm; #877/#973/#1010
+the W178 culling fix-order items 1/4 + the leash). THE W178 VFX FIX ORDER RE-AUDITED
+ITEM BY ITEM: D.1 families + D.2 blood + D.4 fire + D.5 smoke + D.6 weather + D.7 UFO +
+D.9 clears ALL landed since W178; D.3 (glass VISUAL from the walk) was the LAST UNPORTED
+item — this session's fix front. The lightning front was already done (W134's
+sh1_lightning.c wiring) and the culling front by #877/#973 — the W208 queue's "LAST5
+lightning/visibility" item is CLOSED as landed, not open.
+
+THE FLEET (sequential — parallel Task launches FAIL in this environment, re-proven
+this session: 6 consecutive failures on the sfxpos2 launch + 1 on battery after 2
+successes; briefs live on disk for the next session):
+1. **#1145 W215-CENSUS OPEN**: the W214 primary's ad-hoc /tmp census (wiped) re-committed
+   as a repo tool — tools/tests/w215_census_walk_test.py (the 44-walk runner with
+   --from-logs/--sample/--full, timing-free classification) + the committed
+   expected-state (tamper-tested) + the verdict table + the record. THE RESULT: on
+   current main **44/44 walks reach the generic END marker** (vs the W214 baseline's
+   31/44-with-gaps); 16/44 fully clean; STALL>10s=27 + MISSING_ANIM=1 (OPEN) remain and
+   EVERY ONE root-caused: (a) trace-form gap = 1 (the s_openDriver OPEN row — the
+   already-queued retirement), (b) fixture-affecting = 0, (c) owned-by-open-PR = 0,
+   **(d) REAL WALK-DIMENSION PORT GAP = 0** — every stall decomposes into the ENGINE'S
+   OWN timer laws (CAP-HOLD / DIRECT-WRITE-FROZEN / DIALOGUE-HOLD / OVERSHOOT-FROZEN /
+   the post-switch tail cap / the no-rows HIDDEN1 walk; all cites re-verified at
+   ae9ba34f3: map7_s02_2.c:2157, map0_s01_events.c:212, map7_s03_3.c:5882-5887/:5934-
+   5946, map6_s04_2.c:3069/:3073-3082, map4_s01_2.c:461-564, map3_s02_2.c:368-387,
+   map6_s04_2.c:2578-2584, map3_s02_2.c:265-292/:480-495, func_800DE1FC :1778-2085).
+   Tool defect found + fixed mid-audit (the walked-fn-group prediction vs LAST12's
+   actual group-1 entry; 43/44 rows byte-identical under the fix). Reproducibility:
+   two consecutive fresh --full re-walks reproduce the committed state. THE
+   MEANING: the DRIVER-MACHINE dimension (step dispatch, timers, msgs, chains, spawns,
+   anim rows) is now essentially faithful — the remaining walk-visible classes are
+   the engine's own holds, not port bugs. THE HONEST LIMIT: a walk-to-END is NOT
+   visual accuracy — render/SFX-spatialization/VFX-pixels are OUTSIDE this census.
+2. **#1146 W215-GLASSVIS OPEN**: the W178 D.3+C.2 — the glass VISUAL break fired from
+   the DRIVER WALK, not the room-stand-in fixed tick. The glassBreak sem family
+   (2 CAFE2 rows, steps 15/17, the verbatim Q12 args re-derived: 10240/204/2457/1638/
+   409 + 12288/327/1638/1638/237) + the DOUBLE-FIRE COEXISTENCE LAW (the engine's
+   3-call-site law: while any cutscene is armed in a glass room the walk owns the
+   break and the stand-in stands down; the stand-in survives only for no-walk
+   previews; CAFE-the-no-glass-driver fires NOTHING) + the dump-path tick (dump_cs_tick
+   now ticks the family). The Nowhere clock site honestly scoped OUT (a map event,
+   not a driver — the W208 A11 precedent). Gate 57/0; pristine main 35 failures; the
+   CAFE2 E2E shows exactly 2 breaks; battery green (w208_glassfx/w151/handmin/w156/
+   w181/4xw198/w187 all PASS); regen byte-identical idempotent; build 0 warnings.
+3. **W215-SFXPOS2 DEFERRED** (the engine-state SFX positions — &NPC_CHARA(n).position /
+   &g_WorldObject_Door.position / func_800E514C's NPC position): the brief is WRITTEN
+   at work/w215/sfxpos2/AGENT_BRIEF.md (the decomp site census + the position-source
+   family design + the honest no-resolve law); the launch failed 6x on the backend
+   deadline. THE NEXT SESSION LAUNCHES IT FIRST.
+4. **W215-BATTERY DEFERRED** (the battery dirt: w161 x3, w205 x3, w192, w190-T3, envfx
+   E3, w151 rng, crosscheck/fire_rows paths, bgm_crossfade NURSE1/LAST5, w201 D4 —
+   each re-verify-first): the brief is WRITTEN at work/w215/battery/AGENT_BRIEF.md.
+
+THE PR HYGIENE: both PRs opened by the coordinator after in-repo verification (the
+census gate re-run from cached logs: PASS; the glassvis gate re-run on the branch:
+57/0; the glass coexistence-law diff spot-checked against the engine's 3-call-site
+law; the census's HALLWAY/AMUSE2 decomp cites spot-checked by hand). No duplicates:
+the 11 open PRs (incl. the new #1141-#1144 camdat/billboard/scene fronts) do not
+overlap. No force pushes anywhere. No self-merges.
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES;
+NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
+WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED
+TABLES; ENGLISH ONLY.
+
+THE NEXT QUEUE: (1) W215-SFXPOS2 (the brief on disk — launch first); (2) W215-BATTERY
+(the brief on disk); (3) the OPEN-on-sem-walk retirement (closes the census's one
+(a)-class row — already the W214 queue's item 2); (4) the corpus-wide glassBreak
+re-embed roll-out (the one-room synthesized-fixture proof stands; the real rooms need
+the CDN, which was 502/409 this session); (5) the census's optional per-row
+MISSING_MSGS layer (SIP's 15/18-class shortfalls); (6) the render-side accuracy
+fronts (the census now proves the driver machine faithful — the remaining distance
+to true playback lives in the RENDER/SFX-spatialization/VFX-pixel dimensions).
