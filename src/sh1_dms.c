@@ -10568,9 +10568,22 @@ static void sem_default_spawns2_rows(Sh1DmsPlayer *p) {
 }
 
 static void sem_end(Sh1DmsPlayer *p) {
-    /* W134-W2b: the cutscene's end clears the fx family (the engine's
-     * map-exit reset family — func_800E16FC's own reset law) */
-    sh1_lightning_reset();
+    /* W220: THE LIGHTNING FAMILY SURVIVES THE WALK END — the engine's
+     * own law. The master's default clause (the cutscene END stack,
+     * map7_s03_3.c:5493-5522) carries NO D_800F4820 clear: the epilogue
+     * static family (D_800F4820, armed at the case-5 :7139) keeps
+     * rendering through the END stack and INTO the ending screens —
+     * the clears live in the LATER fns' own clauses (:7539/:7592 in
+     * func_800E787C, :7781 in func_800E86BC, :6624 in func_800E62CC,
+     * :5630 in func_800E3D18 — each the ending-family continuation's
+     * own case body, none the END stack itself). The old unconditional
+     * reset here killed the family exactly at the walk END (t~218 on
+     * LAST5): every render past the END drew a dead frame — the
+     * finale's frozen tail (the owner's "the majority of the end of
+     * the cutscene doesn't play"). The family's port lifecycle: the
+     * boot's player_init reset + the next walk's own re-arm (the
+     * epilogue(0) clear class rides the tables' rows when a driver
+     * carries one) — the engine's own two lifecycles. */
     /* W148: the timer_C6 fade state clears with the family (the next
      * fn's own D_800F4820 = 0 + the master's restore — the SubCharacter
      * state is the engine's map-exit reset class) */
