@@ -126,6 +126,14 @@ def main():
     out.append(" * (W124-A5/F1).  The per-chara NPC anim-info tables (the")
     out.append(" * engine's Anim_InfoGet law, anim.c:181-203; the same rows the")
     out.append(" * ripper's chara_anim_infos.json carries).  Do not hand-edit.")
+    out.append(" *")
+    out.append(" * W217-E3: the VARIABLE-duration rows (hasVariableDuration=1) hold")
+    out.append(" * the FROZEN NPCINF_Q12(0.0f) stand-in — the PoC has no NPC")
+    out.append(" * controllers; the engine's variableFunc runs 10-72 kf/s")
+    out.append(" * (air_screamer.c:13142-13148 the per-status arms + the :13198-")
+    out.append(" * 13199 default Q12(10.0f)) or is physics-dependent (the 77D0")
+    out.append(" * family). NO corpus driver writes an NPC SetState on these")
+    out.append(" * charas — the rows are latent for the DMS walk.")
     out.append(" */")
     out.append("#ifndef SH1_ANM_NPC_INFOS_H")
     out.append("#define SH1_ANM_NPC_INFOS_H")
@@ -326,8 +334,21 @@ def main():
                     ratef = float(rate)
                     dur = "NPCINF_Q12(%sf)" % repr(float(ratef))
                 except (TypeError, ValueError):
-                    # the variable-duration row (the engine's fn sets it
-                    # per-frame; hasVariableDuration=1, the neutral constant)
+                    # W217-E3: the variable-duration row — the engine's
+                    # variableFunc sets it per-frame (hasVariableDuration=1,
+                    # the s_AnimInfo union's fn pointer). The PoC has no
+                    # NPC controllers, so the row holds the FROZEN 0.0f
+                    # stand-in: anm_timestep_get returns 0 and the pose
+                    # stays at its seed. The engine's live values, cited:
+                    # the 7714 family (AirScreamer) runs 10-72 kf/s
+                    # (air_screamer.c:13142-13148 the per-status arms
+                    # 15/30/..., :13198-13199 the default Q12(10.0f));
+                    # the 77D0 family is physics-dependent. The corpus
+                    # census (driver_semantics charaStates): NO driver
+                    # writes an NPC SetState on these charas — the rows
+                    # are latent for the DMS walk; the W148 player-side
+                    # law does not extend here (no single matched branch
+                    # exists for a multi-status controller fn).
                     hasvar = 1
                     dur = "NPCINF_Q12(0.0f)"
                 ks = r.get("kfStart")
