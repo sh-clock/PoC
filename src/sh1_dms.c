@@ -11315,9 +11315,27 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * hook cannot express them */
         if (!strcmp(p->semSegDms, "LAST12") && p->semFnIdx == 1 &&
                 step == 22) {
-            double t = (double)p->timerQ12 / 4096.0;
-            if (t > 285.0) sh1_lightning_state_set(3);
-            else if (t > 230.0) sh1_lightning_state_set(2);
+            /* W217-C2: the engine's case-22 tests read the timer AFTER
+             * this tick's advance (map7_s03_3.c:6015 the advance FIRST,
+             * then the :6017 > 230 / :6032 > 285 tests) — this block
+             * sits above the walk's (b) advance, so read the
+             * post-advance preview (the same law as the msg guard
+             * below). Pre-W217 the 285 crossing armed lightning state
+             * 3 one tick late (the 230 crossing coincides: case 20's
+             * cap 231 floors to 232 on both sides the same tick). */
+            double t = (double)sem_timer_after_advance(p, step, dt)
+                       / 4096.0;
+            if (t > 285.0) {
+                sh1_lightning_state_set(3);
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step 22 lightning state 3 "
+                            "(t=%.2f, post-advance)\n", t);
+            } else if (t > 230.0) {
+                sh1_lightning_state_set(2);
+                if (getenv("FOGPOC_CUTTRACE"))
+                    fprintf(stderr, "[cuttrace] step 22 lightning state 2 "
+                            "(t=%.2f, post-advance)\n", t);
+            }
         }
         {
             static int s_stepTraceOn = -1;
@@ -11671,7 +11689,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 p->semFadeAcc == 0.0 /* not fired this entry */ &&
                 !sem_wait_at(p, step) &&
                 (ff->timerGuardQ12 < 0 ||
-                 p->timerQ12 > ff->timerGuardQ12)) {
+                 /* W217-C2: the engine's guarded fade tests the timer
+                  * AFTER this tick's advance — ENDC case 12 advances
+                  * first (map7_s03_3.c:7965) then guards the fire on
+                  * `> Q12(375.0f)` (:7966-7969). The pre-advance read
+                  * fired the fade one tick late. The post-advance
+                  * preview (the same law as the msg guard). */
+                 sem_timer_after_advance(p, step, dt) >
+                 ff->timerGuardQ12)) {
                 if (getenv("FOGPOC_CUTTRACE"))
                     fprintf(stderr, "[cuttrace] step %d: fade fire cmd=%d "
                             "out=%d type=%d tsQ12=%d (the census row's "
