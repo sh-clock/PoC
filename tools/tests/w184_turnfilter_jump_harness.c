@@ -5,11 +5,11 @@
 /* camtrack.html's turn-filter jump test ran the displacement through    */
 /* the float32 v3_dist chain AND cast the threshold:                     */
 /*                                                                      */
-/*   JS (camtrack.html:9379-9380, inside updateTrackCam):                */
+/*   JS (camtrack.html:9474-9475, inside updateTrackCam):                */
 /*     const jumped = turn.trackId !== tr.id || !turn.prevPos ||         */
 /*       dist3(turn.prevPos, ev.pos) >                                  */
 /*       Math.max(activeModelInfo().diag * 0.5, 0.5);                    */
-/*   dist3 (camtrack.html:7463) = Math.hypot(b0-a0, b1-a1, b2-a2)        */
+/*   dist3 (camtrack.html:7491) = Math.hypot(b0-a0, b1-a1, b2-a2)        */
 /*   — FLOAT64 distance, the threshold a compared double, NO float32     */
 /*   cast anywhere.                                                     */
 /*                                                                      */
@@ -89,7 +89,7 @@ static long g_checks = 0;
 
 /* ---- the JS twin, mirrored in float64 --------------------------------- */
 
-/* dist3 (camtrack.html:7463): Math.hypot(b0-a0, b1-a1, b2-a2) — the
+/* dist3 (camtrack.html:7491): Math.hypot(b0-a0, b1-a1, b2-a2) — the
  * float64 distance on the stored components (the C stores are the
  * accepted float32 ones; the double reads them exactly). C99's hypot
  * carries no 3-arg form, so this is the scaled fdlibm-class oracle —

@@ -171,6 +171,18 @@ void sh1_cutscene_event_fade_cmd(int a, int b, int c, int d) { (void)a;(void)b;(
 
 
 
+/* W215 (glassvis): the cutscene glass seams (sh1_glass.c) — the same
+ * inert stub form as the smoke family (sh1_dms.c's walk hands for the
+ * glassBreak rows; CAFE2 — the glass driver — is not this harness's
+ * schedule, and no room is booted so the module's own pane could never
+ * bind anyway). The signatures mirror the externs VERBATIM. */
+void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
+void sh1_glass_cutscene_break(int overlay, int breakIdx) {
+    (void)overlay; (void)breakIdx;
+}
+void sh1_glass_cutscene_reset(void) {}
+void sh1_glass_cutscene_dump_tick(int stall) { (void)stall; }
+
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: %s FILE.DMS HEROCHARA.GLB HOSTROOM.GLB [MAX_TICKS] [JUMP_STEPS]\n", argv[0]); return 2; }
     const char *hostGlb = argv[3];

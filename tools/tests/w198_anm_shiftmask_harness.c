@@ -360,6 +360,18 @@ static void leg_wrap_sweep(const Sh1Anm *a, const char *tag) {
     check(okPos && okCount, buf);
 }
 
+/* W215 (glassvis): the cutscene glass seams (sh1_glass.c) — the same
+ * inert stub form as the smoke family (sh1_dms.c's walk hands for the
+ * glassBreak rows; CAFE2 — the glass driver — is not this harness's
+ * schedule, and no room is booted so the module's own pane could never
+ * bind anyway). The signatures mirror the externs VERBATIM. */
+void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
+void sh1_glass_cutscene_break(int overlay, int breakIdx) {
+    (void)overlay; (void)breakIdx;
+}
+void sh1_glass_cutscene_reset(void) {}
+void sh1_glass_cutscene_dump_tick(int stall) { (void)stall; }
+
 int main(int argc, char **argv) {
     const char *mthPath = argc > 1 ? argv[1] : "input/anim/MTH.ANM";
     const char *wrmPath = argc > 2 ? argv[2] : "input/anim/WRM.ANM";

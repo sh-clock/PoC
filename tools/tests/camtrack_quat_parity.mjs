@@ -125,7 +125,7 @@ const { evalTrack, cycleDuration, sanitizeTrack, engineLookAtQuat } = lib;
 
 /* the OLD form (three.js Matrix4.lookAt -> quat — the removed-in-V51
  * quat_from_lookat; the surviving Shepperd law is quat_from_basis,
- * sh1_math.c:141-173) in pure JS, for the before/after evidence: the
+ * sh1_math.c:167-199) in pure JS, for the before/after evidence: the
  * authentic quantization delta old-vs-new on the SAME inputs. */
 function oldLookAtQuat(pos, lookAt) {
   const up = [0, 1, 0];

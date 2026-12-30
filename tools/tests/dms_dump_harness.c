@@ -240,6 +240,18 @@ static int subframe_dump_csv(const Sh1Dms *d, const char *path) {
     return 1;
 }
 
+/* W215 (glassvis): the cutscene glass seams (sh1_glass.c) — the same
+ * inert stub form as the smoke family (sh1_dms.c's walk hands for the
+ * glassBreak rows; CAFE2 — the glass driver — is not this harness's
+ * schedule, and no room is booted so the module's own pane could never
+ * bind anyway). The signatures mirror the externs VERBATIM. */
+void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
+void sh1_glass_cutscene_break(int overlay, int breakIdx) {
+    (void)overlay; (void)breakIdx;
+}
+void sh1_glass_cutscene_reset(void) {}
+void sh1_glass_cutscene_dump_tick(int stall) { (void)stall; }
+
 int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr, "usage: %s OUTDIR FILE.DMS...\n", argv[0]);
