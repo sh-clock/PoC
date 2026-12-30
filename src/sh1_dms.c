@@ -11185,9 +11185,30 @@ static int sem_skip_gate(Sh1DmsPlayer *p) {
             if (sh1_dms_step_trace()) printf("[cutscene] step %d: the SKIP gate's SD_Call(19) — "
                    "the dialogue XA stopped\n", step);
         }
-        /* SysWork_StateStepSet zeroes sysStateStepData[1] (game.h:476-
-         * 503) — the per-gate accumulators reset with the re-point */
-        p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+        /* SysWork_StateStepSet zeroes sysStateStepData[0]/[1] +
+         * sysStateSteps[1]/[2] (game.h:476-503) — the per-gate
+         * accumulators reset with the re-point. W217-C1: the RAW form
+         * (kind 2 — SQSU's `g_SysWork.sysStateSteps[0] = EventState_
+         * Skip`, map4_s01_2.c:1150-1152, the corpus's only kind-2
+         * gate) zeroes NOTHING — the fade sub-machine's leg
+         * (sysStateSteps[2]) and the wait accumulator survive into
+         * the target case. Observable: a skip during SQSU case 12's
+         * in-flight 1.0 s fade-Auto (:1243) leaves steps[2] == 1
+         * (Wait), so case 14's Auto (EventState_Skip, :1251-1253)
+         * takes the Wait leg — it POLLS Screen_IsFadeFinished()
+         * (events_util.c:226/:280-291) and the mid-run fade runs out;
+         * the old reset re-armed the fire block, re-dispatching a
+         * Q12(0)-timestep fade from progress 0 (the fallback-rate
+         * restart). Keeping semFadeAcc == -1 (fired) makes the case-14
+         * entry take the (d) completion poll (the port's leg-1 model);
+         * a skip during cases 2-11 (nothing fired, acc == 0) still
+         * fires — the engine's steps[2] == 0 Start leg. The wait/hold
+         * accs ride the same law (sysStateSteps[1]/sysStateStepData
+         * [1] survive the raw write; SQSU 14 carries no wait/hold
+         * rows — inert here, the general law held). */
+        if (g->kind != 2) {
+            p->semWaitAcc = p->semFadeAcc = p->semHoldAcc = 0.0;
+        }
         return 1;
     }
     return 0;
