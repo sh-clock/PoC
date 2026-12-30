@@ -20920,3 +20920,70 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; ENGLISH ONLY.**
+
+## SESSION W218 RECORD (2026-12-30 evening, the primary agent) — THE NEW-WAVE TRIAGE GRAND MERGE (27 PRs) + THE LAST5 GOD-BIRTH CULL ROOT CAUSE + THE W217 WAVE'S TIMING SHIFTS
+
+THE START: the sandbox SURVIVED between prompts (the corpus 493 + chara 38 + the rip + the repos
+intact — the first prompt-to-prompt survival). origin had moved to v33.387 (the W215-W217 audit
+waves had opened 22 new PRs, unreviewed).
+
+THE TRIAGE (4 zero-trust agents, batches c31/v77/j40/m19; every verdict honored; 27 merges total):
+1. **v77 (W216)**: #1148-#1152 — the quat gate's W191 w-first repair (RED 6/25 reproduced; ALL
+   PASS 31/31 at head; the 2M-pair census reproduced exactly: 25,261 diverge / max 5.520e-05),
+   the 30-anchor math cite wave, THE SLERP LERP-TAIL R170 TWIN (decoded from the embedded module —
+   the lerp branch ends normalize(), the 0===l identity + reciprocal multiply; the old quat_norm
+   1e-12 tail was the editor's own law, never r170's), the UFO pentagon precision (71.982421875 =
+   819 q12-turns; Math_Sin(FP_TO(i,12)/5) integer division), the W216 record.
+2. **c31 (W215)**: #1141-#1147 — the speedMS double-domain floor (A/B md5-proven), the camdat
+   reject-path leak (ASAN: 2104B exactly), the billboard tilt glosses, the W189-M alloc family
+   (OOM battery ALL PASS + the byte-identical regression), the census repo tool (runs live),
+   THE GLASS VISUAL BREAK #1146 (gate 51/0 — the events->render consumer class closed for CAFE2),
+   the W215 record (tail-resolved).
+3. **m19 (W217-D)**: #1158-#1161 — the 63-gate skip census (4 sites exactly), the IdleExhausted
+   phantom removal, the 5 dormant round() fallbacks (regen byte-identical; the CAFE cite repaired
+   on-branch :200-203 -> :207-209), the W217 record (tail-resolved). #1162 DRAFT stays OPEN:
+   CORRECT+INCOMPLETE (the sfxPos dynamic class; the remaining: E2E armed playback, the
+   out-of-corpus sites, HSPTL2, the 2 disclosed engine-order deviations for the owner).
+4. **j40 (W217-C, THE CUTSCENE-TIMING FAMILY — the owner's top complaint area)**: #1153-#1157 —
+   the 7 Q12 reverse-play int32-wrap rates (the auditor re-read the ROM from the rip BINs at the
+   sym.map PAs — every wrapped value present), the bloodPools truncation (both float models
+   re-derived), CAFE2's standalone MAX (the 5th site; the regen-law conflict resolution + the
+   gate green), the two pre-advance timer reads (LAST12's lightning + ENDC's guarded fade), the
+   kind-2 RAW skip gate (SQSU's in-flight fade carries).
+5. wallpaper #379/#380/#381 (primary-verified vs the live C twin): the jd2i INT_MIN mirror, the
+   ES2019 lone-surrogate escape, the cite wave.
+
+THE LAST5 GOD-BIRTH CULL ROOT CAUSE (#1163, MERGED): the owner's "the finale looks dead / the
+god never appears" — MEASURED: the enemy-NPC cull read the player position BEFORE the tick's DMS
+feed (the arm tick: still the boot (0,0,0)) — the MonsterIncubator measured d2=29334 m^2 vs the
+ORIGIN while the true HERO-MAR distance is 5.3 m (the LAST5.DMS dump). UNLOAD is permanent ->
+the god died on tick 1 of the whole finale. THE ENGINE ORDER (game_sys_states.c:136/:161/:183):
+updateWorldObjects (the DMS actor feed) runs BEFORE Player_Update and Game_NpcUpdate. The fix:
+the player-TRS pre-pass before the cull consult. VERIFIED: no more UNLOAD on the incubator.
+
+THE #1157 FORMALITY (#1164, MERGED): the j40 caveat (the gate never completed in the auditor's
+sandbox) — the primary re-ran it on merged main: RED, then ROOT-CAUSED (NOT a #1157 defect):
+(a) the harness failed to LINK — the #1146 glass-visual merge added the walk's glass consumers,
+   every harness linking sh1_dms.c needs the stub family (the w217 harness predates #1146);
+   (b) the authored click tick 1113 (mid case-12 fade at the pre-wave timing) now lands at step 11
+   — THE W217 WAVE'S OWN TIMER LAW FIXES (#1153-#1156) shifted the SQSU schedule ~18 ticks
+   forward (more engine-accurate). Re-derived from the live natural timeline (case 12: 1128-1160,
+   the fade at entry 1128, completes ~1158): click@1140. VERIFIED LIVE: the kind-2 gate fires
+   from case 12, NO step-14 re-fire, the 14->15 advance at 1161 rides the IN-FLIGHT fade —
+   THE #1157 FIX IS INTACT AND CORRECT; only the gate's constants were stale. ALL PASS.
+
+THE LAST5 RENDER-FREEZE #2 (measured, the diagnosis agent in flight): frames byte-identical from
+t~220 while the walk fires the god-fx dolly/static rows (steps 26-31, D_800ED8B0) — the suspected
+class: the epilogue static family's RENDER consumer (the same class #1146 closed for the glass).
+The DMS timer caps at 341.00 (correct); the camera/actor TRS hold (correct). Prime leads pinned:
+sh1_lightning.c:517-548 (the 80-slot system), :1853-2100 (the epilogue family), the D_800F4820
+gate, the draw-side consumer, the LIGH-track strobe.
+
+THE TWIN CARRY: in flight at the record (the k94 agent; the session touched sh1_anm.c, sh1_camdat.c,
+sh1_scene.c, sh1_math.c, the glass family, the tables).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY
+OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
+OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER
+PR; ENGLISH ONLY.
