@@ -4951,6 +4951,32 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * driver's own boot — the SubCharacter's own fresh state) */
     p->semTimerC6N = 0;
     memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
+    /* W219 (the LAST5 render-freeze #2 root cause): the falls rows are
+     * APPEND-loaded by BOTH loaders (the compiled hand appends at
+     * `&p->semFalls[p->semFallsN++]` :5244; the embed twin :2974) and
+     * the bound block takes the max step over the WHOLE row array
+     * (:5611) — so a count that survives the re-arm leaks the prior
+     * chain segment's rows into the next segment's bound. The leaked
+     * LAST12 falls rows (fn0 -1..17, fn1 -1..30) pinned semMaxStep to
+     * {17, 30} for the LAST5 segments (whose own falls bound {7, 12}),
+     * holding the fn1 walk 18 rowless seconds (steps 13-30 on the
+     * 1.0 s/step fallback ladder) past the engine's own END — every
+     * fn's switch case space is the driver's OWN data, fresh per
+     * dispatch (func_800E7380 carries cases 0-12 ONLY: the default at
+     * map7_s03_3.c:7189-7193 — steps[0] = 0; D_800F4805++; the END
+     * fade — is the walk's terminal at step 13; fn0's func_800E70F0
+     * the same at step 8, :7062-7069). With the count zeroed here the
+     * fn0 walk ENDs at step 8, the fn1 walk at step 13, the whole
+     * LAST5 chain ends at t 188.7 s (was 217.7 s) — and the E7380
+     * tail feed no longer passes out-of-range steps (>= 13, dropped
+     * by ln_dolly_walk's guard, sh1_lightning.c:2094) that drained
+     * the epilogue static pool dead and froze the frames. */
+    p->semFallsN = 0;
+    /* the same append law for the lens-flare inhibit rows (:5343) —
+     * latent today (LAST12/LAST5/the END* drivers all carry 0 rows),
+     * but a stale count would ride the next segment's walk the same
+     * way (the inhibit consumers iterate the live count, :8071) */
+    p->semLensFlaresN = 0;
     p->semEpiStep = -1;
     p->semSkipGatesN = 0;
     p->semAtStep = -1;
@@ -12754,8 +12780,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * LAST5 fn1 (func_800E7380) at steps >= 5 (D_800F4820 armed at
          * case 5 :7139, never cleared inside the fn) hands the CURRENT
          * step to the lightning module's own tail every tick; the END
-         * restore (sem_end -> sh1_lightning_reset) is the next fn's
-         * own D_800F4820 = 0 (map7_s03_3.c:7539/:7592/:7781). */
+         * restore (sem_end -> sh1_lightning_reset) is the master's own
+         * case-2 stand-down — func_800E3D18 case 2, map7_s03_3.c:5615-
+         * 5637: D_800F4820 = 0 (:5630) + Sd_SfxStop(Sfx_Unk1688/1689/
+         * 1690) + the default's SysState_Gameplay/flag 587 (the fn1
+         * default's D_800F4805++ is what hands the master there; the
+         * END-family interleaved machines carry their own stand-downs
+         * at :7539/:7592/:7781 — func_800E787C's case 31/default and
+         * func_800E86BC's, the ENDAB/ENDBB boots' own, never LAST5's). */
         if (!strcmp(p->semSegDms, "LAST5") && p->semFnIdx == 1 &&
                 p->semStep >= 5) {
             sh1_lightning_epilogue(1, p->semStep);
