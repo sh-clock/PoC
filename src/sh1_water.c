@@ -5915,6 +5915,73 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
 
     free(xv); free(post);
 
+    /* W134-W2b (the W219-D-2 reorder): THE LIGHTNING/STATIC FAMILY'S
+     * RENDER BRIDGE — the engine's func_800E9874 fx hook (the map7_s03
+     * overlay's func_44, header.c:63) runs on the game frame at
+     * game_sys_states.c:153-156, BEFORE WorldGfx_Draw (:186), and every
+     * family draw adds to the WORLD OT g_OrderingTable0 at a DEPTH
+     * bucket — the rotating sprites addPrim(g_OrderingTable0[buf].
+     * org[OTZ>>1]) (func_800D8D90, map7_s03_3.c:1816-1821; func_800D8954
+     * :1697-1702; the static-on-Harry sprites func_800DADE0 :2817-2822)
+     * and the full-screen static grids org[depth>>1] (func_800D77E4
+     * :1024-1034 — (field_490>>1)+250 clamped at 2036; the smaller grids
+     * func_800D625C :262-264 / func_800D6C0C :626-628). The two-table
+     * draw law (game_main.c:300-301): the world OT walks FIRST, HIGH
+     * bucket down to 0 (GsDrawOt = DrawOTag(ot->tag) with tag =
+     * &org[2^length-1] — the retail libgs gs_111.o/gs_113.o; ClearOTagR
+     * chains org[i] -> org[i-1]), so the family paints UNDER the
+     * front-OT layers — the lens-flare sprites (org[1], game_main.c:222
+     * shLensFlareDraw), the light rings/edges (org[1], light_overlap.c
+     * :365/:382), the brightness G4 (org[0], bodyprog_80055028.c:129)
+     * and the light fans (org[0], light_overlap.c:361 — the bucket-0
+     * TAIL of the walk, on top of the whole world table) — and then the
+     * UI table g_OrderingTable2 (g_OtTags0[2][16], data.c:6/:61-64)
+     * walks AFTER at :301 (text [6] text_draw.c:688 -> fade [5]
+     * fade.c:148 -> border [4] cutscene_border.c:174): the bolts ride
+     * UNDER the fade tile/border/text. The PoC paints the family HERE —
+     * FIRST in the overlay tail, before the flare/rings/brightness/fans
+     * and the whole UI tail — which preserves every layering the tail
+     * can represent; the one approximation (documented): the engine
+     * depth-sorts the family's prims INTO the world OT (near geometry
+     * below a prim's own bucket covers it), the PoC's single post-walk
+     * paint puts them over the whole scene.
+     * The bridge is a NO-OP unless the walk armed the family
+     * (sh1_lightning_active, map7_s03-only) — every other room pays one
+     * branch. The ctx: the gte view registers (the same G the per-item
+     * compose uses), the live actor positions (the god NPC4 / Dahlia
+     * NPC1 — the AnmChara inst list by e_CharaId), and Harry's 18 bone
+     * worlds (the static family's node walk). */
+    if (sh1_lightning_active()) {
+        Sh1LightningCtx lnCtx;
+        static int32_t lnPos[8][3];       /* the inst list's Q12 worlds */
+        static int32_t lnHero[18][3];     /* HarryBone_Count == 18 */
+        int lnIds[8];
+        int lnN = sh1_chara_inst_list(8, lnPos, lnIds);
+        const int32_t (*god)[3] = NULL, (*dah)[3] = NULL;
+        for (int i = 0; i < lnN; i++) {
+            /* e_CharaId (chara.h:98-117): Incubator=36 / MonsterIncubator=23
+             * (the god — NPC_CHARA(4)'s spawned row) and EndingDahlia=31
+             * (NPC_CHARA(1)) */
+            if (!god && (lnIds[i] == 36 || lnIds[i] == 23)) god = &lnPos[i];
+            if (!dah && lnIds[i] == 31) dah = &lnPos[i];
+        }
+        int32_t heroR[9], heroT[3];
+        for (int b = 0; b < 18; b++)
+            if (sh1_anm_player_bone_world(b, heroR, heroT))
+                memcpy(lnHero[b], heroT, sizeof(heroT));
+        memset(&lnCtx, 0, sizeof(lnCtx));
+        lnCtx.rgb = fb->rgb;  lnCtx.w = fb->w;  lnCtx.h = fb->h;
+        memcpy(lnCtx.rt, gteView.rt, sizeof(lnCtx.rt));
+        memcpy(lnCtx.camQ8, gteView.camQ8, sizeof(lnCtx.camQ8));
+        lnCtx.viewH = gteView.h;
+        lnCtx.dither = R->dither;
+        lnCtx.ps1 = R->opts.ps1;
+        lnCtx.godPos = god;
+        lnCtx.dahliaPos = dah;
+        lnCtx.heroBones = (const int (*)[3])lnHero;
+        sh1_lightning_tick(0.0f, &lnCtx);   /* dt: the walk's stored clock */
+    }
+
     /* ---- v26 SH1X v3: LENS FLARE + WATER SHIMMER pass --------------------
      * Engine order: shLensFlareExec runs INSIDE WorldGfx_2dEffectsDraw
      * (before the GPU walk) computing the target rate + the occlusion
@@ -5979,54 +6046,21 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * brightness G4, light_overlap.c:351-360). */
     fx_light_overlap_fans(fb, R, cam);
     /* ---- W90b: the CUTSCENE UI layer (CutsceneBorder + ScreenFade) -----
-     * The engine's UI ordering table walk: the border G4s at g_OtTags0[4]
-     * (cutscene_border.c:174-177) and the fade TILE at [5] (fade.c:148-150)
-     * draw AFTER the whole 3D OT (GsDrawOt, game_main.c:300) and UNDER the
-     * bucket-6 text (the PoC's live_draw_overlay). Both are no-ops unless
-     * a --cutscene run armed them (the state machines stay None).          */
+     * The engine's UI ordering table (g_OrderingTable2 over the 16-entry
+     * g_OtTags0, data.c:6/:61-64) draws AFTER the whole 3D OT (GsDrawOt
+     * world then UI, game_main.c:300-301) and walks HIGH bucket first,
+     * so its stack is text [6] UNDER fade [5] UNDER border [4]: the
+     * border G4s at g_OtTags0[4] (cutscene_border.c:174-177) paint over
+     * the fade TILE at [5] (fade.c:148-150), which washes the bucket-6
+     * mapmsg text (text_draw.c:688 — sh1_cutscene_ui_draw draws all
+     * three in that order, sh1_raster.c:2280-2315). The PoC's own HUD
+     * overlay (live_draw_overlay, sh1_main.c — after render_frame
+     * returns) is a PoC-only top layer, not the engine's text bucket.
+     * Both are no-ops unless a --cutscene run armed them (the state
+     * machines stay None).                                          */
     sh1_perf_enter(SH1_PERF_CUT_UI);   /* W128-F: border + fade + mapmsg */
     sh1_cutscene_ui_draw(fb, R->dither);   /* B7-1: the border's DTE gate; the fade TILE never dithers */
     sh1_perf_exit();
-    /* W134-W2b: THE LIGHTNING/STATIC FAMILY'S RENDER BRIDGE — the engine's
-     * func_800E9874 fx hook runs on the game frame, AFTER the 3D OT and
-     * UNDER the fade tile/border/text (the bolts ride the world's own OT
-     * layers; the PoC's post-scene paint = the same stacking). The bridge
-     * is a NO-OP unless the walk armed the family (sh1_lightning_active,
-     * map7_s03-only) — every other room pays one branch. The ctx: the
-     * gte view registers (the same G the per-item compose uses), the live
-     * actor positions (the god NPC4 / Dahlia NPC1 — the AnmChara inst
-     * list by e_CharaId), and Harry's 18 bone worlds (the static family's
-     * node walk). */
-    if (sh1_lightning_active()) {
-        Sh1LightningCtx lnCtx;
-        static int32_t lnPos[8][3];       /* the inst list's Q12 worlds */
-        static int32_t lnHero[18][3];     /* HarryBone_Count == 18 */
-        int lnIds[8];
-        int lnN = sh1_chara_inst_list(8, lnPos, lnIds);
-        const int32_t (*god)[3] = NULL, (*dah)[3] = NULL;
-        for (int i = 0; i < lnN; i++) {
-            /* e_CharaId (chara.h:98-117): Incubator=36 / MonsterIncubator=23
-             * (the god — NPC_CHARA(4)'s spawned row) and EndingDahlia=31
-             * (NPC_CHARA(1)) */
-            if (!god && (lnIds[i] == 36 || lnIds[i] == 23)) god = &lnPos[i];
-            if (!dah && lnIds[i] == 31) dah = &lnPos[i];
-        }
-        int32_t heroR[9], heroT[3];
-        for (int b = 0; b < 18; b++)
-            if (sh1_anm_player_bone_world(b, heroR, heroT))
-                memcpy(lnHero[b], heroT, sizeof(heroT));
-        memset(&lnCtx, 0, sizeof(lnCtx));
-        lnCtx.rgb = fb->rgb;  lnCtx.w = fb->w;  lnCtx.h = fb->h;
-        memcpy(lnCtx.rt, gteView.rt, sizeof(lnCtx.rt));
-        memcpy(lnCtx.camQ8, gteView.camQ8, sizeof(lnCtx.camQ8));
-        lnCtx.viewH = gteView.h;
-        lnCtx.dither = R->dither;
-        lnCtx.ps1 = R->opts.ps1;
-        lnCtx.godPos = god;
-        lnCtx.dahliaPos = dah;
-        lnCtx.heroBones = (const int (*)[3])lnHero;
-        sh1_lightning_tick(0.0f, &lnCtx);   /* dt: the walk's stored clock */
-    }
     /* ---- W80 (MapDataRun): the SH1X.mapData debug overlay ----------------
      * ON TOP of everything (a debug layer — the trigger rects / speed
      * zones / map points / spawn instances at the decomp world positions;
