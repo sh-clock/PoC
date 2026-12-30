@@ -543,14 +543,16 @@ CALL_PATTERNS = {
     # W170: the hand-written MIN advance's paired MAX floor —
     #   g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(floor));
     # written AFTER the MIN/if pair in the same case (LOCKER cases
-    # 9/11/12/13: map1_s01.c:912/:928/:935/:945 — the ONLY four of the
-    # 19 handMin sites corpus-wide carrying one). The floor lifts the
-    # timer the tick the case is entered (case 9 enters at the case-7
-    # cap 8.0 and is floored to 16.0 that same tick), so dropping it
-    # stretches the case (case 9: (33-8)/18 = 1.389 s in the port vs
-    # (33-16)/18 = 0.944 s in the engine) and delays every
-    # timer-gated sample downstream (the CAT transform gate is
-    # timer >= 16, map1_s01.c:1011).
+    # 9/11/12/13: map1_s01.c:912/:928/:935/:945 — four of the 19
+    # handMin sites). The floor lifts the timer the tick the case is
+    # entered (case 9 enters at the case-7 cap 8.0 and is floored to
+    # 16.0 that same tick), so dropping it stretches the case (case
+    # 9: (33-8)/18 = 1.389 s in the port vs (33-16)/18 = 0.944 s in
+    # the engine) and delays every timer-gated sample downstream (the
+    # CAT transform gate is timer >= 16, map1_s01.c:1011).
+    # W217-F2: the corpus's FIFTH MAX site is the STANDALONE lift —
+    # CAFE2 case 10 (map0_s01_events.c:651), a case with NO handMin;
+    # it rides the timerMax row kind (see the standalone branch).
     "timerHandMax": re.compile(
         r"g_Cutscene_Timer\s*=\s*MAX\(\s*g_Cutscene_Timer\s*,\s*"
         r"Q12\(([\d.]+)f?\)\s*\)"),
@@ -3449,6 +3451,35 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 row["floorCite"] = floorCite
             rows.append(row)
             continue
+        # W217-F2: the STANDALONE MAX lift — a case whose body writes
+        # `g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(v))` with NO
+        # hand-MIN in the same case. The corpus's one site: CAFE2 case
+        # 10 (map0_s01_events.c:651) — the case-9 MIN caps the timer at
+        # 52.0 and case 10 LIFTS it to 53.0 at its entry tick (the
+        # engine's MAX: write-only-if-lower, re-run every tick the case
+        # holds, a no-op once lifted). The LOCKER pairs (MIN then MAX in
+        # one case) are the handMin branch's floorQ12 above and must NOT
+        # double-emit: scan backward to the case head — a MIN before the
+        # head belongs to another case.
+        m = CALL_PATTERNS["timerHandMax"].search(line)
+        if m:
+            has_min = False
+            for (il, iln) in body:
+                if il >= lineno:
+                    break
+                s = iln.strip()
+                if re.match(r"(case|default)\b", s):
+                    has_min = False   # the label re-opens the window
+                elif CALL_PATTERNS["timerHandMin"].search(iln):
+                    has_min = True
+            if has_min:
+                continue             # the paired floor already owns it
+            floorF = float(m.group(1))
+            rows.append({"kind": "timerMax", "step": step,
+                         "floorQ12": int(round(floorF * 4096.0)),
+                         "floorF": floorF,
+                         "cite": cite, "fn": fn})
+            continue
         # W180 (C1-F2): the split-statement advance — see the
         # timerSplitAdv pattern block above for the three floor forms
         # and the verbatim cites. fromQ12: the else/gate forms carry it
@@ -5616,6 +5647,7 @@ def main():
                  "msgs": [], "sfxCalls": [], "charaStates": [],
                  "spawns": [], "waits": [], "arrays": {}, "texts": {},
                  "timerSteps": [], "animTimers": [], "stepInc": [],
+                 "timerMaxes": [],
                  "fades": [],
                  "crossfades": [], "stepReset": [], "gaps": [],
                  # W152: the per-case control-flow verdict (the engine's
@@ -6016,6 +6048,8 @@ def main():
                     entry["waits"].append(r)
                 elif k == "timer":
                     entry["timerSteps"].append(r)
+                elif k == "timerMax":
+                    entry["timerMaxes"].append(r)
                 elif k == "animTimer":
                     entry["animTimers"].append(r)
                 elif k == "stepInc":
@@ -6593,6 +6627,7 @@ def main():
             "spawns": len(entry["spawns"]),
             "waits": len(entry["waits"]),
             "timerSteps": len(entry["timerSteps"]),
+            "timerMaxes": len(entry["timerMaxes"]),
             "animTimers": len(entry["animTimers"]),
             "stepInc": len(entry["stepInc"]),
             "fades": len(entry["fades"]),

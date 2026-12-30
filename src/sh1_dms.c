@@ -771,6 +771,7 @@ typedef struct Sh1DmsDriver Sh1DmsDriver;
 #define SH1_DMS_SEM_WAITS  32
 #define SH1_DMS_SEM_SFX    64
 #define SH1_DMS_SEM_TIMERS 128
+#define SH1_DMS_SEM_TIMER_MAXES 8   /* W217-F2: the standalone MAX lifts (CAFE2's one row) */
 #define SH1_DMS_SEM_FADES  48
 #define SH1_DMS_SEM_STEPS  160
 #define SH1_DMS_SEM_PAGES  64
@@ -985,6 +986,12 @@ typedef struct {
     int handMin;   /* W156: the hand-written MIN advance (below) */
     int32_t floorQ12; /* W170: the paired MAX floor (-1 = none) */
 } Sh1DmsSemTimer;
+/* W217-F2: the STANDALONE MAX lift — a case body's
+ * `g_Cutscene_Timer = MAX(g_Cutscene_Timer, Q12(v))` with NO hand-MIN
+ * in the same case (CAFE2 case 10, map0_s01_events.c:651 — the corpus's
+ * one site). The engine re-runs it every tick the case holds; the walk
+ * applies the same lift-only-if-lower. */
+typedef struct { int step; int fnGroup; int32_t floorQ12; } Sh1DmsSemTimerMax;
 /* W187 (the HERO anim-clock audit): KITCHEN1's OWN timer law —
  * `g_Cutscene_Timer = PLAYER_CHARA().model.anim.time -
  * Q12(Player_AnimGetSomething())` (map7_s02_2.c:1489/:1512/:1551/:1561,
@@ -1503,6 +1510,7 @@ typedef struct Sh1DmsPlayer {
     Sh1DmsSemWait   semWaits[SH1_DMS_SEM_WAITS];
     Sh1DmsSemSfx    semSfx[SH1_DMS_SEM_SFX];
     Sh1DmsSemTimer  semTimers[SH1_DMS_SEM_TIMERS];
+    Sh1DmsSemTimerMax semTimerMaxes[SH1_DMS_SEM_TIMER_MAXES]; /* W217-F2 */
     Sh1DmsSemAnimTimer semAnimTimers[SH1_DMS_SEM_STEPS];
     Sh1DmsSemFade   semFades[SH1_DMS_SEM_FADES];
     /* W127: the JUMP graph (unconditional in-case StateStepSet rows) +
@@ -1671,6 +1679,7 @@ typedef struct Sh1DmsPlayer {
      * the instances AFTER the attach, so the pass cannot run there) */
     int             semSpawnPending;
     int             semSfxN, semTimersN, semFadesN;
+    int             semTimerMaxesN;   /* W217-F2: the standalone lifts */
     int             semAnimTimersN;   /* W187: KITCHEN1's anim clock */
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
     int             semSongChangeN;   /* W181: the sticky song rows */
@@ -2457,6 +2466,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     free(p->semMsgs[e].pages);   /* the prior arm's runs */
                 p->semMsgsN = p->semStatesN = p->semSpawnsN = 0;
                 p->semWaitsN = p->semSfxN = p->semTimersN = 0;
+                p->semTimerMaxesN = 0;   /* W217-F2 */
                 p->semAnimTimersN = 0;
                 p->semFadesN = p->semStepIncN = p->semStepResetN = 0;
                 p->semCrossN = 0;
@@ -2822,6 +2832,24 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     t->fromQ12 = from; t->rateQ12 = rate; t->capQ12 = cap;
                     t->clamp = clamp;  t->autoAdv = autoA;  t->handMin = handM;
                     t->floorQ12 = floorQ;
+                }
+                /* W217-F2: the standalone MAX lifts (CAFE2 case 10) */
+                const JValue *tmxJ = jarr(drv, "timerMaxes");
+                for (int i = 0; i < jcount(tmxJ); i++) {
+                    const JValue *tv = jat(tmxJ, i);
+                    if (!tv || tv->type != JV_OBJ) continue;
+                    if (p->semTimerMaxesN >= SH1_DMS_SEM_TIMER_MAXES) break;
+                    int dup = 0;
+                    int step = jint(tv, "step", 0);
+                    int fg = jint(tv, "fnGroup", 0);
+                    int32_t floorQ = (int32_t)jint(tv, "floorQ12", -1);
+                    for (int e = 0; e < p->semTimerMaxesN && !dup; e++)
+                        if (p->semTimerMaxes[e].fnGroup == fg &&
+                            p->semTimerMaxes[e].step == step &&
+                            p->semTimerMaxes[e].floorQ12 == floorQ) dup = 1;
+                    if (dup) continue;
+                    Sh1DmsSemTimerMax *tm = &p->semTimerMaxes[p->semTimerMaxesN++];
+                    tm->step = step; tm->fnGroup = fg; tm->floorQ12 = floorQ;
                 }
                 const JValue *fdJ = jarr(drv, "fades");
                 for (int i = 0; i < jcount(fdJ); i++) {
@@ -4918,6 +4946,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semJumpsN = p->semAGatesN = 0;
     p->semDmsReadsN = p->semClearsN = 0;
     p->semAwaitsN = p->semTimerSetsN = 0;
+    p->semTimerMaxesN = 0;   /* W217-F2 */
     /* W148: the timer_C6 ramp state (the per-slot fade zeros with the
      * driver's own boot — the SubCharacter's own fresh state) */
     p->semTimerC6N = 0;
@@ -5172,6 +5201,14 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         tt->capQ12 = t->capQ12;
         tt->clamp = t->clamp; tt->autoAdv = t->autoAdv; tt->handMin = t->handMin;
         tt->floorQ12 = t->floorQ12;
+    }
+    /* W217-F2: the standalone MAX lifts */
+    for (int i = 0; i < d->nTimerMaxes &&
+             p->semTimerMaxesN < SH1_DMS_SEM_TIMER_MAXES; i++) {
+        const Sh1SemCTimerMax *tm = &d->timerMaxes[i];
+        Sh1DmsSemTimerMax *tt = &p->semTimerMaxes[p->semTimerMaxesN++];
+        tt->step = tm->step; tt->fnGroup = tm->fnGroup;
+        tt->floorQ12 = tm->floorQ12;
     }
     for (int i = 0; i < d->nAnimTimers && p->semAnimTimersN < SH1_DMS_SEM_STEPS;
          i++) {
@@ -5800,6 +5837,14 @@ static void sh1_dms_sem_load_timers(Sh1DmsPlayer *p,
                 }
             }
         }
+    }
+    /* W217-F2: the standalone MAX lifts */
+    for (int i = 0; i < d->nTimerMaxes &&
+             p->semTimerMaxesN < SH1_DMS_SEM_TIMER_MAXES; i++) {
+        const Sh1SemCTimerMax *tm = &d->timerMaxes[i];
+        Sh1DmsSemTimerMax *tt = &p->semTimerMaxes[p->semTimerMaxesN++];
+        tt->step = tm->step; tt->fnGroup = tm->fnGroup;
+        tt->floorQ12 = tm->floorQ12;
     }
 }
 
@@ -7073,6 +7118,14 @@ static const Sh1DmsSemTimer *sem_timer_at(const Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < p->semTimersN; i++)
         if (p->semTimers[i].fnGroup == p->semFnIdx &&
             p->semTimers[i].step == step) return &p->semTimers[i];
+    return NULL;
+}
+/* W217-F2: the standalone MAX lift row at the step (NULL = none) */
+static const Sh1DmsSemTimerMax *sem_timer_max_at(const Sh1DmsPlayer *p,
+                                                 int step) {
+    for (int i = 0; i < p->semTimerMaxesN; i++)
+        if (p->semTimerMaxes[i].fnGroup == p->semFnIdx &&
+            p->semTimerMaxes[i].step == step) return &p->semTimerMaxes[i];
     return NULL;
 }
 /* W187: KITCHEN1's own clock row at the step (NULL = none) */
@@ -12039,6 +12092,19 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 }
             }
         }
+        /* (b2) W217-F2: the STANDALONE MAX lift — a case body whose
+         * FIRST statement is `g_Cutscene_Timer = MAX(g_Cutscene_Timer,
+         * Q12(v))` and carries NO hand-MIN (CAFE2 case 10,
+         * map0_s01_events.c:651 — the corpus's one site: case 9's MIN
+         * caps at 52.0, case 10 lifts to 53.0 at its entry tick, and
+         * the case-11 SetState at :659 fires at 53 — the anim layer's
+         * at=53 row, PR #1061). The engine re-runs the MAX every tick
+         * the case holds (a no-op once lifted): the same
+         * write-only-if-lower, applied at the case top — BEFORE the
+         * (b) advance, verbatim the engine's statement order. */
+        const Sh1DmsSemTimerMax *mx = sem_timer_max_at(p, step);
+        if (mx && p->timerQ12 < mx->floorQ12)
+            p->timerQ12 = mx->floorQ12;
         /* (b) the TIMER (Event_CutsceneTimerAdvance — the VERBATIM law,
          * Event_CutsceneTimerAdvance.h:17-43) */
         const Sh1DmsSemTimer *t = sem_timer_at(p, step);
