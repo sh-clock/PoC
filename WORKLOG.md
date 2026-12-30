@@ -21153,3 +21153,35 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; ENGLISH ONLY.
+
+## SESSION W220 RECORD (2026-12-31, the cutscene-display-path deep audit) — START
+
+THE MANDATE (the owner's prompt): the cutscene display path is "incredibly
+buggy and definitely not complete nor accurate". ASSUME ALL CURRENT CODE IS
+INCORRECT. The owner's bug list (the known-many, not exhaustive):
+- Missing blood, glass and fire visual effects in specific cutscenes
+- Missing sound effects from enemies
+- Missing enemies that are supposed to spawn within cutscenes
+- Sped-up cutscenes where voices skip ahead and bug out
+- Incorrect (lack of) culling of models in cutscenes — particularly the LAST cutscenes
+- Incorrect animations in cutscenes — HERO playing default walking
+- Missing or overlapping background music
+- Lack of transparency — HALLWAY cutscene
+
+THE METHOD: divide-and-conquer parallel agents, each a SMALL block, every
+one re-checking against the decomp + swanstation VERBATIM. Wave 1 = audit
++ exact proposed patches (evidence/w220-cutscene-audit/<block>.md); wave 2 =
+independent verification + implementation on branches; wave 3 = fix audit
++ the DRAFT PRs (primary agent merges). No force push. One PR per issue.
+Existing OPEN PRs to avoid duplicating: #1162 (sfxPos dynamic), #1131 (player
+timer NO_VALUE), #1130 (BGM crossfade 4-tick), #1129 (handMin in-tick),
+#1125 (clock gate decomproot), #1006/#1005/#1004 (W195, stale drafts).
+
+THE BLOCKS: BLOOD/FIRE/GLASS VFX rows | ENEMY SFX+SPAWN rows | VOICE/PAGE
+timing | HERO ANM binding | CULLING (LAST cutscenes) | BGM overlap |
+HALLWAY transparency | the walk census (which of the 44 currently break).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL
+WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP
+LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
+COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; ENGLISH ONLY.
