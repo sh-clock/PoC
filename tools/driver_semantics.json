@@ -6496,6 +6496,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -8522,6 +8523,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -10546,6 +10548,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -12472,6 +12475,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -14249,6 +14253,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -17924,6 +17929,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -20290,6 +20296,54 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [
+    {
+     "breakIdx": 0,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:688 (MapEvent_AirScreamerIntroCutscene, case 15)",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "forceQ12": 10240,
+     "gridQ12": 409,
+     "halfHQ12": 1638,
+     "halfWQ12": 2457,
+     "kind": "glassBreak",
+     "nxQ12": 1228,
+     "nxSource": "src/maps/map0_s01/map0_s01_events.c:571 (const VECTOR3 initializer)",
+     "nyQ12": -5734,
+     "nzQ12": 1096499,
+     "overlay": "MAP0_S01",
+     "oxQ12": 3276,
+     "oxSource": "src/maps/map0_s01/map0_s01_events.c:570 (const VECTOR3 initializer)",
+     "oyQ12": -5734,
+     "ozQ12": 1096499,
+     "sizeQ12": 204,
+     "slot": 0,
+     "step": 15
+    },
+    {
+     "breakIdx": 1,
+     "cite": "src/maps/map0_s01/map0_s01_events.c:701 (MapEvent_AirScreamerIntroCutscene, case 17)",
+     "fn": "MapEvent_AirScreamerIntroCutscene",
+     "fnGroup": 0,
+     "forceQ12": 12288,
+     "gridQ12": 237,
+     "halfHQ12": 1638,
+     "halfWQ12": 1638,
+     "kind": "glassBreak",
+     "nxQ12": 1228,
+     "nxSource": "src/maps/map0_s01/map0_s01_events.c:574 (const VECTOR3 initializer)",
+     "nyQ12": -5734,
+     "nzQ12": 1121894,
+     "overlay": "MAP0_S01",
+     "oxQ12": 3276,
+     "oxSource": "src/maps/map0_s01/map0_s01_events.c:573 (const VECTOR3 initializer)",
+     "oyQ12": -5734,
+     "ozQ12": 1121894,
+     "sizeQ12": 327,
+     "slot": 0,
+     "step": 17
+    }
+   ],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -21372,6 +21426,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -23015,6 +23070,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -23572,6 +23628,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -25374,6 +25431,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -27268,6 +27326,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -28814,6 +28873,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -30226,6 +30286,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -31683,6 +31744,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -32712,6 +32774,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -34099,6 +34162,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:2255 (func_800DF21C, pre-switch)",
@@ -35266,6 +35330,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -36436,6 +36501,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -38512,6 +38578,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -40104,6 +40171,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -41778,6 +41846,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -43130,6 +43199,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -44833,6 +44903,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -46264,6 +46335,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -48436,6 +48508,7 @@
     }
    ],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -52044,6 +52117,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -55441,6 +55515,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -57982,6 +58057,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -59269,6 +59345,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -60043,6 +60120,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:3404 (func_800E558C, pre-switch)",
@@ -61188,6 +61266,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -63297,6 +63376,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -64380,6 +64460,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -65602,6 +65683,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -67099,6 +67181,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -68618,6 +68701,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [],
@@ -70247,6 +70331,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -73537,6 +73622,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [],
    "lensFlares": [
@@ -74338,6 +74424,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [
     {
@@ -74929,6 +75016,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [
     {
@@ -75548,6 +75636,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [
     {
@@ -76140,6 +76229,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [
     {
@@ -77281,6 +77371,7 @@
    ],
    "fxFlags": [],
    "gaps": [],
+   "glassBreaks": [],
    "heroRotYs": [],
    "humLoops": [
     {
@@ -79632,6 +79723,6 @@
  },
  "ripRoot": "/home/z/my-project/sh1_assets",
  "schema": "SH1X-DRIVERSEMANTICS",
- "source": "silent-hill-decomp sweep of the 51 table rows / 55 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse; W181: UFO5 3 \u2014 the event-chain class); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W181: a THIRD class event-chain \u2014 the row's eventChain evidence (room_cutscene_table.json) names the DETERMINISTIC scanner hand-offs (a link's fromFn ends with its savegame flag set; the next gameplay tick's MAP_EVENTS scan fires the link's toFn \u2014 the UFO ending's flag-469/flag-588 Tick chain, map6_s02_2.c:558-561/:954): the fns stay their own map events but the ending path chains them back-to-back, so the compiled class is the sequential hand-off (disp 0); chainLink{} carries the link's flag + cites. W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds \u2014 sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). W181 (sub-bug 3): a crossfades[] row may carry `law` \u2014 0 = Bgm_CrossfadeToTrack (the default), 1 = Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-MASTER class: the master's own crossfade past the finale (func_800E3390 case 6's Track40, map7_s03_3.c:5365), compiled onto the VIAL-BRANCH driver (the branch true-leg fn's own fn group) as a default-clause row (step -1) the walk fires at its END \u2014 the engine's plain walk never reaches the master's state 6 (LAST3's own default bumps D_800F4805 3->4, :6571-6572; state 4 matches no case -> the master default :5520 ends the chain); the row's runtime form is the engine's own already-active no-op (Track40 active from LAST3's case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W148: timerC6s[] = the per-tick NPC timer_C6 writes (chara.h:160 \u2014 the SubCharacter fade factor WorldGfx_CharaDraw's `timer` arg consumes, draw.c:1250-1295: the chara draw's lighting dims to (1 - timer) * worldTintColor; op grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp with its cap/floor block, op set = the Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-7150). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1; + the W201 bare-int writes \u2014 g_Cutscene_Timer = 0, the raw q19_12 with no TO_FIXED scale, UFO3 case 3 map5_s01.c:857 + HSPTL3 case 0 map3_s04_2.c:304). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 GENERATED for all 44 drivers since W134-W2a/5 (156e574), consumed at sh1_dms.c:5654-5676; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
+ "source": "silent-hill-decomp sweep of the 51 table rows / 55 driver functions in tools/room_cutscene_table.json (+ the W134-A7 master-chain machines) + the overlay BIN reads (audioCmds u16 arrays + MAP_MESSAGES strings at VA-0x800C9578, the W120 overlay-base law). Every row carries a cite. steps: the driver case number; -1 = the default clause; -2 = pre-switch. waits seconds = the raw Q12 int (secondsF = the float twin). Direct SD_Call sites are sfxCalls[] (NOT msgs[]) \u2014 msgs[] stays strictly the Event_DisplayMapMsgWithAudio sites; the emission choice is documented here and in tools/glb_dms_embed.py's law text. W127: stepSet[] = every SysWork_StateStepSet(0,N)/Event_SysStateStepSet(false,N) MAIN-step re-point (the JUMP law \u2014 the case graphs are NOT linear step+1; target -1/NO_VALUE = the END); `cond` classes the guard (unconditional / pad-skip / savegame / audio / timer / counter) and `guard` carries the verbatim C condition. W135-A1: skipGates[] = the pre-switch Pad_ButtonClickedBind(skip) blocks (31 driver fns; the A1 census \u00a72.4): each row carries the engine's own step window [stepLo..stepHi] with the operators' strictness, the action (set = SysWork_StateStepSet(0,N) / reset = SysWork_StateStepReset() -> NO_VALUE -> the default clause / setraw = the raw sysStateSteps[0] = N form), the target, the nested step exclusions (AMUSE1's != 20 && != 22), the SD_Call(19)/SD_Call(0x13) XA stop side, the savegame/helper/flag-var side rows, and OPEN's skipBool (the default clause's unfreeze(true) steering, map0_s00_2.c:199-215); the enum tokens resolve through the FN-LOCAL typedefs (the file-global parse would take the last same-name enum \u2014 PARK's EventState_Skip = 3 vs the file's later = 28). audioGates[] = the Sd_AudioStreamingCheck() steps (`class` none = advance when no XA line streams, playing = advance when one does); a stepSet/stepInc row inside such a case carries the gate's guard. W127/F3: fnGroups[] = the ordered content-deduped driver-fn groups (the sequential sub-drivers AQRM 2 / LAST5 2 / PARK 4 / LAST12 2 \u2014 twin overlays collapse; W181: UFO5 3 \u2014 the event-chain class); every row carries fnGroup = its group. W134-A7: each fnGroup carries `dispatch` = event (the fn is in the overlay's g_MapEventFuncs[] \u2014 entered by the MAP_EVENTS scan, events_main.c:203-206; PARK's four fns are FOUR separate map events) or sequential (called directly from another fn \u2014 the ending master's dispatch; the cite is the call site). W181: a THIRD class event-chain \u2014 the row's eventChain evidence (room_cutscene_table.json) names the DETERMINISTIC scanner hand-offs (a link's fromFn ends with its savegame flag set; the next gameplay tick's MAP_EVENTS scan fires the link's toFn \u2014 the UFO ending's flag-469/flag-588 Tick chain, map6_s02_2.c:558-561/:954): the fns stay their own map events but the ending path chains them back-to-back, so the compiled class is the sequential hand-off (disp 0); chainLink{} carries the link's flag + cites. W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds \u2014 sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). W215 (glassvis): glassBreaks[] = the driver fns' own sharedFunc_800CCB8C_0_s01 call sites (glass.c:32-158, the glass family's BREAK EVENT) \u2014 the named VECTOR3 pane/normal consts resolved through the W208 sfxPosNamed order (the const initializer / the overlay BIN at VA - 0x800C9578), the Q12 scalars truncated per fixed_point.h:30-31, breakIdx = the per-overlay source order (the port module's own verbatim table index, sh1_glass.c's kGlassBreakMap0S01). Corpus: CAFE2 steps 15/17 (map0_s01_events.c:688/:701); the map7_s01_2.c:962 clock-event site is a NON-driver map event (func_800D8FF8, g_MapEventFuncs[18]) \u2014 out of the family by definition (the W208 A11 precedent). W181 (sub-bug 3): a crossfades[] row may carry `law` \u2014 0 = Bgm_CrossfadeToTrack (the default), 1 = Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-MASTER class: the master's own crossfade past the finale (func_800E3390 case 6's Track40, map7_s03_3.c:5365), compiled onto the VIAL-BRANCH driver (the branch true-leg fn's own fn group) as a default-clause row (step -1) the walk fires at its END \u2014 the engine's plain walk never reaches the master's state 6 (LAST3's own default bumps D_800F4805 3->4, :6571-6572; state 4 matches no case -> the master default :5520 ends the chain); the row's runtime form is the engine's own already-active no-op (Track40 active from LAST3's case-21 Bgm_NewSongPlay :6262, bgm_utils.c:34-38). W127/F5: dmsReads[] = the drivers' own Dms_CharacterTransformGet(&NPC_CHARA(n), ..., \"NAME\") slot attributions (+ the shared Map_CutsceneObjects-Update reads for the map7_s03 finale drivers) + charaClears[] = the Chara_ModelCharaIdClear slot frees. W127/F8: awaitAnims[] = the Event_CharaAnim-PlayToEnd / AwaitAnimEnd gates (the step holds until the chara's playback reaches End). W148: timerC6s[] = the per-tick NPC timer_C6 writes (chara.h:160 \u2014 the SubCharacter fade factor WorldGfx_CharaDraw's `timer` arg consumes, draw.c:1250-1295: the chara draw's lighting dims to (1 - timer) * worldTintColor; op grow/decay = the Q12_MULT_FLOAT_PRECISE(g_DeltaTime, rate) ramp with its cap/floor block, op set = the Q12(x) write; LAST5 fn1 case 6's NPC4 0.25/s ramp to 1.0 = the god's fade-to-black, map7_s03_3.c:7147-7150). W127/F9: every audio array carries `adjacent` = the next 16 BIN u16s past its end (the engine's u8-cursor read-past window). W127/F11: timerSets[] = the direct g_Cutscene_Timer = Q12(x) case-body writes (+ the W134-A7 NO_VALUE writes \u2014 the DMS-sampling off-window, valueQ12 -1; + the W201 bare-int writes \u2014 g_Cutscene_Timer = 0, the raw q19_12 with no TO_FIXED scale, UFO3 case 3 map5_s01.c:857 + HSPTL3 case 0 map3_s04_2.c:304). W128-C: driverSteps[] = the per-DMS case ranges of the INTERLEAVED fn chains (one fn driving TWO DMS files in sequence \u2014 the D_800F4806 index flips + the mid-fn Dms_HeaderFix-Offsets re-fixes: ENDAA/ENDAB, ENDBA/ENDBB, AMUSE2/AMUSE2B); startStep = the first range's low end (the engine never resets sysStateSteps[0] at a mid-fn swap \u2014 game.h:476-503 zeroes it only at a fn boundary). W134-A7 (gap 1): `chain` = the map7_s03 ending dispatch graph \u2014 the master func_800E3390's D_800F4805 machine (map7_s03_3.c:5268) that chains LAST12 (func_800E3F30 + func_800E4714) -> LAST3/LAST5 etc., with the savegame flag branches ({flag, true, false} + the DMS-load branches), the dispatcher machines (func_800E3B6C/3C48/3D18/3E84) with their MAP_EVENTS rows, the chain's own rows (calls/dmsLoads/spawns2/timerSets/flagWrites/fades/crossfades/stepSets/machineSets/skip); in chain `machineSets` = the machine's own D_800F4805 flow writes (`++`/`= N`/`+= N`/`= NO_VALUE`); in chain rows `step` = the D_800F4805 state. W134-A7 (gap 2): every timerSteps[] row carries the engine helper's OWN two bools VERBATIM (clampToEnd, autoAdvance \u2014 Event_CutsceneTimerAdvance.h:17-43; the startTime clamp-up is unconditional in the helper); 324/324 sites verified against the decomp (the corpus-wide call-site count == the timerSteps[] row count). W134-A7 (gap 3): spawns2[] = the map-local model-load family the Chara_* patterns miss \u2014 func_800E9260(charaId, animDataIdx) model loads (animDataIdx 4/5 = the helper's own cases 4/5 WRAP the *_LAST anm swap + the post-load restore around the load, func_800E9260 :8055-8068 \u2014 the internal calls the driver never makes directly), func_800E9444(charaId, chara*) slot spawns, func_800E94C0/94F4 the CHARA_FILE_INFOS animFileIdx swap/restore (the targetFiles parsed from the decomp definitions), func_800E9490 slot despawns \u2014 the A6 E10/E11 Incubator rows; dmsLoads[] = every Fs_QueueStartRead(FILE_ANIM_*_DMS) site with its buffer; fxFlags[] = the prelude's D_800EDA04 white-noise overlay writes; machineSets[] = the sub-drivers' own D_800F4805 hand-off writes; flagWrites[] = the drivers' Savegame_EventFlagSet/Clear sites; dmsIndexWrites[] = the D_800F4806 live-DMS selector writes (A6 E4 \u2014 which buffer the shared sampler reads: =0 FS_BUFFER_20, =1 FS_BUFFER_18). W134-A7 (gap 4): the npcSetState block = the per-driver NPC-only SetState rows (the runtime's k_dmsNpcSetStateFiles table source \u2014 GENERATED for all 44 drivers since W134-W2a/5 (156e574), consumed at sh1_dms.c:5654-5676; the fn-local chara aliases cybilChara/dahliaChara/lisaChara/player resolve to their NPC slots).",
  "version": 3
 }

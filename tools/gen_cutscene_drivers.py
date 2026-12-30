@@ -963,6 +963,40 @@ def emit_w2a(out, tab, files, anim):
                " Sh1SemCFireStart;")
     out.append("typedef struct { int16_t step, fnGroup; } Sh1SemCFireKill;")
 
+    out.append("/* W215 (glassvis): THE CUTSCENE GLASS BREAK ROWS -- the")
+    out.append(" * driver fns' own sharedFunc_800CCB8C_0_s01 call sites")
+    out.append(" * (glass.c:32-158, the map0_s01/map7_s01 glass family's")
+    out.append(" * BREAK EVENT -- the header comment glass.c:28-30:")
+    out.append(" * \"Glass-breaking particle effect? ... Called by cutscene")
+    out.append(" * event code\"). The corpus: CAFE2's two cafe windows at")
+    out.append(" * steps 15/17 (map0_s01_events.c:688/:701 -- the famous Air")
+    out.append(" * Screamer dive; the consts D_800CCA1C/D_800CCA28 @:570-")
+    out.append(" * 571 and D_800CCA40/D_800CCA4C @:573-574, the second")
+    out.append(" * window 52 ticks later per the case-15 fall-through).")
+    out.append(" * The map7_s01 clock site (map7_s01_2.c:962, func_800D8FF8")
+    out.append(" * case 6) is a NON-driver map event (g_MapEventFuncs[18],")
+    out.append(" * map7_s01/header.c:43; the file's DMS drivers are")
+    out.append(" * func_800DAE00/func_800E0CB4, neither calls the family) --")
+    out.append(" * out of the corpus by definition (the W208 glassfx A11")
+    out.append(" * precedent). overlay = the port module's family index")
+    out.append(" * (0 MAP0_S01 / 1 MAP7_S01 -- the verbatim break table")
+    out.append(" * binding, the fire's cfg law); breakIdx = the per-overlay")
+    out.append(" * source order (sh1_glass.c's kGlassBreakMap0S01[0/1] --")
+    out.append(" * the module hand's table index); the ox/nx Q12 pairs =")
+    out.append(" * arg0 (the pane centre) / arg1 (the normal point), the")
+    out.append(" * named VECTOR3 consts resolved through the W208")
+    out.append(" * sfxPosNamed order; force/size/halfW/halfH/grid = the Q12")
+    out.append(" * scalars 2..6 (the C-cast truncation, fixed_point.h:30-31)")
+    out.append(" * -- the exact ints the engine passes. slot = arg7 (the")
+    out.append(" * sharedData_800DFB10_0_s01 slot base, 0 at every shipped")
+    out.append(" * site). */")
+    out.append("typedef struct { int16_t step, fnGroup, overlay, breakIdx,")
+    out.append("                 slot;")
+    out.append("                 int32_t oxQ12, oyQ12, ozQ12;")
+    out.append("                 int32_t nxQ12, nyQ12, nzQ12;")
+    out.append("                 int32_t forceQ12, sizeQ12, halfWQ12,")
+    out.append("                 halfHQ12, gridQ12; } Sh1SemCGlassBreak;")
+
     out.append("/* W197 (vfxwire audit): THE CUTSCENE SMOKE STAGE rows --")
     out.append(" * func_800E7944(N) (map6_s04_2.c:3981-4066), the AMUSE1")
     out.append(" * parasite-smoke family: stage 0 = the START (the")
@@ -1669,6 +1703,31 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("fireKills") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step"]))]
 
+        # W215 (glassvis): the cutscene glass break rows -- the
+        # sharedFunc_800CCB8C_0_s01 call sites (CAFE2's cafe windows at
+        # steps 15/17). Per-STEP rows keyed (fnGroup, step, overlay,
+        # breakIdx); the overlay maps to the port module's family index
+        # (0 MAP0_S01 / 1 MAP7_S01), breakIdx = the module's own verbatim
+        # table index (the per-overlay source order).
+        _GLASS_OV = {"MAP0_S01": 0, "MAP7_S01": 1}
+        rows["glassBreaks"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "overlay": _GLASS_OV.get(r.get("overlay", ""), -1),
+             "breakIdx": r.get("breakIdx", 0),
+             "slot": r.get("slot", 0),
+             "oxQ12": r.get("oxQ12", 0), "oyQ12": r.get("oyQ12", 0),
+             "ozQ12": r.get("ozQ12", 0),
+             "nxQ12": r.get("nxQ12", 0), "nyQ12": r.get("nyQ12", 0),
+             "nzQ12": r.get("nzQ12", 0),
+             "forceQ12": r.get("forceQ12", 0),
+             "sizeQ12": r.get("sizeQ12", 0),
+             "halfWQ12": r.get("halfWQ12", 0),
+             "halfHQ12": r.get("halfHQ12", 0),
+             "gridQ12": r.get("gridQ12", 0)}
+            for r in _dedupe(e.get("glassBreaks") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "overlay", "breakIdx"]))]
+
         # W197 (vfxwire audit): the cutscene smoke stage rows -- the
         # func_800E7944 family (AMUSE1's parasite smoke). Per-STEP rows
         # keyed (fnGroup, step, stage); repeat 1 = the per-tick stage-2
@@ -2244,6 +2303,22 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0)))
 
+    # W215 (glassvis): THE CUTSCENE GLASS BREAK ROWS
+    # (map0_s01_events.c:688/:701 -- CAFE2's two cafe windows)
+    emit_rows("Sh1SemCGlassBreak", "k_semCGlassBreaks",
+              [r for n in sem_rows for r in sem_rows[n]["glassBreaks"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("overlay", -1), r.get("breakIdx", 0),
+                         r.get("slot", 0),
+                         r.get("oxQ12", 0), r.get("oyQ12", 0),
+                         r.get("ozQ12", 0),
+                         r.get("nxQ12", 0), r.get("nyQ12", 0),
+                         r.get("nzQ12", 0),
+                         r.get("forceQ12", 0), r.get("sizeQ12", 0),
+                         r.get("halfWQ12", 0), r.get("halfHQ12", 0),
+                         r.get("gridQ12", 0)))
+
     # W197 (vfxwire): THE CUTSCENE SMOKE STAGE ROWS (map6_s04_2.c:2515/
     # :2521/:2528/:2534/:2543/:2657 -- the AMUSE1 parasite smoke)
     emit_rows("Sh1SemCSmokeStage", "k_semCSmokeStages",
@@ -2602,6 +2677,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("  int nCharaMaterialSets;")
     out.append("  const Sh1SemCFireStart *fireStarts; int nFireStarts;")
     out.append("  const Sh1SemCFireKill *fireKills; int nFireKills;")
+    out.append("  const Sh1SemCGlassBreak *glassBreaks; int nGlassBreaks;")
     out.append("  const Sh1SemCSmokeStage *smokeStages; int nSmokeStages;")
     out.append("  const Sh1SemCWeather *weathers; int nWeathers;")
     out.append("  const Sh1SemCBloodSplash *bloodSplashes;"
@@ -2664,7 +2740,8 @@ def emit_w2a(out, tab, files, anim):
              "lightIntensities", "lensFlares", "ctrlTwinSwaps",
              "worldEnvPairs",
              "charaTransparents", "charaMaterialSets",
-             "fireStarts", "fireKills", "smokeStages", "weathers",
+             "fireStarts", "fireKills", "glassBreaks", "smokeStages",
+             "weathers",
              "bloodSplashes", "bloodPools", "bloodClears",
              "flagWrites", "eventArms",
              "ufoSpawns", "humLoops",
@@ -2713,6 +2790,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCMaterialSets + %d, %d,'
                    ' k_semCFireStarts + %d, %d,'
                    ' k_semCFireKills + %d, %d,'
+                   ' k_semCGlassBreaks + %d, %d,'
                    ' k_semCSmokeStages + %d, %d,'
                    ' k_semCWeathers + %d, %d,'
                    ' k_semCBloodSplashes + %d, %d,'
@@ -2773,6 +2851,7 @@ def emit_w2a(out, tab, files, anim):
                       s.get("charaMaterialSets", 0),
                       off[(name, "fireStarts")], s.get("fireStarts", 0),
                       off[(name, "fireKills")], s.get("fireKills", 0),
+                      off[(name, "glassBreaks")], s.get("glassBreaks", 0),
                       off[(name, "smokeStages")], s.get("smokeStages", 0),
                       off[(name, "weathers")], s.get("weathers", 0),
                       off[(name, "bloodSplashes")],
