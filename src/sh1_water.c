@@ -3011,11 +3011,22 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     const float geomScreenH = 112.0f * proj.m[5];
     /* W80-c — the fixed-point world->view state for the GTE transform (the
      * game's GsWSMATRIX + SetGeomScreen registers, built by gte_build_view
-     * in sh1_render.c). THE GATE is the renderer's own PS1 flag (ON by
-     * default): --modern keeps the legacy float raster path. */
+     * in sh1_render.c — a pure writer of *G from view/camPos/geomScreenH,
+     * sh1_render.c:391-412: no global state, no ps1-only dependency).
+     * W219-D-1: the view is built UNCONDITIONALLY — the map7_s03 lightning
+     * bridge at the overlay tail reads it directly in BOTH modes (the
+     * static family's projection law IS the GTE law: the engine has no
+     * float path — every family draw projects through the live GTE
+     * registers, RotTransPers4 func_800D8D90 map7_s03_3.c:1790 /
+     * RotTransPers func_800DADE0 :2764), so --modern must leave gteView
+     * DEFINED, not uninitialized stack. THE CONSUMER GATE stays the
+     * renderer's own PS1 flag (ON by default): gteViewP is NULL under
+     * --modern, so every gteViewP consumer (transform_item2, the collect
+     * hooks, the UFO/lens gates) keeps the legacy float raster path —
+     * only the bridge's GTE-exact copy reads the modern build. */
     ShGteView gteView, *gteViewP = NULL;
+    gte_build_view(&gteView, &view, &cam->pos, geomScreenH);
     if (R->opts.ps1) {
-        gte_build_view(&gteView, &view, &cam->pos, geomScreenH);
         gteViewP = &gteView;
     }
     for (int i = 0; i < nItems; i++) {
