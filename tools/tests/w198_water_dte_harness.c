@@ -101,6 +101,22 @@ static void sh1x_mapdata_parse(Sh1x *sx, const JValue *sh) {
     (void)sx; (void)sh;   /* no mapData extras in this harness */
 }
 
+/* ---- the sh1_playback_selfview.c seam (NOT included here) ------------
+ * W215 (glassvis): sh1_glass.c's walk rows now reach glass_break (the
+ * module's verbatim break table fires from the driver walk), and its
+ * pane-angle law needs r2_ratan2 — defined in sh1_playback_selfview.c:
+ * 1155-1163, which this harness does NOT include (the fog_poc unity
+ * build defines it in the same TU, AFTER sh1_glass.c). The body is
+ * VERBATIM (R2_ANGNORM inlined — the 12-bit signed wrap, selfview's
+ * own law at :1073). */
+static int32_t r2_ratan2(int32_t y, int32_t x) {
+    if (x == 0 && y == 0) return 0;
+    double a = atan2((double)y, (double)x);
+    int32_t r = (int32_t)(a / (M_PI * 2.0) * 4096.0);
+    /* SIGNED normalization to [-2048, 2047] (R2_ANGNORM, selfview :1073) */
+    return (int32_t)((int32_t)(((uint32_t)((int32_t)(r))) << 20) >> 20);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         fprintf(stderr, "usage: %s CTR [CTR...]\n",
