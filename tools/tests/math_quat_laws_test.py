@@ -517,9 +517,9 @@ def main():
           "the anchor is the function" in cam)
     fails += gate("sh1_camera.c:1019-1021 cites quat_from_basis "
                   "position-independently (the anchor is the function)", ok)
-    ok = ("quat_from_basis, sh1_math.c:141-173" in
+    ok = ("quat_from_basis, sh1_math.c:167-199" in
           text_of(os.path.join(REPO, "src", "sh1_vcam.c")))
-    fails += gate("sh1_vcam.c:2678 cites quat_from_basis :141-173 "
+    fails += gate("sh1_vcam.c:2678 cites quat_from_basis :167-199 "
                   "(quat_from_lookat was removed in V51)", ok)
     fails += gate("camtrack.html:9401 cites quat_from_basis :167-199",
                   "quat_from_basis, sh1_math.c:167-199" in html)
@@ -528,9 +528,9 @@ def main():
     mjs = text_of(os.path.join(REPO, "tools", "tests",
                                "camtrack_quat_parity.mjs"))
     fails += gate("camtrack_quat_parity.mjs names the removed-in-V51 "
-                  "quat_from_lookat + the surviving quat_from_basis :141-173",
+                  "quat_from_lookat + the surviving quat_from_basis :167-199",
                   "removed-in-V51" in mjs and
-                  "quat_from_basis,\n * sh1_math.c:141-173" in mjs)
+                  "quat_from_basis,\n * sh1_math.c:167-199" in mjs)
 
     # ---- PORT-SOURCE: the F1 structure ----------------------------------
     print("== PORT-SOURCE: src/sh1_math.c (the double dot; branches intact) ==")

@@ -7,7 +7,7 @@ static v3 v3_add(v3 a, v3 b) { v3 r = {a.x + b.x, a.y + b.y, a.z + b.z}; return 
 static v3 v3_scale(v3 a, float s) { v3 r = {a.x * s, a.y * s, a.z * s}; return r; }
 static float v3_dot(v3 a, v3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 /* W139: cam_normal_from_tangent now runs its cross chain in double (the
- * JS's cross3, camtrack.html:7467), so this float32 twin has no caller
+ * JS's cross3, camtrack.html:7495), so this float32 twin has no caller
  * in the unity build — kept for the v3 API's completeness (the same
  * __attribute__((unused)) pattern as sh1_drool.c:664-665). */
 __attribute__((unused))
@@ -23,7 +23,7 @@ static v3 v3_norm(v3 a) {
     return d;
 }
 /* W184: the TurnFilter jump test now runs its distance in double (the
- * JS's dist3, camtrack.html:7463, Math.hypot — sh1_camera.c's W139 law),
+ * JS's dist3, camtrack.html:7491, Math.hypot — sh1_camera.c's W139 law),
  * so this float32 twin has no caller in the unity build — kept for the
  * v3 API's completeness (the same __attribute__((unused)) pattern as
  * v3_cross above). */
@@ -62,13 +62,13 @@ static Quat quat_id(void) { Quat q = {0, 0, 0, 1}; return q; }
  *             + z * qb._z;                      (float64 — W191: this
  *             W-FIRST accumulate is inlined at quat_slerp's own call
  *             site below; quat_dot64 models dot()/the norm laws only)
- * and camtrack.html's quat-norm law (:9328-9329, inlined in the
- * basis->quat tail of engineLookAtQuat — the file has no quatNorm
- * function) Math.sqrt's the float64 accumulate. The float32 accumulate
- * rounds to exactly 1.0f for pairs closer than ~6.9e-4 rad
- * (2*acos(1 - 2^-24) — nextDown(1.0f)), zeroing
- * quat_angle_to and early-returning quat_slerp where the JS interpolates
- * (the W139 float32-vs-float64 class, in the quaternion helpers). */
+ * and camtrack.html's quat-norm law (:9423-9424, inlined in the basis->quat
+ * tail of engineLookAtQuat — the file has no quatNorm function) Math.sqrt's
+ * the float64 accumulate. The float32 accumulate rounds to exactly 1.0f for
+ * pairs closer than ~4.9e-4 rad (2*acos(1 - 2^-25) — the round-to-nearest
+ * midpoint), its rounding noise extending the zeroing to ~8.4e-4 (the W142
+ * dead zone), zeroing quat_angle_to and early-returning quat_slerp where the
+ * JS interpolates (the W139 float32-vs-float64 class). */
 static double quat_dot64(Quat a, Quat b) {
     return (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z + (double)a.w * b.w;
 }
@@ -77,7 +77,7 @@ static Quat quat_neg(Quat q) {
     return r;
 }
 static Quat quat_norm(Quat q) {
-    /* W142: the JS quat-norm law verbatim (camtrack.html:9328-9329 —
+    /* W142: the JS quat-norm law verbatim (camtrack.html:9423-9424 —
      * inlined in the basis->quat tail of engineLookAtQuat, not a
      * named function):
      *   const l = Math.sqrt(q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3]);
