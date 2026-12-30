@@ -11,7 +11,7 @@ quaternion helpers of src/sh1_math.c, and this gate pins the fix:
      the float32-rounded value fed quat_angle_to's acos, quat_slerp's
      cosHalf, and quat_norm's sqrtf. The JS law computes the dot in
      float64 on every side:
-       - three.js r170 Quaternion.js (the port target, camtrack.html:8997):
+       - three.js r170 Quaternion.js (the port target, camtrack.html:9039):
            dot( v ) {
                return this._x * v._x + this._y * v._y + this._z * v._z
                    + this._w * v._w;                       (float64)
@@ -30,7 +30,7 @@ quaternion helpers of src/sh1_math.c, and this gate pins the fix:
                if ( sqrSinHalfTheta <= Number.EPSILON ) { ... }
                ...
            }
-       - camtrack.html's own quatNorm (engineLookAtQuat, :9310-9311):
+       - camtrack.html's own quatNorm (engineLookAtQuat, :9423-9424):
            const l = Math.sqrt(q[0] * q[0] + q[1] * q[1]
                                + q[2] * q[2] + q[3] * q[3]);
            if (l > 1e-12) { q[0] /= l; q[1] /= l; q[2] /= l; q[3] /= l; }
@@ -41,13 +41,14 @@ quaternion helpers of src/sh1_math.c, and this gate pins the fix:
      extends it to ~8.4e-4), so quat_angle_to returned 0.0 and
      quat_slerp's `cosHalf >= 1.0` early-return fired (returned a, no
      interpolation) for pairs the JS interpolates. LATENT in the shipped
-     consumer (turn_step_limited, sh1_camera.c:1095-1098, only fires
+     consumer (turn_step_limited, sh1_camera.c:1227-1228, only fires
      slerp when ang > maxStep ~= 0.09 rad at 160 deg/s / 30 fps) — this
      gate FAILS on pristine main (72913af) and PASSES on the branch.
 
   F2 (audit/w142-math-cites, stacked): the stale-cite cluster re-pointed
-     — quat_from_basis is sh1_math.c:141-173 (post-F1 lines; :136 is the
-     fwd decl), quat_norm is :67-82, the __attribute__((unused)) pattern
+     — quat_from_basis is sh1_math.c:167-199 (:162 is the fwd decl;
+     re-anchored W215 after W191's +26-line shift), quat_norm is
+     :79-96, the __attribute__((unused)) pattern
      is sh1_drool.c:664-665 (not :656), and quat_from_lookat was removed
      in V51 (the surviving Shepperd law is quat_from_basis).
 
@@ -141,11 +142,14 @@ static Quat ref_norm(Quat q) {                 /* camtrack quatNorm */
     return q;
 }
 /* three.js r170 slerp in double, cast once at the final store (the
- * port's own store points) — the parity reference for the main path. */
+ * port's own store points) — the parity reference for the main path.
+ * W215: cosHalf is the W-FIRST inlined accumulate (r170 slerp's own
+ * law — the pre-W191 xyzw ref_dot64 order was not). */
 static Quat ref_slerp(Quat a, Quat b, float t) {
     if (t <= 0.0f) return a;
     if (t >= 1.0f) return b;
-    double cosHalf = ref_dot64(a, b);
+    double cosHalf = (double)a.w * b.w + (double)a.x * b.x
+                   + (double)a.y * b.y + (double)a.z * b.z;
     Quat target = b;
     if (cosHalf < 0) { target = quat_neg(b); cosHalf = -cosHalf; }
     if (cosHalf >= 1.0) return a;
@@ -338,7 +342,7 @@ int main(void) {
     }
 
     printf("[C] the behavior-inert proof: the shipped consumer band (> 0.09 rad)\n");
-    {   /* turn_step_limited (sh1_camera.c:1094-1100) at 160 deg/s, 30 fps */
+    {   /* turn_step_limited (sh1_camera.c:1224-1230) at 160 deg/s, 30 fps */
         double maxStep = 160.0 * (M_PI / 180.0) / 30.0;   /* ~= 0.0933 rad */
         double maxdAng = 0, maxdComp = 0, snapdAng = 0;
         int decisionDiff = 0, nSlerp = 0, nSnap = 0;
@@ -384,7 +388,7 @@ int main(void) {
               "t=maxStep/ang feedback; the old code's dead zone was EXACTLY a)");
     }
 
-    printf("[N] quat_norm: the camtrack quatNorm law (camtrack.html:9310-9311)\n");
+    printf("[N] quat_norm: the camtrack quatNorm law (camtrack.html:9423-9424)\n");
     {
         int normDiff = 0;
         for (int i = 0; i < 256; i++) {
@@ -427,25 +431,25 @@ def main():
     # ---- JS-LAW: the operative reference, live-parsed ------------------
     print("== JS-LAW: tools/camtrack.html (the operative reference) ==")
     html = text_of(os.path.join(REPO, "tools", "camtrack.html"))
-    fails += gate("the r170 pin (camtrack.html:8997)",
+    fails += gate("the r170 pin (camtrack.html:9039)",
                   "const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';" in html)
     fails += gate("turnStepLimited's angle law is three.js's own "
-                  "q.angleTo (camtrack.html:9347)",
+                  "q.angleTo (camtrack.html:9463)",
                   "const ang = q.angleTo(target);" in html)
     fails += gate("turnStepLimited's step law is three.js's own q.slerp "
-                  "(camtrack.html:9349)",
+                  "(camtrack.html:9465)",
                   "if (ang > maxStep && ang > 1e-7) q.slerp(target, "
                   "Math.min(maxStep / ang, 1));" in html)
     i = html.find("const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);")
     fails += gate("the quatNorm length is the float64 Math.sqrt accumulate "
-                  "(camtrack.html:9310)", i != -1,
+                  "(camtrack.html:9423)", i != -1,
                   f"found at line {html[:i].count(chr(10)) + 1}" if i != -1 else "")
     if i != -1:
         j = html.find("if (l > 1e-12) { q[0] /= l; q[1] /= l; q[2] /= l; q[3] /= l; }", i)
-        fails += gate("the quatNorm guard is l > 1e-12 (camtrack.html:9311)",
+        fails += gate("the quatNorm guard is l > 1e-12 (camtrack.html:9424)",
                       j != -1 and j - i < 200)
     else:
-        fails += gate("the quatNorm guard is l > 1e-12 (camtrack.html:9311)", False)
+        fails += gate("the quatNorm guard is l > 1e-12 (camtrack.html:9424)", False)
 
     # the SHIPPED camtrack.html embeds three.js r170 itself (importmap
     # data: URL) — decode it and pin the float64-dot laws inside it
@@ -470,15 +474,15 @@ def main():
 
     # ---- CITES: the F2 re-points, against the actual file lines --------
     print("== CITES: the F2 re-points (verified at the cited lines) ==")
-    ok = (len(math_lines) >= 173 and
-          math_lines[140].startswith("static Quat quat_from_basis(v3 x, v3 y, v3 z) {") and
-          math_lines[172] == "}")
-    fails += gate("sh1_math.c:141-173 IS quat_from_basis (:136 is the fwd decl)",
+    ok = (len(math_lines) >= 199 and
+          math_lines[166].startswith("static Quat quat_from_basis(v3 x, v3 y, v3 z) {") and
+          math_lines[198] == "}")
+    fails += gate("sh1_math.c:167-199 IS quat_from_basis (:162 is the fwd decl)",
                   ok)
-    ok = (len(math_lines) >= 82 and
-          math_lines[66].startswith("static Quat quat_norm(Quat q) {") and
-          math_lines[81] == "}")
-    fails += gate("sh1_math.c:67-82 IS quat_norm", ok)
+    ok = (len(math_lines) >= 96 and
+          math_lines[78].startswith("static Quat quat_norm(Quat q) {") and
+          math_lines[95] == "}")
+    fails += gate("sh1_math.c:79-96 IS quat_norm", ok)
     drool = text_of(os.path.join(REPO, "src", "sh1_drool.c")).splitlines()
     ok = (len(drool) >= 665 and
           drool[663].strip() == "__attribute__((unused))" and
@@ -508,17 +512,19 @@ def main():
                         hits.append(f"{os.path.relpath(p, REPO)}: {s}")
     fails += gate("no stale sh1_math.c/sh1_drool.c cite remains in src/ + tools/",
                   not hits, "; ".join(hits[:4]))
-    ok = ("quat_from_basis, sh1_math.c:141-173" in
-          text_of(os.path.join(REPO, "src", "sh1_camera.c")))
-    fails += gate("sh1_camera.c:904 cites quat_from_basis :141-173", ok)
+    cam = text_of(os.path.join(REPO, "src", "sh1_camera.c"))
+    ok = ("(quat_from_basis, sh1_math.c" in cam and
+          "the anchor is the function" in cam)
+    fails += gate("sh1_camera.c:1019-1021 cites quat_from_basis "
+                  "position-independently (the anchor is the function)", ok)
     ok = ("quat_from_basis, sh1_math.c:141-173" in
           text_of(os.path.join(REPO, "src", "sh1_vcam.c")))
-    fails += gate("sh1_vcam.c:2612 cites quat_from_basis :141-173 "
+    fails += gate("sh1_vcam.c:2678 cites quat_from_basis :141-173 "
                   "(quat_from_lookat was removed in V51)", ok)
-    fails += gate("camtrack.html:9288 cites quat_from_basis :141-173",
-                  "quat_from_basis, sh1_math.c:141-173" in html)
-    fails += gate("camtrack.html:9307 cites quat_norm :67-82",
-                  "quat_norm (sh1_math.c:67-82)" in html)
+    fails += gate("camtrack.html:9401 cites quat_from_basis :167-199",
+                  "quat_from_basis, sh1_math.c:167-199" in html)
+    fails += gate("camtrack.html:9420 cites quat_norm :79-96",
+                  "quat_norm (sh1_math.c:79-96)" in html)
     mjs = text_of(os.path.join(REPO, "tools", "tests",
                                "camtrack_quat_parity.mjs"))
     fails += gate("camtrack_quat_parity.mjs names the removed-in-V51 "
@@ -537,8 +543,10 @@ def main():
                   "static float quat_dot(" not in code)
     fails += gate("quat_angle_to's clamp argument is the double dot",
                   "double d = quat_dot64(a, b);" in code)
-    fails += gate("quat_slerp's cosHalf is the double dot",
-                  "double cosHalf = quat_dot64(a, b);" in code)
+    fails += gate("quat_slerp's cosHalf is the inlined W-FIRST dot "
+                  "(W191 — r170's own slerp law)",
+                  "double cosHalf = (double)a.w * b.w + (double)a.x * b.x\n"
+                  "                   + (double)a.y * b.y + (double)a.z * b.z;" in code)
     fails += gate("quat_norm's length is sqrt of the double dot, guard "
                   "l > 1e-12 verbatim",
                   "double l = sqrt(quat_dot64(q, q));" in code and
