@@ -890,6 +890,28 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
         cd->tracks[cd->trackCount++] = t;
     }
     jfree(root);
+    /* task 2-A (the reject-path leak): EVERY track dropped — a hostile
+     * tracks[] whose every entry fails camdat_load_track (e.g.
+     * [{"type":"dms"},{"type":"curve","points":[[0,1,0]]}] — an
+     * unknown type; a <2-anchor curve) leaves trackCount 0 / activeTrack
+     * -1, and the final `return cd->activeTrack >= 0` below hands the
+     * caller a REFUSAL with cd->tracks still holding the calloc'd
+     * block. The sole caller (sh1_main.c:6213-6217) returns 1 on this
+     * false WITHOUT camdat_free — the block leaked (freed only by
+     * the OS at exit; LeakSanitizer: "Direct leak of n*sizeof(CamTrack)
+     * bytes in camdat_load :885" on the all-dropped boot). The other
+     * two reject paths above (:884 n<=0, :886 OOM) predate this
+     * clean — they exit before the calloc. Free the empty array here,
+     * refuse-not-crash: the caller's reject branch reads nothing but
+     * the false return (the :578 memset guarantees trackCount 0 on
+     * entry, so this test never sees garbage), and cd->tracks == NULL
+     * keeps camdat_free (free(NULL) is safe, the plain free at its own
+     * head) harmless for any future caller. */
+    if (cd->trackCount == 0) {
+        free(cd->tracks);
+        cd->tracks = NULL;
+        return 0;
+    }
     /* playTarget(): the first enabled track (editor: the selected one) */
     for (int i = 0; i < cd->trackCount; i++) {
         if (cd->tracks[i].enabled) { cd->activeTrack = i; break; }
