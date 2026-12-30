@@ -21054,3 +21054,102 @@ OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH ori
 OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER
 FROM THE API RESPONSE; ONE BRANCH PER PR; THE VERIFICATION AGENT CATCHES THE FIRST DRAFT — ALWAYS
 RUN ONE; ENGLISH ONLY.**
+
+## SESSION W219 RECORD (2026-12-31, the AutomatedAuditAgent cron session, Job 578926) — THE WATER TU GRAND AUDIT: THE LAST5 RENDER-FREEZE #2 ROOT CAUSE SHIPPED + THE LIGHTNING BRIDGE'S TWO RENDER BUGS + THE BINARY-VERIFIED LATTICE QUIRK + THE CITE WAVE + THE SKIPGATE RED REPAIR (7 PRs #1169-#1175)
+
+THE START: the 13th cron fire (Job 578926); the commandments fetched fresh; origin at v33.390
+(a48d0e5) with 8 open PRs (5 w214/w218 drafts — untouched, not stale for this wave). THE RANDOMISED
+ORDER (time-seeded): sh1_water.c -> wallpaper:CamtrackMath.java -> sh1_glass.c -> sh1_scene.c ->
+... (35 chunks). CHUNK 1: sh1_water.c — THE FULL 6039 LINES, four parallel audit agents (W219-A
+lines 1-810 / B 811-1788 / C 1789-2655 / D 2656-6039), zero-trust, every cite opened.
+
+THE VERDICTS (lines 1-2655 CLEAN — the W198 water wave held): A/B/C verified every constant,
+mask, Q-law, blend and draw order against func_8008E5B4 (lens_flare.c:530-613), map5_s00.c:57-240,
+water.c, env_effects.c, drool.c, map1_s02/map4_s03 and swanstation's gpu_sw_backend — the W198 DTE
+claim (modulate -> dither LUT -> undithered 5-bit ABR) re-proven input-exhaustive; ZERO behavioral
+bugs; 25+ stale cite anchors (substance intact, line windows drifted).
+
+THE BUGS (agent D + the follow-up agents):
+1. **#1169 THE LAST5 RENDER-FREEZE #2 ROOT CAUSE (the W218 open case, the owner's live
+   complaint)**: `sh1_dms_sem_reset` zeroed every walk-row count EXCEPT semFallsN/semLensFlaresN —
+   both loaders APPEND at the live count (:5244/:2974) and the bound block maxes the whole array
+   (:5611), so at every chain hand-off the prior segment's rows leaked into the next bound. The
+   leaked LAST12 falls rows pinned LAST5 to {17,30} instead of {7,12} — the fn1 walk ran steps
+   13-30 on the rowless 1s/step ladder past the engine's own END (func_800E7380 cases 0-12 ONLY,
+   default END map7_s03_3.c:7189-7193; fn0's func_800E70F0 at step 8, :7062-7069), feeding
+   out-of-range steps to ln_dolly_walk's >=13 guard (sh1_lightning.c:2094) — no spawns — the
+   80-slot epilogue pool drained — frames byte-identical from t~220 (the walk END 217.7s + the
+   fade settling). MEASURED: steptrace + boundprobe (mx 17/30 -> 7/12) + the t=210 lnprobe
+   (sprites=0 mid-"god-fx") + A/B full walks (END step 31/6531t/217.7s -> END step 13/5662t/
+   188.7s). The census LAST5 row regenerated; NO other chain moved. On-branch: the W148 LAST5
+   stand-down re-point (func_800E3D18 case 2 :5615-5637, not the END-family :7539/:7592/:7781).
+2. **#1170 THE LIGHTNING BRIDGE'S STACKING (W219-D-2)**: the bridge ran at the overlay tail's END
+   — over the fans/brightness/UI. Engine: every family draw rides the WORLD OT at depth buckets
+   (map7_s03_3.c:1816-1821/:1697-1702/:2817-2822/:1024-1034/:262-264/:626-628), the two-table law
+   (game_main.c:300-301) draws the world OT first then the UI table (text[6] under fade[5] under
+   border[4]); the bridge moved to the overlay tail's HEAD (under the flare sprites org[1], the
+   rings org[1], the brightness G4 org[0], the fans org[0] — the bucket-0 tail — and the whole UI
+   tail). Byte-identical off map7_s03 (THRF9FD A/B md5).
+3. **#1175 THE BRIDGE'S --MODERN UB (W219-D-1; #1171 was the stack-form PR, merged into its base
+   branch by the API — re-targeted to main and merged)**: the bridge read gteView.rt/camQ8/h
+   unconditionally while the build sat in the ps1 gate; gte_build_view verified pure
+   (sh1_render.c:391-412) and hoisted — gteViewP stays NULL under --modern (every other consumer
+   keeps the float path), the family stays GTE-exact in both modes.
+4. **#1172 THE MAP5_S00 LATTICE QUIRK (W219-B-1, BINARY-VERIFIED)**: the engine fills the 5x5
+   mesh lattice in 9 rtpt batches — 27 stores into 25 slots (map5_s00.c:172-186; recompiled with
+   the repo's own Psy-Q GCC 2.8.1 under qemu — 9 iterations, sp+16/sp+120 bases; decomp.dev
+   113/113 matched). Exactly ONE live OOB store: SXY2 of phantom vertex 26 (col 1, row 5; world
+   (-92.75, +0.5, +5.84765625) m) lands on corner (0,0)'s DEPTH slot sp78[0][0] — the far-corner
+   water tile effectively never draws on hardware. Ported as the single-store emulation (junk
+   SXY2 word for the cull + the bucket term ONLY at mi==0&&mj==0; true XY kept; sprites/waterfall
+   untouched; --modern float mirror). NEW GATE w219_water_corner0_quirk_gate.py 46/0 (the python
+   re-implements the GTE law from the UNR table parsed live out of sh1_gte.c; hand-derived
+   fixtures). The 8-camera old-vs-new delta: ONLY quad [0][0] changes. NAMING: map5_s00 is the
+   SEWERS' water room (the decomp's own naming) — sh1x_school_water_draw is a legacy mislabel
+   (noted in-place, not renamed).
+5. **#1173 THE CITE WAVE**: 25 stale anchors re-pointed (every one opened at both the stale and
+   the corrected target before editing; 0 rejections); the pre-v36 TV-paint order comment (the
+   future-mis-fix trap) corrected to the TV-first law (func_44@:155 -> weather@:168 ->
+   WorldGfx_Draw@:186); the binary md5-identical to pristine main (comment-only proven at the
+   binary level). The W90b text/fade inversion fix rode #1170's rewrite (the textual collision).
+6. **#1174 THE SKIPGATE RED REPAIR**: the gate was RED ON MAIN since the W218 finishing (f8c1e0b)
+   — click@1140 was derived from the LIVE binary's timeline (case-12 entry ~1128) but the gate
+   runs the HARNESS (entry 1109, 19 ticks earlier — the stubbed dialogue lengths); the click
+   landed after the fade completed and check B degenerated. Re-derived mid-fade@1124: the
+   in-flight carry law (#1157) holds, 14->15 at 1142 riding the ~1139 completion, 3/3 PASS. (The
+   identical FAIL on pristine a48d0e5 proved it pre-existing — NOT a #1169 regression.)
+
+THE PROCESS NOTES: the FIX3 agent died at the context deadline mid-task — its uncommitted work
+(the sem fix + the census regen, both correct per my own re-verification of every claim against
+the decomp) was finished, tested and shipped by the session primary; the D-3 lnHero-stale report
+was REFUTED with evidence (func_800DB154 :2848-2855 has no failure path — the PoC's static-keep
+matches the engine's persistent-buffer semantics; the adjacent slot-3-chara naming note flagged
+for the owner, not changed). The parallel W219 session (Job 587966, #1168) landed the camtrack
+re-sync + the CC11 expression law mid-flight — no file overlap; every branch cut from a fresh
+origin/main fetch; re-fetched again before the PRs (a48d0e5 -> 7ddf5ad handled); NO force push
+anywhere; every PR number pinned from the API response.
+
+THE MERGED-STATE VERIFICATION (main ba2058b, all 6 branches combined): make clean; water DTE 9/0;
+strip-u8 ALL PASS; the new corner-0 quirk gate 46/0; skipgate ALL PASS (was RED); ln-dolly-order
+ALL PASS; lightning family PASS (T8) + RNG PASS; w197 LAST5 chain ALL PASS (the THRF9FD fallback
+GLB — the chain is room-independent); the census mismatch set BYTE-IDENTICAL to the pre-wave
+environmental 35 (missing dialogue assets in this sandbox — pre-existing, LAST5 now matches).
+
+THE HONEST REMAINS (the next waves' queue): (1) THE ENDAB/ENDBB DRIVERS — the port has no
+D_800ED8EC/D_800ED984 rows (map7_s03_3.c:7620-7639/:7846-7865, under event[10] flag 580 via
+func_800E3C48) — NOT crossed by LAST5 (which runs event[11] -> func_800E3D18 -> E7380) but a
+#1146-class gap the day those boots port; (2) the lattice quirk's retail capture (a sewer-water
+room shot, player x<=-80m z>=0 — no waterRipple GLB survives in this sandbox; the gate's
+hand-derived fixtures carry the law meanwhile); (3) FIX2's five unflagged observations (e.g.
+sh1_raster.c:2257 carries the same border/fade text inversion — out of the water TU's scope);
+(4) the environmental census 35 (the missing-dialogue MISSING_DIALOGUE classes — this sandbox
+lacks the staged corpus; a corpus-staged run should be byte-clean); (5) THE RANDOMISED ORDER'S
+REMAINDER: wallpaper:CamtrackMath.java -> sh1_glass.c -> sh1_scene.c -> sh1_mapmsg.c ->
+sh1_inflate.c -> ... (35 chunks; the wallpaper repo moved to #382/w218-twin-carry during this
+session — re-fetch before its audit).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; ENGLISH ONLY.
