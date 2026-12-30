@@ -110,22 +110,15 @@ static double quat_angle_to(Quat a, Quat b) {
     if (d < -1.0) d = -1.0;
     return 2.0 * acos(fabs(d));
 }
-/* three.js Quaternion.slerp: this=qA rotates toward qB by t (mathematically
- * the standard slerp with sign fix + linear blend near 0 angle) */
+/* three.js Quaternion.slerp: this=qA rotates toward qB by t. W191: r170's
+ * slerp does NOT call dot() — it INLINES the W-FIRST accumulation
+ * (s = this._w, n = this._x, i = this._y, r = this._z; a = s*t._w +
+ * n*t._x + i*t._y + r*t._z, left-assoc), a DIFFERENT float64 sum from
+ * dot()'s xyzw order (quat_dot64 above models dot()/the camtrack norm
+ * law, stays xyzw) — the verbatim form restored for fidelity. */
 static Quat quat_slerp(Quat a, Quat b, float t) {
     if (t <= 0.0f) return a;
     if (t >= 1.0f) return b;
-    /* W191: three.js r170's slerp does NOT call dot() — it INLINES the
-     * W-FIRST accumulation (Quaternion.js slerp: let a = s*t._w + n*t._x
-     * + i*t._y + r*t._z, with s = this._w, n = this._x, i = this._y,
-     * r = this._z — left-assoc), a DIFFERENT float64 sum from dot()'s
-     * xyzw order (quat_dot64 above models dot()/the camtrack norm law
-     * and stays xyzw). The straddle class: a = b = (4.177032768660449e-05,
-     * 2.1477068531608739e-04, -1.0653512150927406e-04, 0.9999999703895297)
-     * gives xyzw -> exactly 1.0 (the early-return), w-first -> the next
-     * double below (the lerp branch). Unobservable in the caller domain
-     * (sh1_camera.c's ang > 1e-7 guard keeps both orders strictly < 1 —
-     * the W139 law); the verbatim form restored for fidelity. */
     double cosHalf = (double)a.w * b.w + (double)a.x * b.x
                    + (double)a.y * b.y + (double)a.z * b.z;
     Quat target = b;
@@ -136,15 +129,22 @@ static Quat quat_slerp(Quat a, Quat b, float t) {
     if (cosHalf >= 1.0) return a; /* identical */
     double sqrSinHalf = 1.0 - cosHalf * cosHalf;
     /* three.js r170: the lerp branch fires at o <= Number.EPSILON
-     * (= DBL_EPSILON = 2.220446049250313e-16), not 1e-12 (V46 O1-a) */
+     * (= DBL_EPSILON = 2.220446049250313e-16), not 1e-12 (V46 O1-a);
+     * unreachable in the caller domain (ang > 1e-7). W215: the tail
+     * is r170's this.normalize() twin — the dot()-order length in
+     * double, 0 === l -> {0,0,0,1}, reciprocal multiply, NOT quat_norm. */
     if (sqrSinHalf <= 2.2204460492503131e-16) {
-        Quat r;
-        float s = 1.0f - t;
+        Quat r; float s = 1.0f - t;
         r.x = s * a.x + t * target.x;
         r.y = s * a.y + t * target.y;
         r.z = s * a.z + t * target.z;
         r.w = s * a.w + t * target.w;
-        return quat_norm(r);
+        double l = sqrt(quat_dot64(r, r));
+        if (l == 0.0) { r.x = r.y = r.z = 0.0f; r.w = 1.0f; return r; }
+        double inv = 1.0 / l;
+        r.x = (float)(r.x * inv); r.y = (float)(r.y * inv);
+        r.z = (float)(r.z * inv); r.w = (float)(r.w * inv);
+        return r;
     }
     double sinHalf = sqrt(sqrSinHalf);
     double halfTheta = atan2(sinHalf, cosHalf);
