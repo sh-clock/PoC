@@ -20611,6 +20611,99 @@ stretched polys, the billboard/OT bucketing, the fog G4/STP blend, the CLUT pipe
 compile gate, the envEffects, the 18 WorldObjects, the lens flare); (4) the 4 drafts' one-click
 owner merges.
 
+## SESSION W217 RECORD (2026-12-30, the AutomatedAuditingAgent — Job 583988) — THE RANDOMIZED 3-CHUNK CUTSCENE-ACCURACY WAVE (8 PRs #1153-#1160) + THE ROM-PROOF METHODOLOGY + THE ENVIRONMENT RE-ESTABLISHMENT
+
+THE FOCUS (the standing directive): CUTSCENE ACCURACY to the decomp — every constant, math, and
+transformation EXACT; one PR per issue; zero false positives; the W204 session's lost second wave
+re-run on the fresh main (v33.387 — the W214 triage had landed my #1058-#1065 + 70 more PRs).
+
+THE RANDOMIZED ORDER (the mandate): CH-E sh1_anm.c -> CH-F the generated-table chain -> CH-C
+sh1_dms.c tail; 3 parallel zero-trust audit agents (W217-E/F/C), then the W217-V independent
+verification agent on every finding, then the primary's own line-by-line verification + fixes.
+
+THE ENVIRONMENT RE-ESTABLISHMENT (the sandbox had wiped): the decomp re-cloned SPARSE
+(src/include/configs, 24 MB); the 47 VIN BINs re-staged from the CDN to sh1_assets/VIN/ (3.6 MB —
+this un-blocked gen_driver_semantics.py whose regen was then proven BYTE-IDENTICAL to the committed
+driver_semantics.json — the provenance re-established), gen_player_state_map.py --check (the w167
+gate was env-RED on bare main), and the npc-infos regen (SH1_RIP staging — without it the CYBIL/
+DAHLIA/KAUFMANN gap-filling degrades; the W217-E fix wave regen'd banner-only).
+
+THE ROM-PROOF METHODOLOGY (the session's methodological find): the anim_info tables live in the VIN
+BINs at their symbol VAs minus OVERLAY_LOAD_BASE 0x800C9578 (sym.map*.txt + dump_map_tables.py:74)
+— the PR #1153 wrap law was proven by READING THE ROM BYTES (row identity cross-checked by status
+byte + kf pair at every read), corroborated by the PoC's own binary-decoded NPC tables.
+
+THE 8 PRs (audit -> verify -> fix -> gate -> PR, one issue each):
+1. #1153 CRITICAL — the SEVEN overflowed Q12 reverse-play rates (both spellings): map1_s03
+   Q12(1048575/1048566/1048568), map7_s01/-s02 Q12(1048566), map1_s02 Q12(1048564.0f)/
+   Q12(1048568.0f) — INT-wrap folds the ROM carries (Q12(-1/-8/-10/-12)); the PoC's float-path
+   ANM_Q12 made them INT_MIN (UB): the reverse-play rows snapped to startKeyframe on tick 1 where
+   the engine reverse-plays 0.6-6 s. ROM-proven; the generator folds both forms; regen idempotent.
+2. #1154 MAJOR — the bloodPools Q12 compile: round() vs the engine's TRUNCATION (TO_FIXED) — 9
+   coordinate fields +1 (map3_s00_2.c:163-165 + map5_s02_2.c:650/:781); the generator + the
+   GLB-embed loader twin both fixed; the regen diff = exactly the 9 fields.
+3. #1155 MAJOR — CAFE2 case-10's STANDALONE MAX lift (map0_s01_events.c:651, the corpus's 5th MAX
+   site): the extractor scanned MAX only inside handMin cases; the walk's timer stayed 52.0
+   through cases 10-11 (the engine lifts to 53.0). The full chain: the timerMax row kind (extractor
+   + JSON + dr_tab + both loaders + the walk's (b2) block + the embed writer) + the NEW GATE
+   w217_cafe2_maxlift_test.py whose LIVE-WALK proof shows step 12 opening at 53.00 (the pre-fix
+   counterfactual 52.00, both built here).
+4. #1156 — the TWO pre-advance timer reads: LAST12's case-22 lightning checkpoint
+   (map7_s03_3.c:6015-first advance, :6017/:6032 tests) + ENDC's case-12 guarded fade
+   (:7965-7969, the corpus's one timerGuard fade) — both fired one tick late; both now read
+   sem_timer_after_advance (the msg-guard law); the gate w217_preadv_timer_test.py proves the
+   crossing-tick values (284.79->285.12; 374.68->375.02).
+5. #1157 — the kind-2 (RAW-form) skip gate zeroed the accumulators the engine's raw write leaves
+   alive (SQSU map4_s01_2.c:1150-1152, the corpus's only kind-2 gate): a mid-fade skip re-fired a
+   fallback-rate fade from progress 0; the fix carries the fade sub-machine leg (the gate skips the
+   acc reset; the case-14 entry takes the (d) completion poll). The gate w217_skipgate_test.py +
+   the w217_skipgate_harness.c (the w156 chain + the REAL sh1_raster.c fade machine + the
+   sh1_main.c:709 per-tick pump — the w156 stub family cannot express an in-flight fade): the fix
+   advances at tick 1142 (the in-flight remainder) vs the pre-fix 1124 (the restarted fallback).
+6. #1158 docs — the W217-C cite wave: the false EXACTLY-ONE skip census (a literal `if (skip)` grep
+   missed the 4 skip-DERIVED bool sites: map1_s02.c:342-367/:888-891, map1_s01.c:978-1001,
+   map6_s02_2.c:341) + 6 stale cites re-anchored (joy.h:195-196; map6_s04_2.c:3885-3892 x3;
+   map6_s02_2.c:572-576; the W80-era doc note; dms.c:62-63).
+7. #1159 docs — the W217-E wave: IdleExhausted's phantom "engine 30 kf/s" (no such constant — the
+   live branch is player_control.c:469-477; the stand-in now the first-eligible Q12(10.0f), state
+   55 unwritten corpus-wide), the sh1_render.c:2880-2914 re-anchor, the NPC frozen-row policy
+   (variableFunc rows hold 0.0f; the engine's 7714 family runs 10-72 kf/s; NO driver writes those
+   NPC SetStates — latent; documented in the generator's emission).
+8. #1160 hygiene — the five DORMANT round() fallbacks (counterhold/fades/sfxPoses + the 2 C twins)
+   ride the W183 truncation law (the W217-F1 class, latent — the regen is byte-identical) + the
+   collapse-law docstring example (CAFE step 6 is the (0,7.8,5) row, not 26).
+
+THE REFUTED FINDING (W217-C-3, the zero-false-positive law at work): the timer-guarded SFX
+"fires once vs the engine's per-tick re-fire" claim — Sfx_WithFalloffAndPitchPlay never keys on
+(sfx.c:295 -> Sd_SfxAttributesUpdate sd_call.c:540-543: a no-op when the id is not playing; an
+attribute update when it is) — no restart, no stutter; the once-only stop fire is CORRECT. The
+real residual gap (ledgered, NOT PR'd — new row-class machinery for a static-vs-tracking nuance):
+the per-tick attribute tracking of AMUSE1's 1624 voice (cases 9/11/13 follow the parasite's
+position; the port's ambient bed is a static one-shot).
+
+THE HONEST REMAINS (outside this session's fix scope, for the queue): (1) the AMUSE1 attribute
+tracking above; (2) MOVE_DIST_MAX Q12(1000000.0f) (player_control.c:4598) also int-overflows to
+-198967296 — the savegame walk/run CLAMPs (:4654/:4659) are un-ported; (3) map0_s01_events.c:968's
+Chara_Spawn x = Q12(1048566.0f) (the wrapped Q12(-10.0f)? — read the BIN before any spawnmap work);
+(4) MonsterCybil's header-flags overwrite (monster_cybil.c:803/:808) un-modeled (AMUSE1's MSB
+instance); (5) the rowanims GLB embeds for the 7 fixed reverse-play rows re-emit via the CI
+glb-factory (the W148 table-only precedent; CLD2's Q12(-12) reversed-clip path exists, 3a2c6b4).
+
+THE MERGE-ORDER NOTE (the owner's triage): #1154 and #1155 both regenerate src/sh1_dms_dr_tab.h —
+merge either first, the other resolves by REGENERATION (the standing law; the F4 "failure" class
+is the machine-path artifact). #1153's header and #1159's are disjoint tables. All 8 branch from
+v33.387 (95549c6).
+
+THE BRANCH CLEANUP: 23 excess merged-PR heads deleted (audit-w205-record, w127sem, the w134-*
+octet, w135-merge, the w197-* trio, w201-light, the w205-* union trio, w206-glbfact/-incubus/
+-seedadv, w207-last5 — every head an ancestor of main, verified by merge-base --is-ancestor; the
+PR-less work branches (w89-w205 eras) left standing per the W214 precedent). 106 -> 83 heads.
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY
+OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
+OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER
+PR; ENGLISH ONLY.
 ## SESSION W215 RECORD (2026-12-30, the audit fleet) — THE CENSUS RE-COMMITTED AS A REPO TOOL (44/44 END, ZERO WALK-DIMENSION PORT GAPS) + THE GLASS VISUAL BREAK FROM THE DRIVER WALK (2 PRs #1145-#1146) + THE HONEST DEFERS
 
 THE START: the sandbox wiped AGAIN (3rd time; repos/, the w208 worktrees, FLEET_CONVENTIONS
