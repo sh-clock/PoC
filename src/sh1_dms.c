@@ -913,6 +913,22 @@ extern void sh1_blood_cutscene_clear(int filtered);
 extern void sh1_smoke_cutscene_hold(void);
 extern void sh1_smoke_cutscene_stage(int overlay, int stage,
                                      int32_t x, int32_t y, int32_t z);
+/* W215 (glassvis): THE GLASS BREAK'S WALK HANDS (sh1_glass.c — unity
+ * include order: sh1_dms.c precedes sh1_glass.c, the sh1_anm seam law;
+ * the fire family's W179 discipline). hold = the armed walk carries
+ * this overlay's glassBreak rows — the room-stand-in fixed-tick
+ * heuristic stands down (the engine fires the break from the driver
+ * case ONLY: map0_s01_events.c:688/:701 in MapEvent_AirScreamerIntro-
+ * Cutscene; the stand-in stays for the no-walk preview modes);
+ * break = the walk's row (the module's verbatim table index — the
+ * fire's cfg law); reset = the re-arm clear (the stale hold must not
+ * survive a fresh no-glass walk); dump_tick = the --audio-dump path's
+ * family tick (the module's headless instance — the W178 C.2 gap: the
+ * dump path never ticked the glass). */
+extern void sh1_glass_cutscene_hold(int overlay);
+extern void sh1_glass_cutscene_break(int overlay, int breakIdx);
+extern void sh1_glass_cutscene_reset(void);
+extern void sh1_glass_cutscene_dump_tick(int stall);
 /* W207 (ENDSNOW): the walk's weather fire-hold (sh1_rain.c — the pending
  * slots the module consumes at its per-frame sync; the family binding is
  * the overlay string: the engine's driver fn runs only on its own map).
@@ -1255,6 +1271,31 @@ typedef struct { int step, fnGroup, mode, cfg; } Sh1DmsSemFireStart;
 #define SH1_DMS_SEM_FIRESTARTS 4
 typedef struct { int step, fnGroup; } Sh1DmsSemFireKill;
 #define SH1_DMS_SEM_FIREKILLS 8
+/* W215 (glassvis): THE CUTSCENE GLASS BREAK ROWS — the driver fns' own
+ * sharedFunc_800CCB8C_0_s01 call sites (glass.c:32-158, the glass
+ * family's BREAK EVENT). The corpus: CAFE2's two cafe windows at steps
+ * 15/17 (map0_s01_events.c:688/:701, the consts D_800CCA1C/D_800CCA28
+ * @:570-571 / D_800CCA40/D_800CCA4C @:573-574 — the Air Screamer dive;
+ * the second window 52 ticks later per the case-15 fall-through). The
+ * map7_s01 clock site (map7_s01_2.c:962, func_800D8FF8 case 6) is a
+ * NON-driver map event (g_MapEventFuncs[18], map7_s01/header.c:43) —
+ * out of the corpus family by definition (the W208 glassfx A11
+ * precedent: a non-driver site is never a row). overlay = the port
+ * module's family index (0 MAP0_S01 / 1 MAP7_S01 — the verbatim break
+ * table binding); breakIdx = the per-overlay source order (the module
+ * hand's table index, the fire's cfg law); the ox/nx Q12 pairs = arg0
+ * (the pane centre) / arg1 (the normal point), the named VECTOR3
+ * consts resolved through the W208 sfxPosNamed order (the const
+ * initializer / the overlay BIN at VA - 0x800C9578); force/size/halfW/
+ * halfH/grid = the Q12 scalars 2..6 — the exact ints the engine passes
+ * (the C-cast truncation, fixed_point.h:30-31). The corpus max is 2
+ * rows on one driver (CAFE2); 4 is the loud-reject bound. */
+typedef struct { int step, fnGroup, overlay, breakIdx, slot;
+                 int32_t oxQ12, oyQ12, ozQ12;
+                 int32_t nxQ12, nyQ12, nzQ12;
+                 int32_t forceQ12, sizeQ12, halfWQ12, halfHQ12, gridQ12; }
+    Sh1DmsSemGlassBreak;
+#define SH1_DMS_SEM_GLASSBREAKS 4
 /* W199 (the UFO spawn audit): THE PER-FRAME SAUCER ROWS — the five
  * Channeling-Stone drivers' Particle_UfoSpawn sites (ufo.c:13-29;
  * the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY
@@ -1508,6 +1549,14 @@ typedef struct Sh1DmsPlayer {
     int                semFireStartsN;
     Sh1DmsSemFireKill  semFireKills[SH1_DMS_SEM_FIREKILLS];
     int                semFireKillsN;
+    /* W215 (glassvis): the case bodies' glass break rows (the
+     * sharedFunc_800CCB8C_0_s01 sites — CAFE2's two cafe windows) +
+     * semGlassHoldArmed = the one-shot latch of the walk-top hold arm
+     * (the double-fire resolution: the armed rows own the break, the
+     * module's room-stand-in fixed tick stands down) */
+    Sh1DmsSemGlassBreak semGlassBreaks[SH1_DMS_SEM_GLASSBREAKS];
+    int                 semGlassBreaksN;
+    int                 semGlassHoldArmed;
     /* W199: the case bodies' per-frame saucer rows (the five
      * Channeling-Stone drivers' Particle_UfoSpawn sites) + the
      * walk-side motion-law state — semUfoStepDataQ12 = the engine's
@@ -3428,6 +3477,54 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         r->step = step;
                         r->fnGroup = fg;
                     }
+                    /* W215 (glassvis): the cutscene glass break rows —
+                     * same embed-first law (the full-row-identity dedupe
+                     * mirrors the generator's _rowkey: (fnGroup, step,
+                     * overlay, breakIdx)). The overlay string maps to the
+                     * module's family index here (the compiled twin's
+                     * own coding). */
+                    {
+                        const JValue *gj = jarr(drv, "glassBreaks");
+                        for (int i = 0; i < jcount(gj); i++) {
+                            const JValue *rv = jat(gj, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semGlassBreaksN >=
+                                SH1_DMS_SEM_GLASSBREAKS) break;
+                            int step = jint(rv, "step", 0);
+                            int fg = jint(rv, "fnGroup", 0);
+                            const char *ovs = jstr(rv, "overlay", "");
+                            int ov = !strcmp(ovs, "MAP0_S01") ? 0 :
+                                    !strcmp(ovs, "MAP7_S01") ? 1 : -1;
+                            int bIdx = jint(rv, "breakIdx", 0);
+                            int dup = 0;
+                            for (int e = 0; e < p->semGlassBreaksN && !dup;
+                                 e++)
+                                if (p->semGlassBreaks[e].fnGroup == fg &&
+                                    p->semGlassBreaks[e].step == step &&
+                                    p->semGlassBreaks[e].overlay == ov &&
+                                    p->semGlassBreaks[e].breakIdx == bIdx)
+                                    dup = 1;
+                            if (dup) continue;
+                            Sh1DmsSemGlassBreak *r =
+                                &p->semGlassBreaks[p->semGlassBreaksN++];
+                            r->step = step;
+                            r->fnGroup = fg;
+                            r->overlay = ov;
+                            r->breakIdx = bIdx;
+                            r->slot = jint(rv, "slot", 0);
+                            r->oxQ12 = jint(rv, "oxQ12", 0);
+                            r->oyQ12 = jint(rv, "oyQ12", 0);
+                            r->ozQ12 = jint(rv, "ozQ12", 0);
+                            r->nxQ12 = jint(rv, "nxQ12", 0);
+                            r->nyQ12 = jint(rv, "nyQ12", 0);
+                            r->nzQ12 = jint(rv, "nzQ12", 0);
+                            r->forceQ12 = jint(rv, "forceQ12", 0);
+                            r->sizeQ12 = jint(rv, "sizeQ12", 0);
+                            r->halfWQ12 = jint(rv, "halfWQ12", 0);
+                            r->halfHQ12 = jint(rv, "halfHQ12", 0);
+                            r->gridQ12 = jint(rv, "gridQ12", 0);
+                        }
+                    }
                     /* W199 (the UFO spawn audit): the per-frame saucer
                      * rows — same embed-first law (the full-row-identity
                      * dedupe mirrors the generator's _rowkey: the twin
@@ -4263,6 +4360,15 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             mx[p->semFireKills[i].fnGroup] =
                                 p->semFireKills[i].step;
 
+                    /* W215 (glassvis): the glass break rows bound the walk
+                     * the same way (CAFE2's steps 15/17) */
+                    for (int i = 0; i < p->semGlassBreaksN; i++)
+                        if (FGOK(p->semGlassBreaks[i].fnGroup) &&
+                            mx[p->semGlassBreaks[i].fnGroup] <
+                            p->semGlassBreaks[i].step)
+                            mx[p->semGlassBreaks[i].fnGroup] =
+                                p->semGlassBreaks[i].step;
+
                     /* W197: the smoke rows bound the walk the same way */
                     for (int i = 0; i < p->semSmokeStagesN; i++)
                         if (FGOK(p->semSmokeStages[i].fnGroup) &&
@@ -4841,6 +4947,17 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semFireStartsN = 0;   /* W179: same reset law — the fire rows
                               * re-arm from zero */
     p->semFireKillsN = 0;
+    p->semGlassBreaksN = 0;   /* W215 (glassvis): same reset law — the
+                              * glass rows re-arm from zero */
+    p->semGlassHoldArmed = 0; /* the walk-top hold arm re-arms */
+    sh1_glass_cutscene_reset(); /* W215: the module's stale PENDING row +
+                              * dump binding clear (the HOLD itself never
+                              * clears in-process — the engine's
+                              * EventFlag_46/47 law: the windows stay
+                              * broken; a stand-in firing during ANY walk
+                              * (CAFE's own driver never calls the glass
+                              * family, map0_s01_events.c:140/:174) is
+                              * the engine violation — the gate's D3) */
     p->semUfoSpawnsN = 0;   /* W199: same reset law — the saucer rows
                             * re-arm from zero */
     p->semUfoOverlay = -1;
@@ -5236,6 +5353,29 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->step = d->fireKills[i].step;
         t->fnGroup = d->fireKills[i].fnGroup;
     }
+    /* W215 (glassvis): the cutscene glass break rows (k_semCGlassBreaks —
+     * the compiled twin of the embed's glassBreaks[]) */
+    for (int i = 0; i < d->nGlassBreaks &&
+         p->semGlassBreaksN < SH1_DMS_SEM_GLASSBREAKS; i++) {
+        Sh1DmsSemGlassBreak *t = &p->semGlassBreaks[p->semGlassBreaksN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->glassBreaks[i].step;
+        t->fnGroup = d->glassBreaks[i].fnGroup;
+        t->overlay = d->glassBreaks[i].overlay;
+        t->breakIdx = d->glassBreaks[i].breakIdx;
+        t->slot = d->glassBreaks[i].slot;
+        t->oxQ12 = d->glassBreaks[i].oxQ12;
+        t->oyQ12 = d->glassBreaks[i].oyQ12;
+        t->ozQ12 = d->glassBreaks[i].ozQ12;
+        t->nxQ12 = d->glassBreaks[i].nxQ12;
+        t->nyQ12 = d->glassBreaks[i].nyQ12;
+        t->nzQ12 = d->glassBreaks[i].nzQ12;
+        t->forceQ12 = d->glassBreaks[i].forceQ12;
+        t->sizeQ12 = d->glassBreaks[i].sizeQ12;
+        t->halfWQ12 = d->glassBreaks[i].halfWQ12;
+        t->halfHQ12 = d->glassBreaks[i].halfHQ12;
+        t->gridQ12 = d->glassBreaks[i].gridQ12;
+    }
     /* W199 (the UFO spawn audit): the per-frame saucer rows (the
      * compiled k_semCUfoSpawns twin of the embed's ufoSpawns[]) */
     for (int i = 0; i < d->nUfoSpawns &&
@@ -5486,6 +5626,13 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
                 mx[p->semFireKills[i].fnGroup] < p->semFireKills[i].step)
                 mx[p->semFireKills[i].fnGroup] = p->semFireKills[i].step;
 
+        /* W215 (glassvis): the glass break rows bound the walk the same
+         * way (CAFE2's steps 15/17 — the driver's own case numbers) */
+        for (int i = 0; i < p->semGlassBreaksN; i++)
+            if (FGOK(p->semGlassBreaks[i].fnGroup) &&
+                mx[p->semGlassBreaks[i].fnGroup] < p->semGlassBreaks[i].step)
+                mx[p->semGlassBreaks[i].fnGroup] = p->semGlassBreaks[i].step;
+
         /* W197: the smoke rows bound the walk the same way */
         for (int i = 0; i < p->semSmokeStagesN; i++)
             if (FGOK(p->semSmokeStages[i].fnGroup) &&
@@ -5696,6 +5843,41 @@ static void sh1_dms_sem_load_weathers(Sh1DmsPlayer *p,
         t->repeat = d->weathers[i].repeat;
         snprintf(t->overlay, sizeof(t->overlay), "%s",
                  d->weathers[i].overlay);
+        if (FGOK(t->fnGroup) && t->step > p->semMaxStep[t->fnGroup])
+            p->semMaxStep[t->fnGroup] = t->step;
+    }
+}
+
+/* W215 (glassvis): the same patch class for the GLASS BREAK rows —
+ * every embed made before W215 carries no glassBreaks[] (the family is
+ * new: CAFE2's two cafe windows), and the compiled rows must back-fill
+ * them or the walk never fires the break (the published corpus GLBs
+ * all predate the family; the W207 weathers precedent). The rows also
+ * re-bind the walk's step bound — CAFE2's steps 15/17. */
+static void sh1_dms_sem_load_glassbreaks(Sh1DmsPlayer *p,
+                                         const Sh1SemCDriver *d) {
+    if (!d || p->semGlassBreaksN > 0)
+        return;   /* the embed's own rows own the breaks — nothing to do */
+    for (int i = 0; i < d->nGlassBreaks &&
+                    p->semGlassBreaksN < SH1_DMS_SEM_GLASSBREAKS; i++) {
+        Sh1DmsSemGlassBreak *t = &p->semGlassBreaks[p->semGlassBreaksN++];
+        memset(t, 0, sizeof(*t));
+        t->step = d->glassBreaks[i].step;
+        t->fnGroup = d->glassBreaks[i].fnGroup;
+        t->overlay = d->glassBreaks[i].overlay;
+        t->breakIdx = d->glassBreaks[i].breakIdx;
+        t->slot = d->glassBreaks[i].slot;
+        t->oxQ12 = d->glassBreaks[i].oxQ12;
+        t->oyQ12 = d->glassBreaks[i].oyQ12;
+        t->ozQ12 = d->glassBreaks[i].ozQ12;
+        t->nxQ12 = d->glassBreaks[i].nxQ12;
+        t->nyQ12 = d->glassBreaks[i].nyQ12;
+        t->nzQ12 = d->glassBreaks[i].nzQ12;
+        t->forceQ12 = d->glassBreaks[i].forceQ12;
+        t->sizeQ12 = d->glassBreaks[i].sizeQ12;
+        t->halfWQ12 = d->glassBreaks[i].halfWQ12;
+        t->halfHQ12 = d->glassBreaks[i].halfHQ12;
+        t->gridQ12 = d->glassBreaks[i].gridQ12;
         if (FGOK(t->fnGroup) && t->step > p->semMaxStep[t->fnGroup])
             p->semMaxStep[t->fnGroup] = t->step;
     }
@@ -6356,6 +6538,10 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
                  * embed predates the family (the END family's pre-switch
                  * pair + RSU's recipe switches) */
                 sh1_dms_sem_load_weathers(p, semc);
+                /* W215 (glassvis): the glass break rows — every published
+                 * embed predates the family (CAFE2's two cafe windows;
+                 * the weathers/skipgates patch class) */
+                sh1_dms_sem_load_glassbreaks(p, semc);
             }
             return;
         }
@@ -8363,6 +8549,103 @@ static void sem_smoke_tick(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W215 (glassvis): THE CUTSCENE GLASS BREAK FIRE — the walk's row hands
+ * the port module's verbatim break (sh1_glass_cutscene_break: the
+ * module's kGlassBreakMap0S01[breakIdx], the fire family's cfg law).
+ * The engine's call sites pass the named VECTOR3 consts + the Q12
+ * scalars VERBATIM (map0_s01_events.c:688/:701); the row carries the
+ * same exact ints (extracted through the W208 named-const resolution
+ * + the fixed_point.h:30-31 truncation), so the trace prints them and
+ * the module fires its own gated-equal table (the one fire source; the
+ * W215 gate asserts the two are byte-equal). The overlay binding is
+ * the module's family index (0 MAP0_S01 / 1 MAP7_S01) — the module's
+ * consume refuses a cross-overlay row (the fire's no-op law). */
+static void sem_glass_break_apply(int overlay, int breakIdx, int step,
+                                  int32_t ox, int32_t oy, int32_t oz,
+                                  int32_t nx, int32_t ny, int32_t nz,
+                                  int32_t force, int32_t size,
+                                  int32_t halfW, int32_t halfH,
+                                  int32_t grid, int slot, const char *src) {
+    sh1_glass_cutscene_break(overlay, breakIdx);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: the glass broke — "
+               "sharedFunc_800CCB8C_0_s01(pane=(%d, %d, %d)Q12, "
+               "normal=(%d, %d, %d)Q12, force=%d, size=%d, halfW=%d, "
+               "halfH=%d, grid=%d, slot=%d) (break %d of overlay %d; the "
+               "walk's glassBreak row — the engine's driver-case fire "
+               "ONLY, map0_s01_events.c:688/:701; %s)\n",
+               step, ox, oy, oz, nx, ny, nz, force, size, halfW, halfH,
+               grid, slot, breakIdx, overlay, src);
+}
+
+/* the ONE-SHOT glass rows — the case-entry fires (the engine's
+ * once-per-visit case law: the case-15/17 bodies increment the same
+ * tick, map0_s01_events.c:687-704) */
+static void sem_glass_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semGlassBreaksN > 0) {
+        for (int i = 0; i < p->semGlassBreaksN; i++) {
+            const Sh1DmsSemGlassBreak *r = &p->semGlassBreaks[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_glass_break_apply(r->overlay, r->breakIdx, step,
+                                  r->oxQ12, r->oyQ12, r->ozQ12,
+                                  r->nxQ12, r->nyQ12, r->nzQ12,
+                                  r->forceQ12, r->sizeQ12, r->halfWQ12,
+                                  r->halfHQ12, r->gridQ12, r->slot,
+                                  "the walk's row table (the embed's "
+                                  "copy or the compiled load's)");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nGlassBreaks; i++) {
+            const Sh1SemCGlassBreak *r = &cd->glassBreaks[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_glass_break_apply(r->overlay, r->breakIdx, step,
+                                  r->oxQ12, r->oyQ12, r->ozQ12,
+                                  r->nxQ12, r->nyQ12, r->nzQ12,
+                                  r->forceQ12, r->sizeQ12, r->halfWQ12,
+                                  r->halfHQ12, r->gridQ12, r->slot,
+                                  "the compiled table (the direct "
+                                  "fallback)");
+        }
+    }
+}
+
+/* W215 (glassvis): THE HOLD ARM — the walk's glassBreak rows own the
+ * break: the module's room-stand-in fixed-tick heuristic stands down
+ * (the coexistence law — the engine fires from the driver case ONLY).
+ * ONE pass per arm (the latch re-arms at every sh1_dms_sem_reset: the
+ * boot's attach AND every runtime re-arm), run at the walk top BEFORE
+ * the first step dispatch — the arm precedes every glass sync of every
+ * tick path (playback_step runs the walk first, then the family sync).
+ * The overlay consults the rows (the embed's own rows first, the
+ * compiled twin otherwise); a walk with NO glass rows never arms FROM
+ * THE WALK — but the boot/live arms' hold (ANY armed cutscene in a
+ * glass room, rows or no rows — sh1_main.c's W179-discipline arms)
+ * stands CAFE.DMS's stand-in down anyway: the engine's own law
+ * (MapEvent_CafeCutscene never calls the family, map0_s01_events.c:
+ * 140/:174 — a walk firing the room stand-in is the engine violation);
+ * the stand-in's documented home is the no-cutscene render ONLY. */
+static void sem_glass_hold_arm(Sh1DmsPlayer *p) {
+    int n = p->semGlassBreaksN, ov = -1;
+    if (n > 0) {
+        ov = p->semGlassBreaks[0].overlay;
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        if (cd && cd->nGlassBreaks > 0) {
+            n = cd->nGlassBreaks;
+            ov = cd->glassBreaks[0].overlay;
+        }
+    }
+    if (n <= 0 || ov < 0) return;
+    sh1_glass_cutscene_hold(ov);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] the glass stand-in stood down — the walk's "
+               "glassBreak rows own the break (overlay %d, %d row(s); "
+               "the engine fires from the driver case only, "
+               "map0_s01_events.c:688/:701)\n", ov, n);
+}
+
 /* W207 (ENDSNOW): THE CUTSCENE WEATHER FIRE — the END family's
  * pre-switch pair + RSU's recipe switches into sh1_rain.c's pending
  * fire-hold slots (the module consumes them at its per-frame sync,
@@ -9353,6 +9636,9 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
      * parasite smoke's start/re-anchor/shrink/kill — the engine's own
      * func_800E7944 case calls) */
     sem_smoke_group(p, step);
+    /* W215 (glassvis): the case body's own glass break (the engine's
+     * driver-case fire ONLY — CAFE2's two cafe windows at steps 15/17) */
+    sem_glass_group(p, step);
     /* W207 (ENDSNOW): the step's own weather one-shots (the END
      * family's pre-switch EnvironmentSet(2,127) — a step-entry ONE-SHOT
      * because the case body increments the same tick — + RSU's case
@@ -10920,6 +11206,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
     if (!p->semAudioSeedDone) {
         p->semAudioSeedDone = 1;
         sem_boot_audio_seed(p);
+    }
+    /* W215 (glassvis): the glass hold arm — ONE pass per arm (the latch
+     * re-arms at every sh1_dms_sem_reset), run before any step dispatch
+     * so the module's stand-in stands down before its first sync of
+     * every tick path (the walk precedes the family sync per tick) */
+    if (!p->semGlassHoldArmed) {
+        p->semGlassHoldArmed = 1;
+        sem_glass_hold_arm(p);
     }
     /* W187: THE SPAWN-PENDING PASS — every kind-0 row's chara starts
      * despawned: the engine's NPC slot is Chara_None until the driver's

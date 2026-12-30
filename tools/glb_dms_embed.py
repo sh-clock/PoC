@@ -1140,6 +1140,40 @@ def semantics_fields(name, sem):
                         "cite": r["cite"], "fn": r["fn"],
                         "overlay": r["overlay"]}
                        for r in entry.get("fireKills", [])],
+        # W215 (glassvis): the cutscene glass break rows -- the driver
+        # fns' own sharedFunc_800CCB8C_0_s01 call sites (glass.c:32-158,
+        # the glass family's BREAK EVENT -- CAFE2's two cafe windows at
+        # steps 15/17, map0_s01_events.c:688/:701; the consts
+        # D_800CCA1C/D_800CCA28 @:570-571 / D_800CCA40/D_800CCA4C
+        # @:573-574). breakIdx = the per-overlay source order (the port
+        # module's own verbatim table index), overlay = the module's
+        # family binding (the fire's cfg law); the o*/n* Q12 pairs = the
+        # pane centre / normal point (the named VECTOR3 consts resolved
+        # through the W208 sfxPosNamed order) and force/size/halfW/
+        # halfH/grid the Q12 scalars -- the exact ints the engine passes.
+        # The map7_s01 clock site (map7_s01_2.c:962) is a NON-driver map
+        # event -- out of the corpus family by definition (the W208
+        # glassfx A11 precedent).
+        "glassBreaks": [{"step": r.get("step", 0),
+                         "fnGroup": r.get("fnGroup", 0),
+                         "overlay": r.get("overlay", ""),
+                         "breakIdx": r.get("breakIdx", 0),
+                         "slot": r.get("slot", 0),
+                         "oxQ12": r.get("oxQ12", 0),
+                         "oyQ12": r.get("oyQ12", 0),
+                         "ozQ12": r.get("ozQ12", 0),
+                         "nxQ12": r.get("nxQ12", 0),
+                         "nyQ12": r.get("nyQ12", 0),
+                         "nzQ12": r.get("nzQ12", 0),
+                         "forceQ12": r.get("forceQ12", 0),
+                         "sizeQ12": r.get("sizeQ12", 0),
+                         "halfWQ12": r.get("halfWQ12", 0),
+                         "halfHQ12": r.get("halfHQ12", 0),
+                         "gridQ12": r.get("gridQ12", 0),
+                         "oxSource": r.get("oxSource", ""),
+                         "nxSource": r.get("nxSource", ""),
+                         "cite": r["cite"], "fn": r["fn"]}
+                        for r in entry.get("glassBreaks", [])],
         # W197 (vfxwire audit): the cutscene smoke stage rows -- the
         # func_800E7944 family (AMUSE1's parasite smoke: stage 0 the
         # verbatim config + the 28-slot seeded start, 1 the shrink + the
@@ -1341,7 +1375,8 @@ def family_census(driver_node):
             "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",
 
-            "fireStarts", "fireKills", "smokeStages", "weathers",
+            "fireStarts", "fireKills", "glassBreaks", "smokeStages",
+            "weathers",
 
             "fireStarts", "fireKills",
             "ufoSpawns",

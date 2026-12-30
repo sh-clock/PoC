@@ -251,6 +251,30 @@ CALL_PATTERNS = {
     "fireKillHead": re.compile(
         r"for\s*\(\s*i\s*=\s*ARRAY_SIZE\(g_Particle_Buffer\)\s*-\s*1\s*;"
         r"\s*i\s*>=\s*0\s*;\s*i--\s*\)"),
+    # W215 (glassvis): THE GLASS BREAK — sharedFunc_800CCB8C_0_s01
+    # (glass.c:32-158, the map0_s01/map7_s01 glass family's own BREAK
+    # EVENT; the header comment glass.c:28-30: "Glass-breaking particle
+    # effect? ... Called by cutscene event code"). THE CORPUS CENSUS
+    # (re-derived live @ae9ba34f3): the whole decomp carries exactly
+    # THREE call sites — map0_s01_events.c:688/:701 (BOTH inside
+    # MapEvent_AirScreamerIntroCutscene, the CAFE2.DMS playback driver
+    # — the famous Air Screamer dive through the cafe window) and
+    # map7_s01_2.c:962 (inside func_800D8FF8, the Nowhere clock-case
+    # event — a g_MapEventFuncs[18] MAP EVENT, NOT a driver fn: its
+    # file's DMS drivers are func_800DAE00 @map7_s01_2.c:1661 /
+    # func_800E0CB4 @map7_s02_2.c:2747, neither carries a glass call;
+    # the W208 glassfx record's A11 precedent: a non-driver site is
+    # out of the corpus family by definition — NEVER a row). The
+    # verbatim call form (arg0 the pane centre, arg1 the normal point
+    # — both NAMED VECTOR3 consts, resolved by the sfxPosNamed
+    # resolution order: the file const VECTOR3 initializer first, the
+    # overlay BIN at VA - 0x800C9578 the fallback; args 2..6 the Q12
+    # scalars, arg7 the sharedData slot — 0 at every shipped site).
+    "glassBreak": re.compile(
+        r"\bsharedFunc_800CCB8C_0_s01\s*\(\s*&(\w+)\s*,\s*&(\w+)\s*,"
+        r"\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*Q12\(\s*(-?[\d.]+)f?\s*\)"
+        r"\s*,\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*Q12\(\s*(-?[\d.]+)f?"
+        r"\s*\)\s*,\s*Q12\(\s*(-?[\d.]+)f?\s*\)\s*,\s*(\d+)\s*\)"),
     # W197 (vfxwire audit): THE CUTSCENE SMOKE STAGES -- func_800E7944
     # (map6_s04_2.c:3981-4066, the parasite-smoke stage fn; the name is
     # unique to map6_s04_2.c, the pattern is its own guard). arg0:
@@ -4581,6 +4605,71 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                 fire_kill_pending = None
                 continue
             fire_kill_pending = None   # a different loop head -- drop
+        # W215 (glassvis): THE GLASS BREAK — the case body's own
+        # sharedFunc_800CCB8C_0_s01 call (glass.c:32-158). The two
+        # named VECTOR3 args resolve through the W208 sfxPosNamed
+        # resolution order (macro -> the file/in-fn const initializer ->
+        # the overlay BIN bytes at VA - 0x800C9578); the Q12 scalars go
+        # through q12_of (the C-cast truncation law, fixed_point.h:30-31).
+        # Unresolvable positions (no macro, no initializer, no D_VA)
+        # emit NOTHING + the loud warning (the sfxPosNamed law); the
+        # row carries the exact Q12 ints so the runtime fires the port's
+        # verbatim break table (sh1_glass.c's kGlassBreakMap0S01) at the
+        # driver's own step.
+        m = CALL_PATTERNS["glassBreak"].search(line)
+        if m and case is not None:
+            pos = [None, None]      # [pane centre, normal point]
+            srcs = [None, None]
+            for pi, ident in enumerate((m.group(1), m.group(2))):
+                if (ident in vec_macros
+                        and all(v is not None
+                                for v in vec_macros[ident])):
+                    pos[pi] = tuple(vec_macros[ident])
+                    srcs[pi] = ("the fn-local #define %s Q12_VECTOR3(...)"
+                                " macro" % ident)
+                elif ident in const_vec3:
+                    # the LAST decl at/above the call -- C scoping (the
+                    # W208 law: a later fn's same-name static is NOT in
+                    # this fn's scope)
+                    decl = None
+                    for d in const_vec3[ident]:
+                        if d[0] <= lineno:
+                            decl = d
+                    if decl is not None:
+                        pos[pi] = (decl[1], decl[2], decl[3])
+                        srcs[pi] = decl[4]
+                elif re.match(r"^D_[0-9A-Fa-f]{8}$", ident):
+                    va = int(ident[2:], 16)
+                    got = ov.read_vec3(va)
+                    if got is not None:
+                        pos[pi] = got
+                        srcs[pi] = (
+                            "%s.BIN:0x%X (VA 0x%08X - the W120 overlay "
+                            "base 0x800C9578 = the file offset; the extern "
+                            "VECTOR3's BIN-only bytes)" % (ov.key,
+                                                           va - OVERLAY_BASE,
+                                                           va))
+            if pos[0] is not None and pos[1] is not None:
+                rows.append({
+                    "kind": "glassBreak", "step": step,
+                    "oxQ12": pos[0][0], "oyQ12": pos[0][1],
+                    "ozQ12": pos[0][2],
+                    "nxQ12": pos[1][0], "nyQ12": pos[1][1],
+                    "nzQ12": pos[1][2],
+                    "forceQ12": q12_of(m.group(3)),
+                    "sizeQ12": q12_of(m.group(4)),
+                    "halfWQ12": q12_of(m.group(5)),
+                    "halfHQ12": q12_of(m.group(6)),
+                    "gridQ12": q12_of(m.group(7)),
+                    "slot": int(m.group(8)),
+                    "oxSource": srcs[0], "nxSource": srcs[1],
+                    "cite": cite, "fn": fn})
+            else:
+                log.warning(
+                    "W215: glassBreak site with an unresolvable named "
+                    "VECTOR3 (pane %r / normal %r) — skipped: %s",
+                    m.group(1), m.group(2), cite)
+            continue
         # W197 (vfxwire): the smoke stage call -- func_800E7944(N), the
         # AMUSE1 parasite-smoke family's own driver fn. The follow target
         # switches on the stage (the D_800EBB7C write inside the fn), so
@@ -5546,6 +5635,10 @@ def main():
                  # W179 (AQRM fire audit): the cutscene fire lit/kill rows
                  # (the emitter start + the all-slot clear)
                  "fireStarts": [], "fireKills": [],
+                 # W215 (glassvis): the cutscene glass break rows (the
+                 # sharedFunc_800CCB8C_0_s01 call sites — CAFE2's two
+                 # cafe windows at steps 15/17)
+                 "glassBreaks": [],
                  # W197 (vfxwire): the cutscene smoke stage rows (the
                  # func_800E7944 family -- AMUSE1's parasite smoke)
                  "smokeStages": [],
@@ -5753,6 +5846,12 @@ def main():
                 return (k, r["step"], r.get("cfg"), r.get("mode"))
             if k == "fireKill":
                 return (k, r["step"])
+            # W215 (glassvis): the glass break rows dedupe on the full
+            # site identity (the step + the per-overlay break index — the
+            # module's own verbatim table order)
+            if k == "glassBreak":
+                return (k, r["step"], r.get("overlay"),
+                        r.get("breakIdx"))
             # W197 (vfxwire): the smoke stage rows dedupe on the site
             # identity (the step + the stage; the follow target rides the
             # stage)
@@ -5981,6 +6080,9 @@ def main():
                     entry["fireStarts"].append(r)
                 elif k == "fireKill":
                     entry["fireKills"].append(r)
+                # W215 (glassvis): the cutscene glass break rows
+                elif k == "glassBreak":
+                    entry["glassBreaks"].append(r)
                 # W197 (vfxwire): the cutscene smoke stage rows
                 elif k == "smokeStage":
                     entry["smokeStages"].append(r)
@@ -6025,6 +6127,18 @@ def main():
                     entry["heroRotYs"].append(r)
                 elif k == "lookAtPointAlt":
                     entry["lookAtPointAlts"].append(r)
+        # W215 (glassvis): THE PER-OVERLAY BREAK INDEX — the runtime hand
+        # indexes the port module's OWN verbatim break table
+        # (sh1_glass.c's kGlassBreakMap0S01/kGlassBreakMap7S01, whose
+        # entry order IS the source order of the decomp's call sites:
+        # map0's :688 -> 0 / :701 -> 1). The rows were appended in fn
+        # order then source order (the sweep's own iteration), so the
+        # running count per overlay is the table order; breakIdx feeds
+        # the compiled row + the module hand (the fire's cfg law).
+        _glass_idx = {}
+        for r in entry["glassBreaks"]:
+            r["breakIdx"] = _glass_idx.get(r.get("overlay"), 0)
+            _glass_idx[r.get("overlay")] = r["breakIdx"] + 1
         # W134-A7 (gap 1b): THE DISPATCH FIELD per fnGroup — "event" (the
         # fn is in the overlay's g_MapEventFuncs[] table, entered by the
         # MAP_EVENTS scan — events_main.c:203-206) vs "sequential" (the
@@ -6514,6 +6628,8 @@ def main():
             # W179 (AQRM fire audit): the cutscene fire rows
             "fireStarts": len(entry["fireStarts"]),
             "fireKills": len(entry["fireKills"]),
+            # W215 (glassvis): the cutscene glass break rows
+            "glassBreaks": len(entry["glassBreaks"]),
             "smokeStages": len(entry["smokeStages"]),
             "weathers": len(entry["weathers"]),
             # W181 (S6): the cutscene blood rows
@@ -6681,7 +6797,9 @@ def main():
                    "them back-to-back, so the compiled class is the "
                    "sequential hand-off (disp 0); chainLink{} carries "
                    "the link's flag + cites. "
-                   "W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds — sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). ""W181 (sub-bug 3): a crossfades[] row may carry "
+                   "W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds — sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). "
+                   "W215 (glassvis): glassBreaks[] = the driver fns' own sharedFunc_800CCB8C_0_s01 call sites (glass.c:32-158, the glass family's BREAK EVENT) — the named VECTOR3 pane/normal consts resolved through the W208 sfxPosNamed order (the const initializer / the overlay BIN at VA - 0x800C9578), the Q12 scalars truncated per fixed_point.h:30-31, breakIdx = the per-overlay source order (the port module's own verbatim table index, sh1_glass.c's kGlassBreakMap0S01). Corpus: CAFE2 steps 15/17 (map0_s01_events.c:688/:701); the map7_s01_2.c:962 clock-event site is a NON-driver map event (func_800D8FF8, g_MapEventFuncs[18]) — out of the family by definition (the W208 A11 precedent). "
+                   "W181 (sub-bug 3): a crossfades[] row may carry "
                    "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
                    "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
                    "MASTER class: the master's own crossfade past the "
