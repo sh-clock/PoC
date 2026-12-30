@@ -1552,9 +1552,9 @@
    ],
    "crashed": false,
    "expected": {
-    "charaStateRows": 19,
-    "msgRows": 10,
-    "voiceMsgRows": 10
+    "charaStateRows": 13,
+    "msgRows": 6,
+    "voiceMsgRows": 6
    },
    "forms": {
     "msgStarts": 6,
@@ -1615,7 +1615,6 @@
     "ticks": 3786,
     "timerMax": 341.0,
     "walkedFnGroups": [
-     0,
      1
     ]
    },

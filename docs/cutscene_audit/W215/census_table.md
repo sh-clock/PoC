@@ -16,10 +16,10 @@ ad-hoc census's multi-class counting; documented in the tool's docstring):
 |---|---|
 | `END` | the log carries the generic END marker `[cutscene] driver walk: the DEFAULT clause — the cutscene END (step N)` (the #1139 trace-form law — BOTH the generic sem walk and the OPEN sub-machine emit it). |
 | `STALL>10s` | a maximal run of consecutive `[steptrace]` rows with the SAME `timer=` value whose ENGINE-time span — (rows in the run) x (the per-tick dt from the same cadence ladder the walk itself reads: `tools/driver_cadence.json` -> `sh1_dms_cutscene_step_dt`, `vb=(mvb+500)/1000`, `dt=(vb*263*1063>>12)/4096`, the V_BLANKS_MAX 4 cap) — exceeds 10 cutscene-seconds, before the END. The W214 ">10s" bar on the walk's own deterministic grid, never wall time. |
-| `MISSING_MSGS` | zero `[cutscene] msg N starts at step M` prints while the semantics rows (msgs, step>=0, the fn groups the walk actually walks) carry >=1 msg row. |
-| `MISSING_ANIM` | zero `[cutscene] step N: <target> SetState M (Chara_AnimStateSet` prints while the semantics rows (charaStates, step>=0, walked fn groups) carry >=1 row. |
+| `MISSING_MSGS` | zero `[cutscene] msg N starts at step M` prints while the semantics rows (msgs, step>=0, the fn groups the walk ACTUALLY walked — observed from the walk's own `[steptrace] fn=` values, not the successor-law prediction; the master-chain LAST12 enters at fn group 1 via its compiled chain) carry >=1 msg row. |
+| `MISSING_ANIM` | zero `[cutscene] step N: <target> SetState M (Chara_AnimStateSet` prints while the semantics rows (charaStates, step>=0, observed walked fn groups) carry >=1 row. |
 | `MISSING_TAIL` | no END marker within the sized walk window (the window N is the engine's own measured duration from driver_cadence.json x1.5 + 30 s margin; the finale family 260 s — so the class only fires on a genuinely no-END walk; the W214 baseline's 10 TAIL rows included window under-sizing this law removes). |
-| `MISSING_DIALOGUE` | zero `[audio] dialogue XA fires: sfxId N` prints while the walked msg rows carry >=1 non-empty audioCmds site. |
+| `MISSING_DIALOGUE` | zero `[audio] dialogue XA fires: sfxId N` prints while the walked msg rows (observed fn groups) carry >=1 non-empty audioCmds site. |
 
 **THE ROOT-CAUSE CLASSES** (the mission's (a)-(d) taxonomy, plus the two honest extra
 classes the audit found — see census_record.md §5 for the deviation note):
@@ -66,7 +66,7 @@ the engine's own pacing, not port stalls.
 | 23 | HSPTL5 | END|STALL>10s | 3277 | 3505 | 8/8 | 11/11 | 32/8 |
 | 24 | HSPTL6 | END|STALL>10s | 2388 | 2214 | 8/10 | 10/10 | 23/8 |
 | 25 | KITCHEN1 | END | 390 | 387 | 0/0 | 1/1 | 1/0 |
-| 26 | LAST12 | END|STALL>10s | 3786 | n/a* | 6/10 | 13/19 | 27/10 |
+| 26 | LAST12 | END|STALL>10s | 3786 | n/a* | 6/6 | 13/13 | 27/6 |
 | 27 | LAST3 | END|STALL>10s | 4296 | n/a* | 7/7 | 21/19 | 20/7 |
 | 28 | LAST4 | END | 3029 | n/a* | 0/0 | 15/17 | 1/0 |
 | 29 | LAST5 | END|STALL>10s | 6531 | n/a* | 15/9 | 18/5 | 43/9 |
@@ -94,7 +94,7 @@ by the census's per-file form).
 **[census] 16/44 clean END; class counts: END=44, STALL>10s=27, MISSING_ANIM=1.**
 (W214 baseline at b2cc45e: 31/44 with gaps — 28 STALL, 15 MISSING_MSGS, 12 MISSING_ANIM,
 10 MISSING_TAIL, 7 MISSING_DIALOGUE. The MISSING_MSGS/TAIL/DIALOGUE deltas are the
-operative-definition difference — see census_record.md §4 — plus #1139's OPEN fix;
+operative-definition difference — see census_record.md §3 — plus #1139's OPEN fix;
 the STALL delta 28->27 is OPEN losing its stall with the sub-machine now walking the
 standard grid.)
 
@@ -190,7 +190,7 @@ standard grid.)
 - **walk**: 1012 ticks, 34 engine-seconds, END at step 31; msgs 0/0, SetState 7/7, XA 0/0.
 - **STALL t=0.00** (starts step 0, fn 0) — 17.6 engine-seconds, 529 rows, steps 0-18.
   - the flagged signature (the frozen run): `[steptrace] step=0 fn=0 timer=0.00 msgIdx=-1 audioIdx=0` (log :44) ... `[steptrace] step=18 fn=0 timer=0.00 msgIdx=-1 audioIdx=0` (log :587)
-  - root cause: **SEGMENT-ENTRY** — the ENDAB table's rows begin at case 18 (semantics timerSteps [18,24,26,28,29]); the engine fixes the ENDAB DMS buffer at case 17 (map7_s03_3.c:7396-7397: Dms_HeaderFixOffsets(FS_BUFFER_20)) and the pre-swap cases 2-16 rows drive ENDAA.DMS — they live in ENDAA's table (the ENDAA row walks them engine-faithfully, clean END). The standalone ENDAB walk runs the rowless cases 0-17 on the rowless nominal hold — an engine configuration that never runs. NO GAP — SEGMENT-ENTRY (census form, no engine divergence)
+  - root cause: **SEGMENT-ENTRY** — the ENDAB table's rows begin at case 18 (semantics timerSteps [18,24,26,28,29]); the engine swaps to the ENDAB DMS in two steps (the case-4 queue read `Fs_QueueStartRead(FILE_ANIM_ENDAB_DMS, FS_BUFFER_20)` at map7_s03_3.c:7289, then case 17's `g_Cutscene_Timer = Q12(0.0f)` at :7397 + `Dms_HeaderFixOffsets(FS_BUFFER_20)` at :7399) and the pre-swap cases 2-16 rows drive ENDAA.DMS — they live in ENDAA's table (the ENDAA row walks them engine-faithfully, clean END). The standalone ENDAB walk runs the rowless cases 0-17 on the rowless nominal hold — an engine configuration that never runs. NO GAP — SEGMENT-ENTRY (census form, no engine divergence)
 
 ### GARAGE1 — END|STALL>10s
 
@@ -200,7 +200,7 @@ standard grid.)
   - root cause: **DIRECT-WRITE-FROZEN + DIALOGUE-HOLD** — case 21 MAP_MSG(32) at map5_s03_2.c:473 + SET g_Cutscene_Timer=Q12(77.0f) at :474 — the message holds the step at 77. NO GAP — ENGINE-FAITHFUL
 - **STALL t=122.00** (starts step 28, fn 0) — 12.4 engine-seconds, 373 rows, steps 28-29.
   - the flagged signature (the frozen run): `[steptrace] step=28 fn=0 timer=122.00 msgIdx=-1 audioIdx=11` (log :1719) ... `[steptrace] step=29 fn=0 timer=122.00 msgIdx=-1 audioIdx=11` (log :2093)
-  - root cause: **DIRECT-WRITE-FROZEN + DIALOGUE-HOLD** — case 27 SET g_Cutscene_Timer=Q12(122.0f) at map5_s03_2.c:507; case 28's FLAG-GATED plain message (MAP_MSG(38) at :518 / MAP_MSG(44) at :523 — the headless flags-FALSE default takes 44) holds the step at 122 (the plain input-gated page: the span is the walk's 1.0 s/page replay policy). NO GAP — ENGINE-FAITHFUL
+  - root cause: **DIRECT-WRITE-FROZEN + DIALOGUE-HOLD** — case 27 SET g_Cutscene_Timer=Q12(122.0f) at map5_s03_2.c:507; case 28's FLAG-GATED plain message (MAP_MSG(38) at :516 / MAP_MSG(44) at :520 — the headless flags-FALSE default takes 44) holds the step at 122 (the plain input-gated page: the span is the walk's 1.0 s/page replay policy). NO GAP — ENGINE-FAITHFUL
 
 ### HALLWAY — END|STALL>10s
 
@@ -284,7 +284,13 @@ standard grid.)
 
 ### LAST12 — END|STALL>10s
 
-- **walk**: 3786 ticks, 126 engine-seconds, END at step 31; msgs 6/10, SetState 13/19, XA 27/10.
+- **walk**: 3786 ticks, 126 engine-seconds, END at step 31; msgs 6/6, SetState 13/13, XA 27/6 (the expected surface = the
+  OBSERVED walked fn groups: the walk enters at fn group 1 — the compiled
+  chain `k_semCChains` (src/sh1_dms_dr_tab.h:7001) arms LAST12 with ONE
+  segment, `{ "LAST12", ..., 1, k_semCChainSegs + 0, 1, ... }` — entering
+  `func_800E4714` at fnGroup 1 (sh1_dms_chain_segment0, sh1_dms.c:6145-6170),
+  so the fg0 rows (`func_800E3F30`, the confrontation segment) never run in
+  this walk; the expected counts therefore carry only fg1's rows).
 - **STALL t=112.00** (starts step 3, fn 1) — 19.8 engine-seconds, 595 rows, steps 3-5.
   - the flagged signature (the frozen run): `[steptrace] step=3 fn=1 timer=112.00 msgIdx=24 audioIdx=2` (log :567) ... `[steptrace] step=5 fn=1 timer=112.00 msgIdx=-1 audioIdx=6` (log :1182)
   - root cause: **CAP-HOLD** — fg1 case 2/3 rows (10, 92->112, clamp, no-auto) + MSG 24 (map7_s03_3.c:5882-5887) — the timer clamps at 112 during the message. NO GAP — ENGINE-FAITHFUL
@@ -334,7 +340,7 @@ standard grid.)
 ### OPEN — END|MISSING_ANIM
 
 - **walk**: 599 ticks, 20 engine-seconds, END at step 13; msgs 3/3, SetState 0/2, XA 0/0.
-- **MISSING_ANIM** — the diverging form: the log carries ZERO `[cutscene] step N: <t> SetState M (Chara_AnimStateSet` prints (expected 2 rows) while the specialized sub-machine DOES fire the anims — `[cuttrace] anim row 0 fires at timer=0.66 -> status 4` and `[cuttrace] anim row 1 fires at timer=22.00 -> status 104` (OPEN.log :185/:316) and 10 `[cuttrace] step N: the player's status M` prints.
+- **MISSING_ANIM** — the diverging form: the log carries ZERO `[cutscene] step N: <t> SetState M (Chara_AnimStateSet` prints (expected 2 rows) while the specialized sub-machine DOES fire the anims — `[cuttrace] anim row 0 fires at timer=0.66 -> status 4` and `[cuttrace] anim row 1 fires at timer=22.00 -> status 104` (OPEN.log :185/:316) and ONE `[cuttrace] step 0: the player's status 52` print (OPEN.log :14 — the step-0 boot write routes through the shared `sem_player_write`; the later PLAYER-status writes on the specialized path have no print at all).
   - root cause: **(a) TRACE-FORM GAP** — the hand-specialized `s_openDriver` sub-machine (src/sh1_dms.c:12708 "the hand-written s_openDriver sub-machine here") writes the PLAYER statuses through its own path WITHOUT the generic walk's `step N: <target> SetState M (Chara_AnimStateSet` print form (the print lives at src/sh1_dms.c:7485/:7503, the generic walk only). The #1139 commit (f5ba28a6) documented exactly this residual: "the specialized path's PLAYER-status writes lack the 'step N: the player's status M' print form — the anims themselves fire... the full fix is the OPEN-on-sem-walk port, the no-special-case cleanup, queued". NOT (d): the walk is behaviorally correct (the anim rows fire; the walk ENDs at step 13 with msgs 3/3).
 
 ### POOL1 — END|STALL>10s

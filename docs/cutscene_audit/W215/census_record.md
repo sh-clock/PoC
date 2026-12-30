@@ -64,8 +64,27 @@ clean `END`; 27 rows carry `STALL>10s`; OPEN carries `MISSING_ANIM`. No `MISSING
   window-under-sizing artifact class). Under these definitions the classes do not fire:
   every walked msg row's family fires at least once, every voice row's family fires at
   least one XA line, and every walk ENDs within its window. The per-row "fired/rows"
-  counts live in the table's summary (the under-fire rows are re-display rows, the
-  engine's own skip-path-only cases, or post-END rows — verified per file, not gaps).
+  counts live in the table's summary; EVERY under-fire row was re-audited live against
+  the decomp in the third-launch accuracy pass, and the full inventory is exactly:
+  (i) **re-display rows** — the engine's own idiom of a twin case re-arming the SAME
+  MAP_MSG one step later while it is still active (Event_DisplayMapMsgWithAudio on an
+  active message is idempotent): HALLWAY steps 1/3 (msg 62, map7_s02_2.c:2147/:2156),
+  AMUSE2 step 9 (msg 47, map6_s04_2.c:2807/:2820), AMUSE2B steps 49/57 (msgs 54/71,
+  map6_s04_2.c:3060/:3100), AQSH1 step 15 (msg 18, map4_s01_2.c:467), CHRC steps 6/15/17
+  (msgs 23/15/15, map2_s01_2.c:263/:327/:333), HSPTL2 step 24 (msg 28, map3_s06_2.c:304),
+  HSPTL3 step 22 (msg 45, map3_s04_2.c:403/:414), HSPTL6 steps 14/19 (msgs 35/37,
+  map7_s00_2.c:230/:259), HP1F03 steps 7/9/13 (msgs 15/15/17, map3_s00_2.c:219/:233/:268),
+  SIP steps 25/29/41 (msgs 63/73/79, map6_s01_2.c:395/:418/:484), NURSE1 step 6 (msg 17,
+  map7_s01_2.c:284); (ii) **skip-path-only rows** — the headless flags-FALSE default
+  skips the case entirely: GARAGE1 step 7 ("Skip next step if event flag not set",
+  map5_s03_2.c:378-380) and LAST4's SetState steps 34/36 (the EventFlag_449 branch's
+  else `SysWork_StateStepSet(0, 38)`, map7_s03_3.c:6834-6852); (iii) **twin-fn rows** —
+  NURSE1's func_800DA248 rows (5 msgs + 7 charaStates, map7_s02_2.c:410/:420/:435/:439/:447):
+  the generator folds the map7_s02 twin fn's rows into fnGroup 0 beside the walked
+  map7_s01_2.c:func_800D725C rows — the walk only walks the fnGroups' own fn; (iv) OPEN's
+  SetState steps 3/5 — the (a) class below. The LAST12 fg0 rows (func_800E3F30) no
+  longer count as expected at all: the third-launch fix derives the walked fn groups
+  from the walk's OWN trace (§7b, the observed-fn-group law).
 
 ## 4. The root-cause census (the (a)/(b)/(c)/(d) counts)
 
@@ -85,7 +104,9 @@ deviation note is §5):
 zero `[cutscene] step N: <target> SetState M (Chara_AnimStateSet` prints (2 rows expected)
 while the specialized sub-machine DOES fire the anims: `[cuttrace] anim row 0 fires at
 timer=0.66 -> status 4`, `anim row 1 fires at timer=22.00 -> status 104` (OPEN.log :185/:316)
-+ 10 `[cuttrace] step N: the player's status M` prints. The hand-specialized `s_openDriver`
++ ONE `[cuttrace] step 0: the player's status 52` print (OPEN.log :14 — the step-0 boot
+write routes through the shared sem_player_write, sh1_dms.c:7054; the later
+PLAYER-status writes on the specialized path print nothing). The hand-specialized `s_openDriver`
 sub-machine writes the PLAYER statuses through its own path without the generic walk's
 SetState print (the print lives at src/sh1_dms.c:7485/:7503, generic walk only; the
 sub-machine's own comment block at sh1_dms.c:12708 documents the specialization). The #1139
@@ -133,7 +154,8 @@ false positives... if the walk matches the decomp, it is NOT a gap") takes prece
 deliverable). The two segment-entry stalls are the census's own per-file walking form
 (AMUSE2B.DMS is a mid-cutscene segment read at map6_s04_2.c:3018, walked standalone from
 case 0 under the B-variant table whose rows begin at case 47; ENDAB.DMS's buffer is fixed
-at map7_s03_3.c:7396-7397 with the pre-swap rows living in ENDAA's table — the sibling
+at map7_s03_3.c:7399 (Dms_HeaderFixOffsets(FS_BUFFER_20), the queue read :7289) with the
+pre-swap rows living in ENDAA's table — the sibling
 rows AMUSE2/ENDAA walk those phases engine-faithfully, both clean END). The honest
 label is "NO GAP", not a shoehorned (d).
 
@@ -146,7 +168,7 @@ label is "NO GAP", not a shoehorned (d).
    walk takes the engine's skip input every 1.0 s on ~J-less pages (the W103-A/W200-F1
    never-stall law). The STALL spans on such pages (AMUSE1's whole run — 916 walk ticks
    vs the W180 harness's 3146; UFO5's 173.39 s msg-24 monologue line 4658 advanced in
-   ~52 s; GARAGE1's plain MAP_MSG(44) at map5_s03_2.c:523) are policy, and the W180
+   ~52 s; GARAGE1's plain MAP_MSG(44) at map5_s03_2.c:520) are policy, and the W180
    harness's own input policy is likewise a measurement choice — the tick table's
    ±15% agreement holds for the line-timed pages, not these.
 3. **The segment-entry rows walk configurations the engine never runs** (AMUSE2B
@@ -160,21 +182,60 @@ label is "NO GAP", not a shoehorned (d).
    44 walks; UFO5's fn1/fn2 (func_800D0500/func_800D32D0) have no engine cadence rows
    (the W180 census never measured them as drivers).
 6. **One wall-clock print in the logs** (the voices-corpus scan "N ms" line) makes
-   fresh logs non-byte-identical on re-walk (7/8 sample re-walks byte-identical; UFO5
-   differed in exactly that one print) — the classification never reads it; the gate is
+   fresh logs non-byte-identical on re-walk — the FULL-BATCH fresh re-walk measured
+   37/44 logs byte-identical, the 7 differing logs (HSPTL6, LAST3, UFO1-UFO5) differ
+   in exactly that one print — the classification never reads it; the gate is
    timing-free by construction.
 
 ## 7. The gate results
 
 - `--from-logs --full`: **PASS (exit 0), 44/44 rows byte-identical** to the committed
   expected-state.
-- Discrimination (the tamper test): HALLWAY's row flipped to `MISSING_TAIL` in a scratch
-  copy of the expected-state -> `--from-logs --sample` FAILS (exit 1, "row mismatch
-  (classes ['END','STALL>10s'] vs committed ['END','MISSING_TAIL'])"); restored -> PASS.
-- Reproducibility: `--sample --force` re-walked the 8 sample cutscenes fresh; the gate
-  PASSes against the fresh logs (7/8 logs byte-identical, see §6.6).
+- Discrimination (the tamper test): a row flipped in the expected-state (HALLWAY's
+  classes -> `MISSING_TAIL`; LAST12's classes -> `MISSING_TAIL` with the stall span
+  also tampered) -> the gate FAILS (exit 1, the mismatch message naming the row);
+  restored -> PASS.
+- Reproducibility: a FRESH `--full --force` re-walk of ALL 44 cutscenes (the whole
+  batch ~10 min on this sandbox) reproduces the committed classification exactly
+  (GATE PASS on the fresh logs; 37/44 logs byte-identical — §6.6).
 - The cheap leg: the default mode walks the SAMPLE (OPEN CAFE2 HALLWAY LAST5 ENDAB
   AMUSE1 HSPTL2 UFO5) when the cache is cold; `--full` walks all 44.
+
+## 7b. The third-launch accuracy pass (the audit amendments)
+
+The W215 fleet relaunched this branch for a full re-audit (every decomp cite re-read
+live at ae9ba34f3, every under-fire row re-derived, the fresh-batch reproducibility
+re-measured). Amendments over the first commit:
+
+1. **The observed-fn-group law** (the one tool change): `walked_groups` now derives
+   the walked fn groups from the walk's OWN `[steptrace] fn=` values instead of the
+   successor-law prediction. The prediction is insufficient for the master-chain
+   files: `k_semCChains` (src/sh1_dms_dr_tab.h:6995-7006) arms LAST12 with a ONE-
+   segment chain entering at fnGroup 1 (`func_800E4714`, via sh1_dms_chain_segment0,
+   sh1_dms.c:6145-6170), so the fg0 rows (func_800E3F30) never run — the predicted
+   {0,1} mis-stated the walked surface and inflated LAST12's expected counts
+   (msgs 6/10 -> 6/6, setstate 13/19 -> 13/13; walkedFnGroups [0,1] -> [1]). The
+   other 43 rows are unchanged; no verdict class changed; the expected-state was
+   regenerated and re-gated (PASS).
+2. **The OPEN print count corrected**: the sub-machine's walk carries ONE
+   `[cuttrace] step 0: the player's status 52` print (OPEN.log :14), not ten — the
+   first commit's "10 prints" was wrong (the log was re-counted; the expected-state's
+   `playerStatus: 1` was always right).
+3. **Two decomp cite anchors corrected**: ENDAB's swap cite (Dms_HeaderFixOffsets
+   is map7_s03_3.c:7399, the queue read :7289 — not :7396-7397, which are the
+   case-17 timer zeroing lines) and GARAGE1's flag-gated message pair (MAP_MSG(38)/
+   MAP_MSG(44) at :516/:520, not :518/:523).
+4. **The under-fire inventory completed** (§3 above): every unfired msg/SetState
+   row is now individually cited — the re-display idiom, the two skip-path sites,
+   and the NURSE1 twin-fn rows (the first commit's summary omitted the twin-fn class
+   and claimed "post-END rows", of which the audit found none).
+5. **The (c) verification basis**: the GitHub API re-fetch of the four open drafts
+   (#1125/#1129/#1130/#1131) was rate-limited (HTTP 403) from this sandbox at audit
+   time; the subjects are taken from the session's binding FLEET_CONVENTIONS.md
+   enumeration (timer NO_VALUE / crossfade 4-tick / handMin in-tick / clockgate
+   decomproot) + the first commit's fetched titles, and none of the census verdict
+   root causes (the cutscene driver's timer/message/anim-print laws) lives in those
+   laws. Count 0 stands.
 
 ## 8. The next-session queue (ranked)
 
@@ -188,5 +249,6 @@ label is "NO GAP", not a shoehorned (d).
 3. **Fixture staging for visual accuracy**: ADOO/ENEM/BABY (+ BASE.VAB, the BGM crossfade
    payloads) from the CDN before any render-accuracy gate consumes the census.
 4. **A finer MISSING_MSGS layer** (if wanted): per-row msg-fire accounting (the
-   re-display rows, the skip-path-only cases, the post-END rows are all shape-explained
-   today) — only worth it if the owner wants msg-level coverage flags.
+   re-display rows, the skip-path-only cases, and the NURSE1 twin-fn rows are all
+   shape-explained and cited in §3 today) — only worth it if the owner wants msg-level
+   coverage flags.

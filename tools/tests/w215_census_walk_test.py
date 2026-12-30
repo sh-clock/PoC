@@ -41,11 +41,14 @@
 #                  walk's own deterministic grid, never on wall time.)
 #   MISSING_MSGS   zero "[cutscene] msg N starts at step M" prints while the
 #                  semantics rows (tools/driver_semantics.json msgs, step>=0,
-#                  the fn groups the walk actually walks) carry >=1 msg row.
+#                  the fn groups the walk actually walks — OBSERVED from the
+#                  walk's own [steptrace] fn= values, see walked_groups)
+#                  carry >=1 msg row.
 #                  A msg-free driver (DRIVR/DWSTWY/...) can never fire this.
 #   MISSING_ANIM   zero "[cutscene] step N: <target> SetState M
 #                  (Chara_AnimStateSet" prints while the semantics rows
-#                  (charaStates, step>=0, walked fn groups) carry >=1 row.
+#                  (charaStates, step>=0, OBSERVED walked fn groups) carry
+#                  >=1 row.
 #                  (The #1139 residual class: OPEN's hand-specialized
 #                  sub-machine writes the PLAYER statuses without the
 #                  print — its census row keeps MISSING_ANIM, the
@@ -60,8 +63,8 @@
 #                  removes — the record's deviation note).
 #   MISSING_DIALOGUE  zero "[audio] dialogue XA fires: sfxId N" prints while
 #                  the semantics rows (msgs with non-empty audioCmds,
-#                  step>=0, walked fn groups) carry >=1 voice site — the
-#                  decomp's Event_DisplayMapMsgWithAudio audioCmds cursor.
+#                  step>=0, OBSERVED walked fn groups) carry >=1 voice site —
+#                  the decomp's Event_DisplayMapMsgWithAudio audioCmds cursor.
 #
 # MODES:
 #   (default)      walk whatever is missing, then classify: the SAMPLE when
@@ -133,11 +136,23 @@ def _load_corpus():
                 json.load(f)["corpus"]["pocDmsFiles"]]
 
 
-def walked_groups(sem):
-    """The fn groups the boot walk enters: 0, then every successor while the
-    CURRENT group's dispatch is not 'event' (sh1_dms.c:11246-11287: disp==1
-    prints "never auto-follow" and ENDs; the sequential/event-chain classes
-    hand off).  AQRM/PARK -> {0}; UFO5 -> {0,1,2}; LAST12/LAST5 -> {0,1}."""
+def walked_groups(sem, rows):
+    """The fn groups the walk ACTUALLY walked, from the walk's own trace:
+    the set of fn= values over the [steptrace] grid (the ground truth of
+    what the walk did).  The successor-law prediction (0, then every
+    successor while the current group's dispatch is not 'event' —
+    sh1_dms.c:11246-11287) is the FALLBACK when the grid is empty; the
+    prediction alone is NOT sufficient: the master-chain files attach a
+    COMPILED chain (k_semCChains, src/sh1_dms_dr_tab.h:6995-7006 — the
+    armed entries) whose FIRST segment may enter at fnGroup != 0 —
+    LAST12's 1-segment chain enters at fn group 1 (func_800E4714;
+    sh1_dms_chain_segment0, sh1_dms.c:6145-6170), so its fg0 rows
+    (func_800E3F30) never run and must not count as walked.  AQRM/PARK
+    -> {0} (event dispatch, never auto-follow); UFO5 -> {0,1,2};
+    LAST12 -> {1}; LAST5 -> {0,1}."""
+    obs = {int(r[1]) for r in rows}
+    if obs:
+        return obs
     fgs = sem.get("fnGroups") or []
     if not fgs:
         return {0}
@@ -197,7 +212,7 @@ def classify(name, text, sem, cad):
     never_follow = NEVER_FOLLOW_RE.search(text)
     handoffs = HANDOFF_RE.findall(text)
 
-    groups = walked_groups(sem)
+    groups = walked_groups(sem, rows)
     exp_msgs = [m for m in sem.get("msgs", [])
                 if m.get("step", -1) >= 0 and m.get("fnGroup", 0) in groups]
     exp_anims = [c for c in sem.get("charaStates", [])
