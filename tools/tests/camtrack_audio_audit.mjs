@@ -443,13 +443,25 @@ console.log('THRFF03 OPEN-legacy bgmState:', JSON.stringify({
 }));
 /* the gainNode AudioParam stores its value as FLOAT32 — the note's own
  * double gain rounds at the ~1.2e-7 relative epsilon; the comparison uses
- * that tolerance (a real layer factor is 0/0.2/0.4 — orders larger)     */
-check('legacy form: no layer fields -> the law ABSENT, every voice at its own note gain (all-audible)',
-  bs.layer.law === false && bs.layer.row === null && bs.live.length > 0 &&
-  bs.live.every(l => l.hasSrc && l.gain != null &&
-    Math.abs(l.gain - l.rawGain) <= Math.abs(l.rawGain || 1e-9) * 1e-6) &&
-  bs.live.some(l => l.gain > 0),
-  `law ${bs.layer.law} live ${bs.live.length} gains ${[...new Set(bs.live.map(l => l.gain))].slice(0, 3)}`);
+ * that tolerance (a real layer factor is 0/0.2/0.4 — orders larger).
+ * W219: the CC11 EXPRESS law is INDEPENDENT of the layer row — the OPEN
+ * block (B.KDT, the 652-CC11-row carrier) head-latches express_5 per
+ * channel at t=0 (ch 0..5 = 0/100/102/53/100/68), so the legacy form's
+ * voices play at rawGain * express[ch]/127 (the engine's smf_io.c:310
+ * product, unconditionally); the LAYER law alone is absent. The leg
+ * asserts the per-channel express product via the bgmState tracker. */
+{
+  const ex = (bs.layer && bs.layer.express) ? bs.layer.express : null;
+  const expOk = bs.layer.law === false && bs.layer.row === null &&
+    bs.live.length > 0 && ex && bs.live.every(l => l.hasSrc &&
+      l.gain != null && ex[l.channel] != null &&
+      Math.abs(l.gain - l.rawGain * (ex[l.channel] / 127)) <=
+        Math.abs(l.rawGain || 1e-9) * (ex[l.channel] / 127) * 1e-6 + 1e-9) &&
+    bs.live.some(l => l.gain > 0);
+  check('legacy form: no layer fields -> the LAYER law ABSENT (all-audible), the W219 express factor riding (the rawGain * express/127 product)',
+    expOk,
+    `law ${bs.layer.law} live ${bs.live.length} gains ${[...new Set(bs.live.map(l => l.gain))].slice(0, 3)} express ${ex ? ex.slice(0, 6) : null}`);
+}
 await p6.close();
 
 /* ===== 7c. the plain THRFF03 — the cutscene audio blocks surface

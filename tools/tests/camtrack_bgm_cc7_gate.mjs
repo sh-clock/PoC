@@ -72,9 +72,12 @@ check(/hasLayerCh = true;/.test(html) &&
 check(/} else if \(ev\.cc7 >= 0\) \{/.test(html) &&
   /sh1xBgm\.cc7\[ev\.channel & 15\] = ev\.cc7;/.test(html),
   'the dispatch: the BGMEV_OTHER CC7 tracker update (sh1_bgm.c:764-769)');
-check(/const gain0 = pv\.gain \* sh1xBgmStreamCc7\(data, ev\.channel\);/.test(html) &&
+/* W219: the bake line gained the express factor (the CC11 law rides
+ * the same gain0) — the pre-W219 single-factor form is superseded */
+check(/const gain0 = pv\.gain \* sh1xBgmStreamCc7\(data, ev\.channel\) \*/.test(html) &&
+  /sh1xBgmExpressFactor\(ev\.channel\);/.test(html) &&
   /gn\.gain\.value = sh1xBgmMixGain\(data, ev\.channel, gain0\)/.test(html),
-  'the fire bake: gain0 = pv.gain * the stream factor, applied at key-on (sh1_bgm.c:741-747)');
+  'the fire bake: gain0 = pv.gain * the stream CC7 * express factors, applied at key-on (sh1_bgm.c:741-747 + the W219 express term)');
 /* W209 note: the ledger entry now also carries the W111 ADSR state
  * AFTER gain0 (the ledger's pv/adsr fields mirror the C's own
  * BgmLiveVoice, which carries `double gain` AND `Sh1Adsr adsr`
