@@ -41,7 +41,7 @@
 /*      0x0/0x2/0x4/0x6/0x8/0xA/0xC/0xE/0x10 — the same slot->value map   */
 /*      as the non-Gte form's R0.t2/R0.t4/R1.t1/R1.t2/R1.t3/R0.t0/R0.t1/  */
 /*      R0.t3/R1.t0. The engine's own register-exact port                 */
-/*      sh1x_rot_matrix_zxy_neg (sh1_render.c:2764-2798) is therefore the      */
+/*      sh1x_rot_matrix_zxy_neg (sh1_render.c:2880-2914) is therefore the      */
 /*      bone-0 builder here too.                                          */
 /*   3. The world matrices compose down the parent chain exactly like     */
 /*      GsGetLws (parent_world * local, integer Q12 rotation + Q8         */
@@ -622,8 +622,16 @@ static void anm_blend_ease_out(AnmModel *model, const Sh1Anm *anmHdr,
 /* has no controller/savegame, so duration holds that function's own      */
 /* NEUTRAL branch (no stick, no grab, full health): WalkForward          */
 /* Q12(22.0f) (player_control.c:427), RunForward Q12(30.0f) (:450),      */
-/* WalkBackward Q12(23.0f) (:465), IdleExhausted the fresh exhaustion    */
-/* timer, engine 30 kf/s — the documented substitution, values cited.    */
+/* WalkBackward Q12(23.0f) (:465). W217-E2: IdleExhausted has NO engine  */
+/* constant — the live branch returns the exhaustion timer itself        */
+/* (player_control.c:469-477: health < Q12(30) -> Q12(40)-health, else   */
+/* Q12(exhaustionTimer>>12)); the row first becomes eligible at timer    */
+/* >= Q12(10) (:3268, boot 0 at :8212), so the stand-in holds the        */
+/* FIRST-ELIGIBLE value Q12(10.0f) — the floor of both live branches     */
+/* (the W148 matched-branch law; the old 'engine 30 kf/s' cited no       */
+/* decomp constant — 30 is the health threshold and the RunForward       */
+/* rate). NO corpus driver writes state 55 (the cutscene_anim_status    */
+/* census), so the stand-in is inert today.                              */
 /* W99 re-audit F3: RunForward's neutral is 30.0 (the :449-450 no-stick  */
 /* branch), not 32.0 (:441 is the stick-HELD branch) — corrected with    */
 /* the citation.                                                          */
@@ -720,7 +728,7 @@ static AnmInfo HARRY_BASE_ANIM_INFOS[156] = {   /* 56 base + 20 weapon-gap + 80 
     { anm_blend_linear, ANIM_STATUS(HA_Idle,                    false), 0, ANIM_STATUS(HA_Idle,                    true),  ANM_Q12(5.0f),  ANM_NO_VALUE, 503 },
     { anm_play_loop,    ANIM_STATUS(HA_Idle,                    true),  0, ANM_NO_VALUE,                                      ANM_Q12(10.0f), 503,         542 },
     { anm_blend_linear, ANIM_STATUS(HA_IdleExhausted,           false), 0, ANIM_STATUS(HA_IdleExhausted,           true),  ANM_Q12(5.0f),  ANM_NO_VALUE, 543 },
-    { anm_play_loop,    ANIM_STATUS(HA_IdleExhausted,           true),  1, ANM_NO_VALUE,                                      ANM_Q12(30.0f), 543,         567 },
+    { anm_play_loop,    ANIM_STATUS(HA_IdleExhausted,           true),  1, ANM_NO_VALUE,                                      ANM_Q12(10.0f), 543,         567 },
     /* W96->W135-A3: slots 56-75 = the WEAPON rows' table region — the
      * engine's GameFs_WeaponInfoUpdate copies the equipped weapon's 20
      * HARRY_WEAPON_ANIM_INFOS rows here at every weapon change
@@ -2460,7 +2468,7 @@ static void anm_bones_init_glb(const AnmChara *c, AnmBoneCoord *bc) {
 
 /* bone 0's rotation: Math_RotMatrixZxyNegGte — see the header note; the
  * engine's own verbatim ZxyNeg port (sh1x_rot_matrix_zxy_neg,
- * sh1_render.c:2764-2798) writes the same 9 slots; this TU is unity-included
+ * sh1_render.c:2880-2914) writes the same 9 slots; this TU is unity-included
  * AFTER sh1_render.c, so the definition is already in scope. */
 
 /* one instance's per-tick skin write: composes the bone worlds in the
