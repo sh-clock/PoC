@@ -130,6 +130,19 @@ void sh1_anm_npc_timer_c6(const char *charaName, int32_t c6Q12) {
     (void)charaName; (void)c6Q12;
 }
 void sh1_anm_timer_c6_clear(void) {}
+
+/* W218: the glass VISUAL-break family's module-global hold
+ * (sh1_glass_cutscene_hold — the #1146 merge added the walk consumer at
+ * sh1_dms.c:8698; the stub is the family's own documented form, the
+ * dms_dump/w161/w192/w198 harness law) */
+void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
+/* the rest of the #1146 glass family's walk-consumed surface — the
+ * dms_dump/w161/w192/w198 harness stub law, verbatim signatures */
+void sh1_glass_cutscene_break(int overlay, int breakIdx) {
+    (void)overlay; (void)breakIdx;
+}
+void sh1_glass_cutscene_reset(void) {}
+void sh1_glass_cutscene_dump_tick(int stall) { (void)stall; }
 /* W187: the hero's own anim clock (the harness does not include
  * sh1_anm.c; 0 = no staged player instance — the walk's documented
  * no-chara hold path, never the anim-clock advance) */

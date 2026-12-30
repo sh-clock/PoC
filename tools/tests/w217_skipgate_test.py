@@ -62,8 +62,14 @@ with tempfile.TemporaryDirectory() as td:
         print("  FAIL harness compile:", r.stderr[-500:])
         sys.exit(1)
     env = dict(os.environ, FOGPOC_CUTTRACE="1")
-    # tick 1113 = mid case-12 fade (the fade fires ~1110, 1.0 s = 30 ticks)
-    r = subprocess.run([exe, DMS, "1113", "3000"], capture_output=True,
+    # W218 re-derivation: tick 1140 = mid case-12 fade (the fade fires
+    # at the case-12 ENTRY ~1128, 1.0 s = 30 ticks, completes ~1158). The
+    # authored tick 1113 predated the W217 wave's timer law fixes
+    # (#1153-#1156) which shifted the SQSU step schedule forward ~18
+    # ticks — the walk is now MORE engine-accurate, so the scenario's
+    # fixed click tick tracks it (verified live: click@1140 -> no
+    # step-14 re-fire, 14->15 at 1161 riding the in-flight fade).
+    r = subprocess.run([exe, DMS, "1140", "3000"], capture_output=True,
                        text=True, env=env, timeout=600)
     out = r.stdout + r.stderr
     lines = out.splitlines()
@@ -77,16 +83,17 @@ with tempfile.TemporaryDirectory() as td:
              None)
     tick14 = int(re.search(r"STEP (\d+)", m).group(1)) if m else None
     check("B. the 14 -> 15 advance rides the IN-FLIGHT fade's completion "
-          "(~29 ticks after the 1113 skip; the pre-W217 re-fire advanced "
-          "~11 ticks after, at the fallback rate)",
-          tick14 is not None and 1140 <= tick14 <= 1145,
+          "(~21 ticks after the 1140 skip, at the fade's ~1158 end; the "
+          "pre-W217 re-fire advanced ~11 ticks after, at the fallback "
+          "rate)",
+          tick14 is not None and 1158 <= tick14 <= 1163,
           "STEP 14->15 at tick %s" % tick14)
 
-    click = any("CLICK 1113" in l for l in lines)
+    click = any("CLICK 1140" in l for l in lines)
     gate = any("the SKIP gate -> StateStepSet(0, 14)" in l and
                "raw sysStateSteps[0] = N form" in l for l in lines)
-    check("C. the scenario itself (the click at 1113 + the kind-2 gate "
-          "fired)", click and gate)
+    check("C. the scenario itself (the click at 1140 + the kind-2 gate "
+          "fired from case 12's fade window)", click and gate)
 
 print()
 if failures:
