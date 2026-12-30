@@ -20692,3 +20692,138 @@ the CDN, which was 502/409 this session); (5) the census's optional per-row
 MISSING_MSGS layer (SIP's 15/18-class shortfalls); (6) the render-side accuracy
 fronts (the census now proves the driver machine faithful — the remaining distance
 to true playback lives in the RENDER/SFX-spatialization/VFX-pixel dimensions).
+## SESSION W216 RECORD (2026-12-30, the AutomatedAuditAgent cron session, Job 582558) — THE RANDOMIZED 3-CHUNK SWEEP: THE RED W142 GATE REPAIR + THE MATH CITE WAVE + THE SLERP R170 TAIL + THE UFO COMMENT FAMILY (4 PoC PRs #1148-#1151) + THE JAVA ACCESSOR/WRITER/DOCS FAMILY (3 wallpaper PRs #379-#381)
+
+THE MANDATE (Job 582558): the sequential workflow — commandments + worklog tail + open-PR state
+first (PoC main fetched at 95549c6 v33.387 with 8 open PRs #1125/#1129-#1131/#1141-#1144 mapped
+as collision territory: sh1_sh1x_ot.c, sh1_billboard.c, sh1_camdat.c, sh1_dms.c and the clock
+gate EXCLUDED from the pool; wallpaper at 6cca705 with 0 open; lively checked — the C# twin
+carries no Java files, no Java-side PR needed), the RANDOMIZED chunk order (system urandom,
+seed 145eb7501187c21dfb0e8806959c2888, over a fresh 55-chunk pool: 40 engine TUs + 5 camtrack
+windows + 10 wallpaper-own files), three parallel zero-trust audit agents, an independent
+verification pass over every finding, one PR per verified issue-family, no false positives,
+verbatim cites in every PR, never force push.
+
+THE DRAW: [1] sh1_math.c -> [2] wallpaper:CamtrackJson.java -> [3] sh1_ufo.c -> [4] sh1_env.c
+-> [5] fog_poc.c -> [6] wallpaper:Sh1Native.java ... (the 55-chunk queue stands for the next
+session; the full ordered list lives in this session's artifacts).
+
+THE THREE ZERO-TRUST AGENTS + THE VERIFICATION PASS (19 findings reported: 3 code-bugs, 6
+doc-cites, 10 doc-claims; the independent pass confirmed 18, REJECTED 1, corrected 2 of the
+auditor's own suggested replacement texts, and found 2 new adjacent findings; 0 false
+positives shipped, 0 unverified claims shipped):
+- AUD-1 (sh1_math.c vs camtrack.html's JS + the three.js r170 module decoded from the
+  importmap base64): the 23 laws CLEAN (formula-for-formula + a 20k-pair differential, worst
+  1.75e-6, all float32-store class — the file contains no decomp-ported engine math, stated
+  explicitly) — the S2 of the sweep: the W142 gate math_quat_laws_test.py was RED at HEAD
+  (6 FAIL/31: one assertion demanded the PRE-W191 xyzw cosHalf the shipped r170-correct code
+  removed in #978; five anchors rotted by W191's +26 shift); 3 stale camtrack.html cites; the
+  W142 dead-zone boundary claim (~6.9e-4 is nextDown's image, NOT the rounding boundary —
+  the true midpoint is 2*acos(1-2^-25) = 4.88e-4, the noise-extended census 8.39e-4); the
+  W191 harness header's false immunity paragraph ("BIT-IDENTICAL on the entire float32 pool —
+  a 1e8 battery" vs the file's own T1c/T2a and the real 25,261/2,000,000 census); the
+  unadjudicated slerp lerp-tail normalize (the camtrack 1e-12 quat_norm vs r170's
+  this.normalize() — 0===l guard, reciprocal multiply).
+- AUD-2 (CamtrackJson.java vs sh1_json.c/camtrack.html/the ECMA-262 grammar): the
+  parser/writer core CLEAN (the number production traced case-by-case, the depth-64
+  off-by-one parity, the V45 duplicateKey line-by-line port, the stringify writer structure)
+  — the latent jint divergence (Java's saturating (int) cast vs the C jd2i INT_MIN-for-every-
+  non-fitting law; zero callers); the ES2019 lone-surrogate writer divergence (the raw emit
+  corrupts to '?' through a UTF-8 file where the reference editor's JSON.stringify escapes);
+  3 stale engine-parser cites (the W197 carry drift: json_number_valid :155-161 -> :180-201;
+  the fog_poc.c unity-shell cites -> sh1_json.c:204/:353-484; the (fog_poc.c) banner); 4
+  false doc claims (the "exactly the grammar" \u0000 exception; the stale pre-W120 64-byte
+  scanner rationale; the overbroad byte-compatibility claim; the lone-surrogate stringify
+  claim). VER-2 added ADJ-2 (CamtrackDoc.java:1515, the same js_toint32 :288 -> :443-452
+  drift the audit missed).
+- AUD-3 (sh1_ufo.c vs maps/map6_s01 + common/particles/ufo.c + rng.c + the five drivers):
+  the executable code bit-exact (the RNG kernel, the free-slot wrap, the spawn-field s16
+  truncations, the emitter tables, the full 5120-entry sine LUT byte-diff 0 differences, the
+  136/273 dt law, the MAP6_S01 ring, the per-overlay buffer counts 300/250/200/200/200, all
+  four prior UFO PRs #1088-#1091 verified present and exact, w149 F1-F5 ALL PASS) — 4
+  comment-precision findings, of which the verifier REJECTED F4 (the "green-lifted CLUT"
+  claim was the auditor's own BGR555 decoding error — every entry is R==G==B, the shipped
+  "grayscale ramp" comment is correct) and corrected two of the auditor's replacement texts
+  (143.97 -> 143.96; "each axis truncated" -> x/y wrap at s16 with vz keeping the FULL s32,
+  the packed Math_SetSVectorFastSum store's actual law).
+
+THE 7 PRs:
+1. **#1148 fix(test): the W142 quat gate rides the W191 w-first law** — the gate was RED at
+   HEAD (6 FAIL/31): the PORT-SOURCE demanded the pre-W191 `quat_dot64(a, b)` cosHalf while
+   the shipped code is the verbatim r170 w-first inline; ref_slerp's cosHalf also modeled the
+   pre-W191 order (measured: it diverged from the port on 25,261/2,000,000 battery pairs;
+   the w-first ref is bitwise-identical on all 2M). Fix: the PORT-SOURCE to the shipped form,
+   ref_slerp to the r170 law, the CITES re-anchored (167-199/79-96/:1019-1021 position-
+   independent/camtrack.html:9401+:9420), the prose labels re-pointed (:9039/:9463/:9465/
+   :9423-9424/:1224-1230). PROOF: RED 6/31 captured, GREEN ALL PASS 31/31; w191 gate ALL
+   PASS before and after.
+2. **#1149 docs(math): the W216 math-family cite wave** — 30 stale anchors re-pointed (the
+   +28 DOC_STRING growth that moved every camtrack.html function below ~7455 down by
+   exactly 28: cross3 :7467->:7495, dist3 :7463->:7491 x5, normSafe :7468->:7496, the 14
+   curve/lookAt sites in sh1_camera.c, the W142 dead-zone boundary claim corrected, the
+   sh1_vcam.c:2678 + camtrack_quat_parity.mjs:128 quat_from_basis cites, the w184 harness
+   x3, camera_roads.py, t2_camtrack_drivers_test.mjs) + the W191 harness immunity paragraph
+   replaced 1:1 with the true census (2,000,000 pairs, 25,261 diverge, max 5.5e-5) + the
+   gate's 2-hunk lockstep. EVERY file line-count neutral (numstat proven); gate 31/31 GREEN
+   on the branch; w191 ALL PASS; w184 harness 31/31.
+3. **#1150 fix(sh1_math): the slerp lerp-branch tail is r170's normalize() twin** — the
+   ledger held NO adjudication of the lerp-tail normalize choice; W191's own fidelity
+   standard argued restore: `double l = sqrt(quat_dot64(r, r)); 0 === l -> {0,0,0,1}`;
+   reciprocal multiply, cast once at the store — 36->36 lines, anchors held (quat_norm
+   79-96, quat_from_basis 167-199). Inert under the caller's ang > 1e-7 guard (the branch
+   never fires in the shipped domain). Lockstep: the gate's ref_slerp tail + a NEW twin pin
+   -> ALL PASS 32/32; the fixed ref matches the port bitwise on all 2,000,000 battery
+   pairs (the battery fires the lerp branch 27,025 times); w184 harness 31/31 (the real
+   cam_update_track consumer).
+4. **#1151 docs(ufo): three comment-precision fixes** — the truncated pentagon's real
+   angles {0, 71.98, 143.96, 215.95, 287.93} (819*360/4096 = 71.982421875, not "72.0
+   exactly"; exact 72 deg needs 819.2 units); the w149-F3 census ground truth (the static
+   rows are checked against the decomp SOURCE literals, not a recovered BIN — no test opens
+   MAP6_S01.BIN for the emitters); the offset SVECTOR's s16 wrap law (x/y TRUNCATED by the
+   packed Math_SetSVectorFastSum store, vz keeps the FULL s32 — the five cutscene domains
+   re-verified wrap-free via the stone-place trigger AABBs). w149: 73 PASS/6 FAIL with the
+   FAIL lists BYTE-IDENTICAL before/after (the 6 = the pre-existing asset-absent layers).
+   The REJECTED F4 documented in the PR body as the false-positive proof.
+5. **#379 fix(java): jint is the engine's true mirror** — the C jd2i INT_MIN law for every
+   non-fitting value (Java's saturating cast: NaN->0, +inf->MAX); the exact comparison
+   chain `!(d > -2147483649.0 && d < 2147483648.0)`; latent (zero callers); 13-point runtime
+   battery ALL PASS; the editor-parity ToInt32 already lives in its own two dedicated
+   places (Sh1Camdat/CamtrackDoc jsToInt32) — a third under the engine's jint name would
+   add confusion.
+6. **#380 fix(java): the JSON writer escapes lone surrogates** — the ES2019 well-formed
+   stringify law (the reference editor's export is native JSON.stringify); valid pairs raw,
+   lone units escaped; the raw emit corrupted to '?' (bytes [0x3F], runtime-proven) where
+   the editor preserves the name. 11-case pairing-edge battery + Node v24 cross-check:
+   byte-identical to JSON.stringify; VER-2's whole-shipped-camdat byte-identity (the change
+   is inert for real camdats).
+7. **#381 docs(java): the CamtrackJson cite/claim wave** — the 3 engine-parser cites
+   re-pointed (the W197 carry drift; fog_poc.c is the unity shell — the cites were stale on
+   the file's arrival day, the W146 re-point fixed only the header), the 2 js_toint32 cites
+   (+ VER-2's new CamtrackDoc.java:1515), the \u0000 grammar exception, the stale pre-W120
+   64-byte scanner rationale (in the javadoc AND the test's comment twin), the byte-compat
+   caveat scoping. All comment-only; every new target opened.
+
+THE HONEST REMAINS (the next wave's verified queue): (1) the same-cohort UNVERIFIED camtrack
+cites — sh1_camera.c:76 (7755-7775), :481-483 (:7985 + the second :9285), :588 (8574-8575),
+:854 (8119), :856 (8685-8686), :860 (8120-8122), :909 (8213), :912 (8578) + the full
+camtrack.html:NNNN sweep of sh1_vcam.c/sh1_playback_selfview.c below the growth (each needs
+the open-and-verify treatment; the recipe: pre-growth cites below ~7455 are all suspect,
+every checked one so far was exactly +28); (2) the REVERSE C->Java stale cites (sh1_json.c
+:108/:315 cite CamtrackJson.java :280-1/:288-346, now :388-389/:396-458) — PoC-first + twin
+carry, and the final Java line numbers must be taken AFTER #379/#380/#381 merge (they shift
+the file); (3) the twin carries for the 4 shared TUs (sh1_math.c, sh1_camera.c, sh1_vcam.c,
+sh1_ufo.c) once #1148-#1151 merge (the md5 law); (4) the W216 draw's remaining queue
+(sh1_env.c, fog_poc.c, ...).
+
+THE PROCESS: the PR stack order #1148 -> #1149 -> #1150 documented on each PR (the gate
+re-anchor must precede the source re-points; the cite-wave lockstep keeps the gate 31/31;
+the slerp PR carries the new twin pin to 32/32). No force push anywhere; every branch cut
+from a fresh origin/main fetch; every PR number pinned from the API response. The sandbox's
+JDK is JRE-only (no javac) — the Java fixes verified via the source-file launcher running
+the exact patched method texts + Node v24 cross-checks, the JUnit suite desk-checked in full.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; ENGLISH ONLY.**

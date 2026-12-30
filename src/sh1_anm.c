@@ -3509,6 +3509,39 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         s_npcCullEnabled = (e && e[0] == '0' && !e[1]) ? 0 : 1;
     }
     int32_t cullPlayerQ12[3] = { 0, 0, 0 };
+    /* W218: THE PLAYER TRS PRE-PASS — the engine's own frame order. The
+     * driver's DMS actor feed (Dms_CharacterTransformGet into
+     * PLAYER_CHARA().position) runs inside updateWorldObjects
+     * (game_sys_states.c:136), BEFORE Player_Update (:161) and
+     * Game_NpcUpdate (:183) — so the engine's cull ALWAYS sees the
+     * CURRENT frame's HERO position. The port's old snapshot read the
+     * player instance's posQ12 BEFORE this tick's DMS feed (the first
+     * tick after the arm: still the boot (0,0,0) — the MonsterIncubator
+     * measured d2=29334 m^2 against the ORIGIN while the real HERO-MAR
+     * distance is 5.3 m, UNLOADED on tick 1, and despawned is permanent:
+     * the god was dead for the whole LAST5 finale). The pre-pass feeds
+     * the player instance's TRS FIRST (the same read the loop's own feed
+     * does for it — idempotent when the loop feeds it again), so the
+     * cull consults the same fresh position the engine does. */
+    if (s_npcCullEnabled && cut) {
+        for (int i = 0; i < g_anmInstCount; i++) {
+            AnmCharaInst *pi = &g_anmInsts[i];
+            if (!pi->c || !pi->c->isPlayer || pi->despawned) continue;
+            if (pi->dmsIdx < 0) break;
+            int32_t pos[3], rot[3];
+            dms_character_transform_get_by_idx(pos, rot, pi->dmsIdx,
+                                               cut->timerQ12, &cut->dms);
+            if (cut->timerQ12 >= 0)
+            for (int k = 0; k < 3; k++) {
+                pi->posQ12[k] = pos[k];
+                pi->rotQ312[k] = rot[k];
+            }
+            pi->posQ12[0] += sh1_dms_actor_shift_x(cut);
+            pi->rotQ312[1] = (pi->rotQ312[1] +
+                               sh1_dms_actor_rot_y_add(cut)) & 0xFFF;
+            break;
+        }
+    }
     int haveCullPlayer = s_npcCullEnabled &&
                          sh1_anm_player_pos(cullPlayerQ12, NULL);
     int cullLowVisInterior = 0;

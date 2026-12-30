@@ -10,7 +10,7 @@
 /*                                                                      */
 /* — a different float64 SUM from dot()'s xyzw order (dot():            */
 /* x*v.x + y*v.y + z*v.z + w*v.w — which quat_dot64 correctly models   */
-/* for dot()/the camtrack norm law, camtrack.html:9328-9329). The      */
+/* for dot()/the camtrack norm law, camtrack.html:9423-9424). The      */
 /* pre-W191 quat_slerp used the xyzw dot for cosHalfTheta, diverging   */
 /* from the law the file's own W142 comment quotes; W191 inlines the   */
 /* w-first order at the call site.                                      */
@@ -20,14 +20,14 @@
 /* -1.0653512150927406e-04, 0.9999999703895297) gives xyzw -> exactly   */
 /* 1.0, w-first -> the next double below.                               */
 /*                                                                      */
-/* THE FLOAT32 POOL IS IMMUNE (the no-behavior-change proof): Quat      */
-/* stores float32, and widening float32 terms to double makes every    */
-/* partial sum in BOTH orders exact (the term magnitudes sit far from  */
-/* the double rounding edge), so the two orders are BIT-IDENTICAL on   */
-/* the entire float32 pool — a 1e8-sample battery below asserts it.   */
-/* The fix is therefore a verbatim-fidelity restoration with ZERO      */
-/* observable behavior change (the caller domain's ang > 1e-7 guard —   */
-/* the W139 law — is doubly safe).                                      */
+/* THE FLOAT32 DIVERGENCE CLASS (the real census, not immunity):       */
+/* widening float32 terms to double makes every PRODUCT exact, but    */
+/* the partial SUMS still round when the products span more than 53    */
+/* bits, so the two orders DIFFER on a thin float32 class — the        */
+/* 2,000,000-pair battery below censuses it (25,261 pairs diverge,     */
+/* max component diff 5.5e-5; T1c's pair is one). The fix is a         */
+/* verbatim-fidelity restoration confined to that sub-visual class;    */
+/* the caller's ang > 1e-7 guard keeps it unobservable (the W139 law). */
 /*                                                                      */
 /* Build: cc -O2 -std=c99 -Wall -Wextra -Wno-unused-function -o /tmp/w191m
  *          tools/tests/w191_math_slerp_dot_harness.c -lm              */
