@@ -890,7 +890,8 @@ extern void sh1_anm_npc_set_visible(const char *charaName, int set);
  * runs, then the same tick's func_8005E89C advances the family,
  * game_sys_states.c:110-130); sh1_blood_emitter_follow feeds the live
  * emitter target (the engine re-reads the claimed NPC's position every
- * tick, env_effects.c:526-534). */
+ * tick — the per-tick RightHand bone-matrix recompute inside the
+ * (6.0, 8.0) window, map6_s04_2.c:3885-3892). */
 extern void sh1_blood_cutscene_splash(int32_t px, int32_t py, int32_t pz,
                                        int size, int type, int charaId,
                                        int charaNpcIdx,
@@ -8986,7 +8987,8 @@ static void sem_blood_group(Sh1DmsPlayer *p, int step) {
  * Q12(0.1)-1); }, map7_s03_3.c:6457-6468 — one Rng_Rand16 draw before
  * the fire, map7_s03_3.c:6461). The emitter-follow target rides the
  * same per-tick pass (the engine re-reads the claimed NPC's position
- * every tick, env_effects.c:526-534) — only rows whose size claims a
+ * every tick — the map6_s04_2.c:3885-3892 RightHand recompute) —
+ * only rows whose size claims a
  * slot (arg2 != 8, func_8005F6B0 :877-904; LAST3's size 8 claims none). */
 static void sem_blood_tick(Sh1DmsPlayer *p, int step, double dt) {
     const int fn = p->semFnIdx;
@@ -10915,18 +10917,30 @@ static void sem_end(Sh1DmsPlayer *p) {
     LOG_INFO("[cutscene] driver walk: the DEFAULT clause — the cutscene "
            "END (step %d)\n", p->semStep);
     /* W135-A1 (PRIMARY FIX): THE END CLAUSE'S UNFREEZE VARIANT is OPEN's
-     * OWN law, NOT a general one — the decomp census (grep `if (skip)`
-     * over every driver's default clause): EXACTLY ONE driver steers its
-     * default clause by the skip bool, map0_s00_2.c:199-215
-     * (MapEvent_CutsceneOpening): `if (skip) { Player_ControlUnfreeze
-     * (true); SysWork_StateSetNext(Gameplay); if (Screen_IsFadeFinished
-     * ()) Event_ScreenFadeCmd(Start, false, 0, Q12(0), false); } else
-     * { Player_ControlUnfreeze(false); SysWork_StateSetNext(Gameplay);
-     * }`. EVERY other gated driver's default clause is the plain END
-     * (NURSE1 map7_s01_2.c: `SysWork_StateSetNext(Gameplay);
-     * Savegame_EventFlagSet(EventFlag_482); Chara_ModelCharaIdClear
-     * (&NPC_CHARA(0), 0, 0); Chara_ProcessLoads(); SD_Call(19);` — no
-     * unfreeze at all). The OPEN walk's own sub-machine prints its own
+     * OWN direct form, NOT a general one — but the W135 census (a
+     * literal `if (skip)` grep) UNDERCOUNTED: skip-derived bools steer
+     * END-side effects in at least FOUR more places a literal grep
+     * misses (W217-C4, every site opened):
+     *   - map1_s02.c:342-367 (func_800DA384 default): `if (isSkipped)`
+     *     warps the player (vx = Q12(-18.18f)) + Unfreeze(true) vs the
+     *     plain exit;
+     *   - map1_s01.c:978-1001 (func_800D87C0 default): the skip gate's
+     *     D_800DD598=1 suppresses Player_WeaponAttackRestore();
+     *   - map6_s02_2.c:341: `if (!hasSkippedEarly) { func_8003D01C();
+     *     Player_WeaponAttackRestore(); }` (a case-body gate);
+     *   - map1_s02.c:888-891: `if (!D_800E1FD8) { Player_WeaponAttack
+     *     Restore(); }` (a case-body gate).
+     * OPEN's own default (map0_s00_2.c:199-215, MapEvent_Cutscene
+     * Opening) remains the only DIRECT `if (skip)` steering: `if (skip)
+     * { Player_ControlUnfreeze(true); SysWork_StateSetNext(Gameplay);
+     * if (Screen_IsFadeFinished()) Event_ScreenFadeCmd(Start, false, 0,
+     * Q12(0), false); } else { Player_ControlUnfreeze(false);
+     * SysWork_StateSetNext(Gameplay); }`. The plain-END census claim
+     * holds for the UNFREEZE surface only (NURSE1 map7_s01_2.c's
+     * default carries no unfreeze); the WEAPON-RESTORE surface is
+     * skip-steered in the four sites above — this print fires it
+     * unconditionally (the weapon surface is the W135-A3 lane; the
+     * honest print). The OPEN walk's own sub-machine prints its own
      * variant line (sh1_dms_player_step); this generic sem_end prints
      * the engine's default-clause form WITHOUT the skip steering — the
      * print below is the every-driver truth (the plain SetNext), and
@@ -11055,7 +11069,7 @@ int sh1_dms_esplit_arm(Sh1DmsPlayer *p, int eventParam,
  * (the switch reads sysStateSteps[0] AFTER the write — the engine
  * never re-enters the pre-switch block within one tick).
  * THE CLICK SOURCE — the engine's Pad_ButtonClickedBind(skip) =
- * Pad_ButtonClicked(Pad_BindingGet(skip)) (joy.h:162-166): the
+ * Pad_ButtonClicked(Pad_BindingGet(skip)) (joy.h:195-196): the
  * controller-0 CLICKED (edge, debounced) button flags against the
  * skip binding — ControllerFlag_Start in all three default controller
  * configs (settings_reset.c:46/:62/:78 — the START button). The port
@@ -12062,8 +12076,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * fire at > Q12(0.3), -= Q12(0.2), -= Rng(0, Q12(0.1)-1),
          * map7_s03_3.c:6457-6468) re-fires on its own clock. The live
          * emitter-follow target rides the same pass (the engine
-         * re-reads the claimed NPC's position every tick,
-         * env_effects.c:526-534). */
+         * re-reads the claimed NPC's position every tick — the
+         * per-tick bone-matrix recompute inside the (6.0, 8.0) window,
+         * map6_s04_2.c:3885-3892: Vw_CoordHierarchyMatrixCompute(
+         * &playerBoneCoords[HarryBone_RightHand], ...) each tick). */
         sem_blood_tick(p, step, dt);
 
         /* (b1.45b) W208 (glass-crash): THE PER-TICK SFX COOLDOWN — the
@@ -12503,7 +12519,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * the case's own — the walk had NO advance at 8 and the timer
          * row at the step defeated the rowless fallback: the cutscene
          * stalled forever); UFO5 case 10, map6_s02_2.c:514-521 — the
-         * accrual rides the post-switch block :196-200 (steps 10/12/13)
+         * accrual rides the post-switch block map6_s02_2.c:572-576
+         * (steps 10/12/13)
          * and the flags-FALSE default takes the flag469-else branch to
          * 11 after the 8.0 s hold. The accrual runs in the engine's raw
          * Q12 dt (the same DMS_DT_Q12 law the waits run), the test is
@@ -13712,8 +13729,9 @@ static void sh1_dms_player_apply(const Sh1DmsPlayer *p, CamOverrideFixed *ovr) {
         : 53.1301f;
 }
 
-/* ---- the CSV audit (the design doc §6 "--dump audit ... mirroring the
- * engine's --cam-dump practice") — one row per (playback frame x actor):
+/* ---- the CSV audit (the W80-era design doc's --dump audit spec — the
+ * column set below, not the current CUTSCENE_LOADER_DESIGN.md §6; the
+ * dump itself did not drift) — one row per (playback frame x actor):
  * frame, playback t, the DMS camera sample, then the actor's TRS. Engine
  * frame throughout (Y-down); rotations in Q3.12 degrees. */
 static int sh1_dms_dump_csv(const Sh1Dms *d, const char *path) {
@@ -13800,7 +13818,7 @@ static int sh1_dms_dump_csv(const Sh1Dms *d, const char *path) {
  *  point, both in the ENGINE frame (Q19.12 m, y-down; rotations Q3.12).
  *  Returns bit0 = "LIGH" present, bit1 = "L_INT" present (either absent ->
  *  that output block is zeroed, the driver-visible "name doesn't exist"
- *  zero state of Dms_CharacterTransformGet, dms.c:66-69). */
+ *  zero state of Dms_CharacterTransformGet, dms.c:62-63). */
 int sh1_dms_light_sample(const Sh1DmsPlayer *p, int32_t posQ12[3],
                          int32_t rotQ12[3], int32_t intQ12[3])
 {
