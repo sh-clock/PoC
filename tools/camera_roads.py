@@ -62,7 +62,7 @@ raster height and the vertical FOV = 2*atan(112/224) = 2*atan(0.5) =
 53.130102...° in every mode — the game's own half-fov math is
 ratan2(gsScreenHeight/2, geom_screen_dist) (vc_main.c:1823) = atan(112/224).
 The PoC fovDeg is a three.js-style VERTICAL fov (fog_poc mat4_perspective,
-sh1_math.c:210) on the same 320x224 raster (sh1_main.c:2172 — the default
+sh1_math.c:239) on the same 320x224 raster (sh1_main.c:2172 — the default
 w=320/h=224), so the game-exact spec is fovDeg 53.1301.
 
 W155 log law: this tool's ENTIRE stdout (the '# ...' comment headers +

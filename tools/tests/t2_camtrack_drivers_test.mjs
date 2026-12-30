@@ -143,7 +143,7 @@ const D = factory();
 fs.writeFileSync(path.join(REF, 't2_extracted_block.js'), block);
 
 /* ---- 2. the mini GLB reader (mirrors fog_poc.c glb_walk_node) --------- */
-function mat4Mul(a, b) {  /* column-major a*b (src/sh1_math.c:30 mat4_mul) */
+function mat4Mul(a, b) {  /* column-major a*b (src/sh1_math.c:41 mat4_mul) */
   const r = new Float64Array(16);
   for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) {
     let s = 0;
