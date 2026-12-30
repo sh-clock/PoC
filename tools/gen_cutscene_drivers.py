@@ -8,7 +8,7 @@ sh1_dms.c's generic table driver (sh1_dms_player_step).
 
 The collapse law: consecutive rows with identical (from, rate, cap) are the
 SAME timer law across consecutive state steps (CAFE steps 7/8 both carry
-(0, 7.8, 26) — step 6 is the (0, 7.8, 5) row, map0_s01_events.c:200-203)
+(0, 7.8, 26) — step 6 is the (0, 7.8, 5) row, map0_s01_events.c:207-209)
 — one row suffices; the engine walks those steps' other effects
 (messages/waits) without changing the timer law.
 
