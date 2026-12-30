@@ -20987,3 +20987,70 @@ SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FOR
 OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
 OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER
 PR; ENGLISH ONLY.
+
+## SESSION W219 RECORD (2026-12-30, the AutomatedCodeAuditor cron session, Job 587966) — THE RANDOMIZED SWEEP: THE CAMTRACK RE-SYNC + THE CC11 EXPRESSION LAW (5 PRs across 4 repos) + THE SUPERSEDED-W208 RECOVERY
+
+THE MANDATE: the sequential workflow — commandments + worklog + PRs first (the sandbox recycled
+mid-W208; the recovery found the concurrent W212 had landed the arrows boundary fix and W218 the
+twin carries — both superseding my in-flight work, correctly NOT re-shipped), the randomized chunk
+order (drawn: camtrack delta → sh1_bgm.c audio → the rest), the parallel zero-trust audit + the
+fix-verification agents, one PR per issue, no false positives, decomp cites, never force push.
+
+THE WAVE (all merged):
+1. **tools #5 — THE CAMTRACK RE-SYNC to PoC a48d0e5b (v1.4.19)**: the deployed editor was 9 law
+   families behind (the ADSR envelope law #1104, the one-shot drain tail, the voice-rate law, the
+   fire cursor -Infinity, the SPU-rate floor, the int64 mag sum, the near-plane law, 2 cite
+   refreshes — 831+/108-). Byte-copy (md5-proven unmodified); the delta's own gates run against
+   the DEPLOYED copy (adsr 68/0, oneshot-tail 28/0, rate 32/0) + the standing battery + the
+   glbc-corpus fixtures staged (audio_audit 33/33); t7's 2 failures CONTROL-PROVEN identical on
+   PoC's own copy (the corpus-vintage gate staleness, not the deployed copy's regression).
+2. **PoC #1166 — THE CC11 EXPRESSION LAW (the randomized sh1_bgm.c audit's find)**: the engine
+   multiplies express_5 into EVERY channel's key-on volume product (smf_io.c:310) + the vol_flag
+   re-volume of the HELD voices (:1783-1793; key_off clears stat_16 :1245 — release tails keep
+   their pre-CC11 volume); the W137 "out of scope this wave" deferral was audibly wrong — ALL 40
+   KDTs carry CC11 rows (B.KDT 652/636 mid-song; B2 461/452; Z3 5/3; the rest head-latch 20..127),
+   every shipped song played at FULL volume where the engine swells/fades. The fix: the parse
+   (RAW — the engine latches c2 unmasked), g_bgmExpress[16] (seeded 127 at every cc7 site + the
+   state save/restore), the key-on product (MANAGED channels included — a separate product term
+   the layer never writes), the held-voice re-volume (the stat_16 mirror; the recompute from
+   gainBase, never compounding). **The W219-V verification agent caught the first draft's superset
+   walk (re-voluming release tails — 55% of touches on B.KDT) and two wrong census numbers — the
+   fix landed with the held gate + the corrected numbers.** Gates: bgm_express_test ALL PASS (the
+   NEW harness, 7 laws incl. the raw-200 latch + the two-CC11 non-compounding pin + the release-
+   tail law) + the standing battery (layer/songchange/updatetrack/sfx 63/63/spu 44/44/cc7 22/0);
+   bgm_crossfade's NURSE1 E2E CONTROL-PROVEN pre-existing.
+3. **PoC #1167 — THE CAMTRACK JS MIRROR (v1.4.20)**: the same law in the reference editor's
+   player (the parse/tracker/bake/held re-volume + the bgmState observables). Gates:
+   camtrack_bgm_express_gate 21/0 (NEW), the cc7 gate's bake leg refreshed, the audio audit's
+   legacy leg RE-PINNED (the OPEN block is the 652-row carrier itself — the legacy form plays at
+   rawGain*express/127 now: the LAYER law alone is absent) 33/33.
+4. **tools #6 — the deployed editor re-sync to 71ceccf8 (v1.4.20)**: the byte-copy + the wave's
+   gates against the DEPLOYED copy.
+5. **wallpaper #383 + lively #83 — THE TWIN CARRIES + THE JAVA MIRROR**: sh1_bgm.c byte-carried
+   (md5-identical) + the wallpaper's JNI double[8] + the Java mirror (BgmEvent.express, the
+   tracker, the bake, the CC11 branch re-baking the live notes from BgmNote.gains[] — the
+   gainBase law; song.live IS the held set under the noteOff's documented immediate stop).
+   Proofs: android_host_compile ALL 4 GATES PASS (wallpaper), both lively builds + the render
+   BYTE-IDENTICAL to PoC's own build.
+
+THE AUDIT'S LEDGERED FOLLOWS (the W219-V agent's finds, outside the delta — the next queue):
+- **pvol_10 (the ProgAtr mvol — 110/143/95 on B/T2/Z3.VAB) is unmapped by any gain term** — a real
+  product gap in the same smf_io.c:310 family (a per-PROGRAM factor the ripper carries in the
+  VAB's program attributes).
+- The per-mix layer factor applies to release tails on managed channels (the engine's layer CC7
+  route is the same held-only vol_flag walk — the same superset class, pre-existing since W109).
+- The wallpaper Java player's key-off is an immediate stop (the W111 release tail + the ADSR
+  envelope never crossed the JNI — the audit's C1; the express law DID cross via the event array,
+  the ADSR pair would need the voice-getter extended to 6-tuple).
+- 5 stale cites in sh1_bgm.c (song_control.c:68-82, sd_call.c:757-764, smf_io.c:818-879,
+  bgm_update.c:119-352, the self-cite 1670-1681) — the cite-refresh class.
+- The A2/A3/C3 latent class: the NaturalOff path (inaudible on the corpus, peak 7/24 slots), the
+  4/30s crossfade hold (the open PR #1130 fixes it — the owner's held queue), sh1_bgm_vol_set
+  dead.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ACCURACY
+OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE
+OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE LANDED; PIN THE PR NUMBER
+FROM THE API RESPONSE; ONE BRANCH PER PR; THE VERIFICATION AGENT CATCHES THE FIRST DRAFT — ALWAYS
+RUN ONE; ENGLISH ONLY.**
