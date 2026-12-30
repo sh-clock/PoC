@@ -839,6 +839,32 @@ static int camdat_load(Camdat *cd, const char *path, const char *glbName) {
                  * gate; the stored value is unchanged (the travel's own
                  * >0 test re-applies it below) */
                 if (lineSpeed > 0.0) ltPresent = 1;
+                /* v49-audit (A2-6 completion, task 2-A): the travel's eval
+                 * floor belongs in the DOUBLE domain, BEFORE the jd2f
+                 * demotion. The twin keeps a sub-float speed verbatim
+                 * (sanitizeLight: finite && > 0, NO floor —
+                 * camtrack.html:8521-8522), arms the travel on
+                 * `+l.speedMS > 0` (lightWorldPos, camtrack.html:17882)
+                 * and only THEN floors the denominator —
+                 * dur = len / Math.max(1e-6, +l.speedMS)
+                 * (camtrack.html:17888) — so a legal JSON double like
+                 * 1e-300 arms a GLACIALLY-CRAWLING line there. The C
+                 * demoted it to exactly +0.0f (jd2f's in-range cast:
+                 * 1e-300 is below half the smallest denormal), and the
+                 * float-domain `> 0.0f` gates then killed the line —
+                 * the auto-detect gate below (the lightLineSpeedMS test)
+                 * and the consumer's own test (sh1_env.c:972) — leaving
+                 * the A2-6 float floor (sh1_env.c:976-977) UNREACHABLE
+                 * for +0.0f: a static light at the authored pos where
+                 * the twin crawls. Apply the twin's own floor HERE, in
+                 * the domain the twin applies it: every speed in
+                 * (0,1e-6] then evaluates dur = len/1e-6 on both sides;
+                 * the presence semantics above (the double-domain test,
+                 * before this line) are untouched, normal speeds > 1e-6
+                 * pass through unchanged, and the "stored value is
+                 * unchanged" note above is amended for exactly this
+                 * (0,1e-6] class. */
+                if (lineSpeed > 0.0 && lineSpeed < 1e-6) lineSpeed = 1e-6;
                 cd->lightLineSpeedMS = jd2f(lineSpeed);
                 if (hasStart) {
                     cd->lightLineStart[0] = jd2f(jat(lst, 0)->num);
