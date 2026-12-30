@@ -3618,12 +3618,13 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                         double xd = jnum(rv, "x", 0.0);
                         double yd = jnum(rv, "y", 0.0);
                         double zd = jnum(rv, "z", 0.0);
-                        cand.xQ12 = (int32_t)(xd >= 0 ? xd * 4096.0 + 0.5
-                                                    : xd * 4096.0 - 0.5);
-                        cand.yQ12 = (int32_t)(yd >= 0 ? yd * 4096.0 + 0.5
-                                                    : yd * 4096.0 - 0.5);
-                        cand.zQ12 = (int32_t)(zd >= 0 ? zd * 4096.0 + 0.5
-                                                    : zd * 4096.0 - 0.5);
+                        /* W217-F1: the Q12 compile truncates toward zero
+                         * (TO_FIXED, fixed_point.h:30-31) — the same law
+                         * as the generator's q12(); the old round-half-
+                         * away shifted every fractional pool coord +1. */
+                        cand.xQ12 = (int32_t)(xd * 4096.0);
+                        cand.yQ12 = (int32_t)(yd * 4096.0);
+                        cand.zQ12 = (int32_t)(zd * 4096.0);
                         cand.radius = jint(rv, "radius", 0);
                         cand.colorArg = jint(rv, "colorArg", 0);
                         cand.growthArg = jint(rv, "growthArg", 0);
