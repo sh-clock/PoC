@@ -1808,9 +1808,9 @@ def emit_w2a(out, tab, files, anim):
                                                    "posMode", "repeat"]))]
         rows["bloodPools"] = [
             {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
-             "xQ12": int(round(r.get("x", 0.0) * 4096.0)),
-             "yQ12": int(round(r.get("y", 0.0) * 4096.0)),
-             "zQ12": int(round(r.get("z", 0.0) * 4096.0)),
+             "xQ12": q12(r.get("x", 0.0)),
+             "yQ12": q12(r.get("y", 0.0)),
+             "zQ12": q12(r.get("z", 0.0)),
              "radius": r.get("radius", 0),
              "colorArg": r.get("colorArg", 0),
              "growthArg": r.get("growthArg", 0)}
