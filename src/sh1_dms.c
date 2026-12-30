@@ -2303,11 +2303,13 @@ static int sem_guard_class(const char *g) {
 static int sem_guard_hold(const char *g) {
     /* W156-D: the counter threshold as raw Q12 (0 = not a counter row) —
      * the first `> Q12(x)` in the guard text; the generator's
-     * counterhold() twin (round(float(x) * 4096)). */
+     * counterhold() twin — W217-F4: the plain truncating cast (the W183
+     * law, TO_FIXED fixed_point.h:30-31), the old +0.5 shifted
+     * fractional guards +1 (dormant: every corpus guard is an integer). */
     if (!g) return 0;
     const char *c = strstr(g, "> Q12(");
     if (!c) return 0;
-    return (int)(atof(c + 6) * 4096.0 + 0.5);
+    return (int)(atof(c + 6) * 4096.0);
 }
 
 /* the loader: the room GLB's cutscenes.<NAME>.driver -> the player's GLB
@@ -2791,7 +2793,7 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     else if (!strcmp(cmdS, "ScreenFadeCmd_Auto")) cmd = 2;
                     int ftype = jint(fv, "fadeType", 0);
                     int32_t tsQ = (int32_t)jint(fv, "fadeTimestepQ12",
-                                                (int)(ts * 4096.0 + 0.5));
+                                                (int)(ts * 4096.0));
                     /* W128-C: the TIMER-GUARDED FADE (see the struct's
                      * note) */
                     int32_t tg = (int32_t)jint(fv, "timerGuardQ12", -1);

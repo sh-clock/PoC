@@ -7,9 +7,10 @@ Emits src/sh1_dms_dr_tab.h: a flat, name-keyed table of collapsed
 sh1_dms.c's generic table driver (sh1_dms_player_step).
 
 The collapse law: consecutive rows with identical (from, rate, cap) are the
-SAME timer law across consecutive state steps (CAFE steps 6/7/8 all carry
-(0, 7.8, 26)) — one row suffices; the engine walks those steps' other
-effects (messages/waits) without changing the timer law.
+SAME timer law across consecutive state steps (CAFE steps 7/8 both carry
+(0, 7.8, 26) — step 6 is the (0, 7.8, 5) row, map0_s01_events.c:200-203)
+— one row suffices; the engine walks those steps' other effects
+(messages/waits) without changing the timer law.
 
 The playback law (the engine's own, Event_CutsceneTimerAdvance +
 the inline MIN/add idioms):
@@ -1350,7 +1351,10 @@ def emit_w2a(out, tab, files, anim):
             if not g:
                 return 0
             m = re.search(r">\s*Q12\(([0-9.]+)f?\)", g)
-            return int(round(float(m.group(1)) * 4096.0)) if m else 0
+            # W217-F4: the W183 truncation law (TO_FIXED, fixed_point.h:
+            # 30-31) — the round() fallback shifted fractional guards +1
+            # (dormant today: every corpus guard is integer-valued)
+            return int(float(m.group(1)) * 4096.0) if m else 0
         # W135-A4: the timerSets rows carry the guard class too — the
         # guarded g_Cutscene_Timer writes fire under the same branch law
         # the dmsLoads rows ride (AMUSE2 case 43's NO_VALUE + the
@@ -1924,8 +1928,8 @@ def emit_w2a(out, tab, files, anim):
                          (r.get("fadeTimestepF") or 0.0),
                          (int(r["fadeTimestepQ12"])
                           if r.get("fadeTimestepQ12") is not None
-                          else int(round((r.get("fadeTimestepF")
-                                          or 0.0) * 4096))),
+                          else int((r.get("fadeTimestepF")
+                                    or 0.0) * 4096)),   # W217-F4: trunc
                          (r.get("timerGuardQ12")
                           if r.get("timerGuardQ12") is not None else -1)))
     emit_rows("Sh1SemCStepRow", "k_semCStepInc",
@@ -2016,12 +2020,14 @@ def emit_w2a(out, tab, files, anim):
               '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
+                         # W217-F4: the float fallbacks truncate (the
+                         # W183 law); dormant — every row carries xQ12
                          (r["xQ12"] if r.get("xQ12") is not None
-                          else int(round((r.get("x") or 0.0) * 4096.0))),
+                          else int((r.get("x") or 0.0) * 4096.0)),
                          (r["yQ12"] if r.get("yQ12") is not None
-                          else int(round((r.get("y") or 0.0) * 4096.0))),
+                          else int((r.get("y") or 0.0) * 4096.0)),
                          (r["zQ12"] if r.get("zQ12") is not None
-                          else int(round((r.get("z") or 0.0) * 4096.0))),
+                          else int((r.get("z") or 0.0) * 4096.0)),
                          r.get("volQ8") or 0,
                          sfxflag_mask(r.get("flags")),
                          r.get("intervalQ12") or 0,
