@@ -144,7 +144,8 @@ static Quat ref_norm(Quat q) {                 /* camtrack quatNorm */
 /* three.js r170 slerp in double, cast once at the final store (the
  * port's own store points) — the parity reference for the main path.
  * W215: cosHalf is the W-FIRST inlined accumulate (r170 slerp's own
- * law — the pre-W191 xyzw ref_dot64 order was not). */
+ * law — the pre-W191 xyzw ref_dot64 order was not); the lerp tail is
+ * r170's normalize() twin, same as the port. */
 static Quat ref_slerp(Quat a, Quat b, float t) {
     if (t <= 0.0f) return a;
     if (t >= 1.0f) return b;
@@ -158,7 +159,12 @@ static Quat ref_slerp(Quat a, Quat b, float t) {
         float s = 1.0f - t;
         Quat r = { s * a.x + t * target.x, s * a.y + t * target.y,
                    s * a.z + t * target.z, s * a.w + t * target.w };
-        return ref_norm(r);
+        double l = sqrt(ref_dot64(r, r));
+        if (l == 0.0) { r.x = r.y = r.z = 0.0f; r.w = 1.0f; return r; }
+        double inv = 1.0 / l;
+        r.x = (float)(r.x * inv); r.y = (float)(r.y * inv);
+        r.z = (float)(r.z * inv); r.w = (float)(r.w * inv);
+        return r;
     }
     double sinHalf = sqrt(sqrSinHalf);
     double halfTheta = atan2(sinHalf, cosHalf);
@@ -555,6 +561,15 @@ def main():
     fails += gate("the slerp lerp-branch threshold is the Number.EPSILON "
                   "literal (V46 O1-a, unchanged)",
                   "2.2204460492503131e-16" in code)
+    fails += gate("the slerp lerp-branch tail is r170's normalize() twin "
+                  "(W215: the dot-order length, 0 === l -> {0,0,0,1}, the "
+                  "reciprocal multiply — quat_norm is out of the branch)",
+                  "double l = sqrt(quat_dot64(r, r));" in code and
+                  "if (l == 0.0) { r.x = r.y = r.z = 0.0f; r.w = 1.0f; "
+                  "return r; }" in code and
+                  "double inv = 1.0 / l;" in code and
+                  "(float)(r.x * inv)" in code and
+                  "return quat_norm(r);" not in code)
     fails += gate("the t<=0 / t>=1 early returns are verbatim",
                   "if (t <= 0.0f) return a;" in code and
                   "if (t >= 1.0f) return b;" in code)
