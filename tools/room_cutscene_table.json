@@ -10,7 +10,7 @@
   "driver": "'<file>:<function>' — the SysWork state machine (switch on g_SysWork.sysStateSteps[0], or the finale's internal D_800F4805 switch) that plays the DMS (Dms_HeaderFixOffsets + Dms_CharacterTransformGet/Dms_CameraTargetsGet on the same buffer).",
   "trigger": "the MAP_EVENTS[] row (same fields as map_data_table.json mapEvents) that enters SysState_EventCallback with eventParam -> g_MapEventFuncs[] -> the driver, plus the map point (mapPointIdx -> mapPoints[] positionX/positionZ from map_data_table.json) and a prose condition ('condition'). The row's own file:line range is in 'mapEventsSrc'.",
   "charaLoads": "the Chara_Load(...) character names inside the driver (the cutscene actors).",
-  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds — a from below the running timer is a no-op floor)); op names the source law — 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
+  "rates": "the driver's per-step cutscene-timer schedule, one row per timer law, in state-machine order: {from, rate, cap} are the timer floor / advance-rate / cap in DMS frames (the q19_12 source literals; 'from' is the state's own floor literal (W107/PR#410: the walk NEVER rewinds — a from below the running timer is a no-op floor); the min-op rows read the floor off the case's own trailing MAX lift (g_Cutscene_Timer = MAX(timer, Q12(N)) — LOCKER map1_s01.c:912/:928/:935/:945; a min-op case with NO lift carries from 0 = the absent floor); op names the source law — 'min' = the inline MIN(timer+dt*rate,cap), 'Event_CutsceneTimerAdvance' = Event_CutsceneTimerAdvance(&timer,rate,from,cap,...) (include/maps/common/shared/Event_CutsceneTimerAdvance.h: the same law with an explicit floor and auto-advance), 'add' = the floor-guarded 'timer += dt*rate' + explicit clamp idiom (from = the floor, cap = the clamp). 'step' is the sysStateSteps case, 'timer' names the variable (g_Cutscene_Timer, the per-scene g_Cutscene_Timer0..3 of map4_s01, or a local like D_800D1FEC of map3_s02).",
   "citations": "decomp file:line references proving the row (queue site, header fix, driver head, map event row, chara loads).",
   "proven": "true when the whole chain (trigger row -> driver -> queue site -> buffer -> Dms playback reads) is directly readable in the decomp."
  },
@@ -1688,7 +1688,7 @@
    {
     "overlay": "MAP4_S01",
     "dms": "AQRM.DMS",
-    "fileIdx": null,
+    "fileIdx": 17,
     "buffer": "FS_BUFFER_11",
     "boot": {
      "file": "map4_s01_2.c",
@@ -3553,7 +3553,7 @@
      "line": 424,
      "site": "src/maps/map6_s02/map6_s02_2.c:424 Fs_QueueStartRead(FILE_ANIM_UFO5_DMS, FS_BUFFER_13)"
     },
-    "driver": "map6_s02_2.c:func_800CFC34 + func_800D0500 + func_800D32D0",
+    "driver": "map6_s02_2.c:func_800CFC34 + map6_s02_2.c:func_800D0500 + map6_s02_2.c:func_800D32D0",
     "trigger": {
      "idx": 9,
      "completeFlag": "EventFlag_460",
@@ -3736,7 +3736,7 @@
    {
     "overlay": "MAP6_S04",
     "dms": "PARK.DMS",
-    "fileIdx": null,
+    "fileIdx": 149,
     "buffer": "FS_BUFFER_14",
     "boot": {
      "file": "map6_s04_2.c",
@@ -3800,7 +3800,7 @@
    {
     "overlay": "MAP6_S04",
     "dms": "PARK.DMS",
-    "fileIdx": null,
+    "fileIdx": 149,
     "buffer": "FS_BUFFER_14",
     "boot": {
      "file": "map6_s04_2.c",
@@ -6303,7 +6303,7 @@
      "line": 6089,
      "site": "src/maps/map7_s03/map7_s03_3.c:6089 Fs_QueueStartRead(FILE_ANIM_LAST5_DMS, FS_BUFFER_18)"
     },
-    "driver": "map7_s03_3.c:func_800E70F0 + func_800E7380",
+    "driver": "map7_s03_3.c:func_800E70F0 + map7_s03_3.c:func_800E7380",
     "trigger": {
      "idx": 7,
      "completeFlag": "EventFlag_577",
