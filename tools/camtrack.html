@@ -8187,9 +8187,16 @@ function evalTrack(tr, time) {
      * interpolation between the two adjacent per-frame samples (each dump
      * row is the verbatim dms.c sampler output at an integer frame, so a
      * straight lerp between adjacent rows is exact within one keyframe
-     * pair and within half a frame of the corner at a kf-pair boundary).
-     * fovDeg comes per sample (projDist = 2*atan(112/proj) — the DMS FOV
-     * ramp), NOT from tr.fovDeg. */
+     * pair and within half a frame of the corner at a kf-pair boundary —
+     * TRUE for pos/look; fovDeg is second-order: the C lerps projDist
+     * linearly and applies the atan AFTER (sh1_dms.c:665-666 the
+     * p0/p1 lerp, fov derived :14045-14047/:14073), while dmsSample
+     * lerps the per-row atan values — a ~0.003-0.02 deg/frame class
+     * deviation; the dump's projDist column (sh1_dms.c:14064) is the
+     * exact form if ever needed).
+     * fovDeg comes per sample (fovDeg = 2*atan(112/projDist) — the DMS
+     * FOV ramp; projDist is the raw SetGeomScreen value, 224 = the
+     * 53.1301 deg NTSC default), NOT from tr.fovDeg. */
     const dmsF = dmsTrackFrame(tr, time);   /* W117: the pingPong mirror */
     const fr = dmsSample(tr, dmsF);
     pos = fr.pos;
@@ -11241,8 +11248,10 @@ function sh1xVoicesStopLive() {
 /* ==========================================================================
  * W153-B — THE XA STOP STATE MACHINE (sd_call.c:1088-1142; the C twin:
  * src/sh1_audio.c on audit/w153-xa-stop-machine (PR #734) — the walk
- * sh1_audio_dialogue_xa_clock :4546-4586, the arm sh1_audio_dialogue_xa_
- * stop :4497-4527, the Cleanup xa_stop_machine_complete :4350-4363).
+ * sh1_audio_dialogue_xa_clock :6384-6551, the arm sh1_audio_dialogue_xa_
+ * stop :6288-6337, the Cleanup xa_stop_machine_complete :5997-6016 —
+ * the CURRENT anchors; the old :4546/:4497/:4350 cites predate the
+ * W207/W222 waves that grew sh1_audio.c ~1900 lines).
  * The engine's SD_Call(19) does NOT cut the line: Sd_XaAudioStopTaskAdd
  * (sd_call.c:1081-1085) arms pool task 2 and Sd_XaAudioStop walks ONE
  * STATE PER 30 Hz TASK UPDATE (the pool runs one task per MainLoop
@@ -11363,7 +11372,7 @@ function sh1xVoicesStopArm() {
 }
 
 /* the machine's Cleanup effects (sd_call.c:1125-1137 — the C twin's
- * xa_stop_machine_complete :4350-4363): isXaStopping false, the stream
+ * xa_stop_machine_complete :5997-6016): isXaStopping false, the stream
  * END, xaStopState = FadeOut, and the `if (bgmFadeSpeed == 0) volumeBgm
  * = 40` restore through sh1xBgmXaDuck(0) (the W149 #716 law — the guard
  * is INSIDE it) — under the GENERATION guard: the C twin's fire ends the
@@ -11402,7 +11411,7 @@ function sh1xXaStopEnd() {
 }
 
 /* THE WALK — ONE STATE PER 30 Hz TICK (the C twin's sh1_audio_dialogue_
- * xa_clock :4546-4586: one state per game tick; this page's rAF frame
+ * xa_clock :6384-6551: one state per game tick; this page's rAF frame
  * loop is the app's timer — the W149 volAccum accumulator form quantizes
  * it to the engine's own 30 Hz task updates, the sh1xBgmLayersTick
  * precedent). The walk runs UNCONDITIONALLY (the engine's task pool
@@ -20764,8 +20773,10 @@ function importDmsCsv(file) {
         lastFrame = Math.round(f);
         /* engine Y-down meters -> GLB (x, -y, -z) */
         /* V46-R1a (the V45 A2 fov-domain item): the C's own dump writer
-         * bounds the fov column to (0, 180) with a 53.1301 fallback
-         * (sh1_dms.c:708-709), and every C loader gates fov on the way in
+         * gates `proj > 0` and falls back to 53.1301 (sh1_dms.c:
+         * 14073-14074 the writer; :14045-14047 the apply twin — the
+         * writer's OUTPUT domain is (0, 180) via the proj>0 gate), and
+         * every C loader gates fov on the way in
          * (sh1_scene.c:1534-1536 degenerate->default, sh1_camdat.c:238-240
          * clamp 5..140) — as does every other camtrack inlet
          * (sanitizeTrack :7610, gameFovOf :15438-15442, the FOV numRow
@@ -20798,10 +20809,7 @@ function importDmsCsv(file) {
       id: newId(), type: 'dms', enabled: true,
       name: file.name.replace(/\.csv$/i, '').slice(0, 60) || 'DMS cutscene',
       fovDeg: frames[0].fovDeg, loopMode: 'once',
-      /* W179: 10 — the C's OWN default cutRate (sh1_main.c:3101, the
-       * W101/A1-F2 law: "10.0 — the corpus's dominant engine rate ...
-       * the 1.0 fallback crawled every non-OPEN cutscene 4-12x slower
-       * than the engine"). The --cutscene-dump CSV carries NO rate
+      /* W179: 10 — the C's OWN default cutRate (sh1_main.c:3438). The --cutscene-dump CSV carries NO rate
        * column (the writer sh1_dms.c:8125 prints frame..arz_deg only),
        * so the C's DEFAULT is the faithful import default — the old 1
        * crawled every imported preview 10x slow while the timeline
@@ -20823,7 +20831,9 @@ function importDmsCsv(file) {
        * key on; a seek re-arms it silently — dmsVoiceFireTick).
        * W212: the cursor starts at -Infinity so the FIRST advancing tick's
        * window is (-inf, cur] — the C twin's own law is `t >= at`
-       * (sh1_audio.c:6491-6492), which fires an at == 0 row on the first
+       * (sh1_audio.c:6600, sh1_audio_cutscene_tick — called with t =
+       * timerQ12/4096 = the DMS playback frames, sh1_main.c:691 +
+       * sh1_playback_selfview.c:678), which fires an at == 0 row on the first
        * armed tick (t = 0); the old 0 init made the window (0, cur] and
        * at == 0 rows could NEVER fire (0 > 0 is false at every tick). The
        * engine does fire timer-set + immediate rows (e.g. map7_s03_3.c:
