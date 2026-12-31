@@ -107,6 +107,15 @@ FIRE_CFG_BY_OVERLAY = {
     "MAP4_S01": "Map4S01",
 }
 
+# W219 (the eased WorldEnv transitions): the carrier vars' stable ids --
+# assigned first-seen over the corpus sweep. The three engine globals:
+# D_800D5B00 (map4_s01_2.c:78, AQRM), D_800D1FBC (map3_s02_2.c:80,
+# DWSTWY) and D_800F483C (map7_s03_3.c, the ENDAB/ENDAA/ENDBA shared
+# carrier). The runtime keeps one Q12 slot per id -- the engine's own
+# file-scope statics (they persist across arms and across the endings'
+# sub-drivers; DWSTWY's out-of-fn MAX() writes are out of corpus).
+ENVTRANS_VAR_IDS = {}
+
 # W199 (the UFO spawn audit): the decomp headers' extern array sizes --
 # the loop-form spawn sites carry ARRAY_SIZE(SYM) (UFO4's 5-ring,
 # map6_s01_2.c:775) and the size lives only in the header declaration
@@ -191,6 +200,30 @@ CALL_PATTERNS = {
     # fired: no progress carrier exists yet).
     "worldEnvPair": re.compile(
         r"\bWorldEnv_PresetsSet\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)\s*;"),
+    # W219 (the eased WorldEnv transitions): the case bodies' RAMPED env
+    # switch --
+    # WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_S32, &var, 0, Q12(100.0f))
+    # (world/effects.c:335-362: TransitionStartFromPresets snapshots the
+    # CURRENT slot pair as transitionFrom, seeds transitionTo from
+    # WORLD_ENV_PRESETS[idx0]/[idx1] and points the progress at the
+    # script var -- WorldEnv_Update :442-453 then blends from->to each
+    # tick at weight = func_8003F6F0(*var, start, end) until the weight
+    # reaches Q12(1.0)). 5 sites over 4 corpus driver fns (AQRM case 0,
+    # DWSTWY default, ENDAB case 20, ENDAA case 31, ENDBA case 8), 0
+    # guarded; the drivers seed the var at the site (AQRM 0 / ENDAB 40 /
+    # ENDAA 80; DWSTWY + ENDBA carry the prior value) and advance it in
+    # later case bodies (the companion worldEnvTransitionRate family).
+    "worldEnvTransition": re.compile(
+        r"\bWorldEnv_TransitionStart\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*"
+        r"PrimitiveType_S32\s*,\s*&(\w+)\s*,\s*([^,]+?)\s*,\s*(.+?)"
+        r"\s*\)\s*;"),
+    # W219: the carrier ADVANCE -- `VAR += Q12_MULT_FLOAT_PRECISE(
+    # g_DeltaTime, N.0f)` in the later case bodies (the per-tick rate
+    # that drives the blend above); the `> Q12(100.0f)` clamp write right
+    # after the add rides the same row (clampMaxQ12).
+    "worldEnvTransitionRate": re.compile(
+        r"\b(\w+)\s*\+=\s*Q12_MULT_FLOAT_PRECISE\s*\(\s*g_DeltaTime\s*,"
+        r"\s*([\d.]+)f?\s*\)\s*;"),
     # W179 (the chara-transparency audit): the case bodies'
     # WorldGfx_CharaModelTransparentSet(charaId, isTransparent) — the
     # WHOLE-MODEL semi-transparency toggle (draw.c:1034-1070:
@@ -1152,6 +1185,20 @@ def q12_of(lit):
     if isinstance(lit, str):
         lit = float(lit.rstrip("f"))
     return int(f32(lit) * 4096.0)
+
+
+def q12_tok(tok):
+    """W219: a WorldEnv_TransitionStart progress argument -- `0` (raw int
+    literal) or `Q12(100.0f)` (the float literal; TO_FIXED truncation
+    through q12_of)."""
+    tok = tok.strip()
+    mm = re.match(r"^Q12\(\s*(-?[\d.]+)f?\s*\)$", tok)
+    if mm:
+        return q12_of(float(mm.group(1)))
+    try:
+        return int(tok, 0)
+    except ValueError:
+        return None
 
 
 def split_args(argstr):
@@ -2984,6 +3031,16 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
     cd_alias_sym = {}
     for _mm in re.finditer(r"(\w+)\s*=\s*&(\w+)\.field_2\s*;", fn_text):
         cd_alias_sym[_mm.group(1)] = _mm.group(2)
+    # W219 (the eased WorldEnv transitions): the transition vars of
+    # THIS fn -- the advance rows in the main loop only fire for these
+    # (the `X += Q12_MULT_FLOAT_PRECISE(g_DeltaTime, n)` idiom also
+    # drives NON-transition ramps, e.g. AQRM's D_800D5B04 fire-spread
+    # factor at map4_s01_2.c:884-886).
+    envtrans_vars = set()
+    for _bl, _l in body:
+        _mm = CALL_PATTERNS["worldEnvTransition"].search(_l)
+        if _mm:
+            envtrans_vars.add(_mm.group(3))
     rows = []
     resets = {}          # audioIdx var -> the `= 0` reset cite
     # W135-A1: THE SKIP GATE pass — the pre-switch Pad_ButtonClickedBind
@@ -4674,6 +4731,60 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "idx1": int(m.group(2)),
                          "cite": cite, "fn": fn})
             continue
+        # W219 (the eased WorldEnv transitions): the RAMPED env switch --
+        # see the CALL_PATTERNS entry. startQ12/endQ12 are the Q12 values
+        # of arg4/arg5 (0 and Q12(100.0f) at all five sites); the SEED
+        # write (`VAR = Q12(x)` within the following lines of the same
+        # case body, engine order AFTER the call -- map4_s01_2.c:855,
+        # map7_s03_3.c:7454/:7559) rides as seedQ12 (None = carry the
+        # var's prior value: DWSTWY/ENDBA, the engine's own globals).
+        m = CALL_PATTERNS["worldEnvTransition"].search(line)
+        if m and case is not None:
+            var = m.group(3)
+            var_id = ENVTRANS_VAR_IDS.setdefault(
+                var, len(ENVTRANS_VAR_IDS))
+            row = {"kind": "worldEnvTransition", "step": step,
+                   "idx0": int(m.group(1)), "idx1": int(m.group(2)),
+                   "var": var, "varId": var_id,
+                   "startQ12": q12_tok(m.group(4)),
+                   "endQ12": q12_tok(m.group(5)),
+                   "seedQ12": None,
+                   "cite": cite, "fn": fn}
+            i0 = body_idx.get(lineno, 0)
+            window = "\n".join(l for _, l in body[i0:i0 + 4])
+            ms = re.search(r"\b%s\s*=\s*Q12\(\s*([\d.]+)f?\s*\)\s*;"
+                           % re.escape(var), window)
+            if ms:
+                row["seedQ12"] = q12_of(float(ms.group(1)))
+                row["seedF"] = float(ms.group(1))
+            rows.append(row)
+            continue
+        # W219: the carrier ADVANCE -- the per-tick `VAR +=
+        # Q12_MULT_FLOAT_PRECISE(g_DeltaTime, N)` writes of the LATER
+        # case bodies (AQRM 2/3/7 rate 12, map4_s01_2.c:880/:894/:916;
+        # ENDAB 21/22 rate 3, map7_s03_3.c:7463/:7468; ENDAA 32/33 +
+        # ENDBA 9 rate 10, :7564/:7574/:7790); only the fn's own
+        # transition vars (envtrans_vars above); the `> Q12(x)` clamp
+        # write right after the add rides as clampMaxQ12 (AQRM's
+        # case-7 `>= Q12(100)` STEP gate is not a var clamp -- the
+        # strict `>` pattern skips it).
+        m = CALL_PATTERNS["worldEnvTransitionRate"].search(line)
+        if m and case is not None and m.group(1) in envtrans_vars:
+            var = m.group(1)
+            row = {"kind": "worldEnvTransitionRate", "step": step,
+                   "var": var, "varId": ENVTRANS_VAR_IDS[var],
+                   "rateF": float(m.group(2)),
+                   "rateQ12": q12_of(float(m.group(2))),
+                   "clampMaxQ12": None,
+                   "cite": cite, "fn": fn}
+            i0 = body_idx.get(lineno, 0)
+            window = "\n".join(l for _, l in body[i0:i0 + 6])
+            mc = re.search(r"\b%s\s*>\s*Q12\(\s*([\d.]+)f?\s*\)"
+                           % re.escape(var), window)
+            if mc:
+                row["clampMaxQ12"] = q12_of(float(mc.group(1)))
+            rows.append(row)
+            continue
         # W179: THE CHARA-MODEL TRANSPARENCY TOGGLE — see the
         # CALL_PATTERNS entry. set = 1 for true (the whole model goes
         # semi-transparent: every prim AB + every CLUT entry STP-set),
@@ -5762,6 +5873,10 @@ def main():
                  # W172: the WorldEnv_PresetsSet(idx0, idx1) rows (the
                  # instant world-env pair swap)
                  "worldEnvPairs": [],
+                 # W219: the eased WorldEnv_TransitionStart(..., S32,
+                 # &var, ...) rows + the carrier advance rows
+                 "worldEnvTransitions": [],
+                 "worldEnvTransitionRates": [],
                  # W179: the WorldGfx_CharaModelTransparentSet /
                  # CharaModelMaterialSet rows (the whole-model
                  # semi-transparency toggle + the one ABR switch)
@@ -6209,6 +6324,10 @@ def main():
                     entry["lensFlares"].append(r)
                 elif k == "worldEnvPair":
                     entry["worldEnvPairs"].append(r)
+                elif k == "worldEnvTransition":
+                    entry["worldEnvTransitions"].append(r)
+                elif k == "worldEnvTransitionRate":
+                    entry["worldEnvTransitionRates"].append(r)
                 elif k == "charaTransparent":
                     entry["charaTransparents"].append(r)
                 elif k == "charaMaterialSet":

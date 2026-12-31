@@ -1097,6 +1097,35 @@ def semantics_fields(name, sem):
                            "cite": r["cite"], "fn": r["fn"],
                            "overlay": r["overlay"]}
                           for r in entry.get("worldEnvPairs", [])],
+        # W219 (the eased WorldEnv transitions): the RAMPED switch rows +
+        # the carrier advance rows. The GLB-alone law: the walk reads
+        # these FIRST, the compiled k_semCEnvTransitions twin is the
+        # no-embed fallback (the same two-source law as every family).
+        "worldEnvTransitions": [{"step": r.get("step", 0),
+                                 "fnGroup": r.get("fnGroup", 0),
+                                 "idx0": r.get("idx0", 0),
+                                 "idx1": r.get("idx1", 0),
+                                 "varId": r.get("varId", 0),
+                                 "startQ12": r.get("startQ12", 0),
+                                 "endQ12": r.get("endQ12", 409600),
+                                 "seedQ12": (r["seedQ12"]
+                                             if r.get("seedQ12") is not None
+                                             else -1),
+                                 "cite": r["cite"], "fn": r["fn"],
+                                 "overlay": r["overlay"]}
+                                for r in entry.get("worldEnvTransitions",
+                                                   [])],
+        "worldEnvTransitionRates": [{"step": r.get("step", 0),
+                                     "fnGroup": r.get("fnGroup", 0),
+                                     "varId": r.get("varId", 0),
+                                     "rateQ12": r.get("rateQ12", 0),
+                                     "clampMaxQ12": (r["clampMaxQ12"]
+                                                     if r.get("clampMaxQ12")
+                                                     is not None else -1),
+                                     "cite": r["cite"], "fn": r["fn"],
+                                     "overlay": r["overlay"]}
+                                    for r in entry.get(
+                                        "worldEnvTransitionRates", [])],
         # W179 (chara-transparency audit): the case bodies'
         # WorldGfx_CharaModelTransparentSet/CharaModelMaterialSet rows
         # (draw.c:1034-1070/:1072-1079) — the whole-model semi-
@@ -1383,6 +1412,7 @@ def family_census(driver_node):
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets", "timerMaxes",
             "lightIntensities", "lensFlares", "worldEnvPairs",
+            "worldEnvTransitions", "worldEnvTransitionRates",
             "humLoops",
             "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",

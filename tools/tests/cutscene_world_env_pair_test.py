@@ -184,9 +184,10 @@ if G:
            "corpus driver files)" % (len(cites), len(sites)))
     if ramps:
         ok("the ramped sibling form is present in the corpus (%d "
-           "TransitionStart(PrimitiveType_S32, &var) sites) and is OUT OF "
-           "SCOPE here — no progress carrier exists yet (recorded, not "
-           "half-ported)" % ramps)
+           "TransitionStart(PrimitiveType_S32, &var) sites) — carried by "
+           "the W219 worldEnvTransition family (gated by "
+           "cutscene_world_env_transition_test.py), out of scope HERE" %
+           ramps)
     else:
         bad("the corpus shows no ramped TransitionStart sites — the scope "
             "note in this gate is stale")

@@ -944,6 +944,29 @@ def emit_w2a(out, tab, files, anim):
                " sibling is a separate family. */")
     out.append("typedef struct { int16_t step, fnGroup, idx0, idx1; }"
                " Sh1SemCEnvPair;")
+    out.append("/* W219 (the eased WorldEnv transitions): the case body's")
+    out.append(" * RAMPED env switch -- WorldEnv_TransitionStart(idx0,")
+    out.append(" * idx1, PrimitiveType_S32, &var, start, end)")
+    out.append(" * (world/effects.c:335-362: the CURRENT slot pair is")
+    out.append(" * snapshotted as transitionFrom, transitionTo is")
+    out.append(" * seeded from the presets and WorldEnv_Update :442-453")
+    out.append(" * blends from->to at weight = func_8003F6F0(*var,")
+    out.append(" * start, end) until it reaches Q12(1.0)). varId = the")
+    out.append(" * carrier var (D_800D5B00/D_800D1FBC/D_800F483C,")
+    out.append(" * first-seen ids); seedQ12 = the site's own `VAR =")
+    out.append(" * Q12(x)` write (engine order AFTER the call); -1 = no")
+    out.append(" * seed (the var carries its prior value, the engine's")
+    out.append(" * own file-scope static -- DWSTWY/ENDBA). */")
+    out.append("typedef struct { int16_t step, fnGroup, idx0, idx1, varId;"
+               " int32_t startQ12, endQ12, seedQ12; }"
+               " Sh1SemCEnvTransition;")
+    out.append("/* W219: the carrier ADVANCE rows -- the later case")
+    out.append(" * bodies' `VAR += Q12_MULT_FLOAT_PRECISE(g_DeltaTime,")
+    out.append(" * N)` per-tick writes (rateQ12 = Q12(N)); clampMaxQ12 =")
+    out.append(" * the `> Q12(x)` clamp write after the add (-1 = none).")
+    out.append(" * */")
+    out.append("typedef struct { int16_t step, fnGroup, varId;"
+               " int32_t rateQ12, clampMaxQ12; } Sh1SemCEnvTransRate;")
     out.append("/* W179 (chara-transparency audit): the case bodies'")
     out.append(" * WorldGfx_CharaModelTransparentSet(charaId, bool) rows --")
     out.append(" * the WHOLE-MODEL semi-transparency toggle (draw.c:1034-")
@@ -1693,6 +1716,31 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("ctrlTwinSwaps") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "to"]))]
+        # W219 (the eased WorldEnv transitions): the case bodies'
+        # RAMPED env switch -- WorldEnv_TransitionStart(idx0, idx1,
+        # PrimitiveType_S32, &var, start, end) (world/effects.c:335-362)
+        # + the carrier's per-tick advance rows. seedQ12 None -> -1
+        # (carry the var's prior value -- the engine's own global).
+        rows["worldEnvTransitions"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "idx0": r.get("idx0", 0), "idx1": r.get("idx1", 0),
+             "varId": r.get("varId", 0),
+             "startQ12": r.get("startQ12", 0),
+             "endQ12": r.get("endQ12", 409600),
+             "seedQ12": (r["seedQ12"] if r.get("seedQ12") is not None
+                         else -1)}
+            for r in _dedupe(e.get("worldEnvTransitions") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "idx0", "idx1"]))]
+        rows["worldEnvTransitionRates"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "varId": r.get("varId", 0),
+             "rateQ12": r.get("rateQ12", 0),
+             "clampMaxQ12": (r["clampMaxQ12"]
+                             if r.get("clampMaxQ12") is not None else -1)}
+            for r in _dedupe(e.get("worldEnvTransitionRates") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "rateQ12"]))]
         # W172 (world-env audit): the case body's instant env-preset
         # switch -- WorldEnv_PresetsSet(idx0, idx1). Per-STEP rows (a
         # driver may switch twice: DWSTWY case 0 -> (16,16) then its
@@ -2387,6 +2435,25 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("idx0", 0), r.get("idx1", 0)))
 
+    # W219 (the eased WorldEnv transitions): THE RAMPED ENV-SWITCH ROWS
+    # (world/effects.c:335-362) + the carrier advance writes
+    emit_rows("Sh1SemCEnvTransition", "k_semCEnvTransitions",
+              [r for n in sem_rows
+               for r in sem_rows[n]["worldEnvTransitions"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("idx0", 0), r.get("idx1", 0),
+                         r.get("varId", 0), r.get("startQ12", 0),
+                         r.get("endQ12", 409600),
+                         r.get("seedQ12", -1)))
+    emit_rows("Sh1SemCEnvTransRate", "k_semCEnvTransRates",
+              [r for n in sem_rows
+               for r in sem_rows[n]["worldEnvTransitionRates"]],
+              "{ %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("varId", 0), r.get("rateQ12", 0),
+                         r.get("clampMaxQ12", -1)))
+
     # W179: THE CHARA-MODEL TRANSPARENCY ROWS (draw.c:1034-1070)
     emit_rows("Sh1SemCTransparent", "k_semCTransparents",
               [r for n in sem_rows
@@ -2868,6 +2935,10 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
     out.append("  const Sh1SemCCtrlTwin *ctrlTwinSwaps; int nCtrlTwinSwaps;")
     out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
+    out.append("  const Sh1SemCEnvTransition *envTransitions;"
+               " int nEnvTransitions;")
+    out.append("  const Sh1SemCEnvTransRate *envTransRates;"
+               " int nEnvTransRates;")
     out.append("  const Sh1SemCTransparent *charaTransparents;")
     out.append("  int nCharaTransparents;")
     out.append("  const Sh1SemCMaterialSet *charaMaterialSets;")
@@ -2935,7 +3006,8 @@ def emit_w2a(out, tab, files, anim):
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "ctrlTwinSwaps",
-             "worldEnvPairs",
+             "worldEnvPairs", "worldEnvTransitions",
+             "worldEnvTransitionRates",
              "charaTransparents", "charaMaterialSets",
              "fireStarts", "fireKills", "glassBreaks", "smokeStages",
              "weathers",
@@ -2983,6 +3055,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLensFlares + %d, %d,'
                    ' k_semCCtrlTwins + %d, %d,'
                    ' k_semCEnvPairs + %d, %d,'
+                   ' k_semCEnvTransitions + %d, %d,'
+                   ' k_semCEnvTransRates + %d, %d,'
                    ' k_semCTransparents + %d, %d,'
                    ' k_semCMaterialSets + %d, %d,'
                    ' k_semCFireStarts + %d, %d,'
@@ -3042,6 +3116,10 @@ def emit_w2a(out, tab, files, anim):
                       s.get("ctrlTwinSwaps", 0),
                       off[(name, "worldEnvPairs")],
                       s.get("worldEnvPairs", 0),
+                      off[(name, "worldEnvTransitions")],
+                      s.get("worldEnvTransitions", 0),
+                      off[(name, "worldEnvTransitionRates")],
+                      s.get("worldEnvTransitionRates", 0),
                       off[(name, "charaTransparents")],
                       s.get("charaTransparents", 0),
                       off[(name, "charaMaterialSets")],
