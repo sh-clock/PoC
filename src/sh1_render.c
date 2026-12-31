@@ -100,15 +100,23 @@ static int fd_depth_ge_z(float depth, const Frame *fb, int px, int py) {
  * w77: the window itself is shared with the behind-camera stretch in
  * transform_item2 (GTE_SAT_* below) — the same PushSXY saturation, one
  * definition.                                                             */
-/* NOTE (W191, corrected W206): the swanstation cites in this file use
- * the upstream C++ layout (gte.cpp / gpu_sw_backend.cpp / gte_types.h
- * line numbers) — exactly the pinned checkout this tree audits against
- * (c79458a). The original W191 note claimed a C-port checkout (src/core/
- * gte.c :312-335 saturate_sxy, :699 push_sxy, :302-310 saturate_color,
- * :365-369 the UNR rhs*2<=lhs; gpu_sw_backend.c :30-49 dither LUT,
- * :124-126 the 5-bit expand) — that checkout no longer exists in any
- * workspace (verified: no gte.c / gpu_sw_backend.c anywhere); the C++
- * anchors the file cites are the live ones.
+/* NOTE (W191, corrected W206, re-corrected W221/R1-A1a-F1): the swanstation
+ * cites in this file use the C++ layout (gte.cpp / gpu_sw_backend.cpp /
+ * gte_types.h line numbers, the pinned c79458a era) — MOST cites below are
+ * written against it. The LIVE upstream has since PORTED GTE to C: the
+ * checkout now carries src/core/gte.c + gpu_sw_backend.c (verified at
+ * HEAD b3ba834 in the W221 audit tree — W206's claim "that checkout no
+ * longer exists in any workspace (verified: no gte.c / gpu_sw_backend.c
+ * anywhere)" was a FALSE verification: the C port IS the live upstream).
+ * The W191 anchor set resolves directly against the C port (gte.c
+ * :302-310 saturate_color, :312-325 saturate_sxy, :327-335 push_sxy with
+ * the >>16 call at :699, :365-369 the UNR rhs*2<=lhs; gpu_sw_backend.c
+ * :30-49 the dither LUT, :124-126 the 5-bit expand — all re-verified
+ * W221 against the live files). The C port is a line-preserving
+ * translation: to open a C++ cite, open the SAME law in the C port
+ * (e.g. the file's gte.cpp:691 RTPS Sx store -> gte.c:699 push_sxy).
+ * BOTH anchor styles resolve — verify against whichever layout your
+ * checkout carries before editing.
  *
  * The GTE PushSXY saturation window (swanstation gte.cpp:353-380: Sx/Sy
  * saturate to [-1024, 1023] CENTER-relative) as ABSOLUTE engine pixels:
@@ -387,7 +395,12 @@ static void gte_rtps_vertex(int32_t *sx2Out, int32_t *sy2Out, int32_t *sz3Out,
  *           authored fov keeps steering the whole render as one (the
  *           console's own cameras always carry 224; the PoC camera model
  *           is the separate W80 camsys item). The register store is the
- *           nearest integer, clamped into u16 like the GTE H register. */
+ *           nearest integer with its LOW 16 BITS KEPT — the GTE H
+ *           register's divide operand (W221, R1-A1a-F2: the MTC2 write
+ *           sign-keeps s16 and the UNR divide reads the u16 union
+ *           member, so the operand is h & 0xFFFF for ANY integer h; the
+ *           old "clamped into u16" claim + clamp was value-identical
+ *           only on [0, 0xFFFF]). */
 static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
                            float geomScreenH) {
     for (int i = 0; i < 3; i++)
@@ -405,10 +418,16 @@ static void gte_build_view(ShGteView *G, const mat4 *view, const v3 *camPos,
     G->camQ8[0] = sh_f2i_sat(floorf(camPos->x * 4096.0f)) >> 4;
     G->camQ8[1] = sh_f2i_sat(floorf(-camPos->y * 4096.0f)) >> 4;
     G->camQ8[2] = sh_f2i_sat(floorf(-camPos->z * 4096.0f)) >> 4;
-    int h = (int)floorf(geomScreenH + 0.5f);
-    if (h < 0) h = 0;
-    if (h > 0xFFFF) h = 0xFFFF;
-    G->h = h;
+    /* W221 (R1-A1a-F2): the H keep — the register's low 16 bits (the MTC2
+     * s16 keep, gte.c:171-175 + the u16 union read, gte_types.h:132:
+     * uint16_t H -> the UNR divide operand is h & 0xFFFF for ANY integer
+     * h, gte.c:675), value-identical to the old clamp on [0, 0xFFFF]
+     * (every engine path: H in [16, 1000]) and the hardware law beyond it
+     * (the CLI-permitted ultra-telephoto domain, fov < ~0.196 deg -> H
+     * past 65,535: the console divides by H & 0xFFFF, not 65,535). The
+     * floorf is in-domain safe (H <= 112/tan(fov/2) ~ 12.8M at the CLI
+     * fov floor 1e-3 deg) but takes the W81-a8 saturated guard anyway. */
+    G->h = sh_f2i_sat(floorf(geomScreenH + 0.5f)) & 0xFFFF;
 }
 
 /* W80-a3: ONE RTPS of a WORLD point — the particle/splash/water-corner/
