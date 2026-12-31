@@ -21236,3 +21236,37 @@ THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WOR
 PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES;
 NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
 WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; ENGLISH ONLY.
+
+## SESSION W220 — FINAL ADDENDUM: THE CENSUS RUN + THE ENVIRONMENT-COUPLING FINDING
+
+THE FULL 44-CENSUS (runnable after the corpus staging): 44/44 END — every
+cutscene reaches the DEFAULT clause (no NEVER_ENDS, no crashes); 27/44 carry
+the committed STALL>10s classes (the expected table's own state — the msg-page
+waiting gates); OPEN carries MISSING_ANIM (the committed state; the OPEN room
+walk fires 0/2 setstates). 42/44 rows byte-identical to the committed expected
+json; the two drifts: CAFE2 ticks 370->369, ENDC 1264->1263 + 42.0->41.9s.
+
+THE ROOT CAUSE (measured, the worktree A/B at b1e8a42 — the very commit that
+wrote the expected json): with the chara corpus STAGED (glbs_chara symlink,
+the voicelines registered from the GLBs), b1e8a42's own binary walks CAFE2 at
+369 ticks — identical to today's binary; the committed 370 was written in the
+CORPUS-LESS sandbox (the W219 'environmental 35' MISSING_DIALOGUE class = no
+glbs_chara staged; the worktree re-run without the symlink reproduced the
+MISSING_DIALOGUE classes verbatim). THE EXPECTED TABLE IS ENVIRONMENT-COUPLED:
+it encodes the corpus-less walk. A corpus-staged canonical re-write
+(--write-expected in the full environment) is the primary agent's call — the
+corpus-staged form is the more engine-faithful one (the voicelines exist, the
+xa/page behavior matches the real audio stack), but re-baselining a committed
+gate needs the primary's verification, not mine.
+
+THE OTHER GATES NOW GREEN (staged corpus): cutscene_mode_test ALL PASS (was 6
+environmental FAILs), w208_hallway 24 PASS/0 FAIL (the D4 render probe now
+runs — the player-hide/restore + both ghosts' 0.25/s ramps verified live),
+w197_last5_chain ALL PASS, npc_state_map 0 FAIL (after PR #1179's needle fix).
+
+THE HONEST CENSUS NOTE: the STALL>10s class on 27/44 cutscenes is the WALK's
+own frozen-gate signature — long timer-held steps (the engine's message-page
+waiting; the headless walk has no XA completion pacing so the pages hold).
+Whether these match the ENGINE's wall-time exactly is unproven either way —
+the class is deterministic and committed, but the real-hardware timing check
+needs the emulator route (out of this session's scope).
