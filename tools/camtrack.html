@@ -894,8 +894,14 @@ const SHCore = (function () {
   /* ====================================================================
      ENGINE FOG — bodyprog_80055028.c (fog_poc.c:2519..2647)
      ==================================================================== */
+  /* GTE Lzc — the LZCS/LZCR law, SIGN-AWARE (libgte smp_00.o's Lzc:
+   * mtc2 $a0,$30 = LZCS; mfc2 $v0,$31 = LZCR; swanstation gte.cpp:33-40
+   * CountLeadingBits + :307-311 the LZCS write): a negative input counts
+   * leading ONES; 0 and -1 both return 32. Engine call:
+   * bodyprog_80055028.c:362 depthShift = 0x20 - Lzc(nearDist - 1). */
   function lzc32(v) {
     v = v >>> 0;
+    if (v & 0x80000000) v = (v ^ 0xFFFFFFFF) >>> 0;
     if (v === 0) return 32;
     let n = 0;
     while (!(v & 0x80000000)) { v = (v << 1) >>> 0; n++; }
