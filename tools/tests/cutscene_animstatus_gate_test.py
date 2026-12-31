@@ -123,9 +123,15 @@ def main():
     # cases 20/23/31 :7444/:7475/:7549), ENDAB +1 (case 17 :7408,
     # USA-gated), PARK +3 (func_800E219C :2044/:2067 +
     # MapEvent_CutsceneCybilDeath :2340).
-    check("A. corpus shape (43 entries, 162 rows: %d resolved, %d "
+    # W224/AMUSE2B: 162 -> 152 — the AMUSE2/AMUSE2B window split: both
+    # entries held func_800E3EF4's full 10-row schedule (20 rows); the
+    # split keeps AMUSE2's 8 pre-swap rows (cases 2-41,
+    # map6_s04_2.c:2783-2997) and AMUSE2B's 2 post-swap rows (case 47's
+    # (10,0,10) restart :3052 re-zeroes the timeline; case 50 :3065 at
+    # 30, case 59 :3109 at 110) = 10 rows, -8 net.
+    check("A. corpus shape (43 entries, 152 rows: %d resolved, %d "
           "documented no-match)" % (n_res, n_neg),
-          len(cuts) == 43 and n_res + n_neg == 162,
+          len(cuts) == 43 and n_res + n_neg == 152,
           "%d entries, %d rows" % (len(cuts), n_res + n_neg))
 
     # A2. the fc48 TIME-SEED invariant (the sh1_anm.c fix's data law):
