@@ -39,7 +39,14 @@ typedef struct {
     uint8_t tintEff[3];           /* worldTint * field_20 (PS1 vertex color units) */
 } EngineFog;
 
-static int lzc32(uint32_t v) {            /* count leading zeros */
+/* GTE Lzc — the LZCS/LZCR law, SIGN-AWARE (libgte smp_00.o's Lzc: mtc2
+ * $a0,$30 = LZCS; mfc2 $v0,$31 = LZCR; swanstation gte.cpp:33-40
+ * CountLeadingBits + :307-311 the LZCS write): a negative input counts
+ * leading ONES (value ^= 0xFFFFFFFF first); 0 and -1 both return 32.
+ * The engine call: bodyprog_80055028.c:362 fog.depthShift =
+ * 0x20 - Lzc(nearDist - 1). */
+static int lzc32(uint32_t v) {            /* GTE CountLeadingBits */
+    if (v & 0x80000000u) v ^= 0xFFFFFFFFu;
     if (v == 0) return 32;
     int n = 0;
     while (!(v & 0x80000000u)) { v <<= 1; n++; }
@@ -60,12 +67,18 @@ static void engine_fog_set_distances(EngineFog *f, int nearQ12, int farQ12) {
     f->farQ8 = farQ12 >> 4;
     f->depthShift = 0x20 - lzc32((uint32_t)(nearDist - 1));
 
-    /* W191: the engine's own form is SIGNED (bodyprog_80055028.c:364 —
-     * temp = (0x10 << (depthShift + 1)) / nearDist); the pre-W191
-     * unsigned form was identical on every reachable input (nearDist
-     * > 0 — all PoC presets/feeds) but diverged in the FollowLight
-     * corner (a negative fogDistance's OOB walk — the engine's own
-     * signed-division quirk, preserved by the verbatim form) */
+    /* W191: the engine's own division form is SIGNED
+     * (bodyprog_80055028.c:364 — temp = (0x10 << (depthShift + 1)) /
+     * nearDist), and depthShift comes from the GTE's sign-aware Lzc
+     * (the law at lzc32 above: LZCS/LZCR, engine call :362) so it is
+     * ALWAYS in [0,31]. On a negative nearDist (a negative fogDistance
+     * reaching FogDistanceSet — no shipped preset has one; the
+     * FollowLight tick's value feeds only the func_80055814 intensity
+     * path, effects.c:482) temp goes NEGATIVE and the fill walk steps
+     * var_t0 down through FOG_CURVE[negative] — the engine's own OOB
+     * quirk, now faithfully ported (nearDist == 0 is the console's
+     * unpredictable divide-by-zero). Identical to the old law for
+     * every nearDist > 0 — all shipped presets/feeds are positive. */
     int temp = (0x10 << (f->depthShift + 1)) / nearDist;
     int var_t0 = 0, i = 0;
     for (; var_t0 < 4096 && i < 0x80; var_t0 += temp, i++) {
