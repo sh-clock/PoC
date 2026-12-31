@@ -549,11 +549,22 @@ prows = re.findall(r"\{\s*(-?\d+), (-?\d+), (-?\d+), (-?\d+), (-?\d+), "
                    r"(-?\d+), (-?\d+), (-?\d+)\s*\}", m.group(1)) if m else []
 exp_p = sorted((r["step"], r.get("fnGroup", 0), r["radius"],
                 r["colorArg"], r["growthArg"],
-                int(round(r["x"] * 4096.0)),
-                int(round(r["y"] * 4096.0)),
-                int(round(r["z"] * 4096.0)))
+                int(r["x"] * 4096.0),
+                int(r["y"] * 4096.0),
+                int(r["z"] * 4096.0))
                for d in sorted(sem["drivers"].keys())
                for r in sem["drivers"][d].get("bloodPools") or [])
+# W224: the quantization rides the W183 truncation law — the SAME law the
+# generator's q12() helper uses (gen_cutscene_drivers.py:82-86: `int(v *
+# 4096.0)`, "C cast TRUNCATES toward zero — the old round() shifted every
+# fractional literal up") and the engine's own Q12 macro (the C cast).
+# #1154 (merged ae20486) moved BOTH the compiled table and the loader twin
+# to the truncation law but left THIS expectation on int(round(...)) — C3
+# has been RED on main since that merge, failing +1 on exactly the 4 pool
+# coordinates whose float*4096 product crosses the round() boundary (x/z
+# 392396/414801, 393420/413982, 570572/96665, 570572/96666 — the compiled
+# truncated values are the ENGINE-correct ones; round() is the stale law).
+# C2 is immune (it reads the JSON's pre-quantized offQ12/winLoQ12 fields).
 got_p = sorted(tuple(int(x) for x in cr) for cr in prows)
 need(got_p == exp_p, "C3 the compiled pool rows == the JSON rows "
      "(%d rows)" % len(exp_p))
