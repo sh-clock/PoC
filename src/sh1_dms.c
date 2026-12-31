@@ -12832,12 +12832,32 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * Sd_AudioStreamingCheck's twin (sd_call.c:151-186, the
              * xaAudioIdx/task-pool timeline: the sync set at the fire
              * :840, the stop Cleanup's clear :1127, EnableAudio's
-             * re-set :968). The three gate classes, one per engine
-             * compare form (the corpus census: `== None` x9, `!= None`
-             * x9 — both advance when the drive idles; `== XaPlaying`
-             * x4 — the wait-for-start; `!= XaPlaying` x5 — LAST3
-             * 31/32 (map7_s03_3.c:6319/:6326), UFO5 (map6_s02_2.c:
-             * 695/:777), map1_s04.c:258):
+             * re-set :968). The three gate classes are the
+             * extraction's ADVANCE conditions, NOT one per engine
+             * compare form — the SAME `!= XaPlaying` compare feeds
+             * cls-2 AND cls-1 rows (the corpus census: `== None` x9,
+             * `!= None` x9 — both advance when the drive idles; the
+             * `== XaPlaying` COMPARE sites x4 — but only
+             * map7_s03_3.c:5974/:5983 (LAST12 cases 17/18, the
+             * wait-for-start rows) are step gates: map7_s01_2.c:2253
+             * sits inside Map_WorldObjectsUpdate (:2209 — a
+             * per-frame world-objects update, NOT a cutscene driver)
+             * and map1_s04.c:263 is the sound test's elapsed-time
+             * read (func_800CCA2C :198, `D_800CD774 == 2 && ==
+             * XaPlaying` -> D_800CD770 += dt) — neither holds a
+             * step, neither has an audioGate row; the `!= XaPlaying`
+             * COMPARE sites x5 — but only ONE is the cls-2 ADVANCE
+             * (LAST3 case 31, map7_s03_3.c:6319-6323 `if (!=
+             * XaPlaying) increment`; the extraction's sole
+             * notXaPlaying row): at three more the `!=` compare is
+             * the BREAK condition and the step advances when ==
+             * XaPlaying — LAST3 case 32 (:6326-6333 `if (!=
+             * XaPlaying) { TimerAdvance; break; } increment`) and
+             * UFO5 cases 7/18 (map6_s02_2.c:694-699/:776-782 `if
+             * (!= XaPlaying) break; increment`) — the cls-1 rows,
+             * extracted `playing`; the fifth (map1_s04.c:257-260)
+             * is not a step gate at all — a `D_800CD774 = 2` state
+             * write gated on `!= XaPlaying`, no audioGate row):
              *   cls 0 (none):         advance when the check == None
              *   cls 1 (playing):      advance when == XaPlaying
              *   cls 2 (notXaPlaying): advance when != XaPlaying (passes
