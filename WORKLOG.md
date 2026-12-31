@@ -21223,3 +21223,113 @@ PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; 
 FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
 WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED
 TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
+
+
+## W221 (2026-12-31, the randomized render+rain accuracy wave) — PRs #1181-#1186 (all OPEN at record time)
+
+THE WAVE: the cron audit loop (trace cron-agent-loop-202612310858, Job 587968). The randomized
+chunk order drew sh1_render.c first, sh1_rain.c second (fresh shuffle, as the law demands); the
+parallel-agent pipeline: R1-B (rain audit, one pass clean), R1-A1a (the GTE projection half),
+R1-A2 (the sh1x anims half), R1-A1b re-split into A1b-1 (transform_item2) + A1b-2 (the blit
+family) after the unsplit agent died twice at the context deadline — the split audits both
+landed clean.
+
+THE SHIPPED (six PRs, one per issue, every fix verbatim-grounded, all gates run before ship):
+1. **#1183 (MAJOR, R1-A2-F1) THE FERRIS CABINS' LOCAL->ENGINE ARM MAP + THE ONE-SYSTEM TICK**:
+   the ripper's V45 R2-F1 parity filter (ipd2gltf.py:5272-5275 + the enumerate at :9921-9964)
+   emits animInst as the LOCAL index of the FILTERED pose list — live-verified in the APU00FF
+   extras (FWBOX1_B {0,1,2} = engine arms {0,2,4}; FWBOX2_B {0,1} = arms {1,3}); case 14 used
+   it directly as the arm index — 4 of 5 gondolas rode the wrong arm angle (arms 3,4
+   cabin-less, 0,1 doubled) and the pendulum slot read the same wrong index. Fix: arm =
+   2*local + parityMod (the extras carry parityMod 0/1 on the two cabin families; -1 = the
+   wheels' identity). PLUS the ONE-system tick: the engine has ONE ride update (func_800E6CB8,
+   map6_s04_2.c:3493-3497) over ONE master D_800EBB30 + ONE wrap counter + ONE pendulum set
+   D_800EBB10/20 (:3743-3808, map6_s04.h:199-202) — the port ticked all 5 families
+   independently (5x the RNG rate, 5 diverging pendulum sets); now the first driver-14 anim
+   owns the state and pushes to the followers. THE WRAP-PARITY LIMIT documented, not
+   replicated: the engine alternates the cabin family per arm each 307.2-deg wrap
+   (g_WorldObject7[(D_800EBB34+i)&1], :3838) — the static 3+2 GLB node set models the
+   wrap-even snapshot (V45's data-model choice; wrap-odd needs 2+3 which fixed node counts
+   cannot express). EVIDENCE: t2_camtrack APU00FF 24 rotQ12 mismatches + max|dt| 10.06 on
+   main -> 0 + 0.0005 (harness 575 -> 422 FAILS, all remaining pre-existing); A/B t=12
+   render diff localized to the wheel region (372 px = 0.519%).
+2. **#1181 (R1-B-F1) THE RAIN REST-STATE DRIP RE-FALL**: sharedFunc_800D0690_1_s03
+   (particle.c:3408-3426) was unported — the rest branch's else leg (particle.c:1372-1377,
+   #if MAP_PARTICLE_HAS_800D0690 = the 7 rain overlays minus MAP0_S00/MAP1_S02/MAP4_S03,
+   particle.c:76) — a landed drip FROZE at stateStep 32-48 instead of re-falling with the
+   Q12(1/32)=128 streak; the type-3 lifecycle was half-ported (the 49-reset fold existed).
+   Completed engine-verbatim; presently dead exactly like the engine's own leg on rooms
+   without FloorType_11 (the documented floorType stand-in gap) — the day the floor gap
+   closes, this is load-bearing. New gate w221_drip_refall_test.py ALL PASS.
+3. **#1182 (R1-B-F2) THE MAP7_S03 450-PARTICLE BANK**: WEATHER_PARTICLE_COUNT_MAX is a
+   PER-COMPILE constant (particle.h:6-10: 450 on MAP7_S03, 300 elsewhere) the port had flat
+   300 — the endings snow scenes booted 300 flakes where the engine boots 450 (SnowInit
+   225 warm-up iters x spawnMult 2, particle.c:659-660/:740) and the transition driver's
+   sine amplitude/thresholds were the wrong family (particle.c:442-443/:531/:539). Fix:
+   Snow.countMax (450 on the endings overlay via mapIdxGate, 300 elsewhere; the buffer takes
+   the 450 max; SNOW_COUNT_LIGHT_MAX stays FLAT 300 — particle.h has it outside the #if).
+   New gate w221_endsnow_bank450_test.py ALL PASS; every shipped non-endings path
+   byte-identical (snow_boot 80/80, w189 22/22, w200 30/30, w207 PASS, weather_gate PASS).
+4. **#1184 (R1-A1a-F2/F1) THE GTE H REGISTER'S LOW-16-BIT KEEP + THE W206 NOTE**: the H
+   store clamped into [0, 0xFFFF] with the doc claim "clamped into u16 like the GTE H
+   register" — the register WRAPS (MTC2 sign-keeps s16, gte.c:171-175; the UNR divide reads
+   the u16 union member, gte_types.h:132/gte.c:675 -> operand h & 0xFFFF for ANY h); on the
+   CLI-permitted ultra-telephoto domain (fov < ~0.196 deg) the console divides by H & 0xFFFF,
+   not 65,535. In-domain value-identical (THRF9FD md5-identical to pristine main). AND the
+   W206 note's "no gte.c / gpu_sw_backend.c anywhere" FALSE verification retracted — the
+   live upstream IS the C port (HEAD b3ba834); the note now documents BOTH anchor layouts.
+5. **#1185 (R1-A2-F2) THE FULL animInfoSource NOTES**: the generator emitted [:60]-truncated
+   notes — 28 disclosures cut mid-word in the shipped header (DA.ANM's 5-of-6-majority vs
+   map2_s01@0x800CFDEC per-map variant rates, the VIN .data VA anchors, the NO-ENGINE-TABLE
+   verdicts). Fixed to wrap the FULL note; C-comment-safe single-pass fold of embedded */
+   and /* (the CKN note quotes a verbatim C comment — the naive fix BROKE THE BUILD, caught
+   by the gate run); regenerated WITH the 15 overlay BINs staged (the CDN VIN set) — the
+   diff is COMMENT-ONLY (319+/40-, zero data-row changes; the unstaged run's KAUFMANN/CYBIL
+   row diffs were the environmental gap, NOT real).
+6. **#1186 (R1-A1b1-F1/A1b2-F1) THE RENDER CITE WAVE**: transform_item2's header bullet
+   still documented the RETRACTED v5-v10 fog-veil law ("STP prims ONLY / skipped for
+   OPAQUE" — bodyprog_80056D8C.c:1005-1179 emits the fog G4 for BOTH STP and non-STP, the
+   textured quad setSemiTrans so the veil shows through; the in-function v11 note had
+   already retracted it — a future reader trusting the header could reintroduce the
+   fade-to-black break) + the W77 fire-draw header's PHANTOM "fire.c func_64/func_68" names
+   (the real: sharedFunc_800CB040_1_s05 :156 / sharedFunc_800CB884_1_s05 :320).
+   COMMENT-ONLY, binary md5-proven (ae48ba32b399b59ab2d1eed64f77f73e).
+
+THE VERIFIED-CLEAN LEDGERS (no findings — do not re-audit without new evidence): R1-B's
+whole-file rain/snow census (the 2-bank particle system, the sine cross-fade, the state
+machine — every law line-checked, all ~30 cites live); R1-A1a's GTE projection family
+(the UNR divide, the compose chain, the anchor invariance, gte_snap_screen vs gte.c); R1-A2's
+anims family (postent_cmp, sh_rng_next, the 43 HARRY tables 1246 rows, rot_matrix_zxy_neg
+register-exact, anim_gate_on's every polarity); R1-A1b-1's transform_item2 (the fog ramps,
+the C6 tint swap, the dot-invariant enum-1 light law, the GTE vertex path, the billboard
+diamond); R1-A1b-2's blit family (the coverage/UV/ABR laws, fire_abr/glass_abr vs the
+swanstation blend switch, the w188 gate 9/9 re-run).
+
+THE PROCESS NOTES: two verifier agents died at their budget limits mid-task (the FIX3
+class) — their branches were recovered, every claim RE-VERIFIED against the live decomp by
+the session primary before shipping (the w221-ferris branch was finished from uncommitted
+work: the [m-sequence terminal display artifact (the poc.yml-documented class) masqueraded
+as syntax errors — re-checked with byte reads before "fixing" correct code); the blit audit
+agent died twice from scope and landed only after the re-split. The A1b-1 agent's
+observation 8 is FLAGGED FOR THE WATER OWNERS: the chara/particle DPCL paths
+(bodyprog_80055028.c:530/:559) run with FC = fog.color (not 0) — any port using the FC=0
+form (sh1_water.c:3960 named) misses the FC*(4096-k)/65536 blend term.
+
+THE HOUSEKEEPING: the closed-PR excess branches cleaned (w219-last5-family-frame +
+w219-worklog deleted, both merged — 204s), the closed PRs #1177/#1178 archived with
+content-location comments.
+
+THE OPEN QUEUE (the next wave's hand-off): (1) the randomized order's remainder — sh1_vcam.c
+next, then mapmsg/anm/ufo/lightning/lens_flare/tvnoise/acid/...; (2) the W219c-named
+follow-ups still open: the SCREENFADECMD_AUTO delegation law (events_util.c:219-227) + the
+ending-chain machines (func_800E62CC); (3) the A1b-1 FC=fog.color observation above; (4) the
+W195 draft PRs #1004-#1006 still parked (do-not-merge); (5) FIX2's five unflagged
+observations (incl. sh1_raster.c:2257's border/fade text inversion); (6) the pendulum
+wrap-parity limitation (documented in #1183 — a data-model question for the owner, not a
+code fix).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
