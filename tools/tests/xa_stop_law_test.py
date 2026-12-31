@@ -33,10 +33,13 @@ ends the voice; the Cleanup restores the BGM master through
 sh1_bgm_xa_duck(0) (the W149 #706 law — the bgmFadeSpeed guard is inside
 it) and ends the stream (xaAudioIdx = 0 — the generation guard keeps a
 newer fire's clock alive). The fire's own pre-stop (xa_stop_supersede)
-is the engine's POOL-ORDERING collapse: the stop walk completes before
-the play task runs (sd_call.c:838-842), the port completes it at the
-fire — the old line ends NOW (the exclusivity law — the DAC-saturation
-family stays dead) and the fade survives on every standalone SD_Call(19).
+IS the engine's own stop task (the TaskPoolAdd(2) at the fire,
+sd_call.c:838 — W222): it ARMS the same machine on the old playing line,
+so the old line FADES -24/tick through the fire's S-tick stop walk and
+its tail persists into the new line's load window (the engine's law);
+the machine-external sweep (dlg_playing_end(g_xaStopVoice)) and the
+staged-key-on clear keep the exclusivity law (the DAC-saturation family
+stays dead: the Mute ends the old line S-2 ticks before the new key-on).
 
 GATES:
   A. THE ENGINE MACHINE, transcribed live from the decomp (the -24 step,
@@ -198,19 +201,25 @@ def main():
     m = re.search(r"case XaStopState_FadeOut:(.*?)break;", walk, re.S)
     fo = m.group(1) if m else ""
     fails += gate("B3 the FadeOut applies the volume THEN steps -24 "
-                  "(Sd_XaVolumeSet(volumeXa, volumeXa) first, :1095-1097)",
-                  bool(fo) and "g_xaVol / 128.0f" in fo
-                  and f"g_xaVol -= {step};" in fo
-                  and "g_xaVolToSet = g_xaVol;" in fo)
+                  "(Sd_XaVolumeSet(volumeXa, volumeXa) first, :1095-1097) "
+                  "— W222: the fade rides the machine's own snapshot "
+                  "(g_xaStopVol; the shared g_xaVol is the newest fire's "
+                  "Initialize pair — the engine's write lands mid-load-"
+                  "walk, AFTER the stop walk, sd_call.c:900-901)",
+                  bool(fo) and "g_xaStopVol / 128.0f" in fo
+                  and f"g_xaStopVol -= {step};" in fo
+                  and "g_xaVolToSet = g_xaStopVol;" in fo
+                  and "g_xaVol = g_xaStopVol;" in fo)
     m = re.search(r"case XaStopState_Mute:(.*?)break;", walk, re.S)
     mu = m.group(1) if m else ""
     fails += gate("B4 the Mute zeroes both + ends the voice (the serial-attr "
                   "cut's audible law)",
                   bool(mu) and "g_xaVol = 0;" in mu and "g_xaVolToSet = 0;"
                   in mu and "v->gain = 0.0f;" in mu and "v->playing = 0;" in mu)
-    m = re.search(r"case XaStopState_FadeOut:.*?if \(g_xaVol < (\d+)\)",
+    m = re.search(r"case XaStopState_FadeOut:.*?if \(g_xaStopVol < (\d+)\)",
                   walk, re.S)
-    fails += gate("B5 the same < threshold -> Mute (:1099-1102)",
+    fails += gate("B5 the same < threshold -> Mute (:1099-1102 — W222: on "
+                  "the walk's own fade volume)",
                   bool(m) and m.group(1) == str(thr))
     m = re.search(r"case XaStopState_PauseDisc:(.*?)break;", walk, re.S)
     pd = m.group(1) if m else ""
@@ -242,11 +251,16 @@ def main():
     m = re.search(r"static void xa_stop_supersede\(void\)\s*\{(.*?)\n\}",
                    aud, re.S)
     sup = m.group(1) if m else ""
-    fails += gate("B10 the fire's pre-stop is the pool-ordering collapse "
-                  "(the exclusivity law — the old line ends BEFORE the "
-                  "key-on)",
+    fails += gate("B10 W222: the fire's pre-stop ARMS the stop machine on "
+                  "the old line (the engine's own TaskPoolAdd(2) at the "
+                  "fire, sd_call.c:838 — the fade, not the cut: the old "
+                  "line's tail persists, fading, through the S+8-tick "
+                  "window; the sweep + the stage-clear keep the "
+                  "exclusivity law)",
                   bool(sup) and "xa_stop_machine_complete();" in sup
-                  and "dlg_playing_end(-1);" in sup)
+                  and "g_xaStopVol = g_xaVol;" in sup
+                  and "dlg_playing_end(g_xaStopVoice);" in sup
+                  and "g_xaKeyonVoice = -1;" in sup)
     m = re.search(r"int sh1_audio_dialogue_xa_fire\(int sfxId\)\s*\{"
                   r"(.*?)\n\}\n", aud, re.S)
     firebody = m.group(1) if m else ""
@@ -405,13 +419,32 @@ int main(int argc, char **argv) {
     int vi2 = sh1_audio_dialogue_xa_fire(4150);
     printf("REKEY vi=%d gain=%.6f vol=%d playing=%d\n",
            vi2, (double)g_voices[vi2].gain, g_xaVol, g_voices[vi2].playing);
-    /* the fire's supersede: a DIFFERENT line fires — the old line ends
-     * BEFORE the new key-on (the exclusivity law) */
+    /* W222 A/B: run the re-keyed line LIVE (the post-Mute standing 0 ->
+     * S=4, the key-on at call 4+8=12) so the SUPERSEDE that follows is
+     * the REAL chained-page form — the old line PLAYING at the fire   */
+    for (int t = 1; t <= 13; t++)
+        sh1_audio_dialogue_xa_clock(1.0 / 30.0);
+    printf("LIVE oldPlaying=%d\n", g_voices[vi2].playing);
+    /* the fire's supersede: a DIFFERENT line fires — W222: the old line
+     * FADES (the engine's own stop task AT the fire, sd_call.c:838 +
+     * :1094-1103), it does NOT end at the fire tick                */
     if (!sh1_audio_xa_register(4151, b64)) { printf("REG2 fail\n"); return 1; }
     int vi3 = sh1_audio_dialogue_xa_fire(4151);
-    printf("SUPERSEDE oldPlaying=%d newVi=%d newGain=%.6f newPlaying=%d\n",
+    printf("SUPERSEDE oldPlaying=%d newVi=%d newGain=%.6f newPlaying=%d"
+           " stop=%d load=%d duck=%d\n",
            g_voices[vi2].playing, vi3,
-           (double)g_voices[vi3].gain, g_voices[vi3].playing);
+           (double)g_voices[vi3].gain, g_voices[vi3].playing,
+           g_xaStopTicks, g_xaLoadTicks, sh1_bgm_vol_target());
+    /* the walk: the old line's -24/tick fade chain, its END at the Mute,
+     * the new line's key-on at ITS OWN EnableAudio edge               */
+    for (int t = 1; t <= 16; t++) {
+        sh1_audio_dialogue_xa_clock(1.0 / 30.0);
+        printf("SUPTICK %d oldGain=%.6f oldPlaying=%d newPlaying=%d vol=%d"
+               " duck=%d stream=%.1f\n",
+               t, (double)g_voices[vi2].gain, g_voices[vi2].playing,
+               g_voices[vi3].playing, g_xaVol, sh1_bgm_vol_target(),
+               g_dlgStreamLeft);
+    }
     return 0;
 }
 """.replace("%REPO%", REPO)
@@ -420,7 +453,8 @@ int main(int argc, char **argv) {
 def behavioral(aud):
     """The D gates: build + run the harness, assert the machine's walk."""
     # the machine must exist in source first (the control's early exit)
-    if ("g_xaVol -= 24;" not in aud or "XaStopState_Mute" not in aud):
+    # W222: the fade steps the machine's own fade volume g_xaStopVol
+    if ("g_xaStopVol -= 24;" not in aud or "XaStopState_Mute" not in aud):
         return gate("D0 the machine exists in the shipped source "
                     "(the control's old immediate-stop form fails here)",
                     False, "no machine: the pristine immediate-stop form")
@@ -453,8 +487,12 @@ def behavioral(aud):
             lines.setdefault("ticks", []).append(ln)
         elif ln.startswith("REKEY "):
             lines["rekey"] = ln
+        elif ln.startswith("LIVE "):
+            lines["live"] = ln
         elif ln.startswith("SUPERSEDE "):
             lines["supersede"] = ln
+        elif ln.startswith("SUPTICK "):
+            lines.setdefault("suptick", []).append(ln)
     fails = 0
     fails += gate("D1 the harness builds + runs", rr.returncode == 0
                   and "fire" in lines, out.splitlines()[:1] if out else "no")
@@ -531,19 +569,58 @@ def behavioral(aud):
                   bool(m) and m.group(2) == "0.648438" and m.group(3) == "83"
                   and m.group(4) == "0", lines.get("rekey", "missing"))
     m = re.search(r"SUPERSEDE oldPlaying=(\d+) newVi=(-?\d+)"
-                  r" newGain=([\d.]+) newPlaying=(\d+)",
+                  r" newGain=([\d.]+) newPlaying=(\d+) stop=(\d+)"
+                  r" load=(\d+) duck=(\d+)",
                   lines.get("supersede", ""))
-    # W207-XAANCHOR: the superseding line is STAGED at its fire (playing
-    # = 0 — the key-on at ITS OWN EnableAudio edge); the exclusivity law
-    # (the old line ends BEFORE the new key-on, the old never returns)
-    # is gated end-to-end in w207_xaanchor_test C9/C10 (the ladder-driven
-    # forms); here the fire-instant law: the old line is ENDED (0) and
-    # the new line's Initialize gain is FULL.
-    fails += gate("D8 the fire's supersede: the old line ends at the new "
-                  "fire (the exclusivity law's fire instant — the new "
-                  "key-on rides its own EnableAudio edge, C9/C10)",
-                  bool(m) and m.group(1) == "0" and m.group(3) == "0.648438"
-                  and m.group(4) == "0", lines.get("supersede", "missing"))
+    # W222: the supersede IS the engine's own stop task (sd_call.c:838 +
+    # :1094-1103): the old line (keyed LIVE by the 13-call ladder above)
+    # is STILL PLAYING at the fire — it fades through the walk, it does
+    # NOT end at the fire tick. S = stop_walk_ticks(83) = 7 (the standing
+    # at the fire — the REKEY's Initialize value; the superseded fade
+    # never zeroes the shared pair), the load walk 8, the duck 24 (the
+    # new line's window — the Cleanup's restore is generation-guarded).
+    fails += gate("D8 W222: the fire's supersede ARMS the fade on the old "
+                  "line (oldPlaying=1 at the fire — the old tail persists; "
+                  "the timeline re-armed stop=7 load=8, the duck 24)",
+                  bool(m) and m.group(1) == "1" and m.group(3) == "0.648438"
+                  and m.group(4) == "0" and m.group(5) == "7"
+                  and m.group(6) == "8" and m.group(7) == "24",
+                  lines.get("supersede", "missing"))
+    # D8b: the fade chain on the OLD line — 83 -> 59 -> 35 -> 11 applied
+    # (the -24/tick law), the Mute's gain 0 + playing 0 at tick 5, the
+    # duck STAYS 24 through the walk (the gen-guarded Cleanup — no
+    # restore over the new line's window), the new key-on at call 15
+    # (S+8), the old line never comes back.
+    st = lines.get("suptick", [])
+    wantg = ["0.648438", "0.460938", "0.273438", "0.085938"]
+    gotg, gotp = [], []
+    newkey = None
+    late_old = False
+    duck24 = True
+    for ln in st:
+        mm = re.search(r"SUPTICK (\d+) oldGain=([\d.]+) oldPlaying=(\d+)"
+                       r" newPlaying=(\d+) vol=(\d+) duck=(\d+)", ln)
+        if not mm:
+            continue
+        t = int(mm.group(1))
+        if t <= 5:
+            gotg.append(mm.group(2))
+            gotp.append(mm.group(3))
+        if mm.group(4) == "1" and newkey is None:
+            newkey = t
+        if t > 5 and mm.group(3) == "1":
+            late_old = True
+        if mm.group(6) != "24":
+            duck24 = False
+    fails += gate("D8b W222: the old line FADES -24/tick (83->59->35->11"
+                  "->the Mute's 0) and ENDS at the Mute (tick 5) — the "
+                  "old tail persists through the walk and never returns; "
+                  "the new line keys at ITS OWN edge (call 15 = S(7)+8); "
+                  "the duck stays 24 (the gen-guarded Cleanup)",
+                  gotg == wantg + ["0.000000"]
+                  and gotp == ["1", "1", "1", "1", "0"]
+                  and newkey == 15 and not late_old and duck24,
+                  " / ".join(st[:6]) if st else "missing")
     return fails
 
 
