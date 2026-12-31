@@ -21305,3 +21305,13 @@ the budget hit; their branches may be partial — verify before trusting).
 THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL
 WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP
 LINES; NEVER FORCE PUSH; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+## SESSION W222 FINAL STATE (cutoff notice)
+The 3 fix agents (bloodclears / page-xa-clamp / xa-supersede-fade) were STILL
+RUNNING at the budget cutoff — their worktrees exist (/tmp/w222-*) with the
+corpus staged but NO commits pushed (branches sit at origin/main). Their
+in-memory progress is LOST. RESTART them next session from the briefs in
+STATE.md §3 + the W220 reports (vfx.md BUG-1, voice-timing.md BUG-1/BUG-2).
+The 3 queued audit blocks (culling / BGM overlap / ELAST) never launched
+(the 4-agent concurrency limit). The 4th agent (Mumbler/Bloodsucker) DID
+complete: REFUTED, no fix warranted — recorded in last5-blackframe.md.
