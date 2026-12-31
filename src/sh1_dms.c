@@ -8076,10 +8076,11 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
  * (game.h:506-514), so the write is a one-shot per step visit, exactly
  * like the timer rows. The carriers are the port's twin seams: disable ->
  * g_flaresys.flareInhibit = 1, enable -> sh1_lens_flare_enable() (both
- * VERBATIM to lens_flare.c:36-44), which sh1_fx_pass.c:61 (the flare
- * exec's gate) and sh1_tvnoise.c:1501 / sh1_water.c:139 (the water
- * shimmer) read every frame. Embed-first, compiled fallback — the same
- * two-source law as every other family. */
+ * VERBATIM to lens_flare.c:36-44), which sh1_fx_pass.c:208 (the flare
+ * exec's gate) and sh1_tvnoise.c:1507-1509 / :1755 (execOn/spotOn and
+ * the water collector's gate) and sh1_water.c:135-137 / :164 (the water
+ * shimmer's Gate 1 and waterInhibit) read every frame. Embed-first,
+ * compiled fallback — the same two-source law as every other family. */
 void sh1_lens_flare_disable(void);
 void sh1_lens_flare_enable(void);   /* the W135-A4 seam (lens_flare.c:41-44) */
 
@@ -8090,8 +8091,10 @@ static void sem_lensflare_apply(int set, int step, const char *src) {
         printf("[cutscene] step %d: LensFlare_LensFlare%s() — "
                "flare_inhibit_f = %s (lens_flare.c:%d-44; %s)\n",
                step, set ? "Disable" : "Enable",
-               set ? "true (the flare AND the water shimmer are held off "
-                     "by the !flare_inhibit_f gate at lens_flare.c:50-52)"
+               set ? "true (the flare branch is held off by the "
+                     "!flare_inhibit_f gate at lens_flare.c:63-64; the "
+                     "water shimmer branch is OUTSIDE that gate and keeps "
+                     "running — Gate 1 + water_inhibit_f own it, :83-98)"
                    : "false",
                set ? 36 : 41, src);
 }

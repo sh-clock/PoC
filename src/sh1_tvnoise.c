@@ -1688,7 +1688,7 @@ static int fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam) {
                 g_flaresys.tgtEffRate = fx_flare_target_rate(
                     powIn, scrLPos[2], scrAngZ);
             } else {
-                skipWater = 1;   /* lens_flare.c:73-75: `return` — no water */
+                skipWater = 1;   /* lens_flare.c:77-80: `return` — no water */
             }
         } else {
             skipWater = 1;   /* light unprojectable (z<=0) => z<=proj/2 too */

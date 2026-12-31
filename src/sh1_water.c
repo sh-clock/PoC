@@ -119,7 +119,7 @@ static void fx_water_live_rgba(void) {
 
 /* v34: the water scroll counter advance moved to the TICK discipline.
  * D_800AFDAC (func_8008E5B4) advances per GAME FRAME while the LIGHT
- * is inside a water zone (lens_flare.c:76-93: WaterZoneGet(light x,z)
+ * is inside a water zone (lens_flare.c:83-98: WaterZoneGet(light x,z)
  * -> func_8008E5B4). The v33 advance lived inside fx_pass (per RENDERED
  * frame): correct only at the 30fps realtime lockstep — the deterministic
  * --shot path renders ONCE at the target time, so the scroll NEVER
