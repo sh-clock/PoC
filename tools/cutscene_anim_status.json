@@ -145,21 +145,6 @@
     ]
    },
    {
-    "at": 30.0,
-    "state": 51,
-    "status": 79,
-    "form": "fc48",
-    "order": 8,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3065",
-     "state 51 = PlayerState_Unk51 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
-     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
-     "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
     "at": 39.0,
     "state": 149,
     "status": 144,
@@ -187,21 +172,6 @@
      "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1305",
      "map-table row 35 {status 0x9392, status_2 425, time 793, kf 851}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
      "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 110.0,
-    "state": 123,
-    "status": 142,
-    "form": "fb94",
-    "order": 9,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:3109",
-     "state 123 = PlayerState_Unk123 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1097",
-     "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1098",
-     "map-table row 33 {status 0x8F8E, status_2 399, time 693, kf 727}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    },
    {
@@ -342,7 +312,8 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224 (the W117-R/W128-C split, carried to the anim-status twin): the ONE state machine func_800E3EF4 splits at the case-43 container swap (map6_s04_2.c:3011-3018: g_Cutscene_Timer = NO_VALUE + Fs_QueueStartRead(FILE_ANIM_AMUSE2B_DMS, FS_BUFFER_14)) \u2014 the AMUSE2.DMS window is the 8 pre-swap rows (orders 0-7, cites :2783-:2997); the post-swap rows belong to AMUSE2B's own window (the case-47 restart (10, 0, 10) re-zeroes that timeline). The entry previously carried all 10 of the fn's sites."
   ],
   "mapAnm": {
    "name": "HB_M6S04.ANM",
@@ -356,21 +327,6 @@
   "file": "map6_s04_2.c",
   "rows": [
    {
-    "at": 0.0,
-    "state": 51,
-    "status": 79,
-    "form": "fc48",
-    "order": 0,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2783",
-     "state 51 = PlayerState_Unk51 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
-     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
-     "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
     "at": 30.0,
     "state": 51,
     "status": 79,
@@ -386,36 +342,6 @@
     ]
    },
    {
-    "at": 39.0,
-    "state": 149,
-    "status": 144,
-    "form": "fb94",
-    "order": 1,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2812",
-     "state 149 = PlayerState_Unk149 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1295",
-     "func_8007FB94(player, extra, ANIM_STATUS(212, false)): sharedFunc_800CDAA8_0_s02.h:1296",
-     "map-table row 34 {status 0x9190, status_2 424, time 728, kf 792}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x90 = 144 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 104.0,
-    "state": 150,
-    "status": 147,
-    "form": "fc48",
-    "order": 2,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2848",
-     "state 150 = PlayerState_Unk150 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1304",
-     "func_8007FC48(player, extra, ANIM_STATUS(212, true)): sharedFunc_800CDAA8_0_s02.h:1305",
-     "map-table row 35 {status 0x9392, status_2 425, time 793, kf 851}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x92 + 1 = 147 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
     "at": 110.0,
     "state": 123,
     "status": 142,
@@ -428,80 +354,6 @@
      "func_8007FB94(player, extra, ANIM_STATUS(199, true)): sharedFunc_800CDAA8_0_s02.h:1098",
      "map-table row 33 {status 0x8F8E, status_2 399, time 693, kf 727}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
      "anim.status (u8) = 0x8E = 142 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 162.0,
-    "state": 152,
-    "status": 149,
-    "form": "fc48",
-    "order": 3,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2869",
-     "state 152 = PlayerState_Unk152 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1341",
-     "func_8007FC48(player, extra, ANIM_STATUS(213, true)): sharedFunc_800CDAA8_0_s02.h:1342",
-     "map-table row 36 {status 0x9594, status_2 427, time 852, kf 888}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x94 + 1 = 149 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 199.0,
-    "state": 188,
-    "status": 150,
-    "form": "fb94",
-    "order": 4,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2889",
-     "state 188 = PlayerState_Unk188 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1741",
-     "func_8007FB94(player, extra, ANIM_STATUS(231, true)): sharedFunc_800CDAA8_0_s02.h:1742",
-     "map-table row 37 {status 0x9796, status_2 463, time 889, kf 918}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x96 = 150 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 310.0,
-    "state": 51,
-    "status": 79,
-    "form": "fc48",
-    "order": 5,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2933",
-     "state 51 = PlayerState_Unk51 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
-     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
-     "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
-    ]
-   },
-   {
-    "at": 431.0,
-    "state": 53,
-    "status": 4,
-    "form": "direct",
-    "order": 6,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2987",
-     "state 53 = PlayerState_WalkForward (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:331",
-     "Model_AnimStatusSet(HarryAnim_WalkForward, false): sharedFunc_800CDAA8_0_s02.h:354",
-     "status = ANIM_STATUS(2, false) = 4 (anim.h:50)"
-    ]
-   },
-   {
-    "at": 454.0,
-    "state": 51,
-    "status": 79,
-    "form": "fc48",
-    "order": 7,
-    "cites": [
-     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2997",
-     "state 51 = PlayerState_Unk51 (player.h)",
-     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
-     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): sharedFunc_800CDAA8_0_s02.h:230",
-     "map-table row 1 {status 0x4F4E, status_2 400, time 678, kf 681}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
-     "anim.status (u8) = 0x4E + 1 = 79 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
    }
   ],
@@ -568,7 +420,8 @@
    }
   ],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224 (the W117-R/W128-C split, carried to the anim-status twin): AMUSE2B's own window is the post-swap stretch \u2014 case 50 (:3065: PLAYER SetState 51 at the timer 30 = case 49's (10, 0, 30) cap) and case 59 (:3109: PLAYER SetState 123 at the timer 110 = case 57's (10, 32, 110) cap); the case-47 restart (10, 0, 10) re-zeroes the AMUSE2B timeline after the case-43 container swap (map6_s04_2.c:3011-3018). The entry previously duplicated AMUSE2's full 10-row schedule (the 8 pre-swap rows cross-contaminated BOTH fallback timelines: AMUSE2 got 2 spurious rows at t=30/110, AMUSE2B got 8 spurious rows at t=0/39/104/162/199/310/431/454)."
   ],
   "mapAnm": {
    "name": "HB_M6S04.ANM",
