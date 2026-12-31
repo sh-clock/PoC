@@ -11274,13 +11274,22 @@ function sh1xVoicesStopLive() {
  *
  * THE FIRE vs THE STOP (the two surfaces stay distinct): the fire's
  * pre-stop (sh1xVoicesPlayRow above) takes THE SAME FADE — the old line
- * walks the machine while the synchronous key-on starts the new line NOW
- * (the port's established W122 synchronous-fire collapse; the engine's
- * pool ordering completes the old walk BEFORE the play task — the single
- * serial stream never overlaps, sd_call.c:838-842 — so the brief overlap
- * rides the SAME clamped master bus the W110 wide-accumulator/Clamp16 law
- * keeps at the rail: the documented deviation, the C twin's own
- * supersede rationale carried to the fade). The K_X freeze
+ * walks the machine while the synchronous key-on starts the new line NOW.
+ * W224 (the honest deviation naming): THIS PREVIEW's synchronous fire+0
+ * is the W122-era collapse the C TWIN HAS SINCE RETIRED — the C now
+ * (a) STAGES the audible key-on at the load walk's EnableAudio edge —
+ * fire + S + 8 ticks (S = xa_stop_walk_ticks of the superseded line,
+ * sh1_audio.c:6213-6221 the arm + :6453-6476 the W207-XAANCHOR key-on;
+ * the engine's pool ordering, sd_call.c:838-842) and (b) the fire-path
+ * supersede COMPLETES the in-flight machine and arms a FRESH fade from
+ * the OLD standing serial volume (xa_stop_supersede, sh1_audio.c:
+ * 6059-6092 — the W222 form: the ladder restarts 83 -> ... -> 0, it
+ * does not resume mid-fade). This player keeps fire+0 + the continued
+ * fade as its OWN documented divergence class (the brief overlap rides
+ * the SAME clamped master bus the W110 wide-accumulator/Clamp16 law
+ * keeps at the rail) — porting the C's EnableAudio staging + the W222
+ * supersede onto this player's 30 Hz clock is the tracked follow-up.
+ * The K_X freeze
  * (sh1xVoicesFreeze) and the room switch (sh1xVoicesSetRoom) keep the
  * IMMEDIATE end — their own laws (the mixer-gate freeze parks the
  * position; the scene-switch pool reset — the C twin's cs_pool_reset
