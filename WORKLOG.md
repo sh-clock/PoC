@@ -21333,3 +21333,119 @@ TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER 
 ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
+
+## SESSION W223 RECORD (2026-12-31, the AutomatedAuditAgent cron session, Job 582558) — THE RANDOMIZED 3-CHUNK SWEEP: THE UFO BOOT-ARM WIPE (THE MAJOR) + THE WALLPAPER CAMTRACKDOC SANITIZE FAMILY (4 CONFIRMED) + THE FLARE-FAMILY CITE WAVE (9 PRs: PoC #1191-#1194, wallpaper #385-#389)
+
+THE START: the 14th-class cron fire (Job 582558); the commandments fetched fresh; origin at b8485d5
+(v33.394) with 12 open PRs (the W220/W221/W222 waves holding) — and MOVED MID-SESSION to 14c389a
+(v33.397: the owner merged #1180/#1181/#1183-#1185/#1187-#1190) — every branch re-fetched, rebased
+onto the fresh main and re-verified disjoint before the PRs. THE RANDOMISED ORDER (time-seeded
+1798693603193880416, 45 chunks): sh1_ufo.c -> wallpaper:CamtrackJson.java -> sh1_lens_flare.c ->
+wallpaper:CamtrackEditorActivity.java -> sh1_lightning.c -> fog_poc.c -> sh1_fog.c -> ...
+
+CHUNK 1 (sh1_ufo.c — 701 lines, zero-trust line-by-line vs ufo.c/env_effects.c/the five drivers):
+**#1191 THE MAJOR — the boot ARM precedes ufo_init (W223-A1)**: ufo_init (:609-621) cleared
+g_ufoCsHold/Overlay/N/Req, but main arms the cutscene EARLIER — cutscene_arm_loaded (sh1_main.c:5879)
+-> sh1_dms_driver_attach -> sh1_ufo_cutscene_arm (sh1_dms.c:6462) + the room-level hold gate
+(:7437-7438) — then ufo_init runs at :7646 and WIPED both. Every armed-boot session with no later
+re-arm (the live window's first pass, --r2shot, the benchmark) fell to ufo_tick's else-branch
+(:656-661) — the room-model stand-in cadence from t=0, exactly the W199 law violation (:431-442)
+the hold exists to prevent; only the --shot loop's per-shot cutscene_rewind masked it. The
+fire/glass law proved UFO the lone deviant (fire_init/glass_init never clear their holds — glass's
+own W215 law: "The HOLD itself NEVER clears in-process", sh1_glass.c:722-723). FIX: the four
+clears deleted (+17/-7). TESTED: gcc -Wall -Wextra clean; w149/w199/w201/ufo3 outputs
+byte-identical before/after; a standalone boot-order harness (arm -> ufo_init -> ticks) reproduced
+the violation on BASE (1/5 saucers through quiet ticks) and the engine-law behavior on the FIX
+(0/1/0, 0/5/0 — spawns only at the walk's row ticks).
+**#1192 the cite wave**: (a) the pre-W199 (0,0,0)-stand-in/"degenerate ring" prose (:186-189,
+:228-229 + the sh1_main.c:7638 twin) contradicted the file's own recovered tables (kUfoEmitMap1S03
+{-57344,-47104,98304} etc. + the computed 0.44-0.68 m pentagon); (b) "vz keeps the FULL s32" is
+FALSE — Math_SetSVectorFastSum (math.h:256-258) stores vz through the s16 SVECTOR field
+(libgte.h:148-151): ALL THREE axes truncate to s16, a +-128 m wrap on every axis, only the z
+ARGUMENT is computed at full s32; (c) "the player Q8" elided the lossy whole-metre scratch
+(Q8(FP_FROM(player,12)), env_effects.c:399-404). Binary-md5-identical to pristine main (proven by
+full build).
+
+CHUNK 2 (wallpaper:CamtrackJson.java — 715 lines vs sh1_json.c + camtrack.html + CamtrackDoc):
+THE TARGET ITSELF CLEAN — all 12 audit dimensions verified (the number grammar byte-for-byte
+json_number_valid; the jint INT_MIN law (#379) holds; the ES2019 lone-surrogate escape law (#380)
+holds; the depth-64 boundary, last-wins dup keys, every cite accurate). The SIBLING caller
+Carried the wave — 4 CONFIRMED BUGs (one-per-PR) + the cite wave:
+**#385 (F1)**: trackMap emitted envDay BEFORE fixCam — the reference trackToJSON's construction
+order is fixCam then envDay/envNight (camtrack.html:8400-8405); JSON.stringify serializes
+insertion order -> the fixed-track-with-both case exported a different key order (byte-compat
+break). **#386 (F2)**: the vec3 element rule kept +-Infinity — both references gate element-wise
+on finiteness (camtrack.html:8542 el(), sh1_camdat.c:276-285 jvec3fin): [1e999,0,0] -> [0,0,0]
+JS/C vs [Infinity,0,0] Java, re-exported [null,0,0]. **#387 (F3)**: the fin()/jnumfin gate
+missing on the measurement fields — jnumfin now mirrors the JS fin()/C jnumfin law on the
+COMPLETE independently-rebuilt list (speedMS/speedDegS/radii/sizes/semis/angles/yawDeg/pitchDeg/
+yStart/yEnd/starts + the boundsRule fin gate the auditor's list missed); 1e999 speedMS ->
+Infinity -> "speedMS": null is the W87-H data-loss class. **#388 (F5)**: the bounds presence
+rule materialized [0,0,0] bounds from ANY bounds object — the reference requires BOTH min AND
+max arrays (camtrack.html:8780-8781) else "bounds": null. **#389 (F7)**: 16 drifted sibling cites
+re-pointed (4 beyond the auditor's list). ALL TESTED: a JVM harness running the repo's real
+CamtrackJson+CamtrackMath+CamtrackDoc (55 assertions, expectations from a Node oracle running
+the verbatim-extracted reference functions) — main FAILs=37 -> fieldorder 35, vec3finite 34,
+jnumfin 8, bounds 34, cites 37 (comment-only = main behavior); the 9 pinned-contract replicas of
+CamtrackDocTest PASS on every branch; the 10 pairwise branch merges CLEAN.
+
+THE REJECTIONS (the no-false-positives ledger — both REFUTED by the verification agent with
+byte-level evidence): (F4) "radiusZ floor 0.001 vs 0.01" — the premise is FALSE at HEAD: the code
+reads 0.01 (git show + cat -A + blob md5 + the compiled harness all agree; one early Read render
+displayed 0.001 — the execution evidence wins); no branch cut. (F8) "the trailing newline on
+save" — REFUTED BY INTENT: camtrack.html:9004-9006 adds the '\n' in the browser Blob download
+writer OUTSIDE JSON.stringify, exactly the layer split the Java model mirrors; CamtrackDocTest
+:165-167 pins the convention; the write target is the private engine-input file; both parsers
+ignore trailing whitespace. (F9) the generatedBy/DOC_STRING pin — documented deliberate
+(CamtrackDoc:71-80), noted for the record only.
+
+CHUNK 3 (sh1_lens_flare.c — 570 lines vs lens_flare.c 833 lines + the full family):
+ZERO logic bugs — every constant, Q-law, gate, OT law and blend mode verified (the dist_rate_dat
+{16384,5324,3686,2867,2048,1433,819}, the chase-kill :199-203, Gate-2 vz>112 =
+DIV_FAST(ReadGeomScreen(),2), the water-zone loop, the W219 semFallsN/semLensFlaresN reset
+interplay). **#1193 the cite wave — THE WATER-SHIMMER LAW CORRECTED (comment-only; the PoC CODE
+was already engine-faithful)**: the header's claim that the 12 drivers' Disable holds "the flare
+(AND, through the same flag, the water-shimmer walk) off" is FALSE — the water branch
+(lens_flare.c:83-98) is OUTSIDE the !flare_inhibit_f gate (:63-64); under the flag the flare block
+incl. Gate-2's early return (:77-80) is SKIPPED and the water KEEPS RUNNING (Gate 1 +
+water_inhibit_f own it) — sh1_water.c:153-164 already documented the correct law. The same false
+law + the stale :50-52 cite rode FOUR sites (the trace string sh1_dms.c:8089-8091, the sem-table
+twin :1217-1218, the dr_tab's Sh1SemCLensFlare :1098 — the latter three found by the verification
+agent beyond the auditor's list) — all corrected; plus the vw_calc.c 878-905->878-919 range, the
+sh1_billboard.c 380-381->398-399 Custom-default anchor, the sh1_tvnoise.c:1656 / sh1_water.c:122
+73-75/76-93 anchors, and the born-stale sh1_dms.c:8075-8076 pointer trio (verified against the
+birth commit of PR #999). Token-strip proof: comment-only (the single string-literal change is
+the trace text, stated explicitly); gcc -fsyntax-only exit 0. **#1194**: sh1_json.c's three
+CamtrackJson.java twin cites re-anchored (the Java file grew ~114 lines since W120): 280-281 ->
+394-395, 288-346 -> 402-464, 79-84 -> 88-90.
+
+THE PROCESS NOTES: every chunk audited by a parallel zero-trust agent, then INDEPENDENTLY
+re-verified by a second agent (the two-agent law) — the verification agent REFUTED one audit
+finding (F4, premise false at HEAD) and extended two waves beyond the auditors' lists (the 3
+same-family flare sites; the boundsRule fin gate + 4 extra drifted cites); a shared-worktree race
+between the verification agents was caught and repaired (no work lost — re-verified by the
+session primary branch-by-branch before shipping); origin/main moved b8485d5 -> 14c389a
+mid-session — every branch re-fetched, rebased, compile-checked and re-verified disjoint from the
+W220-W222 merge hunks before the PRs; NO force push anywhere; every PR number pinned from the API
+response; the closed-PR branch cleanup landed (9 branches deleted: the merged W221/W222 wave heads
++ w220-last-anm-staging; the in-flight evidence branches KEPT: w222-last5-blackframe, w217-bloodfire,
+w217-last5-r2, w220-worklog-record...).
+
+THE HONEST REMAINS (the next waves' queue): (1) THE W219c OPEN FOLLOW-UPS still hold — the
+SCREENFADECMD_AUTO delegation law (events_util.c:219-227; the measured all-black t 145-187
+LAST5 window; the evidence doc rides the un-PR'd w222-last5-blackframe branch) and the
+ENDING-CHAIN MACHINES (func_800E62CC steps 0-41, the D_800ED7E0 particle rows + the D_800F4830
+bolts + the D7D08 noise grid); (2) THE RANDOMISED ORDER'S REMAINDER (41 chunks):
+wallpaper:CamtrackEditorActivity.java -> sh1_lightning.c -> fog_poc.c -> sh1_fog.c ->
+wallpaper:Sh1Camdat.java -> wallpaper:Sh1WallpaperService.java -> sh1_camdat.c -> sh1_preview.c
+-> camtrack:tools/camtrack.html -> ... ; (3) the w220-worklog-record branch (the W220 session
+record) never PR'd — the owner may want it dusted or dropped; (4) CamtrackDocTest.java's own
+comments carry the same drifted cite numbers (F7's follow-up class); (5) the twins (wallpaper/
+lively) ride 14c389a only after #1191-#1194 land — the twin-carry protocol applies.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE VERIFICATION AGENT
+CATCHES THE FIRST DRAFT — ALWAYS RUN ONE; ENGLISH ONLY.**
