@@ -1479,13 +1479,50 @@
  },
  "ENDC": {
   "overlay": "MAP7_S03",
-  "driver": "func_800E7380",
+  "driver": "func_800E8D20",
   "file": "map7_s03_3.c",
-  "rows": [],
+  "rows": [
+   {
+    "at": 39.0,
+    "state": 173,
+    "status": 103,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7933 (func_800E8D20, case 5 \u2014 the timer 39 is case 4's Event_CutsceneTimerAdvance cap, map7_s03_3.c:7928)",
+     "state 173 = PlayerState_Unk173 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1606",
+     "func_8007FC48(player, extra, ANIM_STATUS(224, false)): sharedFunc_800CDAA8_0_s02.h:1607",
+     "map-table row 13 {status 0x6766, status_2 448, time 1055, kf 1070}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x66 + 1 = 103 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 123.0,
+    "state": 172,
+    "status": 101,
+    "form": "fc48",
+    "order": 1,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7947 (func_800E8D20, case 8 \u2014 the timer 123 is case 7's own write, map7_s03_3.c:7941)",
+     "state 172 = PlayerState_Unk172 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1597",
+     "func_8007FC48(player, extra, ANIM_STATUS(223, true)): sharedFunc_800CDAA8_0_s02.h:1598",
+     "map-table row 12 {status 0x6564, status_2 447, time 961, kf 1054}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x64 + 1 = 101 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   }
+  ],
   "npcSetStates": [],
   "notes": [
-   "no PLAYER SetState commands in the driver (DMS TRS only)"
-  ]
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224: the driver is func_800E8D20 (the ENDC driver \u2014 queued at map7_s03_3.c:7179 from func_800E7380's flag-449-gated case 11, called at :5654; the room table + driver_semantics agree) \u2014 the entry previously named func_800E7380 (LAST5 fn1's continuation) and claimed 'no PLAYER SetState commands in the driver (DMS TRS only)', both false: cases 5 (:7933, state 173 at timer 39) and 8 (:7947, state 172 at timer 123) carry PLAYER SetStates"
+  ],
+  "mapAnm": {
+   "name": "HB_M7S03.ANM",
+   "baseKf": 676,
+   "site": "the map default: GameFs_PlayerMapAnimLoad (player_control.c:8290-8304) reads HB_M0S00.ANM + mapIdx into FS_BUFFER_4 at every map boot; the driver swaps no cutscene-specific ANM (no Fs_QueueStartRead(FILE_ANIM_*_ANM, FS_BUFFER_4) in its own file)"
+  }
  },
  "GARAGE1": {
   "overlay": "MAP5_S03",
