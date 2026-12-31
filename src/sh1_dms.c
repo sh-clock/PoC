@@ -883,6 +883,9 @@ extern int  sh1_ufo_cutscene_skip(int idx);
 extern int  sh1_ufo_cutscene_count(void);
 extern int32_t sh1_ufo_cutscene_ring_vy(int idx);
 extern void sh1_anm_npc_set_visible(const char *charaName, int set);
+/* W227: the generalized boot-visibility pass (sh1_anm.c) */
+extern int sh1_anm_chara_spawn_pending_boot(const char *const *keep,
+                                            int nKeep);
 /* W181 (blood audit): the blood family's walk hands (sh1_blood.c —
  * unity include order: sh1_dms.c precedes sh1_blood.c, the prototypes
  * hoist above the walk's first use, the sh1_anm seam law). The
@@ -1714,6 +1717,12 @@ typedef struct Sh1DmsPlayer {
      * their own cursor laws; only sh1_dms_player_init clears it, so a
      * K_R restart re-seeds exactly like a fresh boot) */
     int             semAudioSeedDone;
+    /* W227: the boot-visibility pass latch — ONCE per player init (the
+     * segment hand-offs' sem re-arms must NOT re-run it: a chara a
+     * earlier segment spawned PERSISTS across the fn boundary exactly
+     * like the engine's slot — the god born in the god-birth stays on
+     * screen through E70F0 and the farewell until its own 9490) */
+    int             semVisBootDone;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
@@ -1865,6 +1874,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semMsgIdx = -1;
     p->semAudioIdx = 0;
     p->semAudioSeedDone = 0;   /* W197-1: the boot seed runs at the first walk tick */
+    p->semVisBootDone = 0;     /* W227: the boot-visibility pass runs at the first walk tick */
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
@@ -10751,6 +10761,70 @@ static void sem_default_spawns2_rows(Sh1DmsPlayer *p) {
     }
 }
 
+/* W227: THE BOOT-VISIBILITY KEEP SET — one name per firing-capable
+ * spawn row of THIS walk (see sh1_anm.c's sh1_anm_chara_spawn_pending_
+ * boot for the engine law). Sources: the walk's own kind-0 Chara_Spawn
+ * rows, the func_800E9444 slotSpawn rows (both table forms — the
+ * loaded embed arrays and the compiled Sh1SemCDriver), the chain
+ * master's own kind-5 rows, and EVERY chain segment driver's spawn
+ * rows (the segment hand-off reloads each segment's tables — the
+ * once-per-arm pass must see the later segments' rows too or it would
+ * hold a chara off end-to-end whose spawn fires two segments in).
+ * Guard-protected rows count (a guarded row is a real engine row; the
+ * headless flags-FALSE default simply never fires it); rosterShared
+ * rows do NOT (W164-A: the union copy never fires — its chara's real
+ * row, if any, is the non-shared copy that does). */
+#define SEM_VIS_KEEP_MAX 192
+static void sem_vis_keep_add(const char *const *keep, int *nKeep,
+                             const char *name) {
+    if (!name || !name[0] || *nKeep >= SEM_VIS_KEEP_MAX) return;
+    const char *kn = (!strncmp(name, "Chara_", 6) && name[6]) ?
+                     name + 6 : name;
+    for (int i = 0; i < *nKeep; i++) {
+        const char *k = keep[i];
+        if (!strncmp(k, "Chara_", 6) && k[6]) k += 6;
+        if (!strcmp(k, kn)) return;
+    }
+    /* keep[] is const-char* storage owned by the caller's stack array */
+    ((const char **)keep)[*nKeep] = name;
+    (*nKeep)++;
+}
+
+static void sem_spawn_pending_boot_pass(Sh1DmsPlayer *p) {
+    const char *keep[SEM_VIS_KEEP_MAX];
+    int nKeep = 0;
+    for (int i = 0; i < p->semSpawnsN; i++)
+        if (p->semSpawns[i].kind == 0 && !p->semSpawns[i].rosterShared)
+            sem_vis_keep_add(keep, &nKeep, p->semSpawns[i].chara);
+    if (p->semSpawn2sN > 0) {
+        for (int i = 0; i < p->semSpawn2sN; i++)
+            if (p->semSpawn2s[i].kind == 1)
+                sem_vis_keep_add(keep, &nKeep, p->semSpawn2s[i].chara);
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nSpawns2; i++)
+            if (cd->spawns2[i].kind == 1)
+                sem_vis_keep_add(keep, &nKeep, cd->spawns2[i].chara);
+    }
+    if (p->semChain) {
+        for (int i = 0; i < p->semChain->nRows; i++)
+            if (p->semChain->rows[i].kind == 5)
+                sem_vis_keep_add(keep, &nKeep, p->semChain->rows[i].s);
+        for (int s = 0; s < p->semChain->nSegs; s++) {
+            const Sh1SemCDriver *sd =
+                sh1_dms_semc_find(p->semChain->segs[s].dms);
+            if (!sd) continue;
+            for (int i = 0; i < sd->nSpawns; i++)
+                if (sd->spawns[i].kind == 0 && !sd->spawns[i].rosterShared)
+                    sem_vis_keep_add(keep, &nKeep, sd->spawns[i].chara);
+            for (int i = 0; i < sd->nSpawns2; i++)
+                if (sd->spawns2[i].kind == 1)
+                    sem_vis_keep_add(keep, &nKeep, sd->spawns2[i].chara);
+        }
+    }
+    sh1_anm_chara_spawn_pending_boot(keep, nKeep);
+}
+
 static void sem_end(Sh1DmsPlayer *p) {
     /* W220: THE LIGHTNING FAMILY SURVIVES THE WALK END — the engine's
      * own law. The master's default clause (the cutscene END stack,
@@ -11550,6 +11624,22 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
             if (p->semSpawns[i].kind == 0 &&
                 !p->semSpawns[i].rosterShared)
                 sh1_anm_chara_spawn_pending(p->semSpawns[i].chara);
+    }
+    /* W227: THE GENERALIZED BOOT-VISIBILITY PASS — the engine's whole
+     * absent-until-slotted law (see sh1_anm.c's
+     * sh1_anm_chara_spawn_pending_boot block note): every staged
+     * non-player instance starts despawned; the spawn rows' own fires
+     * (the W170 slot_spawn despawn-undo at the row's exact step) make
+     * the keep-set charas live, and the no-row class (the
+     * roster/modelLoad-only charas — LAST5's EndingCybil, the
+     * never-slotted class) stays off end-to-end, exactly like the
+     * PS1's Chara_None slots. ONCE per player init — the segment
+     * hand-offs re-arm semSpawnPending (per-segment re-despawns would
+     * kill a chara an earlier segment spawned that the engine keeps
+     * alive across the fn boundary until its own despawn row). */
+    if (!p->semVisBootDone) {
+        p->semVisBootDone = 1;
+        sem_spawn_pending_boot_pass(p);
     }
     while (guard++ < 64) {
         /* W152: any gate's advance fired THIS iteration — the tick
