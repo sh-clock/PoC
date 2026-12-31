@@ -21270,3 +21270,38 @@ waiting; the headless walk has no XA completion pacing so the pages hold).
 Whether these match the ENGINE's wall-time exactly is unproven either way —
 the class is deterministic and committed, but the real-hardware timing check
 needs the emulator route (out of this session's scope).
+
+## SESSION W222 RECORD (2026-12-31 late) — THE FIX WAVE + THE LAST5 BLACK-FRAME DISCOVERY
+
+THE WAVE: 4 parallel agents launched (blood clears fix / page-clamp fix /
+XA-supersede fade fix / Mumbler-Bloodsucker rows) + 3 audit blocks queued
+(culling / BGM overlap / ELAST) — the 4-agent concurrency limit held; the
+3 audits must be launched next session (briefs already in STATE.md §3 form).
+
+THE RESOLVED (this session):
+1. Mumbler/Bloodsucker state-map finding — REFUTED (the agent, evidence
+   gathered): NO driver ever SetStates these chars; the anim law is
+   ANM_SPAWN_SEEDS (sh1_anm.c:5946-5952) which fires live; RC-5 impossible
+   (tables exist). Closed as a false positive of the W220 audit.
+2. The LAST12 master case-6 tail question — RESOLVED NOT A BUG: the
+   god-birth staging + the default-clause :5504/:5505 rows ride the chain
+   machinery (sh1_dms.c:6300-6340, :11644-11652, the W207/W212 law).
+
+THE NEW DISCOVERY (branch w222-last5-blackframe, evidence/w220-cutscene-audit/
+last5-blackframe.md): **THE LAST5 GOD-BIRTH TAIL RENDERS PURE BLACK** —
+measured: t>=145 gives max=0 frames (288-byte PNGs) while t<=140 renders
+normally. Root cause class: the engine's Event_ScreenFadeCmd(Auto,...)
+DELEGATES to the shared sub-state steps[2] (events_util.c:215-275; every
+non-Start cmd bumps it at :276) while the port's walk treats cmd-2 Auto rows
+as a DIRECT fade Start (sh1_dms.c:11788-11810) — a full-black fade completes
+(timestep 0 → ~1 tick) and nothing fades back in for the whole god-birth
+timeline. The next session must port the Auto-delegation law + the steps[2]
+sub-state twin, then A/B the renders (the report carries the full recipe).
+
+THE IN-FLIGHT (at cutoff, results unknown — check branches): w222-bloodclears,
+w222-page-xa-clamp, w222-xa-supersede-fade (3 fix agents were RUNNING when
+the budget hit; their branches may be partial — verify before trusting).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL
+WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP
+LINES; NEVER FORCE PUSH; COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
