@@ -2140,15 +2140,15 @@ const SHCore = (function () {
           case 5: case 7:      S[count] = temp_s0_2 * 2; break;
           case 32: case 48:    S[count] = temp_a2; break;
           case 37: case 39: case 53: case 55:
-                                S[count] = temp_s0_2 + (SNOW_COUNT_MAX / 2); break;
+                                S[count] = temp_s0_2 + (S.countMax / 2); break;
           case 40: case 56:    S[count] = temp_a2 * 2; break;
           case 44: case 46: case 60: case 62:
-                                S[count] = temp_a2 + (SNOW_COUNT_MAX / 2); break;
+                                S[count] = temp_a2 + (S.countMax / 2); break;
           case 0:              S[count] = 0; break;
           case 36: case 38: case 52: case 54:
-                                S[count] = SNOW_COUNT_MAX / 2; break;
+                                S[count] = S.countMax / 2; break;
           case 45: case 47: case 61: case 63:
-                                S[count] = SNOW_COUNT_MAX; break;
+                                S[count] = S.countMax; break;
           default: break;
         }
         /* the i==0 800DD592 snow-spawn-type switch (v12 D3) */
@@ -2161,10 +2161,10 @@ const SHCore = (function () {
           }
           switch (snowField) {
             case 4: case 6: case 32: case 48:
-              S.snowTypeEnable = !((S.addedCount) < (SNOW_COUNT_MAX / 4) + 1) ? 1 : 0;
+              S.snowTypeEnable = !((S.addedCount) < (S.countMax / 4) + 1) ? 1 : 0;
               break;
             case 5: case 7: case 40: case 56:
-              S.snowTypeEnable = !((S.addedCount) < (SNOW_COUNT_MAX / 2) + 1) ? 1 : 0;
+              S.snowTypeEnable = !((S.addedCount) < (S.countMax / 2) + 1) ? 1 : 0;
               break;
             default:
               S.snowTypeEnable = 1;
@@ -2174,10 +2174,10 @@ const SHCore = (function () {
       }
       /* clamp the stored banks to the array bound (documented D10) */
       if (S.addedCount < 0) S.addedCount = 0;
-      if (S.addedCount > SNOW_COUNT_MAX) S.addedCount = SNOW_COUNT_MAX;
+      if (S.addedCount > S.countMax) S.addedCount = S.countMax;
       if (S.addedCount1 < 0) S.addedCount1 = 0;
-      if (S.addedCount1 > SNOW_COUNT_MAX - S.addedCount)
-        S.addedCount1 = SNOW_COUNT_MAX - S.addedCount;
+      if (S.addedCount1 > S.countMax - S.addedCount)
+        S.addedCount1 = S.countMax - S.addedCount;
       if (S.weatherTick >= 0x200) {
         S.weatherTick = 0;
         S.transitionLock = 1;
@@ -2210,7 +2210,7 @@ const SHCore = (function () {
     S.rngSeed = SNOW_SEED_DEFAULT >>> 0;
     const settingsState = (S.weatherSettings & 0xC) >> 2;
     let density;
-    for (let i = 0; i < SNOW_COUNT_MAX; i++) {
+    for (let i = 0; i < S.countMax; i++) {
       S.p[i].state = 0;
       S.p[i].hide = 0;
       S.p[i].type = (settingsState === 1) ? 0 : settingsState;
@@ -2232,16 +2232,16 @@ const SHCore = (function () {
       else               { S.windZ = 0; S.windX = 0; }
       const spawnMult = (snowType === 0 || snowType === 2) ? 1 : 2;
 
-      for (let j = 0; j < SNOW_SPAWN_COUNT_MAX; j++) {
+      for (let j = 0; j < S.countMax / 2; j++) {
         S.spawnCount = 0;
         randvRef.v = snowRand16(S) & 0xFFFF;
         if (bank === 0) S.addedCount += spawnMult;
         else            S.addedCount1 += spawnMult;
         const count = bank === 0 ? 'addedCount' : 'addedCount1';
         if (snowType === 0 || snowType === 2) {
-          if (S[count] > SNOW_SPAWN_COUNT_MAX) S[count] = SNOW_SPAWN_COUNT_MAX;
+          if (S[count] > S.countMax / 2) S[count] = S.countMax / 2;
         } else {
-          if (S[count] > SNOW_COUNT_MAX) S[count] = SNOW_COUNT_MAX;
+          if (S[count] > S.countMax) S[count] = S.countMax;
         }
         const base = (bank === 0) ? 0 : S.addedCount;
         for (let i = 0; i < S[count]; i++) {
@@ -2420,7 +2420,7 @@ const SHCore = (function () {
     const deltaZ1 = (S.prevViewZ - curViewZ) | 0;
 
     /* ---- pass 0: SNOW bank ---- */
-    for (let i = 0; i < S.addedCount && i < SNOW_COUNT_MAX; i++) {
+    for (let i = 0; i < S.addedCount && i < S.countMax; i++) {
       const p = S.p[i];
       p.type = (p.type % 240) & 0xFF;
       p.hide = 0;
@@ -2443,7 +2443,7 @@ const SHCore = (function () {
       }
     }
     /* post-fixup: SnowDraw state mutations */
-    for (let i = 0; i < S.addedCount && i < SNOW_COUNT_MAX; i++) {
+    for (let i = 0; i < S.addedCount && i < S.countMax; i++) {
       const p = S.p[i];
       if (p.hide) {
         p.type = (p.type + 16) & 0xFF;
@@ -2455,7 +2455,7 @@ const SHCore = (function () {
 
     /* ---- pass 1: RAIN bank ---- */
     for (let i = S.addedCount;
-         i < S.addedCount + S.addedCount1 && i < SNOW_COUNT_MAX; i++) {
+         i < S.addedCount + S.addedCount1 && i < S.countMax; i++) {
       const p = S.p[i];
       p.type = (p.type % 240) & 0xFF;
       if (p.type < 2 || p.type > 3) { p.state = 0; p.type = 2; }
@@ -2477,7 +2477,7 @@ const SHCore = (function () {
     }
     /* post-fixup: RainDraw state resets */
     for (let i = S.addedCount;
-         i < S.addedCount + S.addedCount1 && i < SNOW_COUNT_MAX; i++) {
+         i < S.addedCount + S.addedCount1 && i < S.countMax; i++) {
       const p = S.p[i];
       if ((p.type === 2 || p.type === 242) && p.state >= 17) p.state = 0;
       else if (p.type === 3 && p.state >= 49) p.state = 0;
@@ -2490,8 +2490,8 @@ const SHCore = (function () {
     /* v12 D5: tail zeroing beyond BOTH banks */
     {
       let tail = S.addedCount + S.addedCount1;
-      if (tail > SNOW_COUNT_MAX) tail = SNOW_COUNT_MAX;
-      for (let i = tail; i < SNOW_COUNT_MAX; i++) S.p[i].state = 0;
+      if (tail > S.countMax) tail = S.countMax;
+      for (let i = tail; i < S.countMax; i++) S.p[i].state = 0;
     }
 
     S.prevX = S.boxX; S.prevZ = S.boxZ;
@@ -2503,9 +2503,14 @@ const SHCore = (function () {
   }
 
   /* Snow factory — the host supplies the ground probe grid + datum */
-  function makeSnow(gh, gnx, gnz, gox, goz, datumQ8, datumM) {
+  function makeSnow(gh, gnx, gnz, gox, goz, datumQ8, datumM, wpcMax) {
+    /* W221: the per-map bank — WEATHER_PARTICLE_COUNT_MAX (450 on the
+     * MAP7_S03 endings overlay, 300 elsewhere); the allocation AND every
+     * count law ride S.countMax, the C's Snow.countMax twin. */
+    const countMax = (wpcMax | 0) || 300;
     const S = {
-      p: Array.from({ length: SNOW_COUNT_MAX }, newSnowPart),
+      p: Array.from({ length: countMax }, newSnowPart),
+      countMax,
       addedCount: 0, addedCount1: 0, spawnCount: 0,
       boxX: 0, boxZ: 0, prevX: 0, prevZ: 0,
       prevYawQ12: 0,          /* g_WeatherParticle_PrevRotationY (BSS 0) */
@@ -3014,6 +3019,18 @@ const PARTICLE_SNOW_OVERLAYS = new Set([
 const PARTICLE_RAIN_OVERLAYS = new Set([
   'MAP0_S00', 'MAP1_S02', 'MAP1_S03', 'MAP4_S02', 'MAP4_S03',
   'MAP4_S04', 'MAP4_S05', 'MAP5_S00', 'MAP6_S00', 'MAP6_S03']);
+/* W221 (the JS mirror): WEATHER_PARTICLE_COUNT_MAX — the per-compile bank
+ * (include/maps/common/particle.h:6-10): 450 on the MAP7_S03 endings
+ * compile, 300 on every other. The C's snow_init sets Snow.countMax
+ * beside mapIdxGate; the mirror resolves it from the room's overlay at
+ * makeSnow. Every count law derives (SNOW_COUNT_MAX == WPC_MAX,
+ * SNOW_SPAWN_COUNT_MAX == WPC_MAX/2 — particle.c:659-660: 450/225 on the
+ * endings, 300/150 elsewhere). SNOW_COUNT_LIGHT_MAX stays flat 300
+ * (particle.h). */
+function snowCountMaxFor(env) {
+  const ov = String((env && env.overlay) || '').toUpperCase();
+  return ov === 'MAP7_S03' ? 450 : 300;
+}
 /* returns {boot, raw} — boot is the GATED recipe (0 when the family is
  * not compiled for this room's overlay = the in-game truth), raw is the
  * verbatim field_17 (kept for the user's selector sync). null = no env. */
@@ -4100,12 +4117,18 @@ window.SHView = (function () {
        (fresh document) -> lazy reground on the first frame a track exists. */
     const tris = rec.tris = collectOpaqueTris(root);
     const ground = buildGroundFromHooks(rec);
+    /* W221: the env resolves BEFORE makeSnow — the per-map weather bank
+     * (WEATHER_PARTICLE_COUNT_MAX) rides the room's overlay. */
+    const env = rec.hooks && rec.hooks.getRoomEnv
+      ? rec.hooks.getRoomEnv() : null;
+    const wpcMax = snowCountMaxFor(env);
     if (ground) {
       V.snow = SC.makeSnow(ground.gh, ground.gnx, ground.gnz,
-                           ground.gox, ground.goz, ground.datumQ8, ground.datumM);
+                           ground.gox, ground.goz, ground.datumQ8,
+                           ground.datumM, wpcMax);
       V.env.datumM = ground.datumM;
     } else {
-      V.snow = SC.makeSnow(null, 0, 0, 0, 0, 0, 0);
+      V.snow = SC.makeSnow(null, 0, 0, 0, 0, 0, 0, wpcMax);
       V.env.datumM = 0;
     }
     /* V53: the ROOM's own boot recipe (field_17, field_16) — the
@@ -4119,8 +4142,7 @@ window.SHView = (function () {
        * beam gates. A waterZones room re-arms it on the next frame's
        * hook. (The module's model-switch path resets it via setActive.) */
       V.env.waterPlaneY = -1e9;
-      const env = rec.hooks && rec.hooks.getRoomEnv
-        ? rec.hooks.getRoomEnv() : null;
+      /* W221: `env` hoisted above makeSnow (the per-map bank resolve) */
       { /* W88: the GATED boot recipe (the compile gate — no rain in
          * rooms whose overlay compiles no particles)                    */
         const g = sh1xBootRecipeGated(env);
