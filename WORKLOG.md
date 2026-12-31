@@ -21557,3 +21557,116 @@ ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE
 API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE;
 ENGLISH ONLY.**
+
+## SESSION W228 RECORD (2027-01-01, the AutomatedCodeAuditor cron session, Job 587966) — THE RANDOMIZED 3-CHUNK WAVE: THE LIGHTNING FLASH-BOOT RNG DESYNC + THE WALK-BEHIND-THE-GATE FREEZE (THE TWO MAJORS) + THE WALLPAPER SERVICE LAW TRIO (10 PRs: PoC #1223/#1224/#1225/#1227, wallpaper #392-#396, lively #87)
+
+THE START: the cron fire; the sandbox had been RECYCLED again (the repos
+were empty shells, /tmp cleared) — everything recloned (PoC/lively/
+wallpaper/tools + the decomp shallow), the PAT rebuilt. origin/main had
+moved e8d8db7 (v33.400, the twins' W224b carry base) -> b9df9dd6
+(v33.410): the W226 wave (the sfxpos-dynamic class #1222, the anim-status
+PRs #1213-#1222) and the W214 timer PRs (#1129-#1131) all landed in the
+window — 6 engine TUs of twin drift. The prior session's arrows
+(MonsterIncubator LAST5 fold) and carries were verified LANDED in main
+(the resume-wave agents had shipped them through #1133-#1137).
+
+THE RANDOMIZED ORDER (time-seeded): wallpaper:Sh1WallpaperService.java ->
+sh1_lightning.c -> fog_poc.c (the driver chunk) -> ... — three parallel
+zero-trust audit agents (W228-A/B/C), then EVERY finding primary-verified
+line-by-line against the live decomp (ae9ba34f3) before any fix.
+
+THE MAJORS (both in sh1_lightning.c, both agent-A finds, both verified to
+the decomp line):
+* A-1 (#1223): D_800EC770[i].field_6 (the impact-flash live cooldown) is
+  .data whose boot image == field_4 and whose ONLY writer is the fire
+  (func_800DBAE8:3131-3139); the port's g_lnFlashCool booted ZERO, so the
+  state-4/state-10 arm ticks (:4810-4820/:4846-4865 — the arm presets the
+  timers to Q12(1.0) via DBABC BEFORE the same tick's strikes) fired one
+  early flash + consumed one extra ln_rng16() draw, desynchronizing the
+  module's ONE global RNG stream from the engine's from the first strike
+  (state-10 entry is a GUARANTEED divergence — the god barrage strikes
+  2-3x on the arm tick). Fix: the static boot seed {4096,2048,6144,2048,
+  4096} (the .data image); the W139 never-restore law untouched (the seed
+  is the BOOT only). Gate w228_ln_flashboot: G1-G5, RED on base.
+* A-2 (#1224): the ELAST node-walk advance runs BEFORE the draw's
+  projection gate in the engine (the static family walks in DB154's
+  argument evaluation :2869, the flat family in D9C20's update :2219/:2238;
+  the gates :2764-2768/:1644-1648 skip only the PAINT) — the port's
+  ln_static_draw_slot + ln_world_draw_flat returned from ln_project
+  BEFORE ln_node_walk, freezing any offscreen/behind sprite's texture
+  cycle (ln_world_draw_rot already carried the correct order with its own
+  note). Fix: the walk hoisted above the gate in both. Gate
+  w228_ln_walkorder: 17/17 static slots advanced behind the gate on the
+  fix, 0/17 frozen — the exact inverse on base.
+
+THE WALLPAPER LAW TRIO (agent-C finds, verified against the twin's own
+documented contracts):
+* C-1 (#392): the service's org.json camdat walk resolved duplicate keys
+  LAST-wins where the engine's fold keeps FIRST (the W137 law,
+  sh1_json.c:349-352) — readJson now refuses the parse naming the key
+  (CamtrackJson.duplicateKey, the W205 #367 scanner; the callers' catch
+  arms fall back to the documented defaults). Gate w228_camdat_dupkey:
+  the scanner on the REAL sources (host javac via the jdk.compiler
+  module), G1-G6.
+* C-2 (#393): the boot-era observer (F9 thumbnail + F6 watchdog) passed
+  its gen/started guards DURING an editor preview session
+  (beginEditorPreview keeps sEngineStarted and never bumps sBootGen) —
+  the EDITOR's frame could be cached as the WALLPAPER's thumbnail and the
+  F6 arm could write prefs mid-session. Both in-task guards now also test
+  sEditorSession.
+* C-3 (#394): Engine.onDestroy never stopped the native engine at final
+  teardown — the LAST engine's destroy left the headless engine idling
+  (the exact state the twin's own V49 law stops on the restart path).
+  The teardown now enqueues the stop on sExecutor (decrement==0 &&
+  started && !session, run-time re-checked; FIFO-safe by construction).
+
+THE DOC/CITE WAVES: PoC #1225 (the lightning wave — 9 drifted cites, the
+RNG 1:1 claim's landing/terminator caveat, the bolt-UV honest header) and
+#1227 (the driver wave — 12 drifted cites, the help text's three stale
+promises: --cutscene-rate default 10.0 not 1.0, --chara 6 not 4, --tim N
+the V45 E-5 dead flag; the --input help line added; the README's 43-
+component census with drool WIRED; the 136-vs-1/30 hybrid qualified at
+all three claim sites; the live_advance order note); wallpaper #395 (the
+Java-layer wave — 14 drifted anchors + the glue's reverse cites + the
+getActiveSceneIndex/newBindingGen honest doc rewords).
+
+THE REFUTATION (the no-false-positives ledger): agent-B's B-15 (the map
+domain's missing 204-Q12 rung) was REFUTED as already-ledgered —
+sh1_rain.c's snow_sync_live_stall carries its own W189-E "known
+approximation" note with the same decomp grounding (game_main.c:287-292)
+and the {136,273} modeling is the documented two-rung simplification;
+fixing it means parameterizing the whole stall-family architecture (the
+ledger's own scope). B-14's "1/30 = 136 Q12" arithmetic falsity WAS real
+and shipped as the wording fix.
+
+THE TWIN CARRIES (after all PoC fixes landed): wallpaper #396 and lively
+#87 — the 6 changed TUs (sh1_dms.c, sh1_dms_dr_tab.h, sh1_mapmsg.c,
+sh1_lightning.c, sh1_preview.c byte-copies md5 == PoC 2806639 v33.412;
+sh1_main.c re-grafted: the wallpaper's 11-line __ANDROID__ seam at the
+banner/dispatch sites, lively's LIVELY_PLAYER 10-region seam via the
+context patch, 10 hunks offsets 1-8, the delta == 1840 lines exactly).
+PROOFS: wallpaper android_host_compile ALL 4 GATES PASS + host engine
+BUILD OK + render byte-identity (DRU0100/THRF9FD t=2.0 md5-identical to
+the PoC HEAD build); lively plain build md5-IDENTICAL to the PoC build
+(1e2578d850326c24e6e8da0c6670ed74 both) + the seam build's same 46
+pre-existing notes + render identity. The final drift matrix: every
+carry-window file SAME in both twins (sh1_main.c seam-only).
+
+THE HONEST REMAINS (the next waves' queue): (1) C-18 — prewarmNextScene/
+randomizeScene's uncached Sh1Camdat.load on the MAIN thread (the WAJ-11
+cost class; perf, not accuracy — queued); (2) the W219c open follow-ups
+(the SCREENFADECMD_AUTO delegation law + the ENDING-CHAIN MACHINES' E3B6C
+arm) and the W224 camtrack fire-path port (EnableAudio staging) all
+stand; (3) the randomized remainder (6 chunks): wallpaper:Sh1Camdat.java
+-> sh1_camdat.c -> sh1_fog.c -> wallpaper:CamtrackEditorActivity.java ->
+camtrack:tools/camtrack.html's unaudited blocks -> sh1_fog.c's env
+siblings; (4) the lightning landing-splash/riser families stay open
+items — the header's new caveat names their exact RNG cost (5
+alloc-gated draws + the terminator draw per landing).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
+PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
