@@ -4978,6 +4978,22 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * but a stale count would ride the next segment's walk the same
      * way (the inhibit consumers iterate the live count, :8071) */
     p->semLensFlaresN = 0;
+    /* W224: the same append law for the W179 chara-transparent /
+     * material-set rows — the embed loader APPENDS both
+     * (`&p->semTransps[p->semTranspsN++]` :3431,
+     * `&p->semMatSets[p->semMatSetsN++]` :3453) and the consumer
+     * serves the embed rows whenever EITHER count is live
+     * (sem_charatransp_fire_group :8450 — shadowing the compiled twin
+     * below it), so a count that survives the re-arm leaks the PRIOR
+     * driver's rows into the next walk: two embed-armed finale drivers
+     * in one process fire the first driver's
+     * WorldGfx_CharaModelTransparentSet writes at matching (fnGroup,
+     * step) (the corpus carriers: LAST3 map7_s03_3.c:6296/:6447, LAST4
+     * :6657/:6686/:6714/:6761, ENDAB :7413, ENDBA :7706) AND shadow
+     * the fresh walk's own compiled rows. The PR #1169 class (the
+     * falls/lensflare completion) — the two W179 families were missed. */
+    p->semTranspsN = 0;
+    p->semMatSetsN = 0;
     p->semEpiStep = -1;
     p->semSkipGatesN = 0;
     p->semAtStep = -1;
