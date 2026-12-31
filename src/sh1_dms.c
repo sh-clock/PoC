@@ -12770,9 +12770,18 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * re-set :968). The three gate classes, one per engine
              * compare form (the corpus census: `== None` x9, `!= None`
              * x9 — both advance when the drive idles; `== XaPlaying`
-             * x4 — the wait-for-start; `!= XaPlaying` x5 — LAST3
-             * 31/32 (map7_s03_3.c:6319/:6326), UFO5 (map6_s02_2.c:
-             * 695/:777), map1_s04.c:258):
+             * x4 — the wait-for-start; the `!= XaPlaying` COMPARE
+             * sites x5 — but only ONE is the cls-2 ADVANCE (LAST3 case
+             * 31, map7_s03_3.c:6319-6323 `if (!= XaPlaying) increment`;
+             * the extraction's sole notXaPlaying row): at three more
+             * the `!=` compare is the BREAK condition and the step
+             * advances when == XaPlaying — LAST3 case 32 (:6326-6333
+             * `if (!= XaPlaying) { TimerAdvance; break; } increment`)
+             * and UFO5 cases 7/18 (map6_s02_2.c:694-698/:777-781 `if
+             * (!= XaPlaying) break; increment`) — the cls-1 rows,
+             * extracted `playing`; the fifth (map1_s04.c:257-260) is
+             * not a step gate at all — a `D_800CD774 = 2` state write
+             * gated on `!= XaPlaying`, no audioGate row):
              *   cls 0 (none):         advance when the check == None
              *   cls 1 (playing):      advance when == XaPlaying
              *   cls 2 (notXaPlaying): advance when != XaPlaying (passes
