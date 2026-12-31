@@ -13004,7 +13004,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * default). */
         if (advanced) {
             int falls = sem_falls_at(p, step);
-            int contOnAdv = (falls < 0) ? msgLive : falls;
+            /* W224: the falls<0 leg is the OLD `if (!msgLive) continue;`
+             * law VERBATIM (the W136-T2 break law the eight firing gates
+             * carried before W152 folded them into this boundary: no
+             * message live -> the fast-forward re-dispatch; a message
+             * live -> the case's own break ends the tick — the in-tick
+             * re-dispatch would double-tick the message at a chained
+             * msg-carrying step, map7_s01_2.c:273-277). The W152 fold
+             * wrote `msgLive` — the inverted leg: a live message
+             * re-dispatched and a quiet tick returned, backwards on
+             * both sides. Reached only on the falls-absent route (an
+             * old-vintage pre-W152 GLB embed, the documented supported
+             * class at :5114 — the compiled corpus is 100% falls-
+             * covered and the current embeds carry the family). */
+            int contOnAdv = (falls < 0) ? !msgLive : falls;
             if (contOnAdv) continue;
         }
         /* no gate completed this tick — the step HOLDS (the engine's
