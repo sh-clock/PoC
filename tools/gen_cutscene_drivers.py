@@ -2559,14 +2559,27 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int8_t state; const char *flag;"
                " const char *trueFn; const char *falseFn;"
                " const char *cite; } Sh1SemCChainBranch;")
+    # W222b: the master's own Event_ScreenFadeCmd rows (chain.fades) —
+    # the fn-boundary fades the walk's concat must fire. The MASTER's
+    # default clause (:5510 the black fade-IN + :5511 the border
+    # retract) is what clears the ending fn's own fade-out: the no-vial
+    # path runs fn0 -> the master's state-4 default (no case 4 exists —
+    # func_800E3390's switch jumps 3 -> 5, so the fn0 default's
+    # D_800F4805++ lands ON the default clause) -> the E3D18 event arm
+    # -> fn1. Without the :5510 fade-in the fn0 fade-out holds the
+    # FadeOutComplete black through the whole fn1 god-birth storm.
+    out.append("typedef struct { int16_t step; int8_t fadeOut; int8_t cmd;"
+               " int8_t fadeType; int8_t guard; int32_t timestepQ12;"
+               " const char *cite; } Sh1SemCChainFade;")
     out.append("typedef struct { const char *name; const char *master;"
                " const char *masterCite; int8_t armed;")
     out.append("  const Sh1SemCChainSeg *segs; int nSegs;")
     out.append("  const Sh1SemCChainRow *rows; int nRows;")
-    out.append("  const Sh1SemCChainBranch *branches; int nBranches; }"
+    out.append("  const Sh1SemCChainBranch *branches; int nBranches;")
+    out.append("  const Sh1SemCChainFade *fades; int nFades; }"
                " Sh1SemCChain;")
     chains = []
-    seg_pool, br_pool, crow = [], [], []
+    seg_pool, br_pool, crow, cfade_pool = [], [], [], []
     for name in sorted(drivers.keys()):
         e = drivers[name]
         ch = e.get("chain") or {}
@@ -2712,6 +2725,21 @@ def emit_w2a(out, tab, files, anim):
                          "s": None,
                          "cite": r.get("cite", ""),
                          "guard": guardcls(r.get("guard"))})
+        # W222b: the master's own fade rows — the chain.fades list
+        # (machine == the master, the step in D_800F4805 state space;
+        # step -1 = the master's DEFAULT clause — the fn-boundary fires).
+        cfadeFirst = len(cfade_pool)
+        for r in (ch.get("fades") or []):
+            cfade_pool.append({
+                "step": r.get("step", 0),
+                "fadeOut": 1 if r.get("fadeOut") else 0,
+                "cmd": {"ScreenFadeCmd_Start": 0,
+                        "ScreenFadeCmd_Wait": 1,
+                        "ScreenFadeCmd_Auto": 2}.get(r.get("cmd"), 0),
+                "fadeType": int(r.get("fadeType", 0) or 0),
+                "guard": guardcls(r.get("guard")),
+                "timestepQ12": int(r.get("fadeTimestepQ12", 0) or 0),
+                "cite": r.get("cite", "")})
         ownfns = set(fnshort(g.get("fn"))
                      for g in (e.get("fnGroups") or []))
         armed = 1 if any(fnshort(s[2]) in ownfns for s in segs) else 0
@@ -2722,7 +2750,9 @@ def emit_w2a(out, tab, files, anim):
                        "rowFirst": rowFirst,
                        "nRows": len(crow) - rowFirst,
                        "brFirst": brFirst,
-                       "nBr": len(br_pool) - brFirst})
+                       "nBr": len(br_pool) - brFirst,
+                       "cfadeFirst": cfadeFirst,
+                       "nCFades": len(cfade_pool) - cfadeFirst})
     emit_rows("Sh1SemCChainSeg", "k_semCChainSegs", seg_pool,
               '{ "%s", %d, "%s" }',
               lambda s: (s["dms"], s["fnGroup"], s["fn"]))
@@ -2736,18 +2766,25 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r["kind"], r["step"], r["a"],
                          ('"%s"' % r["s"]) if r["s"] else "NULL",
                          r["cite"], r["guard"]))
+    emit_rows("Sh1SemCChainFade", "k_semCChainFades", cfade_pool,
+              '{ %d, %d, %d, %d, %d, %d, "%s" }',
+              lambda r: (r["step"], r["fadeOut"], r["cmd"],
+                         r["fadeType"], r["guard"], r["timestepQ12"],
+                         r["cite"][:110]))
     out.append("static const Sh1SemCChain k_semCChains[] = {")
     for c in chains:
         out.append('    { "%s", "%s", "%s", %d, k_semCChainSegs + %d, %d,'
                    ' k_semCChainRows + %d, %d, k_semCChainBranches + %d,'
-                   ' %d },'
+                   ' %d, k_semCChainFades + %d, %d },'
                    % (c["name"], c["master"],
                       (c["masterCite"] or "")[:110],
                       c["armed"],
                       c["segFirst"], c["nSegs"],
                       c["rowFirst"], c["nRows"],
-                      c["brFirst"], c["nBr"]))
-    out.append("    { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0 }")
+                      c["brFirst"], c["nBr"],
+                      c["cfadeFirst"], c["nCFades"]))
+    out.append("    { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0,"
+               " NULL, 0 }")
     out.append("};")
     out.append("")
 
