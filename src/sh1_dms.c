@@ -13872,8 +13872,11 @@ double sh1_dms_cutscene_tick_dt(int vblanks)
 
 /* the cutscene grid's NOMINAL tick (the 1-vblank minimum frame — the
  * LIVE-presentation window's own grid; the dump/shot walks ride the
- * per-step cadence walk below instead). The map sessions' 1/30 = 136
- * Q12 form stays the Gameplay domain's own.                          */
+ * per-step cadence walk below instead). The map sessions' 30.00 Hz
+ * grid feeds the Q12 laws the engine's truncated 136 per tick (1/30 s =
+ * 136.53 Q12 — the engine's own 0.4% under-run is not modeled on the
+ * session clock, the documented hybrid); the Gameplay domain's own
+ * form stays.                                                          */
 double sh1_dms_cutscene_tick_nominal(void)
 {
     return (68.0 / 4096.0);
