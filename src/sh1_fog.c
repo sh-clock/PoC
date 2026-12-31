@@ -127,7 +127,12 @@ static void engine_fog_update_intensity(EngineFog *f, int fogDistanceQ12) {
  * fogRamp[negative], an engine OOB), while the `if (zQ8 < 0) zQ8 = 0;`
  * clamp below is grounded ONLY in func_80055A90
  * (bodyprog_80055028.c:468-472: arg3>>4; if (arg3 < 0) arg3 = 0) + the caller-side clamp in Gfx_FogOverlayQuadDraw (bodyprog_80056D8C.c:77-80).
- * The PoC's shared helper takes the clamped form: composed laws proven identical for all z >= 0 at every consumer (the harness E1-E5 sweeps); behind-camera geometry returns fogRamp[0], the GTE SZ-saturation value the engine itself produces there. */
+ * The PoC's shared helper takes the clamped form: the three engine site
+ * forms are algebraically identical for all z >= 0 (the clamp is a no-op
+ * there; each form reduces to the same ramp ternary — verified against
+ * the :565-567 inline, func_80055A50 :449-461 and func_80055A90
+ * :468-481); behind-camera geometry returns fogRamp[0], the GTE
+ * SZ-saturation value the engine itself produces there. */
 static int engine_fog_vertex(const EngineFog *f, int zQ8) {
     if (zQ8 < 0) zQ8 = 0;
     if (zQ8 >= (1 << f->depthShift)) return 255;
