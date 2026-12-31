@@ -21315,3 +21315,19 @@ STATE.md §3 + the W220 reports (vfx.md BUG-1, voice-timing.md BUG-1/BUG-2).
 The 3 queued audit blocks (culling / BGM overlap / ELAST) never launched
 (the 4-agent concurrency limit). The 4th agent (Mumbler/Bloodsucker) DID
 complete: REFUTED, no fix warranted — recorded in last5-blackframe.md.
+
+## W222 ADDENDUM — THE BLOOD-CLEAR FIX SHIPPED AS PR #1188 [OPEN]
+The bloodclears agent COMPLETED after the cutoff notice: branch w222-bloodclears
+(commit 86a2773, 4 files: the generator routing + the regenerated table + the
+gate pins + the PR body). CONFIRMED+FIXED: the two wrapper clears
+(func_8005E70C at map7_s03_3.c:5546 func_800E3B6C->LAST4 / :5608
+func_800E3D18->LAST5) were carried by the extractor's chain.bloodClears but
+never compiled — dead data; the fix routes them onto the callee entries at
+step 0 (LAST4 {0,0,0}, LAST5 {0,1,0}). Agent gates: LAST4/LAST5 walks now
+print the clear at the wrapper positions; w181 (C3 = pre-existing env drift,
+identical on pristine), fire-rows/bgm-rowbound ALL PASS, census-sample class
+counts unchanged. Primary spot-check passed (the decomp cites re-read, the
+table diff re-derived) -> PR #1188 opened [OPEN] for the primary agent.
+The Mumbler/Bloodsucker agent: REFUTED (recorded in last5-blackframe.md).
+The page-xa-clamp + xa-supersede-fade agents: LOST mid-flight (no commits) —
+RESTART next session.
