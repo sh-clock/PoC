@@ -116,9 +116,16 @@ def main():
     # SetState rows (func_800E8D20 case 5 :7933 state 173 -> status 103
     # at timer 39; case 8 :7947 state 172 -> status 101 at timer 123) —
     # the entry previously claimed 'DMS TRS only'.
-    check("A. corpus shape (43 entries, 153 rows: %d resolved, %d "
+    # W224/9rows: 153 -> 162 - the 9 missing PLAYER SetState rows join
+    # the flat schedules: AQRM +2 (func_800D3420 case 1 :875 state 142
+    # -> status 100 at timer3 96; case 6 :910 state 51 -> status 93 at
+    # timer3 115), ENDAA +3 (func_800E787C's selector-1 stretches:
+    # cases 20/23/31 :7444/:7475/:7549), ENDAB +1 (case 17 :7408,
+    # USA-gated), PARK +3 (func_800E219C :2044/:2067 +
+    # MapEvent_CutsceneCybilDeath :2340).
+    check("A. corpus shape (43 entries, 162 rows: %d resolved, %d "
           "documented no-match)" % (n_res, n_neg),
-          len(cuts) == 43 and n_res + n_neg == 153,
+          len(cuts) == 43 and n_res + n_neg == 162,
           "%d entries, %d rows" % (len(cuts), n_res + n_neg))
 
     # A2. the fc48 TIME-SEED invariant (the sh1_anm.c fix's data law):
