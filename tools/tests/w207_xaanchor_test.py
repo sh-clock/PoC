@@ -361,8 +361,9 @@ int main(int argc, char **argv) {
                t, g_voices[vi2].playing, g_xaLoadTicks, g_xaStopTicks,
                g_dlgStreamLeft);
     }
-    /* ---- C5: the supersede — the old line ends at the fire, the new
-     * key-on lands at ITS OWN edge (the exclusivity law, W207 form) --- */
+    /* ---- C5: the supersede — W222: the old line FADES from the fire
+     * (the engine's own stop task at the fire, sd_call.c:838+1094-1103),
+     * the new key-on lands at ITS OWN edge (the exclusivity law) --- */
     int vi3 = sh1_audio_dialogue_xa_fire(4151);
     printf("SUPERSEDE oldPlaying=%d newVi=%d newGain=%.6f newPlaying=%d"
            " stop=%d load=%d\n",
@@ -370,9 +371,10 @@ int main(int argc, char **argv) {
            g_voices[vi3].playing, g_xaStopTicks, g_xaLoadTicks);
     for (int t = 1; t <= 16; t++) {
         sh1_audio_dialogue_xa_clock(1.0 / 30.0);
-        printf("SUPTICK %d oldPlaying=%d newPlaying=%d load=%d\n",
-               t, g_voices[vi2].playing, g_voices[vi3].playing,
-               g_xaLoadTicks);
+        printf("SUPTICK %d oldGain=%.6f oldPlaying=%d newPlaying=%d load=%d"
+               " duck=%d\n",
+               t, (double)g_voices[vi2].gain, g_voices[vi2].playing,
+               g_voices[vi3].playing, g_xaLoadTicks, sh1_bgm_vol_target());
     }
     /* ---- C6: the compaction cancel — a stop during the pending walk
      * kills the staged key-on: the line NEVER becomes audible -------- */
@@ -522,24 +524,53 @@ def behavioral():
     m = re.search(r"SUPERSEDE oldPlaying=(\d+) newVi=(-?\d+)"
                   r" newGain=([\d.]+) newPlaying=(\d+) stop=(\d+)"
                   r" load=(\d+)", lines.get("SUPERSEDE", ""))
-    check("C9 the supersede: the old line ends AT THE FIRE (the "
-          "exclusivity law) and the new line is STAGED (newPlaying 0, "
-          "the timeline re-armed)",
-          bool(m) and m.group(1) == "0" and m.group(4) == "0"
+    check("C9 W222: the supersede ARMS the fade on the old line "
+          "(oldPlaying=1 at the fire — the engine's own stop task AT "
+          "the fire, sd_call.c:838+1094-1103: the old tail persists, "
+          "fading) and the new line is STAGED (newPlaying 0, the "
+          "timeline re-armed)",
+          bool(m) and m.group(1) == "1" and m.group(4) == "0"
           and m.group(3) == "0.648438",
           lines.get("SUPERSEDE", "missing"))
     st = lines.get("SUPTICK", [])
     skey = next((int(re.search(r"SUPTICK (\d+) .*?newPlaying=1", ln).group(1))
                  for ln in st if "newPlaying=1" in ln), None)
-    oldplay = any("oldPlaying=1" in ln for ln in st)
+    # W222: the old line FADES through the walk (oldPlaying=1 for the
+    # FadeOut ticks) and ENDS at the Mute (tick 5 of the S(83)=7 walk);
+    # it must never come back after the Mute, and it must NOT be playing
+    # when the new line keys on (the exclusivity law at the key-on edge)
+    old_last = None
+    late_old = False
+    gains = []
+    for ln in st:
+        mm = re.search(r"SUPTICK (\d+) oldGain=([\d.]+) oldPlaying=(\d+)",
+                       ln)
+        if not mm:
+            continue
+        t, gv, op = int(mm.group(1)), mm.group(2), mm.group(3)
+        if t <= 5:
+            gains.append(gv)
+        if op == "1":
+            old_last = t
+        if t >= 5 and op == "1":
+            late_old = True
     # the supersede fire's standing: the PLAYING line's Initialize value
     # (83 — the machine never walked) -> S = stop_walk_ticks(83) = 7
     S83 = stop_walk_ticks(83)
     check("C10 the superseding line keys at its edge (call #%d = S(%d "
-          "from the playing line's 83 standing) + 8) and the old line "
-          "NEVER comes back",
-          skey == S83 + 8 and not oldplay,
-          "new key-on at #%s, old ever-played %s" % (skey, oldplay))
+          "from the playing line's 83 standing) + 8); W222: the old line "
+          "FADES -24/tick and ends at the Mute (last playing tick %d; the "
+          "Mute at tick 5 = S-2), never coming back"
+          % (S83 + 8, S83, S83 - 3),
+          skey == S83 + 8 and old_last == S83 - 3 and not late_old,
+          "new key-on at #%s, old last-played tick %s" % (skey, old_last))
+    check("C10b W222: the old line's fade chain 83 -> 59 -> 35 -> 11 -> "
+          "the Mute's 0 (-24/tick at the fire's supersede, sd_call.c:"
+          "1094-1103 — the old tail persists into the new line's load "
+          "window)",
+          gains == ["0.648438", "0.460938", "0.273438", "0.085938",
+                    "0.000000"],
+          "gains %s" % (gains,))
 
     m = re.search(r"CANCEL everPlayed=(\d+) load=(\d+) stream=([\d.-]+)",
                   lines.get("CANCEL", ""))

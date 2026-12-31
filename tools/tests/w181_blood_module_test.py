@@ -462,6 +462,64 @@ need(re.search(r"if \(g_Particle_Buffer\[i\]\.field_A == 1\)", pool1)
      is not None,
      "B22 the POOL1 case-46 filtered head live (the FORWARD type-1 loop)")
 
+# W222: the ending-wrapper clears (B23-B26)
+m73 = read(os.path.join(DECOMP, "src", "maps", "map7_s03",
+                       "map7_s03_3.c"))
+_w1 = m73.find("void func_800E3B6C")
+_w2 = m73.find("void func_800E3C48")
+_w3 = m73.find("void func_800E3D18")
+need(_w1 >= 0 and _w2 > _w1 and _w3 > _w2, "B23 the wrapper fns found")
+need(re.search(r"case 0:.*?g_SysWork\.sysStateSteps\[0\] = 0;.*?"
+               r"func_8005E70C\(\);.*?D_800F4805\+\+;"
+               r"\s*case 1:\s*func_800E62CC\(\);",
+               m73[_w1:_w2], re.DOTALL) is not None,
+     "B24 the pre-LAST4 wrapper func_800E3B6C case 0 clears then falls "
+     "into case 1 func_800E62CC (map7_s03_3.c:5546/:5551)")
+need(re.search(r"case 0:.*?g_SysWork\.sysStateSteps\[0\] = 0;.*?"
+               r"func_8005E70C\(\);.*?D_800F4805\+\+;"
+               r"\s*case 1:\s*func_800E7380\(\);",
+               m73[_w3:], re.DOTALL) is not None,
+     "B25 the pre-LAST5 wrapper func_800E3D18 case 0 clears then falls "
+     "into case 1 func_800E7380 (map7_s03_3.c:5608/:5612)")
+need(m73.count("func_800E62CC()") == 1 and
+     m73.count("func_800E7380()") == 1,
+     "B26 each wrapper is the ONLY caller of its sub-driver (the clear "
+     "belongs on the callee's entry)")
+def _route_clears(d):
+    e = sem["drivers"][d]
+    chn = e.get("chain") or {}
+    own = {}
+    for gi, g in enumerate(e.get("fnGroups") or []):
+        own.setdefault(str(g.get("fn", "")).split(":")[-1], gi)
+    out = []
+    for bc in (chn.get("bloodClears") or []):
+        for c in (chn.get("calls") or []):
+            if c.get("machine") != bc.get("machine"):
+                continue
+            if str(c.get("callee", "")) in own:
+                out.append((0, own[str(c.get("callee", ""))],
+                            1 if bc.get("filtered") else 0,
+                            bc.get("machine")))
+    return out
+l4r = _route_clears("LAST4")
+l5r = _route_clears("LAST5")
+need(len(l4r) == 1 and l4r[0] == (0, 0, 0, "func_800E3B6C"),
+     "B27 the LAST4 route: the wrapper's clear lands on its entry at "
+     "step 0 fnGroup 0 (func_800E62CC, the wrapper's case-1 callee)")
+need(len(l5r) == 1 and l5r[0] == (0, 1, 0, "func_800E3D18"),
+     "B28 the LAST5 route: the wrapper's clear lands on its entry at "
+     "step 0 fnGroup 1 (func_800E7380, the wrapper's case-1 callee)")
+m4 = re.search(r'\{ "LAST4", k_semCDisp.*?k_semCBloodClears \+ (\d+), (\d+),',
+               tab, re.DOTALL)
+m5 = re.search(r'\{ "LAST5", k_semCDisp.*?k_semCBloodClears \+ (\d+), (\d+),',
+               tab, re.DOTALL)
+need(m4 is not None and (int(m4.group(1)), int(m4.group(2))) == (1, 1),
+     "B29 the LAST4 driver entry carries its own clear-row span "
+     "(k_semCBloodClears + 1, 1)")
+need(m5 is not None and (int(m5.group(1)), int(m5.group(2))) == (2, 1),
+     "B30 the LAST5 driver entry carries its own clear-row span "
+     "(k_semCBloodClears + 2, 1)")
+
 # ------------------------------------------------------ C: the compiled rows
 m = re.search(r"k_semCBloodSplashes\[\] = \{(.*?)\};", tab, re.DOTALL)
 need(m is not None, "C1 k_semCBloodSplashes compiled")
@@ -491,11 +549,22 @@ prows = re.findall(r"\{\s*(-?\d+), (-?\d+), (-?\d+), (-?\d+), (-?\d+), "
                    r"(-?\d+), (-?\d+), (-?\d+)\s*\}", m.group(1)) if m else []
 exp_p = sorted((r["step"], r.get("fnGroup", 0), r["radius"],
                 r["colorArg"], r["growthArg"],
-                int(round(r["x"] * 4096.0)),
-                int(round(r["y"] * 4096.0)),
-                int(round(r["z"] * 4096.0)))
+                int(r["x"] * 4096.0),
+                int(r["y"] * 4096.0),
+                int(r["z"] * 4096.0))
                for d in sorted(sem["drivers"].keys())
                for r in sem["drivers"][d].get("bloodPools") or [])
+# W224: the quantization rides the W183 truncation law — the SAME law the
+# generator's q12() helper uses (gen_cutscene_drivers.py:82-86: `int(v *
+# 4096.0)`, "C cast TRUNCATES toward zero — the old round() shifted every
+# fractional literal up") and the engine's own Q12 macro (the C cast).
+# #1154 (merged ae20486) moved BOTH the compiled table and the loader twin
+# to the truncation law but left THIS expectation on int(round(...)) — C3
+# has been RED on main since that merge, failing +1 on exactly the 4 pool
+# coordinates whose float*4096 product crosses the round() boundary (x/z
+# 392396/414801, 393420/413982, 570572/96665, 570572/96666 — the compiled
+# truncated values are the ENGINE-correct ones; round() is the stale law).
+# C2 is immune (it reads the JSON's pre-quantized offQ12/winLoQ12 fields).
 got_p = sorted(tuple(int(x) for x in cr) for cr in prows)
 need(got_p == exp_p, "C3 the compiled pool rows == the JSON rows "
      "(%d rows)" % len(exp_p))
@@ -506,6 +575,24 @@ exp_c = sorted((r["step"], r.get("fnGroup", 0),
                 1 if r.get("filtered") else 0)
                for d in sorted(sem["drivers"].keys())
                for r in sem["drivers"][d].get("bloodClears") or [])
+# W222: the ending-wrapper clears routed onto the callee's entry (the
+# generator's own law -- the wrapper's case-0 clear precedes the
+# callee's case-0 body the same tick; the callee's step is 0 because
+# the wrapper zeroed sysStateSteps[0] in the same case).
+for d in sorted(sem["drivers"].keys()):
+    e = sem["drivers"][d]
+    chn = e.get("chain") or {}
+    own = {}
+    for gi, g in enumerate(e.get("fnGroups") or []):
+        own.setdefault(str(g.get("fn", "")).split(":")[-1], gi)
+    for bc in (chn.get("bloodClears") or []):
+        for c in (chn.get("calls") or []):
+            if c.get("machine") != bc.get("machine"):
+                continue
+            if str(c.get("callee", "")) in own:
+                exp_c.append((0, own[str(c.get("callee", ""))],
+                             1 if bc.get("filtered") else 0))
+exp_c = sorted(exp_c)
 got_c = sorted(tuple(int(x) for x in cr) for cr in crows2)
 need(got_c == exp_c, "C4 the compiled clear rows == the JSON rows "
      "(%d rows)" % len(exp_c))

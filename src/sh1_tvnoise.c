@@ -818,7 +818,27 @@ static void sh1x_anims_tick(Sh1x *sx, double dt, const v3 *camGltf) {
                     * 4 tracked cabin pendulums: idle timer > 186413 &&
                     * (rand16 % 186413)+186413 < timer -> swing starts;
                     * vel += dt*Q12(-68.2667) floored -139810; angle
-                    * += dt*vel; settle -93206; damping vel>>=1. */
+                    * += dt*vel; settle -93206; damping vel>>=1.
+                    * W221 (R1-A2-F1): the ENGINE ticks this ONCE per frame
+                    * — func_800E6CB8 is one call site (Map_WorldObjects
+                    * Update's default case, map6_s04_2.c:3493-3497) over the
+                    * file-scope ONE master D_800EBB30, ONE wrap counter
+                    * D_800EBB34 and ONE pendulum set D_800EBB10[4]/
+                    * D_800EBB20[4] (include/maps/map6/map6_s04.h:199-202).
+                    * The 5 GLB families are 5 MODELS of that one system
+                    * (the arm loop draws all 3 wheel models per arm
+                    * :3821-3824 + ONE parity-selected cabin :3838), NOT 5
+                    * independent tickers: the old per-family tick kept the
+                    * masters in lockstep (identical adds) but gave every
+                    * family its OWN pendulum set + its OWN sh_rng draws —
+                    * 5x the engine's RNG rate (5 families x 4 slots vs the
+                    * ONE update's 4) and 5 diverging pendulum sequences.
+                    * Now only the leader (ferrisLead, the first driver-14
+                    * anim — set at parse, sh1_scene.c) runs the engine's
+                    * once-per-frame update and pushes the shared state to
+                    * the followers, whose pose paths read the ONE set. */
+            if (a->ferrisLead >= 0 && i != a->ferrisLead)
+                break;   /* follower: the leader's ONE tick is the engine's */
             int add = (int)(((long long)dtRaw * 186413) >> 12);
             a->mvMaster += add;
             if (a->mvMaster > 1258291) {
@@ -865,6 +885,21 @@ static void sh1x_anims_tick(Sh1x *sx, double dt, const v3 *camGltf) {
                         } else {
                             a->mvPendVel[q] >>= 1;
                         }
+                    }
+                }
+            }
+            /* the shared-state push: the engine's ONE set (D_800EBB10/20/
+             * BB30/BB34) readable from every family's pose path — the
+             * cabins AND the wheels ride the same live values. */
+            if (a->ferrisLead >= 0) {
+                for (int m = 0; m < sx->nAnims; m++) {
+                    Sh1xPropAnim *f = &sx->anims[m];
+                    if (m == i || f->driver != 14) continue;
+                    f->mvMaster = a->mvMaster;
+                    f->mvWrapCount = a->mvWrapCount;
+                    for (int q = 0; q < 4; q++) {
+                        f->mvPend[q] = a->mvPend[q];
+                        f->mvPendVel[q] = a->mvPendVel[q];
                     }
                 }
             }
@@ -1500,7 +1535,7 @@ static int fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam) {
      * lightMode == Spot AND lensFlareIntensity != 0 — this gates the
      * WHOLE shLensFlareExec call: the flare branch AND the water shimmer
      * branch (M7b). flareInhibit only gates the flare branch inside
-     * (lens_flare.c:63), waterInhibit only the water branch (:78).
+     * (lens_flare.c:63), waterInhibit only the water branch (:84).
      * The PoC env's Spot mode = field_0 == SHENUM_1;
      * flashlightLensFlareIntensity is env's flashlightLensFlareIntensity
      * (preset flag EnableLensFlare).                                      */
@@ -1619,7 +1654,7 @@ static int fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam) {
             scrAngZ = fx_q12_angle(atan2f(sinz, cosz) * (180.0f / (float)M_PI))
                       & 4095;
 
-            /* ---- GATE 2 (lens_flare.c:59-75): scr z > proj/2 ----------
+            /* ---- GATE 2 (lens_flare.c:69/:79): scr z > proj/2 ----------
              * proj = ReadGeomScreen() = SCREEN_GEOM_DIST = gsScreenHeight
              * = 224 on NTSC (v40 fix; the old 240/120 was the PAL branch,
              * data.h:40-47) — so the gate is vz > 112 in the SAME
@@ -1653,7 +1688,7 @@ static int fx_lens_exec(Frame *fb, const Renderer *R, const CamPose *cam) {
                 g_flaresys.tgtEffRate = fx_flare_target_rate(
                     powIn, scrLPos[2], scrAngZ);
             } else {
-                skipWater = 1;   /* lens_flare.c:73-75: `return` — no water */
+                skipWater = 1;   /* lens_flare.c:77-80: `return` — no water */
             }
         } else {
             skipWater = 1;   /* light unprojectable (z<=0) => z<=proj/2 too */

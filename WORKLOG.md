@@ -21223,3 +21223,229 @@ PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; 
 FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
 WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED
 TABLES; VERIFY EVERY API MERGE LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
+
+
+## W221 (2026-12-31, the randomized render+rain accuracy wave) — PRs #1181-#1186 (all OPEN at record time)
+
+THE WAVE: the cron audit loop (trace cron-agent-loop-202612310858, Job 587968). The randomized
+chunk order drew sh1_render.c first, sh1_rain.c second (fresh shuffle, as the law demands); the
+parallel-agent pipeline: R1-B (rain audit, one pass clean), R1-A1a (the GTE projection half),
+R1-A2 (the sh1x anims half), R1-A1b re-split into A1b-1 (transform_item2) + A1b-2 (the blit
+family) after the unsplit agent died twice at the context deadline — the split audits both
+landed clean.
+
+THE SHIPPED (six PRs, one per issue, every fix verbatim-grounded, all gates run before ship):
+1. **#1183 (MAJOR, R1-A2-F1) THE FERRIS CABINS' LOCAL->ENGINE ARM MAP + THE ONE-SYSTEM TICK**:
+   the ripper's V45 R2-F1 parity filter (ipd2gltf.py:5272-5275 + the enumerate at :9921-9964)
+   emits animInst as the LOCAL index of the FILTERED pose list — live-verified in the APU00FF
+   extras (FWBOX1_B {0,1,2} = engine arms {0,2,4}; FWBOX2_B {0,1} = arms {1,3}); case 14 used
+   it directly as the arm index — 4 of 5 gondolas rode the wrong arm angle (arms 3,4
+   cabin-less, 0,1 doubled) and the pendulum slot read the same wrong index. Fix: arm =
+   2*local + parityMod (the extras carry parityMod 0/1 on the two cabin families; -1 = the
+   wheels' identity). PLUS the ONE-system tick: the engine has ONE ride update (func_800E6CB8,
+   map6_s04_2.c:3493-3497) over ONE master D_800EBB30 + ONE wrap counter + ONE pendulum set
+   D_800EBB10/20 (:3743-3808, map6_s04.h:199-202) — the port ticked all 5 families
+   independently (5x the RNG rate, 5 diverging pendulum sets); now the first driver-14 anim
+   owns the state and pushes to the followers. THE WRAP-PARITY LIMIT documented, not
+   replicated: the engine alternates the cabin family per arm each 307.2-deg wrap
+   (g_WorldObject7[(D_800EBB34+i)&1], :3838) — the static 3+2 GLB node set models the
+   wrap-even snapshot (V45's data-model choice; wrap-odd needs 2+3 which fixed node counts
+   cannot express). EVIDENCE: t2_camtrack APU00FF 24 rotQ12 mismatches + max|dt| 10.06 on
+   main -> 0 + 0.0005 (harness 575 -> 422 FAILS, all remaining pre-existing); A/B t=12
+   render diff localized to the wheel region (372 px = 0.519%).
+2. **#1181 (R1-B-F1) THE RAIN REST-STATE DRIP RE-FALL**: sharedFunc_800D0690_1_s03
+   (particle.c:3408-3426) was unported — the rest branch's else leg (particle.c:1372-1377,
+   #if MAP_PARTICLE_HAS_800D0690 = the 7 rain overlays minus MAP0_S00/MAP1_S02/MAP4_S03,
+   particle.c:76) — a landed drip FROZE at stateStep 32-48 instead of re-falling with the
+   Q12(1/32)=128 streak; the type-3 lifecycle was half-ported (the 49-reset fold existed).
+   Completed engine-verbatim; presently dead exactly like the engine's own leg on rooms
+   without FloorType_11 (the documented floorType stand-in gap) — the day the floor gap
+   closes, this is load-bearing. New gate w221_drip_refall_test.py ALL PASS.
+3. **#1182 (R1-B-F2) THE MAP7_S03 450-PARTICLE BANK**: WEATHER_PARTICLE_COUNT_MAX is a
+   PER-COMPILE constant (particle.h:6-10: 450 on MAP7_S03, 300 elsewhere) the port had flat
+   300 — the endings snow scenes booted 300 flakes where the engine boots 450 (SnowInit
+   225 warm-up iters x spawnMult 2, particle.c:659-660/:740) and the transition driver's
+   sine amplitude/thresholds were the wrong family (particle.c:442-443/:531/:539). Fix:
+   Snow.countMax (450 on the endings overlay via mapIdxGate, 300 elsewhere; the buffer takes
+   the 450 max; SNOW_COUNT_LIGHT_MAX stays FLAT 300 — particle.h has it outside the #if).
+   New gate w221_endsnow_bank450_test.py ALL PASS; every shipped non-endings path
+   byte-identical (snow_boot 80/80, w189 22/22, w200 30/30, w207 PASS, weather_gate PASS).
+4. **#1184 (R1-A1a-F2/F1) THE GTE H REGISTER'S LOW-16-BIT KEEP + THE W206 NOTE**: the H
+   store clamped into [0, 0xFFFF] with the doc claim "clamped into u16 like the GTE H
+   register" — the register WRAPS (MTC2 sign-keeps s16, gte.c:171-175; the UNR divide reads
+   the u16 union member, gte_types.h:132/gte.c:675 -> operand h & 0xFFFF for ANY h); on the
+   CLI-permitted ultra-telephoto domain (fov < ~0.196 deg) the console divides by H & 0xFFFF,
+   not 65,535. In-domain value-identical (THRF9FD md5-identical to pristine main). AND the
+   W206 note's "no gte.c / gpu_sw_backend.c anywhere" FALSE verification retracted — the
+   live upstream IS the C port (HEAD b3ba834); the note now documents BOTH anchor layouts.
+5. **#1185 (R1-A2-F2) THE FULL animInfoSource NOTES**: the generator emitted [:60]-truncated
+   notes — 28 disclosures cut mid-word in the shipped header (DA.ANM's 5-of-6-majority vs
+   map2_s01@0x800CFDEC per-map variant rates, the VIN .data VA anchors, the NO-ENGINE-TABLE
+   verdicts). Fixed to wrap the FULL note; C-comment-safe single-pass fold of embedded */
+   and /* (the CKN note quotes a verbatim C comment — the naive fix BROKE THE BUILD, caught
+   by the gate run); regenerated WITH the 15 overlay BINs staged (the CDN VIN set) — the
+   diff is COMMENT-ONLY (319+/40-, zero data-row changes; the unstaged run's KAUFMANN/CYBIL
+   row diffs were the environmental gap, NOT real).
+6. **#1186 (R1-A1b1-F1/A1b2-F1) THE RENDER CITE WAVE**: transform_item2's header bullet
+   still documented the RETRACTED v5-v10 fog-veil law ("STP prims ONLY / skipped for
+   OPAQUE" — bodyprog_80056D8C.c:1005-1179 emits the fog G4 for BOTH STP and non-STP, the
+   textured quad setSemiTrans so the veil shows through; the in-function v11 note had
+   already retracted it — a future reader trusting the header could reintroduce the
+   fade-to-black break) + the W77 fire-draw header's PHANTOM "fire.c func_64/func_68" names
+   (the real: sharedFunc_800CB040_1_s05 :156 / sharedFunc_800CB884_1_s05 :320).
+   COMMENT-ONLY, binary md5-proven (ae48ba32b399b59ab2d1eed64f77f73e).
+
+THE VERIFIED-CLEAN LEDGERS (no findings — do not re-audit without new evidence): R1-B's
+whole-file rain/snow census (the 2-bank particle system, the sine cross-fade, the state
+machine — every law line-checked, all ~30 cites live); R1-A1a's GTE projection family
+(the UNR divide, the compose chain, the anchor invariance, gte_snap_screen vs gte.c); R1-A2's
+anims family (postent_cmp, sh_rng_next, the 43 HARRY tables 1246 rows, rot_matrix_zxy_neg
+register-exact, anim_gate_on's every polarity); R1-A1b-1's transform_item2 (the fog ramps,
+the C6 tint swap, the dot-invariant enum-1 light law, the GTE vertex path, the billboard
+diamond); R1-A1b-2's blit family (the coverage/UV/ABR laws, fire_abr/glass_abr vs the
+swanstation blend switch, the w188 gate 9/9 re-run).
+
+THE PROCESS NOTES: two verifier agents died at their budget limits mid-task (the FIX3
+class) — their branches were recovered, every claim RE-VERIFIED against the live decomp by
+the session primary before shipping (the w221-ferris branch was finished from uncommitted
+work: the [m-sequence terminal display artifact (the poc.yml-documented class) masqueraded
+as syntax errors — re-checked with byte reads before "fixing" correct code); the blit audit
+agent died twice from scope and landed only after the re-split. The A1b-1 agent's
+observation 8 is FLAGGED FOR THE WATER OWNERS: the chara/particle DPCL paths
+(bodyprog_80055028.c:530/:559) run with FC = fog.color (not 0) — any port using the FC=0
+form (sh1_water.c:3960 named) misses the FC*(4096-k)/65536 blend term.
+
+THE HOUSEKEEPING: the closed-PR excess branches cleaned (w219-last5-family-frame +
+w219-worklog deleted, both merged — 204s), the closed PRs #1177/#1178 archived with
+content-location comments.
+
+THE OPEN QUEUE (the next wave's hand-off): (1) the randomized order's remainder — sh1_vcam.c
+next, then mapmsg/anm/ufo/lightning/lens_flare/tvnoise/acid/...; (2) the W219c-named
+follow-ups still open: the SCREENFADECMD_AUTO delegation law (events_util.c:219-227) + the
+ending-chain machines (func_800E62CC); (3) the A1b-1 FC=fog.color observation above; (4) the
+W195 draft PRs #1004-#1006 still parked (do-not-merge); (5) FIX2's five unflagged
+observations (incl. sh1_raster.c:2257's border/fade text inversion); (6) the pendulum
+wrap-parity limitation (documented in #1183 — a data-model question for the owner, not a
+code fix).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; ONE BRANCH PER PR; ENGLISH ONLY.**
+
+## SESSION W223 RECORD (2026-12-31, the AutomatedAuditAgent cron session, Job 582558) — THE RANDOMIZED 3-CHUNK SWEEP: THE UFO BOOT-ARM WIPE (THE MAJOR) + THE WALLPAPER CAMTRACKDOC SANITIZE FAMILY (4 CONFIRMED) + THE FLARE-FAMILY CITE WAVE (9 PRs: PoC #1191-#1194, wallpaper #385-#389)
+
+THE START: the 14th-class cron fire (Job 582558); the commandments fetched fresh; origin at b8485d5
+(v33.394) with 12 open PRs (the W220/W221/W222 waves holding) — and MOVED MID-SESSION to 14c389a
+(v33.397: the owner merged #1180/#1181/#1183-#1185/#1187-#1190) — every branch re-fetched, rebased
+onto the fresh main and re-verified disjoint before the PRs. THE RANDOMISED ORDER (time-seeded
+1798693603193880416, 45 chunks): sh1_ufo.c -> wallpaper:CamtrackJson.java -> sh1_lens_flare.c ->
+wallpaper:CamtrackEditorActivity.java -> sh1_lightning.c -> fog_poc.c -> sh1_fog.c -> ...
+
+CHUNK 1 (sh1_ufo.c — 701 lines, zero-trust line-by-line vs ufo.c/env_effects.c/the five drivers):
+**#1191 THE MAJOR — the boot ARM precedes ufo_init (W223-A1)**: ufo_init (:609-621) cleared
+g_ufoCsHold/Overlay/N/Req, but main arms the cutscene EARLIER — cutscene_arm_loaded (sh1_main.c:5879)
+-> sh1_dms_driver_attach -> sh1_ufo_cutscene_arm (sh1_dms.c:6462) + the room-level hold gate
+(:7437-7438) — then ufo_init runs at :7646 and WIPED both. Every armed-boot session with no later
+re-arm (the live window's first pass, --r2shot, the benchmark) fell to ufo_tick's else-branch
+(:656-661) — the room-model stand-in cadence from t=0, exactly the W199 law violation (:431-442)
+the hold exists to prevent; only the --shot loop's per-shot cutscene_rewind masked it. The
+fire/glass law proved UFO the lone deviant (fire_init/glass_init never clear their holds — glass's
+own W215 law: "The HOLD itself NEVER clears in-process", sh1_glass.c:722-723). FIX: the four
+clears deleted (+17/-7). TESTED: gcc -Wall -Wextra clean; w149/w199/w201/ufo3 outputs
+byte-identical before/after; a standalone boot-order harness (arm -> ufo_init -> ticks) reproduced
+the violation on BASE (1/5 saucers through quiet ticks) and the engine-law behavior on the FIX
+(0/1/0, 0/5/0 — spawns only at the walk's row ticks).
+**#1192 the cite wave**: (a) the pre-W199 (0,0,0)-stand-in/"degenerate ring" prose (:186-189,
+:228-229 + the sh1_main.c:7638 twin) contradicted the file's own recovered tables (kUfoEmitMap1S03
+{-57344,-47104,98304} etc. + the computed 0.44-0.68 m pentagon); (b) "vz keeps the FULL s32" is
+FALSE — Math_SetSVectorFastSum (math.h:256-258) stores vz through the s16 SVECTOR field
+(libgte.h:148-151): ALL THREE axes truncate to s16, a +-128 m wrap on every axis, only the z
+ARGUMENT is computed at full s32; (c) "the player Q8" elided the lossy whole-metre scratch
+(Q8(FP_FROM(player,12)), env_effects.c:399-404). Binary-md5-identical to pristine main (proven by
+full build).
+
+CHUNK 2 (wallpaper:CamtrackJson.java — 715 lines vs sh1_json.c + camtrack.html + CamtrackDoc):
+THE TARGET ITSELF CLEAN — all 12 audit dimensions verified (the number grammar byte-for-byte
+json_number_valid; the jint INT_MIN law (#379) holds; the ES2019 lone-surrogate escape law (#380)
+holds; the depth-64 boundary, last-wins dup keys, every cite accurate). The SIBLING caller
+Carried the wave — 4 CONFIRMED BUGs (one-per-PR) + the cite wave:
+**#385 (F1)**: trackMap emitted envDay BEFORE fixCam — the reference trackToJSON's construction
+order is fixCam then envDay/envNight (camtrack.html:8400-8405); JSON.stringify serializes
+insertion order -> the fixed-track-with-both case exported a different key order (byte-compat
+break). **#386 (F2)**: the vec3 element rule kept +-Infinity — both references gate element-wise
+on finiteness (camtrack.html:8542 el(), sh1_camdat.c:276-285 jvec3fin): [1e999,0,0] -> [0,0,0]
+JS/C vs [Infinity,0,0] Java, re-exported [null,0,0]. **#387 (F3)**: the fin()/jnumfin gate
+missing on the measurement fields — jnumfin now mirrors the JS fin()/C jnumfin law on the
+COMPLETE independently-rebuilt list (speedMS/speedDegS/radii/sizes/semis/angles/yawDeg/pitchDeg/
+yStart/yEnd/starts + the boundsRule fin gate the auditor's list missed); 1e999 speedMS ->
+Infinity -> "speedMS": null is the W87-H data-loss class. **#388 (F5)**: the bounds presence
+rule materialized [0,0,0] bounds from ANY bounds object — the reference requires BOTH min AND
+max arrays (camtrack.html:8780-8781) else "bounds": null. **#389 (F7)**: 16 drifted sibling cites
+re-pointed (4 beyond the auditor's list). ALL TESTED: a JVM harness running the repo's real
+CamtrackJson+CamtrackMath+CamtrackDoc (55 assertions, expectations from a Node oracle running
+the verbatim-extracted reference functions) — main FAILs=37 -> fieldorder 35, vec3finite 34,
+jnumfin 8, bounds 34, cites 37 (comment-only = main behavior); the 9 pinned-contract replicas of
+CamtrackDocTest PASS on every branch; the 10 pairwise branch merges CLEAN.
+
+THE REJECTIONS (the no-false-positives ledger — both REFUTED by the verification agent with
+byte-level evidence): (F4) "radiusZ floor 0.001 vs 0.01" — the premise is FALSE at HEAD: the code
+reads 0.01 (git show + cat -A + blob md5 + the compiled harness all agree; one early Read render
+displayed 0.001 — the execution evidence wins); no branch cut. (F8) "the trailing newline on
+save" — REFUTED BY INTENT: camtrack.html:9004-9006 adds the '\n' in the browser Blob download
+writer OUTSIDE JSON.stringify, exactly the layer split the Java model mirrors; CamtrackDocTest
+:165-167 pins the convention; the write target is the private engine-input file; both parsers
+ignore trailing whitespace. (F9) the generatedBy/DOC_STRING pin — documented deliberate
+(CamtrackDoc:71-80), noted for the record only.
+
+CHUNK 3 (sh1_lens_flare.c — 570 lines vs lens_flare.c 833 lines + the full family):
+ZERO logic bugs — every constant, Q-law, gate, OT law and blend mode verified (the dist_rate_dat
+{16384,5324,3686,2867,2048,1433,819}, the chase-kill :199-203, Gate-2 vz>112 =
+DIV_FAST(ReadGeomScreen(),2), the water-zone loop, the W219 semFallsN/semLensFlaresN reset
+interplay). **#1193 the cite wave — THE WATER-SHIMMER LAW CORRECTED (comment-only; the PoC CODE
+was already engine-faithful)**: the header's claim that the 12 drivers' Disable holds "the flare
+(AND, through the same flag, the water-shimmer walk) off" is FALSE — the water branch
+(lens_flare.c:83-98) is OUTSIDE the !flare_inhibit_f gate (:63-64); under the flag the flare block
+incl. Gate-2's early return (:77-80) is SKIPPED and the water KEEPS RUNNING (Gate 1 +
+water_inhibit_f own it) — sh1_water.c:153-164 already documented the correct law. The same false
+law + the stale :50-52 cite rode FOUR sites (the trace string sh1_dms.c:8089-8091, the sem-table
+twin :1217-1218, the dr_tab's Sh1SemCLensFlare :1098 — the latter three found by the verification
+agent beyond the auditor's list) — all corrected; plus the vw_calc.c 878-905->878-919 range, the
+sh1_billboard.c 380-381->398-399 Custom-default anchor, the sh1_tvnoise.c:1656 / sh1_water.c:122
+73-75/76-93 anchors, and the born-stale sh1_dms.c:8075-8076 pointer trio (verified against the
+birth commit of PR #999). Token-strip proof: comment-only (the single string-literal change is
+the trace text, stated explicitly); gcc -fsyntax-only exit 0. **#1194**: sh1_json.c's three
+CamtrackJson.java twin cites re-anchored (the Java file grew ~114 lines since W120): 280-281 ->
+394-395, 288-346 -> 402-464, 79-84 -> 88-90.
+
+THE PROCESS NOTES: every chunk audited by a parallel zero-trust agent, then INDEPENDENTLY
+re-verified by a second agent (the two-agent law) — the verification agent REFUTED one audit
+finding (F4, premise false at HEAD) and extended two waves beyond the auditors' lists (the 3
+same-family flare sites; the boundsRule fin gate + 4 extra drifted cites); a shared-worktree race
+between the verification agents was caught and repaired (no work lost — re-verified by the
+session primary branch-by-branch before shipping); origin/main moved b8485d5 -> 14c389a
+mid-session — every branch re-fetched, rebased, compile-checked and re-verified disjoint from the
+W220-W222 merge hunks before the PRs; NO force push anywhere; every PR number pinned from the API
+response; the closed-PR branch cleanup landed (9 branches deleted: the merged W221/W222 wave heads
++ w220-last-anm-staging; the in-flight evidence branches KEPT: w222-last5-blackframe, w217-bloodfire,
+w217-last5-r2, w220-worklog-record...).
+
+THE HONEST REMAINS (the next waves' queue): (1) THE W219c OPEN FOLLOW-UPS still hold — the
+SCREENFADECMD_AUTO delegation law (events_util.c:219-227; the measured all-black t 145-187
+LAST5 window; the evidence doc rides the un-PR'd w222-last5-blackframe branch) and the
+ENDING-CHAIN MACHINES (func_800E62CC steps 0-41, the D_800ED7E0 particle rows + the D_800F4830
+bolts + the D7D08 noise grid); (2) THE RANDOMISED ORDER'S REMAINDER (41 chunks):
+wallpaper:CamtrackEditorActivity.java -> sh1_lightning.c -> fog_poc.c -> sh1_fog.c ->
+wallpaper:Sh1Camdat.java -> wallpaper:Sh1WallpaperService.java -> sh1_camdat.c -> sh1_preview.c
+-> camtrack:tools/camtrack.html -> ... ; (3) the w220-worklog-record branch (the W220 session
+record) never PR'd — the owner may want it dusted or dropped; (4) CamtrackDocTest.java's own
+comments carry the same drifted cite numbers (F7's follow-up class); (5) the twins (wallpaper/
+lively) ride 14c389a only after #1191-#1194 land — the twin-carry protocol applies.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
+LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE VERIFICATION AGENT
+CATCHES THE FIRST DRAFT — ALWAYS RUN ONE; ENGLISH ONLY.**
