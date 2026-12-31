@@ -2766,8 +2766,43 @@ static void sh1x_anim_pose(const Sh1x *sx, const Sh1xPropAnim *a, int inst,
                  * radius 11.25 around the center (8.7,-13.8,-28).
                  * Pendulum slot for arm i: [0..3]; the 5th arm reads
                  * D_800EBB10[4] which ALIASES D_800EBB20[0] (the arrays
-                 * are 16B apart: 0x800EDFE0/0x800EDFF0) — ported as-is. */
+                 * are 16B apart: 0x800EDFE0/0x800EDFF0) — ported as-is.
+                 * W221 (R1-A2-F1): the LOCAL -> ENGINE arm map. The
+                 * ripper's V45 R2-F1 parity filter (ipd2gltf.py:5272-5275
+                 * `if parity is not None and (i & 1) != parity: continue`)
+                 * keeps only the arms with (arm & 1) == parityMod, so a
+                 * CABIN node's animInst is the LOCAL filtered-list index
+                 * (FWBOX1_B parityMod 0 -> animInst 0,1,2 = engine arms
+                 * 0,2,4; FWBOX2_B parityMod 1 -> animInst 0,1 = arms 1,3
+                 * — live-verified in the APU00FF extras), NOT the engine
+                 * arm — the old code posed FWBOX1_B#1/#2 and both FWBOX2_B
+                 * cabins at arms 1/2/0/1 (arms 3,4 cabin-less, arms 0,1
+                 * doubled). The engine arm loop is i=0..4 (:3814) and the
+                 * cabin add rides THE arm's angle + the arm's pendulum
+                 * slot (:3829-3838) — map: arm = 2*local + parityMod.
+                 * The t=0 static node translations were already authored
+                 * at the TRUE arm angles (the pose loop's a_cnt runs on
+                 * the UNFILTERED i, ipd2gltf.py:5276-5279) — case 14's
+                 * mask=7 overwrote them from the first applied frame.
+                 * parityMod ABSENT (-1: the pre-V45 GLBs' unfiltered
+                 * 5-node families, and the 3 wheel families whose animInst
+                 * 0..4 IS the engine arm) -> identity — no double map.
+                 * THE WRAP-PARITY LIMIT (documented, NOT replicated): the
+                 * engine selects the cabin MODEL per arm as g_WorldObject7
+                 * [(D_800EBB34+i)&1] (:3838) and the wrap counter
+                 * D_800EBB34++ at EVERY 307.2-deg master wrap (:3750-3753)
+                 * FLIPS the family-per-arm: wrap-even FWBOX1_B rides arms
+                 * 0,2,4 (3 instances) + FWBOX2_B arms 1,3 (2); wrap-odd
+                 * FWBOX1_B arms 1,3 (2) + FWBOX2_B arms 0,2,4 (3). The
+                 * static GLB node set (3 FWBOX1_B + 2 FWBOX2_B posed
+                 * nodes) models the WRAP-EVEN snapshot (V45 R2-F1's
+                 * data-model choice) — wrap-odd needs 2+3 instances,
+                 * which fixed per-family node counts cannot express; no
+                 * approximation is invented (the arm mapping stays the
+                 * wrap-even law at every wrap count). */
         int i = inst > 0 ? inst : 0;
+        if (a->isCabin && a->ferrisParity >= 0)
+            i = 2 * i + a->ferrisParity;
         if (i > 15) i = 15;
         int ang = (a->mvMaster >> 12) + (-739 + i * 307);
         if (a->isCabin) {
