@@ -2110,8 +2110,24 @@ static int live_save_final(LiveApp *A) {
          * exactly like `--shot t=6.016` (the documented parity holds
          * for every D); an on-grid duration lands on D itself,
          * bit-identical to the old raw-duration form.                  */
-        double s = floor((A->duration + 1e-12) * 30.0) / 30.0
+        double s;
+        if (sh1_dms_cutscene_domain(A->ovr.cut)) {
+            /* W227: the cutscene domain's own tick grid — the last whole
+             * 68-Q12 tick inside the duration (live_done's own boundary
+             * above, the --shot terminator's domain-aware law at
+             * :8270-8273). The flat 1/30 grid forced a 30-grid phase the
+             * loop never reached — a mixed state (camera at
+             * floor(D*30)/30, the render-bridge-synced families one
+             * floor(t*30) tick past the loop's held state, the anims at
+             * the un-forced sessionT) — the save could never equal
+             * `--shot t=D` in this domain. */
+            const double tickDt = sh1_dms_cutscene_tick_nominal();
+            s = floor((A->duration + 1e-12) / tickDt) * tickDt
+                   * A->play.speed;
+        } else {
+            s = floor((A->duration + 1e-12) * 30.0) / 30.0
                        * A->play.speed;
+        }
         double T = camtrack_cycle_duration(A->track);
         if (isfinite(T) && T > 0) {
             A->play.t = (A->track && A->track->loopMode == LOOP_ONCE)
