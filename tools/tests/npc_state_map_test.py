@@ -127,7 +127,7 @@ def main():
             ok(rc == 0 and
                "kaufmann.c (KaufmannControl_12)" in log and
                ln_has(log, "[anm-chara] Kaufmann: driver SetState -> "
-                          "status 45"),
+                          "anim status 45"),
                "POOL1: Kaufmann SetState 12 -> status 45 via the map")
             # the honest no-map: PARK stages MonsterCybil (an enemy
             # controller — no map row) — the walk NEVER writes a wrong
