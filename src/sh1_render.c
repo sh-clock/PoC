@@ -2000,8 +2000,12 @@ static void rain_blit_splash(Frame *fb, const RainFlakeDraw *rd,
 
 /* ---- W77: the FIRE family draw entry (W221/R1-A1b2-F1: the engine's
  * sharedFunc_800CB040_1_s05 (fire.c:156) / sharedFunc_800CB884_1_s05
- * (fire.c:320, 0x800CCF50) — the old 'func_64/func_68' names appear
- * nowhere in the decomp; the laws cited below are theirs) — the
+ * (fire.c:320, 0x800CCF50) — the old 'func_64/func_68' names are
+ * g_MapOverlayHdr function-pointer field SLOTS (env_effects.c:595/:600
+ * invoke them; map3_s05/header.c:71 assigns .func_64 =
+ * sharedFunc_800CB040_1_s05, map1_s05/map4_s01 the same class) — the
+ * misattributed invocation slots for these very functions, not phantoms;
+ * the laws cited below are theirs) — the
  * projection/OT half) — one affine-textured semi-trans POLY_FT4 from the
  * FIRE sheet (g_fireTexIdx/g_fireTexClut: the VRAM (832,120) 4bpp image +
  * CLUT rows (224,8)/(224,9)), joined to the OT at bucket SZ>>3 (the mesh /
