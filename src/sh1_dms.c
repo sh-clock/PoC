@@ -12617,6 +12617,26 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 sem_fade_at(p, step) || sem_agate_at(p, step) ||
                 sem_await_at(p, step))
                 otherGate = 1;
+            /* W224: the counter rows too — the (f) rowless block's own
+             * law ("the counter row owns the hold — the rowless
+             * fallback must never race the threshold", :12921-12929)
+             * applies IDENTICALLY here: a counter step whose timer row
+             * is already at its cap must hold for the W156-D threshold,
+             * not the nominal 1.0 s. LATENT on the shipped corpus (the
+             * one capped-timer + counter site, HSPTL2 case 8, enters
+             * the step at timer ~30 < cap 39 — its msg pages' XA
+             * clamp never applies: the msg audioCmds ids 4319/4279
+             * carry no registered payload, so the pages hold their
+             * authored ~J0(1.5)/~J0(2.6) and the timer never caps
+             * before step 8; the W222 clamp machinery makes the race
+             * reachable the moment a payload registration covers the
+             * ids, or via a hostile embed) — the guard is the (f)
+             * parity, same class as the lensFlaresN reset. */
+            for (int i = 0; i < p->semJumpsN && !otherGate; i++)
+                if (p->semJumps[i].guard >= 5 &&
+                    p->semJumps[i].fnGroup == p->semFnIdx &&
+                    p->semJumps[i].step == step)
+                    otherGate = 1;
             if (!otherGate) {
                 p->semHoldAcc += dt;
                 if (p->semHoldAcc >= 1.0) {
