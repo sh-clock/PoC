@@ -21331,3 +21331,23 @@ table diff re-derived) -> PR #1188 opened [OPEN] for the primary agent.
 The Mumbler/Bloodsucker agent: REFUTED (recorded in last5-blackframe.md).
 The page-xa-clamp + xa-supersede-fade agents: LOST mid-flight (no commits) —
 RESTART next session.
+
+## W222 ADDENDUM 2 — PR #1189 [OPEN] SHIPPED (the XA supersede fade)
+The xa-supersede-fade agent COMPLETED (branch 6c17452, 4 files — audio core +
+2 gates + the PR body). CONFIRMED+FIXED (Voice-BUG-1): the engine's fire queues
+the stop task FIRST (sd_call.c:838-842) and fades the old line -24/tick
+(:1094-1103) to the Mute (:1105-1113), the new line audible only at EnableAudio
+(:970) — the port's xa_stop_supersede hard-cut the old line at the fire tick
+(the W122/W153-A synchronous collapse). The fix arms the SAME four-state
+machine on the old line (the fade rides a snapshotted g_xaStopVol so the new
+fire's Initialize pair is never stepped; the Cleanup's duck-restore is
+generation-guarded; the load-walk Initialize re-assert restores the re-keyed
+gain at the engine's own position :900-901). Primary independent verification
+(the agent's worktree): xa_stop_law 36/36 (D8/D8b: the -24 chain 83->59->35->
+11->0, the Mute end tick 5, key-on S+8), w207_xaanchor ALL PASS (the real
+NURSE2 walk, key-on still fire+S+8), mapmsg_xa_hold 14/14. The AMUSE1
+real-corpus A/B: bit-identical wavs (page-timed fires land past the old PCM;
+the audible class is the mid-payload fire — gated by D8b). -> PR #1189 [OPEN].
+NOTE: the earlier local-diff confusion (the W219c lightning content) was the
+BASE's own merged #1177 history — the branch's true diff vs origin/main is the
+4 files above.
