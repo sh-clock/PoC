@@ -7273,20 +7273,16 @@ static int sem_audio_at(const Sh1DmsSemMsg *m, int idx) {
  * READ-PAST words past its end are raw .data whose task bytes can
  * select real arms (CHRC's cmd 1 -> the mono set; SIP's 3072 ->
  * Sd_LastSfxStop, 768 -> Sd_SetupBgmMidiChannels; HALLWAY's 791/1861
- * likewise) — the direct fire dropped every one.
- * W222: returns the fired id (or -1 when the cursor is past the window) —
- * the page gate's own payload clamp consumes it (the id of the line THIS
- * page's start fires; see the timer clamp at the sh1_mapmsg_tick site). */
-static int sem_fire_next(Sh1DmsPlayer *p, const Sh1DmsSemMsg *m) {
+ * likewise) — the direct fire dropped every one. */
+static void sem_fire_next(Sh1DmsPlayer *p, const Sh1DmsSemMsg *m) {
     int id = sem_audio_at(m, p->semAudioIdx);
-    if (id < 0) return -1;
+    if (id < 0) return;
     if (p->semAudioIdx >= m->nAudio && getenv("FOGPOC_CUTTRACE"))
         fprintf(stderr, "[cuttrace] the READ-PAST fire: audioCmds[%d] = %d "
                 "(the adjacent .data — the engine's own u8 cursor reads "
                 "past the array end)\n", p->semAudioIdx, id);
     sh1_audio_sd_call(id);
     p->semAudioIdx++;
-    return id;
 }
 /* W157: THE SFX ROW DISPATCH — the three engine forms the sfxCalls rows
  * carry: SD_Call(id) (the sd_call.c:105-149 task map, sh1_audio_sd_call);
@@ -12026,13 +12022,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         chain[g - 1] = m->pages[g];
                     sh1_mapmsg_set_chain(&p->msg, chain, m->nPages - 1);
                 }
-                /* W222: the page gate's payload clamp — the id of the line
-                 * THIS page's start fires (page 0's own audioCmd; the fire
-                 * returns it). The walk's timer clamp below reads it when
-                 * the page's ~J arms. 0/-1 = no line: the plain rows, the
-                 * past-the-window cursor — the authored ~J seconds alone
-                 * (the engine's own law, M1). */
-                p->msg.pageXaId = sem_fire_next(p, m);
+                sem_fire_next(p, m);
                 LOG_DBG("[cutscene] msg %d starts at step %d (%d page(s), "
                        "%d line(s) left)\n", m->msgIdx, step, m->nPages,
                        m->nAudio + m->nAdj - (p->semAudioIdx - 1 > 0 ?
@@ -12057,54 +12047,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * in the SAME tick must never tick it twice — the
                  * W136-T2 re-run-cadence law) */
                 int prevChain = p->msg.chainIdx;
-                int preTimer = p->msg.timerQ12;   /* W222: the arm edge */
                 int fin = sh1_mapmsg_tick(&p->msg, dt);
-                /* W222: THE PAGE GATE'S XA-LENGTH CLAMP — the W134-A2 /
-                 * CUTSCENE_LOADER_DESIGN.md §6 item 9 mandate ("the page
-                 * gate clamped to the XA payload's decoded length — the
-                 * voiceline-skip fix", :203-207) that the W220 audit found
-                 * UNWIRED (voice-timing.md BUG-2: sh1_audio_dialogue_xa_
-                 * length had zero page-gate callers — the page gate ran the
-                 * extracted ~J seconds alone, sh1_mapmsg.c's case 'J' arm).
-                 * THE LAW: on the tick the page's ~J timer ARMS (NO_VALUE ->
-                 * Q12(sec), text_draw.c:802-841 — the engine arms the
-                 * authored seconds), the effective duration is the MAX of
-                 * the authored ~J seconds and the line's REGISTERED payload
-                 * length — an under-reported ~J must never cut a voice
-                 * short (the "voices skip ahead" family: the page finishing
-                 * early fires the next line early, cumulative drift). The
-                 * engine ITSELF never gates on the payload (map_msg.c:159-
-                 * 163 counts the authored ~J alone; the stream's own
-                 * audioLength+32 VBlank auto-stop is sd_call.c:935's own
-                 * PARALLEL clock, :1785-1797 — the page never reads it) —
-                 * the clamp is the port's own design mandate against an
-                 * extraction that under-reports ~J vs the rip's payload.
-                 * THE ORACLE: sh1_audio_dialogue_xa_length (sh1_audio.c:
-                 * 4285-4290 — the registry's frames/rate, populated at
-                 * registration, never lazily mid-cutscene) returns 0.0 for
-                 * a data-only / absent line — 0.0 KEEPS the authored ~J
-                 * (the no-XA path is byte-identical: pages without a
-                 * registered voice never change, the field stays 0 and the
-                 * clamp never runs). The engine's own line-length oracle is
-                 * Sd_XaAudioLengthGet (sd_call.c:846-850, audioLength + 32
-                 * VBlanks) — the clamp intent's decomp authority; the
-                 * design doc's exact words are the payload's DECODED
-                 * length, so the seconds ride to the payload alone (the
-                 * +32 tail stays the stream clock's own law, M2). The arm
-                 * is once-per-page (timerQ12 == NO_VALUE guards the arm),
-                 * the arming tick's countdown is the NEXT tick (map_msg.c:
-                 * 159-163 order — the countdown block runs before the
-                 * walk that arms), so clamping on the arm edge is exact. */
-                if (preTimer == -1 && p->msg.timerQ12 >= 0 &&
-                    p->msg.pageXaId > 0) {
-                    double xlen = sh1_audio_dialogue_xa_length(
-                                      p->msg.pageXaId);
-                    if (xlen > 0.0) {
-                        int32_t xlenQ12 = (int32_t)(xlen * 4096.0 + 0.5);
-                        if (xlenQ12 > p->msg.timerQ12)
-                            p->msg.timerQ12 = xlenQ12;
-                    }
-                }
                 if (p->msg.chainIdx > prevChain && !p->msg.chainIdle) {
                     /* a PAGE advanced (map_msg.c:229-283): SD_Call(19) stops
                      * the line + the Finish return fires the NEXT audioCmd
@@ -12116,17 +12059,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                      * (map_msg.c:271-275) — chainIdle holds the single XA
                      * stream through the page (the videotape class) */
                     if (!m->plain) sh1_audio_dialogue_xa_stop();
-                    /* W222: the successor page's own line id (the fire the
-                     * page's start dispatches — the clamp above reads it
-                     * when the successor's ~J arms next tick) */
-                    p->msg.pageXaId = sem_fire_next(p, m);
-                } else if (p->msg.chainIdx > prevChain && p->msg.chainIdle) {
-                    /* W187-A F2's ~J2 videotape successor: NO fire — the
-                     * single stream spans the pages; the successor has no
-                     * per-page line (W222: pageXaId 0 — its page gate keeps
-                     * the authored ~J seconds alone, the engine's own law
-                     * for the class) */
-                    p->msg.pageXaId = 0;
+                    sem_fire_next(p, m);
                 }
                 if (fin) {
                     /* SelectEntry0 — the message ENDS; the step advances    */
@@ -12215,16 +12148,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                              * — no stop, no fire, the stream keeps playing */
                             if (!m->plain && !p->msg.chainIdle) {
                                 sh1_audio_dialogue_xa_stop();
-                                /* W222: the successor page's own line id
-                                 * (the clamp's input — see the timer clamp
-                                 * at the tick site) */
-                                p->msg.pageXaId = sem_fire_next(p, m);
-                            } else if (p->msg.chainIdle) {
-                                /* the ~J2 videotape successor: no per-page
-                                 * line (W222) — clear the stale id so the
-                                 * successor's own ~J arm never clamps to
-                                 * the predecessor's line */
-                                p->msg.pageXaId = 0;
+                                sem_fire_next(p, m);
                             }
                         } else if (r == 0) {
                             /* SelectEntry0 — the message ENDS             */

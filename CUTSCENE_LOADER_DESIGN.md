@@ -201,10 +201,20 @@ W136-T4 driver-embed families (the GLB-alone law)).
    per tick, map7_s01_2.c:273-277); the standing gate
    tools/tests/msg_concurrency_test.py (the CONTROL binary fails it).
 9. ~~The page-duration = XA-length law (~J0 timer verbatim).~~
-    LANDED W134-A2 (the page gate clamped to the XA payload's decoded
-    length — sh1_audio_dialogue_xa_length) + W136-T2's per-tick body
+    ~~LANDED W134-A2 (the page gate clamped to the XA payload's decoded
+    length — sh1_audio_dialogue_xa_length)~~ + W136-T2's per-tick body
     concurrency (msg+timer+wait in one tick; the gate
-    msg_concurrency_test.py).
+    msg_concurrency_test.py). W225: the W134-A2 half is REVERTED — the
+    clamp (#1190) shifted whole walks LATE (the HALLWAY D4 regression) and
+    the mandate was mis-spec'd vs the engine: the page timer counts the
+    authored ~J ALONE (map_msg.c:159-163; the complete mapMsgTimer reference
+    set — map_msg.c:82/:159-162/:179/:230/:243 + text_draw.c:802/:837/
+    :1635/:1666 — never reads the stream; Sd_XaAudioLengthGet has ZERO
+    callers engine-wide) and the page advance CUTS the still-playing line
+    (SD_Call(19), map_msg.c:277-280). The stream's audioLength+32 VBlank
+    auto-stop (sd_call.c:935/:1785-1797) is a PARALLEL clock the page never
+    reads. The under-reported-~J worry is retired as a non-issue: the
+    engine itself never protects it.
 10. ~~The LAST5 ending's: master chain row, Incubator model load/spawn
     (func_800E9260/func_800E9444), the lightning family (func_800E1788/
     800E1854 states, the 16×6 bolt renderer func_800E2968/E2C28, the strike
