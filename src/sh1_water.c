@@ -3305,11 +3305,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     /* W89 (item 3): +112 for the water-FX OT entries (40 kind-8 ripple
      * quads + 72 kind-9 sheet quads = the g_fxWater/g_fxSheet caps). */
     PostEnt *post = (PostEnt *)malloc(sizeof(PostEnt) *
-                                      (size_t)(nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
+                                      (size_t)(nQuadMax + WEATHER_PARTICLE_COUNT_MAX + FIRE_COUNT_MAX +
                                                nAcidSmokeCap + nDroolCap + nUfoCap +
                                                nBloodCap +
                                                nGlassTvCap + 65 + 112));
-    int nPostCap = nQuadMax + SNOW_COUNT_MAX + FIRE_COUNT_MAX +
+    int nPostCap = nQuadMax + WEATHER_PARTICLE_COUNT_MAX + FIRE_COUNT_MAX +
                    nAcidSmokeCap + nDroolCap + nUfoCap + nBloodCap +
                    nGlassTvCap + 65 + 112;
     int nPost = 0, seq = 0;
@@ -3335,7 +3335,7 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
     if (R->dbgItem < 0) {
         sh_tvpaint_collect(gteViewP, &sc->sh1x, &viewProj, &view, fb, R,
                            post, &nPost, &seq, tvq, &nTvq, 24,
-                           nQuadMax + SNOW_COUNT_MAX + 1);
+                           nQuadMax + WEATHER_PARTICLE_COUNT_MAX + 1);
     }
 
     /* W207 (ENDSNOW): the MAP7_S03 draw gate — the engine's weather draw
@@ -3349,7 +3349,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * must not render while the map is dormant). */
     if (S && S->enabled && sh1_weather_draw_on(S) &&
         R->dbgItem < 0) {
-        for (int i = 0; i < S->addedCount && i < SNOW_COUNT_MAX; i++) {
+        for (int i = 0; i < S->addedCount &&
+                        i < WEATHER_PARTICLE_COUNT_MAX; i++) {
             const SnowPart *p = &S->p[i];
             if (p->hide) continue;               /* engine: type_1F >= 240  */
             if (p->state == 0) continue;         /* Spawn state not drawn   */
@@ -3475,7 +3476,8 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
         /* ---- v8: collect the visible RAIN (Particle_RainDraw, pure
          * render) — the pass-1 bank [addedCount, +addedCount1) ---- */
         for (int i = S->addedCount;
-             i < S->addedCount + S->addedCount1 && i < SNOW_COUNT_MAX; i++) {
+             i < S->addedCount + S->addedCount1 &&
+             i < WEATHER_PARTICLE_COUNT_MAX; i++) {
             const SnowPart *p = &S->p[i];
             if (p->state == 0) continue;          /* Spawn state not drawn  */
             /* world positions — engine Q12, y-down; glTF y = datum - y.
