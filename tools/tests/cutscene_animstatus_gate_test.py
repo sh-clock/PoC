@@ -112,9 +112,13 @@ def main():
     # func_800E62CC duplicate (the six LAST4 anims mis-keyed under ENDBA
     # by the ripper's one-step chain shift) and re-filed func_800E86BC's
     # case-1/case-8 106 rows from ENDBB to ENDBA (its ENDBA.DMS windows).
-    check("A. corpus shape (43 entries, 151 rows: %d resolved, %d "
+    # W224/ENDC: 151 -> 153 — ENDC's entry gains its 2 real PLAYER
+    # SetState rows (func_800E8D20 case 5 :7933 state 173 -> status 103
+    # at timer 39; case 8 :7947 state 172 -> status 101 at timer 123) —
+    # the entry previously claimed 'DMS TRS only'.
+    check("A. corpus shape (43 entries, 153 rows: %d resolved, %d "
           "documented no-match)" % (n_res, n_neg),
-          len(cuts) == 43 and n_res + n_neg == 151,
+          len(cuts) == 43 and n_res + n_neg == 153,
           "%d entries, %d rows" % (len(cuts), n_res + n_neg))
 
     # A2. the fc48 TIME-SEED invariant (the sh1_anm.c fix's data law):
