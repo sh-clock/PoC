@@ -369,7 +369,21 @@ static const struct { uint16_t sfxId, vol; int16_t f4, f6; } g_lnFlash[5] = {
     { 0x692,  50, 4096, 4096 },
 };
 static int32_t g_lnFlashTimer[5];     /* D_800F3D98[5] — the elapsed timers */
-static int32_t g_lnFlashCool[5];      /* the live field_6 values */
+/* the live field_6 values — seeded ONCE at process boot with the .data
+ * image (D_800EC770[i].field_6 == field_4 in the image: 4096/2048/6144/
+ * 2048/4096). The engine's field_6 is .data whose ONLY writer is the
+ * fire itself (func_800DBAE8:3136) — it is NEVER restored, so
+ * sh1_lightning_reset() deliberately does not touch this array (the W139
+ * never-restore law: a grown cooldown survives every reset exactly like
+ * the engine's .data). The old zero boot made the FIRST fire check
+ * after an arm pass on the port (0 < Q12(1.0)) where the engine's does
+ * not (4096 < 4096 — the state-4/state-10 arm ticks preset the timers
+ * to Q12(1.0) via func_800DBABC, map7_s03_3.c:4810-4820/:4846-4865, then
+ * strike on the SAME tick through func_800DD738's func_800DBAE8 call):
+ * one early impact flash + one extra ln_rng16() draw, desynchronizing
+ * the module's ONE global RNG stream from the engine's from the first
+ * strike (every later node pick / spawn ring / flash spread). */
+static int32_t g_lnFlashCool[5] = { 4096, 2048, 6144, 2048, 4096 };
 
 /* D_800EC798[7] (BIN 0x23220) — the sky-target VECTOR3s the bolt path
  * builder's cases 2/16 read (func_800DC6DC:3614/:3787 — the OTHER
