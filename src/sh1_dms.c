@@ -10497,6 +10497,76 @@ static void sem_default_crossfade_rows(Sh1DmsPlayer *p) {
  * twin-overlay drivers (NURSE2/DRIVR: the same fn in MAP7_S01 +
  * MAP7_S02) fire each distinct row ONCE, exactly the one fn the boot
  * ran. Returns the fire count. */
+/* W222b: THE MASTER'S OWN DEFAULT-CLAUSE FADES — the chain.fades rows
+ * the generator compiles (k_semCChainFades, step -1 = the master
+ * func_800E3390's own `default:` clause, map7_s03_3.c:5510/:5511).
+ * THE LAW: the ending fn's default bumps D_800F4805 (fn0's
+ * `D_800F4805++` at :7066) and the master's switch has NO case 4 —
+ * the state lands on the DEFAULT clause, whose body fires the
+ * Event_ScreenFadeCmd(Start, false, 0, ...) black fade-IN (:5510) +
+ * the (Start, false, 2, ...) border retract (:5511) BEFORE the map
+ * event arms the next fn (func_800E3D18 -> E7380). The walk's concat
+ * boundary (the fn-group hand-off below) is the port's model of that
+ * boundary: the driver's own -1 rows fire first (sem_default_fade_rows
+ * / sem_default_spawns2_rows — the fn's own default body), then THESE
+ * rows (the master's default body), then the re-arm. Without the
+ * :5510 fade-in the fn0 fade-out (its own case-7 Auto, :7059) holds
+ * the FadeOutComplete black tile through the WHOLE fn1 god-birth
+ * storm — the measured 39 s black window (t 149-187) over the
+ * family the #1177 fix had just made visible. The case-5/case-8
+ * rows (steps 5/8) are the vial-path skip states — they never fire
+ * in the headless no-flags default (the master's walk never reaches
+ * them: fn0's default goes to 4 -> the default clause, not 5), kept
+ * compiled for the day the skip path is modeled. */
+static void sem_chain_default_fades(Sh1DmsPlayer *p) {
+    if (!p->semChain) return;
+    /* THE MASTER-STATE GATE: the concat boundary must CROSS a chain
+     * segment boundary — the current fn group is a chain seg AND the
+     * next fn group is the FOLLOWING seg of the SAME driver (the
+     * engine's between-fns master default: the fn's own default bumps
+     * D_800F4805 onto the master's default clause, and the NEXT fn is
+     * armed by a SEPARATE machine invocation — the E3D18 event for
+     * the LAST5 fg0 -> fg1 form, map7_s03_3.c:5594-5634). The fn
+     * groups ONE master state runs back-to-back (the LAST12 E3F30 ->
+     * E4714 class: master case 1 -> case 2, no default clause between
+     * them) must NOT fire — the old ungated form fired the :5510
+     * fade-IN mid-LAST12 and derailed the whole chain's fade
+     * lifecycle (the measured dead tail). */
+    const char *cur = p->semC ? p->semC->name : NULL;
+    if (!cur) return;
+    int at = -1;
+    for (int i = 0; i < p->semChain->nSegs; i++) {
+        const Sh1SemCChainSeg *sg = &p->semChain->segs[i];
+        if (strcmp(sg->dms, cur) == 0 && sg->fnGroup == p->semFnIdx) {
+            at = i;
+            break;
+        }
+    }
+    if (at < 0) return;                 /* the current fn is not a chain seg */
+    if (at + 1 >= p->semChain->nSegs) return;  /* no following seg */
+    {
+        const Sh1SemCChainSeg *nx = &p->semChain->segs[at + 1];
+        if (strcmp(nx->dms, cur) != 0 || nx->fnGroup != p->semFnIdx + 1)
+            return;                      /* the concat is not the seg crossing */
+    }
+    for (int i = 0; i < p->semChain->nFades; i++) {
+        const Sh1SemCChainFade *f = &p->semChain->fades[i];
+        if (f->step != -1) continue;          /* the default clause only */
+        if (f->cmd == 1 /*ScreenFadeCmd_Wait: a poll, never a fire*/)
+            continue;
+        if (!sem_guard_pass(f->guard)) continue;
+        sh1_cutscene_event_fade_cmd(1, f->fadeOut, f->fadeType,
+                                    f->timestepQ12);
+        LOG_INFO("[cutscene] the fn boundary: Event_ScreenFadeCmd(Start,"
+               " %s, %d, Q12(%.4f), false) — the MASTER's own default-"
+               "clause fade row (func_800E3390, the D_800F4805 machine;"
+               " the black fade-in at 0 clears the ending fn's fade-out,"
+               " the border retract at 2)\n",
+               f->fadeOut ? "true" : "false", f->fadeType,
+               (double)f->timestepQ12 / 4096.0);
+    }
+}
+
 static int sem_default_fade_rows(Sh1DmsPlayer *p) {
     int fired = 0;
     for (int i = 0; i < p->semFadesN; i++) {
@@ -11713,6 +11783,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * sub-drivers are separate map events, each ending in
                  * its own `default:` body before the next arms) */
                 sem_default_spawns2_rows(p);
+                /* W222b: the MASTER's own default-clause fades — the
+                 * engine's between-fns machine: the ending fn's default
+                 * bumps D_800F4805 onto the master's default clause
+                 * (no case 4 exists), whose :5510 fade-IN clears the
+                 * fn's own fade-out before the next fn arms. The LAST5
+                 * chain's fn0->fn1 boundary is the visible case (the
+                 * 39 s black over the god-birth storm). */
+                sem_chain_default_fades(p);
                 if (getenv("FOGPOC_CUTTRACE"))
                     fprintf(stderr, "[cuttrace] fn group %d END — the "
                             "sequential hand-off to group %d step 0\n",
