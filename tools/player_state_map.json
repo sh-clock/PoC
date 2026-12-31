@@ -593,6 +593,24 @@
    "step": 0
   },
   {
+   "cite": "src/maps/map6_s04/map6_s04_2.c:2351",
+   "fnGroup": 2,
+   "gate": 2,
+   "kf": 1282,
+   "kind": 4,
+   "name": "PARK",
+   "step": 4
+  },
+  {
+   "cite": "src/maps/map6_s04/map6_s04_2.c:2361",
+   "fnGroup": 2,
+   "gate": 2,
+   "kf": 1282,
+   "kind": 4,
+   "name": "PARK",
+   "step": 5
+  },
+  {
    "cite": "src/maps/map6_s04/map6_s04_2.c:2367",
    "fnGroup": 2,
    "gate": 0,
@@ -623,6 +641,22 @@
    "kind": 2,
    "name": "PARK",
    "step": 1
+  },
+  {
+   "cite": "src/maps/map6_s04/map6_s04_2.c:2219",
+   "fnGroup": 4,
+   "gate": 0,
+   "kind": 0,
+   "name": "PARK",
+   "step": 0
+  },
+  {
+   "cite": "src/maps/map6_s04/map6_s04_2.c:2279",
+   "fnGroup": 4,
+   "gate": 0,
+   "kind": 2,
+   "name": "PARK",
+   "step": -1
   },
   {
    "cite": "src/maps/map5_s02/map5_s02_2.c:512",
@@ -2102,6 +2136,14 @@
     }
    },
    "3": {
+    "52": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:306",
+     "form": "direct",
+     "overlay": "MAP6_S04",
+     "status": 52
+    }
+   },
+   "4": {
     "52": {
      "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:306",
      "form": "direct",

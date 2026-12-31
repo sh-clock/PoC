@@ -179,7 +179,10 @@ CENSUS = [
     ('NURSE1', 10, 0, 24, 4, 14, 12, 2, 0),
     ('NURSE2', 0, 0, 0, 4, 8, 2, 4, 0),
     ('OPEN', 0, 3, 0, 0, 2, 2, 3, 0),
-    ('PARK', 0, 1, 0, 4, 9, 4, 1, 0),
+    # W219-A1: PARK's 5th map-event fn func_800E2950 joins as fnGroup 4
+    # — charaStates +1 (the case-0 NPC0 state-4 SetState), waits +1
+    # (the case-1 1.0 s Event_WaitTimer).
+    ('PARK', 0, 1, 0, 4, 10, 4, 2, 0),
     ('POOL1', 5, 0, 16, 1, 17, 5, 5, 0),
     ('RSU', 4, 1, 4, 5, 6, 0, 1, 0),
     ('SIP', 18, 0, 70, 1, 19, 5, 8, 0),
@@ -535,9 +538,11 @@ def main():
        "; ".join(bad[:5]))
     park = [g.get("dispatch") for g in
             drivers.get("PARK", {}).get("fnGroups", [])]
-    ok("PARK's 4 fns are 4 separate map events (event dispatch — the "
+    # W219-A1: 4 -> 5 fns — func_800E2950 (the overlay's 5th PARK map
+    # event, eventParam 6) joins as its own event-dispatched fnGroup 4.
+    ok("PARK's 5 fns are 5 separate map events (event dispatch — the "
        "interleaved Cybil fight the linear walk erased)",
-       park == ["event", "event", "event", "event"], "got %s" % park)
+       park == ["event", "event", "event", "event", "event"], "got %s" % park)
     l5 = [g.get("dispatch") for g in
            drivers.get("LAST5", {}).get("fnGroups", [])]
     ok("LAST5's 2 fns are sequential (the master/dispatcher chain)",
@@ -750,7 +755,7 @@ def main():
     ok("the block exists (law + drivers)",
        bool(ns.get("law")) and isinstance(ns.get("drivers"), dict)
        and sem["counts"].get("npcSetStateDrivers") == 30
-       and sem["counts"].get("npcSetStateRows") == 161)
+       and sem["counts"].get("npcSetStateRows") == 162)
     bad = []
     for base, blk in ns.get("drivers", {}).items():
         npc_rows = [c for c in drivers.get(base, {}).get("charaStates", [])
@@ -784,8 +789,9 @@ def main():
        cyb.get("count") == 10
        and all(r["target"] == "NPC0" for r in cyb.get("rows", [])))
     # the SetState conservation: the raw corpus walk over the table's
-    # driver fns == the JSON's charaStates total (323 — the A1 census's
-    # "335" counted a wider fn universe; the per-fn conservation is
+    # driver fns == the JSON's charaStates total (324 — W219-A1's
+    # func_800E2950 NPC0 state-4 SetState joins; the A1 census's "335"
+    # counted a wider fn universe; the per-fn conservation is
     # the ground truth the extractor enforces).
     ss_tot = 0
     if os.path.isdir(DEC):
@@ -835,7 +841,7 @@ def main():
     st_tot = sum(len(e["charaStates"]) for e in drivers.values())
     ok("the SetState conservation: the raw walk of the table fns ("
        "== the charaStates rows (%d)" % st_tot,
-       ss_tot == st_tot == 323, "raw %d vs json %d" % (ss_tot, st_tot))
+       ss_tot == st_tot == 324, "raw %d vs json %d" % (ss_tot, st_tot))
 
     print("10. W134-A7 — the extractor reproducibility (byte-stable "
           "re-run)")
