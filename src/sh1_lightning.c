@@ -1793,11 +1793,19 @@ static void ln_static_draw_slot(LnStatic *p) {
         g_lnStaticAnchor[1] + p->pos[1],
         g_lnStaticAnchor[2] + p->pos[2],
     };
+    /* the node walk FIRST — the engine walks EVERY active slot in
+     * func_800DB154's argument evaluation (func_800DADE0(curPtr,
+     * (s_800F3D48_0_0*)func_800D88E8(curPtr)), map7_s03_3.c:2869) and
+     * only THEN gates the draw on the projection (DADE0's
+     * flags & (1 << 17) return, :2764-2768): an offscreen/behind
+     * sprite still advances its texture cycle every tick; the old
+     * port returned before the walk, freezing any gated sprite's
+     * cycle (see ln_world_draw_rot's identical note). */
+    const LnTexDesc *desc =
+        ln_node_walk((LnWalk *)&p->node, g_lnDt);
     int32_t sx, sy, sz;
     if (!ln_project(world, &sx, &sy, &sz)) return;
 
-    const LnTexDesc *desc =
-        ln_node_walk((LnWalk *)&p->node, g_lnDt);
     int32_t temp_v0 = g_lnCtx ? g_lnCtx->viewH : 224;   /* ReadGeomScreen */
 
     /* temp_s1 = RotTransPers's return = SZ3>>2 (smp_02.o `mfc2 $2, $19;
@@ -2227,11 +2235,17 @@ static void ln_world_draw_flat(LnWorld *w) {
         g_lnStaticAnchor[1] + w->pos[1],
         g_lnStaticAnchor[2] + w->pos[2],
     };
-    int32_t sx, sy, sz;
-    if (!ln_project(world, &sx, &sy, &sz)) return;
+    /* the node walk FIRST (the engine's D917C order — the update's
+     * D88E8 return, D9C20 case 1/case 2 at map7_s03_3.c:2219/:2238,
+     * precedes the draw; the draw's own projection gate (:1644-1648)
+     * then skips only the PAINT — see ln_world_draw_rot's identical
+     * note): a gated-off sprite still advances its texture cycle. */
     LnWalk walk = { w->node, w->countdown, w->isB };
     const LnTexDesc *desc = ln_node_walk(&walk, g_lnDt);
     w->node = walk.node; w->countdown = walk.countdown;
+
+    int32_t sx, sy, sz;
+    if (!ln_project(world, &sx, &sy, &sz)) return;
 
     int32_t temp_v0 = g_lnCtx ? g_lnCtx->viewH : 224;
     /* temp_s1 = RotTransPers's return = SZ3>>2 (func_800D8954:1666-1671,
