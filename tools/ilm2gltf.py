@@ -259,18 +259,24 @@ XA_RIP_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # W128-A1: THE VOICE XA ROOT LIST.  The voice table (W124-B4: 606 lines
 # over 10 speakers) references EIGHT XA rip files — 05_02152, 10_04432,
-# 15_07496, 20_06552, 25_03904, 30_04056, 35_26008, 40_10384 — but the
-# tracked input/xa carries only FOUR (05/02152, 10_04432, 35_26008,
-# 40_10384).  Every line whose xaFile was not staged decoded DATA-ONLY:
-# 432 of 606 rows in the shipped corpus (KAU 0/63, ICU 0/22, LISA 16/136,
-# SIBYL 46/198, DARIA 14/33, HERO 92/132) — the owner's "most voicelines
-# are STILL missing" family (the console: "dialogue XA sfxId 4485: no
-# payload staged — data-only").  THE LAW (the owner's, verbatim): "the
-# ripper should be optimized to run in the default game rip directory" —
-# the --all-chara ROOT is the rip root, and the rip's own XA/ dir is the
-# PRIMARY source for the voice payload decode; the tracked input/xa stays
-# the last-resort fallback (the drift audit proves it disc-identical).
-# Order: <root>/XA, <root>/xa, then the tracked input/xa.
+# 15_07496, 20_06552, 25_03904, 30_04056, 35_26008, 40_10384 — and the
+# W224 staging closed the tracked set: input/xa now carries ALL EIGHT
+# (the four unstaged — 15_07496, 20_06552, 25_03904, 30_04056 — were
+# added byte-exact from the CDN rip; the pre-W224 state, 432 of 606
+# rows decoding DATA-ONLY — KAU 0/63, ICU 0/22, LISA 16/136, SIBYL
+# 46/198, DARIA 14/33, HERO 92/132 — the owner's "most voicelines are
+# STILL missing" family — is closed at the SOURCE).  THE LAW (the
+# owner's, verbatim): "the ripper should be optimized to run in the
+# default game rip directory" — the --all-chara ROOT is the rip root,
+# and the rip's own XA/ dir is the PRIMARY source for the voice payload
+# decode; the tracked input/xa stays the last-resort fallback (the
+# drift audit proves it disc-identical).  Order: <root>/XA, <root>/xa,
+# then the tracked input/xa.  W224: the engine's own dialogue tables
+# (gSDXATable xaFileIdx, sd_dat.c:83 — histogram 1..9 only) address the
+# NINE numbered XA files 05..45; the M*/Z*/C* rips are the FMV (Z*/C*,
+# game_sys_states.c:576-578's SysState_Fmv file) and BGM regions — no
+# gSDXATable row addresses them, so the voice staging set is exactly
+# the engine's own.
 
 
 VOICE_XA_ROOTS = [XA_RIP_ROOT]
@@ -308,10 +314,24 @@ def ensure_xa_stitched(rip_root):
     the marker file's completeness fingerprint) and prepend
     <root>/XA_stitched to VOICE_XA_ROOTS.  Returns the stitched dir or
     None (no XA dir / no rips / stitch failed loudly — the failure is a
-    hard error, never a silent data-only fallback)."""
+    hard error, never a silent data-only fallback).
+
+    W224: the dir probe takes the rip root's own "XA" (the game-rip
+    layout) OR its lowercase "xa" — the tracked input/ root stages the
+    voice rips as input/xa, and the W129/W133 law (every raw CDN slice
+    runs 15-178 sectors short of the g_FileXaLoc truth) closes only
+    through the stitch; the input-root --all-chara run now stitches its
+    own input/xa set into input/XA_stitched (a derived dir, gitignored
+    — the same class as glbs/) so the tracked-repo build decodes the
+    complete voice corpus without the full rip."""
     import glob as _glob
-    xa_dir = os.path.join(rip_root, "XA")
-    if not os.path.isdir(xa_dir):
+    xa_dir = None
+    for _cand in ("XA", "xa"):
+        _p = os.path.join(rip_root, _cand)
+        if os.path.isdir(_p):
+            xa_dir = _p
+            break
+    if xa_dir is None:
         return None
     rips = [f for f in os.listdir(xa_dir)
             if os.path.isfile(os.path.join(xa_dir, f))]

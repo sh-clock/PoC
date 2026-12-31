@@ -40,7 +40,27 @@ Output: tools/chara_voice_table.json —
    wavFile}]}}} consumed by ilm2gltf.py (the chara GLB extras' voices
    block) and the corpus tests.
 
+W224 — THE WAVFILE LAW (the XA payload staging closure).  Every line's
+`wavFile` = the canonical per-line WAV resource, derived from the
+engine's own tables: the row idx (sfxId & 0xFFF — sd_call.c:830's
+xaAudioIdxCheck) names the wav inside the rip file's own bucket,
+input/xa/wav/<xaFile>/<rowIdx>.wav, and the WAV is the same SwanStation
+decode the chara-GLB payload embed runs (tools/xa_adpcm.py
+XaRip.decode_stream — the cdlFilter (file,chan) law sd_call.c:919-922,
+the seek at the row's own sector sd_call.c:933-943, the audioLength+32
+window) — PCM16 stereo at the stream's native rate via xa_adpcm.
+wav_bytes.  The field rides a line ONLY when its rip file resolves in a
+searched root AND its stream decodes >= 1 sector there (never a dangling
+reference); the search order = the stitched dir first (the W133
+reconstruction closes the raw slices' short tails), input/xa last —
+with input/xa staging the complete g_FileXaLoc[1..8] voice set every
+line resolves.  --emit-wavs materializes the wavs themselves (the
+derived staging — regenerable, gitignored, the same class as glbs/;
+the tracked SOURCE is the rip, the tracked player payload is the GLB
+EXTRAs embed — the wav dir is the per-line inspection/listening form).
+
 Usage: python3 tools/gen_chara_voice_table.py [--decomp DIR] [--out FILE]
+            [--xa-root DIR ...] [--emit-wavs]
 """
 
 import argparse
@@ -53,9 +73,10 @@ import sys
 log = logging.getLogger("gen_chara_voice_table")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from xa_adpcm import (parse_gsd_xa_table, parse_file_xa_loc,
-                      parse_xa_file_table)
+from xa_adpcm import (XaRip, parse_gsd_xa_table, parse_file_xa_loc,
+                      parse_xa_file_table, wav_bytes)
 
 DECOMP_DEFAULT = "/home/z/my-project/repos/silent-hill-decomp"
 
@@ -690,6 +711,17 @@ def main():
     ap.add_argument("--decomp", default=DECOMP_DEFAULT)
     ap.add_argument("--out", default=os.path.join(HERE,
                                                   "chara_voice_table.json"))
+    ap.add_argument("--xa-root", action="append", dest="xa_roots",
+                    metavar="DIR", default=[],
+                    help="an extra rip dir searched for the voice XA "
+                         "files (e.g. the full game rip's XA/ or "
+                         "XA_stitched/); may repeat.  Searched BEFORE "
+                         "the repo's own input/xa fallback.")
+    ap.add_argument("--emit-wavs", action="store_true",
+                    help="materialize every line's wavFile — decode the "
+                         "line's XA stream (the xa_adpcm law) and write "
+                         "input/xa/wav/<xaFile>/<rowIdx>.wav (the "
+                         "derived staging; regenerable, gitignored)")
     ap.add_argument("-v", "--verbose", action="count", default=0,
                     help="log law (W155): -v = INFO milestones, -vv = "
                          "DEBUG detail; default WARNING (quiet success)")
@@ -903,6 +935,82 @@ def main():
         log.info("preserved %d hand-curated rows (not SITES-driven): %s",
                  len(preserved), ",".join(preserved))
 
+    # W224: THE WAV STAGING PASS — every line's wavFile (the XA payload
+    # staging closure; see the module docstring's W224 law).  The rip
+    # search order = --xa-root entries first (the full rip's XA/ or
+    # XA_stitched/), then the repo's own input/XA_stitched (the W133
+    # reconstruction, when materialized), then the tracked input/xa —
+    # the same root-order law ilm2gltf.py's decode walks.  The
+    # verification level: the line's (file, chan) stream must yield >= 1
+    # sector at/after the row's own seek sector in the resolved rip
+    # (the raw CDN slices run 15-178 sectors short of the g_FileXaLoc
+    # truth — the W129/W133 law — so a tail-riding line resolves ONLY
+    # from a stitched dir; wavFile then rides the stitched resolution).
+    xa_search = list(args.xa_roots)
+    for cand in (os.path.join(REPO, "input", "XA_stitched"),
+                 os.path.join(REPO, "input", "xa")):
+        if cand not in xa_search:
+            xa_search.append(cand)
+    rip_cache = {}          # path -> XaRip (one 60 MB read per file)
+    sect_cache = {}         # (path, fnum, chan) -> [sector idx, ...]
+    n_wav = n_emit = 0
+    n_rows = sum(len(c["lines"]) for c in charas.values())
+    for stem, c in sorted(charas.items()):
+        for ln in c["lines"]:
+            xaf = ln.get("xaFile")
+            if not xaf:
+                continue
+            rip_path = None
+            for r in xa_search:
+                p = os.path.join(r, xaf)
+                if os.path.isfile(p):
+                    rip_path = p
+                    break
+            if rip_path is None:
+                continue
+            row = ln["row"]
+            key = (rip_path, row["field_8_24_file"],
+                   row["field_4_24_chan"])
+            if rip_path not in rip_cache:
+                rip_cache[rip_path] = XaRip(rip_path)
+            if key not in sect_cache:
+                sect_cache[key] = rip_cache[rip_path].stream_sectors(
+                    row["field_8_24_file"], row["field_4_24_chan"])
+            secs = [k for k in sect_cache[key]
+                    if k >= row["sector"]]
+            if not secs:
+                continue          # the stream rides the rip's short tail
+            ln["wavFile"] = "input/xa/wav/%s/%d.wav" % (
+                xaf, ln["gSDXATableRow"])
+            n_wav += 1
+            if not args.emit_wavs:
+                continue
+            # the same decode the GLB payload embed runs — PCM16 stereo
+            # at the stream's native rate (xa_adpcm.wav_bytes).
+            pcm, frames, rate, _payload, nsec, stereo = \
+                rip_cache[rip_path].decode_stream(
+                    row["field_8_24_file"], row["field_4_24_chan"],
+                    sector_start=row["sector"],
+                    audio_length=row["audioLength"])
+            if nsec == 0 or not pcm:
+                ln.pop("wavFile", None)
+                n_wav -= 1
+                continue
+            out_wav = os.path.join(REPO, "input", "xa", "wav", xaf,
+                                   "%d.wav" % ln["gSDXATableRow"])
+            os.makedirs(os.path.dirname(out_wav), exist_ok=True)
+            with open(out_wav, "wb") as f:
+                f.write(wav_bytes(pcm, rate, 2 if stereo else 1))
+            n_emit += 1
+    log.info("wavFile: %d/%d rows resolved a staged rip stream "
+             "(%d wav%s written to input/xa/wav/)",
+             n_wav, n_rows, n_emit,
+             "" if n_emit == 1 else "s")
+    if n_wav < n_rows:
+        log.warning("wavFile: %d row(s) resolved no staged stream — the "
+                    "rip set is incomplete for the voice table (searched: "
+                    "%s)", n_rows - n_wav, "; ".join(xa_search))
+
     out = {
         "schema": "SH1X-CHARAVOICE",
         "version": 1,
@@ -945,12 +1053,15 @@ def main():
         # = the tail-truncated CDN class; the 21 data-only voice rows).
         "xaFiles": xa_files,
         "counts": {"charas": len(charas),
-                   "lines": sum(len(c["lines"]) for c in charas.values())},
+                   "lines": sum(len(c["lines"]) for c in charas.values()),
+                   # W224: the wavFile closure count (the staging law —
+                   # every line's rip resolved a decodable stream).
+                   "wavFiles": n_wav},
     }
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    log.info("wrote %s: %d charas, %d lines", args.out,
-             out["counts"]["charas"], out["counts"]["lines"])
+    log.info("wrote %s: %d charas, %d lines (%d wavFile)", args.out,
+             out["counts"]["charas"], out["counts"]["lines"], n_wav)
     for stem, c in sorted(charas.items()):
         log.debug("%-8s %s: %s", stem, c["chara"],
                   [l["sfxId"] for l in c["lines"]])

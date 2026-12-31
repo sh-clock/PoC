@@ -47,3 +47,11 @@ glbs_all/
 # W183: the staged E2E corpus dirs (per-box, never tracked)
 glbs_e2e/
 glbs_e2e_dir/
+# W224: the derived XA staging dirs (regenerable, never tracked — the
+# tracked SOURCE is the raw rip in input/xa, the tracked player payload
+# is the chara-GLB EXTRAs embed): input/XA_stitched/ = the W133
+# reconstruction the voice decode materializes on the input root;
+# input/xa/wav/ = the per-line wavs gen_chara_voice_table --emit-wavs
+# writes (the wavFile paths of the voice table)
+input/XA_stitched/
+input/xa/wav/
