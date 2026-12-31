@@ -624,11 +624,42 @@
      "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
      "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
+   },
+   {
+    "at": 96.0,
+    "state": 142,
+    "status": 100,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:875 (func_800D3420, case 1 \u2014 g_Cutscene_Timer3 = 96 written at case 0 :826, the same-tick fall-through)",
+     "state 142 = PlayerState_Unk142 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1224",
+     "func_8007FB94(player, extra, ANIM_STATUS(208, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1225",
+     "map-table row 12 {status 0x6564, status_2 417, time 1016, kf 1035}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x64 = 100 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 115.0,
+    "state": 51,
+    "status": 93,
+    "form": "fc48",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map4_s01/map4_s01_2.c:910 (func_800D3420, case 6 \u2014 g_Cutscene_Timer3 = 115 is case 3's Event_CutsceneTimer-Advance cap :893; cases 4 -> 5 -> 6 fall through in ONE tick)",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
+     "map-table row 8 {status 0x5D5C, status_2 400, time 842, kf 845}: MAP4_S01.BIN .data at offset 0xBB2C (sym.map4_s01.txt g_MapHeaderTable_38 = 0x800D50A4; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
    }
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP4_S01.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224: the continuation fn func_800D3420 (the room table's AQRM row 2, the aquarium-door trigger) drives the SAME AQRM.DMS/FS_BUFFER_11 window on g_Cutscene_Timer3 (96..259): its two PLAYER SetStates (case 1 at timer3 96 -> state 142, case 6 at timer3 115 -> state 51) join the flat per-file schedule \u2014 the at values are absolute AQRM.DMS frames."
   ],
   "mapAnm": {
    "name": "HB_M4S01.ANM",
@@ -1306,6 +1337,51 @@
      "map-table row 17 {status 0x6F6E, status_2 453, time 1145, kf 1197}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
      "anim.status (u8) = 0x6E = 110 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
+   },
+   {
+    "at": 155.0,
+    "state": 176,
+    "status": 106,
+    "form": "fb94",
+    "order": 5,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7444 (func_800E787C, case 20 \u2014 D_800F4806 = 1 :7438 selects FS_BUFFER_18 = ENDAA.DMS, the timer 155 written :7442)",
+     "state 176 = PlayerState_Unk176 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
+     "func_8007FB94(player, extra, ANIM_STATUS(225, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1625",
+     "map-table row 15 {status 0x6B6A, status_2 451, time 1087, kf 1110}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 224.0,
+    "state": 51,
+    "status": 93,
+    "form": "fc48",
+    "order": 6,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7475 (func_800E787C, case 23 \u2014 the USA-gated SetState fires with the selector STILL 1/ENDAA from case 20; the flip to 0 (:7483) and the timer 61 (:7484) come after; the timer 224 is case 21's Event_CutsceneTimer-Advance cap, :7461)",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
+     "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 225.0,
+    "state": 176,
+    "status": 106,
+    "form": "fb94",
+    "order": 7,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7549 (func_800E787C, case 31 \u2014 D_800F4806 = 1 :7538 selects ENDAA.DMS, the timer 225 written :7547)",
+     "state 176 = PlayerState_Unk176 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1622",
+     "func_8007FB94(player, extra, ANIM_STATUS(225, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1625",
+     "map-table row 15 {status 0x6B6A, status_2 451, time 1087, kf 1110}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x6A = 106 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
    }
   ],
   "npcSetStates": [
@@ -1371,7 +1447,7 @@
    }
   ],
   "notes": [
-   "RE-ATTRIBUTED (the W116 event-skew fix): the rows are func_800E787C's own PLAYER SetStates for the ENDAA phase (cases 1-16; its case 1 :7281 fixes the FS_BUFFER_18 the func_800E62CC case 38 :6899 queue loaded). The cases 17-31 npcSetStates belong to the driver's ENDAB stretch (its own 0-121 timeline, D_800F4806=0).",
+   "RE-ATTRIBUTED (the W116 event-skew fix, corrected W224 by the D_800F4806 selector law): the rows are func_800E787C's own PLAYER SetStates for the ENDAA window \u2014 cases 1-16 (its case 1 :7281 fixes the FS_BUFFER_18 the func_800E62CC case 38 :6899 queue loaded) AND the selector-1 stretches: case 20 (:7438 sets D_800F4806 = 1 -> FS_BUFFER_18 = ENDAA.DMS, timer 155, SetState 176) and case 31 (:7538 selector 1, timer 225, SetState 176), plus case 23's USA-gated SetState 51 (:7475 \u2014 fired while the selector is STILL 1 from case 20, the timer 224 = case 21's cap; the case's own flip to 0 and the timer 61 come after it). The selector-0 (FS_BUFFER_20 = ENDAB.DMS) stretches \u2014 case 17 (timer 0) and case 23's tail \u2014 belong to ENDAB's own 0-121 timeline (its case-17 SetState 51 is keyed under ENDAB).",
    "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
   ],
   "mapAnm": {
@@ -1384,11 +1460,33 @@
   "overlay": "MAP7_S03",
   "driver": "func_800E787C",
   "file": "map7_s03_3.c",
-  "rows": [],
+  "rows": [
+   {
+    "at": 0.0,
+    "state": 51,
+    "status": 93,
+    "form": "fc48",
+    "order": 0,
+    "cites": [
+     "driver SetState: src/maps/map7_s03/map7_s03_3.c:7408 (func_800E787C, case 17 \u2014 D_800F4806 = 0 :7396 selects FS_BUFFER_20 = ENDAB.DMS, the timer 0 written :7397; inside #if VERSION_EQUAL_OR_NEWER(USA) \u2014 the VER_USA target carries it, the same gate as ENDBB's captured :7729 twin)",
+     "state 51 = PlayerState_Unk51 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:217",
+     "func_8007FC48(player, extra, ANIM_STATUS(200, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230",
+     "map-table row 8 {status 0x5D5C, status_2 400, time 812, kf 815}: MAP7_S03.BIN .data at offset 0x20B58 (sym.map7_s03.txt g_MapHeaderTable_38 = 0x800EA0D0; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x5C + 1 = 93 (func_8007FC48; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   }
+  ],
   "npcSetStates": [],
   "notes": [
-   "no PLAYER SetState commands in the driver (DMS TRS only)"
-  ]
+   "g_MapHeaderTable_38 dumped from MAP7_S03.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224: the entry's 'no PLAYER SetState commands in the driver (DMS TRS only)' claim was FALSE \u2014 case 17 (:7408, USA-gated: SetState 51 at the ENDAB window's own timer 0, the selector 0/FS_BUFFER_20 set :7396). Case 23's twin SetState (:7475) fires on the ENDAA-selected timeline (the selector is still 1 from case 20) \u2014 keyed under ENDAA. The mapAnm row + the W179 split (the D_800ED230[D_800F4806] buffer selector, map7_s03_3.c:5193-5244) own the window law."
+  ],
+  "mapAnm": {
+   "name": "HB_M7S03.ANM",
+   "baseKf": 676,
+   "site": "the map default: GameFs_PlayerMapAnimLoad (player_control.c:8290-8304) reads HB_M0S00.ANM + mapIdx into FS_BUFFER_4 at every map boot; the driver swaps no cutscene-specific ANM (no Fs_QueueStartRead(FILE_ANIM_*_ANM, FS_BUFFER_4) in its own file)"
+  }
  },
  "ENDBA": {
   "overlay": "MAP7_S03",
@@ -3237,11 +3335,57 @@
      "map-table row 21 {status 0x7776, status_2 389, time 1084, kf 1105}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
      "anim.status (u8) = 0x76 = 118 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
     ]
+   },
+   {
+    "at": 21.0,
+    "state": 168,
+    "status": 132,
+    "form": "fb94",
+    "order": 2,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2044 (func_800E219C, case 1 \u2014 the timer 21 written at case 0 :2035, the same-tick fall-through)",
+     "state 168 = PlayerState_Unk168 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1579",
+     "func_8007FB94(player, extra, ANIM_STATUS(221, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1580",
+     "map-table row 28 {status 0x8584, status_2 443, time 1363, kf 1410}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x84 = 132 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 80.0,
+    "state": 167,
+    "status": 130,
+    "form": "fb94",
+    "order": 3,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2067 (func_800E219C, case 6 \u2014 the timer 80 is case 4's Event_CutsceneTimerAdvance cap, :2058)",
+     "state 167 = PlayerState_Unk167 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1570",
+     "func_8007FB94(player, extra, ANIM_STATUS(221, false)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1571",
+     "map-table row 27 {status 0x8382, status_2 442, time 1347, kf 1362}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x82 = 130 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
+   },
+   {
+    "at": 96.0,
+    "state": 162,
+    "status": 126,
+    "form": "fb94",
+    "order": 4,
+    "cites": [
+     "driver SetState: src/maps/map6_s04/map6_s04_2.c:2340 (MapEvent_Cutscene-CybilDeath, case 3 \u2014 the timer 96 written at case 0 :2320)",
+     "state 162 = PlayerState_Unk162 (player.h)",
+     "shared case: include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1551",
+     "func_8007FB94(player, extra, ANIM_STATUS(218, true)): include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1552",
+     "map-table row 25 {status 0x7F7E, status_2 437, time 1237, kf 1336}: MAP6_S04.BIN .data at offset 0x1EAF0 (sym.map6_s04.txt g_MapHeaderTable_38 = 0x800E8068; tools/dump_map_tables.py W120-A1)",
+     "anim.status (u8) = 0x7E = 126 (func_8007FB94; player_control.c:8817-8886 (func_8007FB94 / func_8007FC48))"
+    ]
    }
   ],
   "npcSetStates": [],
   "notes": [
-   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)"
+   "g_MapHeaderTable_38 dumped from MAP6_S04.BIN .data (W120-A1, tools/dump_map_tables.py) \u2014 the scan-form rows carry their true statuses (the engine's own func_8007FB94/FC48 table walk)",
+   "W224: the continuation fns' PLAYER SetStates (the room table's PARK rows 2/3 \u2014 func_800E219C and MapEvent_CutsceneCybilDeath re-enter the same PARK.DMS/FS_BUFFER_14 windows at their own timer starts 21/96): the fg1 rows (21 -> 132, 80 -> 130) and the fg2 row (96 -> 126) join the flat per-file schedule (the same DMS timeline, the at values absolute)."
   ],
   "mapAnm": {
    "name": "HBM6_S4B.ANM",
