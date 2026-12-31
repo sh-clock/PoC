@@ -21558,6 +21558,142 @@ origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR N
 API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE;
 ENGLISH ONLY.**
 
+## SESSION W227 RECORD (2027-01-01, the AutomatedAuditAgent cron session, Job 578926) — THE RANDOMIZED 2-CHUNK WAVE: THE GTE LZC LAW (THE FOG MAJOR — THE W151 REFUTAL CORRECTED BY DISASSEMBLY) + THE SAVE-FINAL DOMAIN FORCING + THE TINT U8 WRAP + THE CITE WAVES (5 PRs #1226/#1228/#1229/#1230/#1231)
+
+THE START: the cron fire (Job 578926); the commandments fetched fresh; origin/main moved TWICE
+mid-session (b9df9dd -> a6edb31 -> e544843 — the concurrent W228 session's #1223/#1224/#1227
+lightning + doc waves; zero overlap with this session's chunks except that #1227 partially
+re-pointed the preview/main anchors this session's wave also covered — its "8258-8260" re-point
+landed 14 lines early on the lnDebt comment and is corrected in #1230). 3 open PRs at start
+(the W195 drafts — untouched, not stale for this wave).
+
+THE RANDOMISED ORDER (time-seed 1798740450902650864, the W224 9-chunk remainder):
+sh1_preview.c -> sh1_fog.c -> wallpaper:CamtrackEditorActivity.java -> Sh1WallpaperService.java
+-> sh1_lightning.c (TAKEN by W228's #1223/#1224 — skip) -> sh1_camdat.c -> Sh1Camdat.java ->
+fog_poc.c -> camtrack.html's unaudited blocks. Chunks 1+2 audited this session: the parallel
+zero-trust agents W227-A (preview) / W227-B (fog), then the verification agents W227-V1/V2,
+then EVERY finding primary-verified against the live decomp (ae9ba34) before any fix.
+
+THE MAJOR (#1226 — THE GTE LZC LAW, the W151 refutal corrected): the engine's fog ramp build
+calls libgte's Lzc (bodyprog_80055028.c:362 — fog.depthShift = 0x20 - Lzc(nearDist - 1)), and
+that Lzc is the GTE LZCS/LZCR WRAPPER, proven by DISASSEMBLING the decomp's own matched object
+lib/libgte/smp_00.o (.text+0x1f4, 0x1C bytes: mtc2 $a0,$30 = LZCS; mfc2 $v0,$31 = LZCR) —
+SIGN-AWARE per swanstation gte.cpp:33-40 CountLeadingBits + :307-311 (a negative input counts
+leading ONES; 0 and -1 both return 32; the count is never 0, so depthShift is ALWAYS [0,31]).
+The PoC's lzc32 was a plain CLZ — 0 for EVERY negative — so any nearDist <= 0 got depthShift 32
+(C UB at 0x10<<33) where the engine walks its own negative-temp OOB fill. Corroborated by the
+engine's own sites: combat.c:42-52 consumes LZCR only for x>0; world/effects.c:637 passes a
+NEGATIVE max-min unguarded. THE W151 CORRECTION: the W151 record's refuted-candidate claim
+"lzc32 == the GTE LZCS semantics" (this file, the #723 block) had NO disassembly behind it —
+the smp_00.o body settles it the other way; the historical record text stands (history), THIS
+record supersedes it. LATENT-ONLY, byte-proven: THR nearDist 3456, the live path a convex blend
+of positive presets, the FollowLight tick feeds only the func_80055814 intensity path
+(effects.c:482 — state field 0x30 never reaches FogDistanceSet's params field 0x10, game.h:
+301/:298); A/B THRF9FD renders byte-identical (t=1.0 md5 089bc1c6..., t=3.5 md5 36d0c0fd...).
+The JS twin (camtrack.html:897) carried the same plain CLZ — fixed with the same law. The W191
+comment rewritten to the true composed law. GATE w227_lzc_gte_gate.py: RED on BASE (9 fails
+incl. the -258 corner ds 32-vs-9), GREEN on fix (edge table + 2^20 LCG sweep vs the swanstation
+reference + the THR identity 12/48/253 + the corner + the JS twin under node).
+
+THE WAVE'S REST:
+- #1228 THE E1-E5 EVIDENCE CITE (comment-only): sh1_fog.c:117's "the harness E1-E5 sweeps"
+  pointed at an artifact that never existed in-tree (the only in-tree E1-E6 is the
+  Wallpaper-Java block numbering, AUDIT_HISTORY.md:566; WORKLOG's is a session-agent's evidence
+  items) — reworded to the actual proof (the three engine site forms algebraically identical
+  for z>=0: the :565-567 inline, func_80055A50 :449-461, func_80055A90 :468-481).
+- #1229 THE TINT U8 WRAP (latent, byte-proven): the engine stores tintR>>5 into the CVECTOR u8
+  field (bodyprog_80055028.c:178; world.h:82; libgte.h:153-155) truncating mod 256 — the static
+  path kept the unwrapped int while the live twin already wraps (sh1_billboard.c:695); all 21
+  preset rows' tint Q12 < 8192 (max row-11 R 5324>>5=166) so unreachable on shipped data; THR
+  render md5-identical.
+- #1230 THE PREVIEW CITE WAVE (comment-only): the shot-terminator anchor re-pointed to the REAL
+  if+break (sh1_main.c:8272-8273 — W228's #1227 re-point had landed at 8258-8260, the lnDebt
+  comment, 14 lines early), the --shot-parity anchor to :2093-2094/:3089-3090 (2682-2685 was
+  the r2test lighttest block), and the four dead Gfx_EffectsUpdate/particleSystemUpdate
+  shorthand sites renamed to the live decomp symbols WorldEnv_Update (game_sys_states.c:164;
+  calls Gfx_FlashlightPositionUpdate at effects.c:479) / g_MapOverlayHdr.weatherParticle-
+  SystemUpdate (:168) — the old names exist nowhere in the live decomp src.
+- #1231 THE SAVE-FINAL DOMAIN FORCING (behavioral, gate-verified): live_save_final's forcing
+  was the flat 1/30 grid while the loop itself is domain-aware (live_done :2085-2090) — with a
+  cutscene armed + --duration 1.0 --save-final the loop held 60x68/4096=0.99609375 but the
+  forcing wrote play.t=1.000 (REPRODUCED LIVE on BASE: loop logs "final t=0.996", the save
+  logs "t=1.000"): the camera forced past the engine's never-render-a-partial-tick law, the
+  render-bridge-synced families one floor(t*30) tick past the held state, the anims at the
+  un-forced sessionT — the save could never equal --shot t=D in this domain (BASE md5
+  6c62fd65 vs the shot's e632a96d). The fix branches on sh1_dms_cutscene_domain: the cutscene
+  arm lands on floor(D/tickDt)*tickDt (the loop's own boundary, the --shot law :8270-8273),
+  the map arm byte-identical (floor(D*30)/30 NOT refactored — last-ulp difference). GATE
+  w227_savefinal_domain_test.py: RED on BASE 3/4 (t=1.000; md5 mismatch; on-grid D=0.99609375
+  lands at the flat 29/30=0.967), GREEN on fix 4/4 (incl. the map-domain 6.016 parity
+  unchanged on both sides).
+
+THE DEFERS (the honest remains — the next waves' queue):
+1. **A-1 THE CUTSCENE-DOMAIN FAMILY CADENCE (CLASS A, CONFIRMED, NOT SHIPPED — the full spec)**:
+   the engine runs the world-scene block EVERY MainLoop iteration including EventCallback
+   (cutscene) frames — game_sys_states.c:116-119 dispatches the sysState func, then :147-188
+   (the not-paused block) runs WorldEnv_Update (:164) + g_MapOverlayHdr.weatherParticle-
+   SystemUpdate (:168, the MAP7_S03 dormancy gate :166-169) + func_8005E89C (:184, the
+   fire/glass/acid/smoke/drool/ufo/blood slot family) — with g_DeltaTime = the iteration's own
+   ladder rung (SysState_EventCallback_Update restores it at :805-813 from g_DeltaTimeCpy
+   :101-104; the event-domain iteration waits ONE VSync — game_main.c:258-263 — the load-
+   following rungs 68/136/204/273, vCount = MIN(GsGetVcount(), H_BLANKS_PER_FRAME_MIN=1052),
+   :287/:292). The PoC ticks the NINE particle/env families on the floor(t*30) session grid
+   with FIXED dt 136 (SNOW_TS30/SHENV_DT30/FIRE_TS30/... all 136) — HALF the cadence, DOUBLE
+   the dt, HALF the RNG/spawn-gate draws — while vcam (:375 stepT), R2 (:362 DMS_DT_Q12(stepT))
+   and the water pair already follow the ladder. The :266-268 comment claims they all read
+   stepT — FALSE for the nine. UNDOCUMENTED (W155's fix list names the clock laws only; W136
+   the map-domain stall; W199 gave the UFO family alone the per-engine-frame law — the
+   precedent). THE FIX SPEC (W227-V1, verified against the decomp): one *_sync_cutscene
+   variant per family beside each *_sync_live (snow: weather_cutscene_consume head + the
+   draw-off bookkeeping += vbCount; env: one sh_env_tick(env, dtQ12) + ticksDone += vbCount-1
+   + the ticksDone==0 boot-pose tail + g_userLightLineT advanced by stepT; fire/glass/acid/
+   smoke/drool/ufo/blood: same pattern with each family's own consume head), called with
+   dtQ12 = DMS_DT_Q12(stepT), vbCount = k (the csConsume at sh1_preview.c:269-272), gated by
+   the existing csDomain; the between-tick env sync (:499-501) and live_render's snow/env
+   syncs (:541-545) HOLD in the cutscene domain (no floor-grid crossing without a fired tick —
+   the V2b-audit-F3 paused-hold law); the --shot loop (:8279+) and --r2shot loop (:7936+) get
+   the same domain branch (both already compute the domain-aware tickDt); the backward-jump
+   (scrub/restart) arm resets + re-simulates on the nominal 68-grid (target =
+   floor(t*4096/68) ticks of dt 68, a deterministic approximation of the discarded rung
+   history — document in the record). SUB-CASES: the BgmStatusFlag_Pause drivers (the UFO
+   ending's func_800D0500 map6_s02_2.c:612, the 3x3-inspect func_800DB3D0 map7_s01_2.c:
+   1865/1873) FREEZE the world block entirely — the PoC ticking them at all is a separate
+   follow-up; the mean advance rate already matches (30x136 = 60x68 = 4080 Q12/s) so the
+   divergence is the per-tick draw/cadence class. GOLDENS: the cutscene E2E shots that include
+   weather/env visuals will move — re-derive with the law documented. BLAST RADIUS: 9 family
+   files + sh1_preview.c + both shot loops — exceeds this session's remaining budget; the spec
+   above is complete and verified.
+2. The D-class ledger: A-7 the boundary degrade's csConsume wrinkle (k nominal ticks consumed,
+   one advanced — only at the --duration boundary); A-8 the lockstep's net-pace nuance (the
+   remainder carry keeps exact wall pace unlike the engine's per-frame truncation); A-9 the
+   unpaused-scrub one-tick family transient (the paused variant was #668); A-10 the W94-E
+   zone-read stand-in wording (two comments, two terms); A-11 the anims at the tick TAIL vs
+   the engine's frame HEAD (the documented v38 shot-path parity choice) + live_render's two
+   of eight family pointers re-set (harmless); B-1's nearDist==0 divide-by-zero and the
+   depthShift==31 shift-by-32 (both MIPS-defined, formally C UB — the UBSan policy is the
+   owner's call).
+3. The W151 "E1-E6 sweeps" phrasing in this file's #723 block stands as history (it described
+   the then-agent's evidence items accurately); the sh1_fog.c cite of it was the error (#1228).
+
+THE TWIN CARRIES DUE (after #1226/#1229 merge): wallpaper + lively sh1_fog.c (the lzc32 block
+and the tint wrap at the same sites) + the lively JS twin's lzc32 — the W218 carry protocol.
+
+THE PROCESS NOTES: every chunk audited by a parallel zero-trust agent, then INDEPENDENTLY
+re-verified by a second agent, then EVERY finding primary-verified line-by-line against the
+live decomp before any fix (the Lzc law settled by the session primary's own disassembly of
+the matched libgte object — capstone on smp_00.o, hand-decoded opcode words 0x4884F000 /
+0x4802F800); origin/main moved twice mid-session — every branch cut from a fresh fetch,
+zero hunk overlap with W228's merges, W228's own #1227 anchor re-point error caught and
+corrected (#1230); NO force push anywhere; every PR number pinned from the API response; both
+latent fixes carry binary-level A/B md5 proofs; the save-final bug reproduced live on BASE
+before the fix; the map-domain goldens byte-identical through every PR.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE
+API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE;
+ENGLISH ONLY.**
 ## SESSION W228 RECORD (2027-01-01, the AutomatedCodeAuditor cron session, Job 587966) — THE RANDOMIZED 3-CHUNK WAVE: THE LIGHTNING FLASH-BOOT RNG DESYNC + THE WALK-BEHIND-THE-GATE FREEZE (THE TWO MAJORS) + THE WALLPAPER SERVICE LAW TRIO (10 PRs: PoC #1223/#1224/#1225/#1227, wallpaper #392-#396, lively #87)
 
 THE START: the cron fire; the sandbox had been RECYCLED again (the repos
