@@ -4993,7 +4993,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * fn0 walk ENDs at step 8, the fn1 walk at step 13, the whole
      * LAST5 chain ends at t 188.7 s (was 217.7 s) — and the E7380
      * tail feed no longer passes out-of-range steps (>= 13, dropped
-     * by ln_dolly_walk's guard, sh1_lightning.c:2094) that drained
+     * by ln_dolly_walk's guard, sh1_lightning.c:2152) that drained
      * the epilogue static pool dead and froze the frames. */
     p->semFallsN = 0;
     /* the same append law for the lens-flare inhibit rows (:5343) —
