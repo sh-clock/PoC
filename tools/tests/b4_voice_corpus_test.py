@@ -12,6 +12,11 @@ port).
 CHECKS:
   A. the demand closure: 0 missing sfxIds (re-derived from the driver
      semantics JSON, never trusted alone);
+  A2. the XA payload staging closure (W224): every distinct voice rip
+     staged in the tracked input/xa AND every row carrying its wavFile
+     (the per-line WAV resource — the pre-W224 state, 4 of 8 rips
+     staged and 0/617 wavFile, was the "missing dialogue everywhere"
+     data-only root);
   B. the stem/enum consistency: every table chara's enum matches the
      ilm2gltf chara_voices_for filter law (the HERO/Harry class);
   C. the C-decode parity (needs a local GLB with raw-xa rows + cc): a
@@ -73,6 +78,36 @@ def main():
        "A. the demand closure: %d demanded, %d table rows, %d missing%s"
        % (len(demand), len(ids), len(missing),
           (" (%s...)" % missing[:6]) if missing else ""))
+
+    # A2 (W224): THE XA PAYLOAD STAGING CLOSURE.  Every distinct XA rip
+    # the table's lines decode from must be STAGED in the tracked
+    # input/xa (the g_FileXaLoc[1..8] voice set — the pre-W224 repo
+    # staged only FOUR of the eight, so 432 of the 606 lines decoded
+    # data-only from the tracked fallback root), and every row carries
+    # its wavFile (the canonical per-line WAV resource,
+    # input/xa/wav/<xaFile>/<row>.wav — emitted only for a line whose
+    # (file,chan) stream resolves a decodable sector in the rip: never
+    # a dangling reference).
+    xafs = sorted({l.get("xaFile") for c in vt.get("charas", {}).values()
+                   for l in c.get("lines", []) if l.get("xaFile")})
+    unstaged = [x for x in xafs
+                if not os.path.isfile(os.path.join(REPO, "input",
+                                                   "xa", x))]
+    ok(not unstaged,
+       "A2a. the XA staging closure: %d distinct voice rips, all "
+       "staged in input/xa%s"
+       % (len(xafs), (" — UNSTAGED: %s" % ",".join(unstaged))
+          if unstaged else ""))
+    rows = [l for c in vt.get("charas", {}).values()
+            for l in c.get("lines", [])]
+    no_wav = ["%s:%d" % (c, l["sfxId"])
+              for c, rr in vt.get("charas", {}).items()
+              for l in rr.get("lines", []) if not l.get("wavFile")]
+    ok(not no_wav,
+       "A2b. the wavFile closure: %d/%d rows carry their wavFile%s"
+       % (len(rows) - len(no_wav), len(rows),
+          (" — MISSING: %s..." % ",".join(no_wav[:6])) if no_wav
+          else " (the W224 staging law)"))
 
     # B. the enum/stem consistency (the ilm2gltf filter law) — W135-B4:
     # the STEM is the shared ILM model, not the chara enum: the engine's

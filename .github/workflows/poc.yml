@@ -459,8 +459,9 @@ jobs:
           # into that contract dir (cp, never a tracked prebuilt).  The XA
           # voice rips need NO adapter since W128-A1: ilm2gltf.py's voice
           # decode walks the rip root's own XA/ dir itself (the voice table
-          # references EIGHT XA files; the tracked input/xa carries only
-          # FOUR — the 4 untracked fed 432 data-only lines before W128-A1).
+          # references EIGHT XA files; W224 staged all EIGHT in the
+          # tracked input/xa — the pre-W224 set of FOUR fed 432 data-only
+          # lines).
           # Once the primary makes ilm2gltf.py's map-ANM reader rip-root-
           # aware too this cp step goes away.
           cp game-rip/ANIM/HB*.ANM input/anim/
