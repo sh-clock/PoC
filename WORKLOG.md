@@ -21415,3 +21415,31 @@ never-landed W220 blocks).
 THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; NO FALSE
 POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
 COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
+
+## SESSION W225 FINAL RECORD (2026-12-31 night) — HONEST
+Main at start: 6e41291 (v33.402). #1196 (mine, C3 truncation) MERGED. Another
+agent's #1197 (master-fade) merged but the LAST5 black window PERSISTS
+(re-measured: t=170/185/200 max=0). The #1190 HALLWAY D4 regression PERSISTS.
+
+THE 4 FIX AGENTS LAUNCHED (still running at cutoff, branches NOT pushed):
+w225-pageclamp-reshape (the #1190 regression fix — restore ~J-only), 
+w225-steps2-delegation (the LAST5 black-window steps[2] twin),
+w225-chara-mean-cull (the MEAN-of-4 STRICT chara cull),
+w225-bgm-persist-track29 (the BGM persist + Track29).
+Their in-memory work is LOST at cutoff — re-run from STATE-W225.md's briefs.
+
+THE PRIMARY AUDIT (mine, this session): AQRM's fire never fires headless = CORRECT
+engine behavior (fn1 arms only via the TouchObbFacing+Button map event; the port's
+E-SPLIT arm machinery is verbatim). HALLWAY pacing measured: case-3 609 ticks vs
+the engine's ~J-law ~483 (+126 = the #1190 clamp). All VFX rows present+consumed.
+
+THE EVIDENCE SECURED: w224-bgm-audit + w224-culling-audit branches PUSHED (the
+two unpushed W224 reports); 15 .md reports in download/ (all audits + STATE files);
+the W225 state on remote branch w225-state.
+
+THE STANDING QUEUE: ELAST G1-G7, BGM #2/#5, the NPC visibility gates, HSPTL2
+D_800D26F8 (needs MAP3_S06.BIN, not in the CDN sample), the Nowhere glass clock,
+VLM retail comparison. 
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; NO FALSE
+POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ENGLISH ONLY.
