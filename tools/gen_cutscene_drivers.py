@@ -1848,6 +1848,75 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("bloodClears") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "filtered"]))]
+        # W222 (the ending-wrapper clears): the ending DISPATCHERS' own
+        # func_8005E70C boot-clears (chain.bloodClears — extracted by
+        # gen_driver_semantics.py:5433-5442 but never compiled before:
+        # the chain family list below had no bloodClears branch, so the
+        # two rows were dead data). The engine law, verbatim
+        # (map7_s03_3.c:5533-5562, the pre-LAST4 wrapper func_800E3B6C
+        # — g_MapEventFuncs[3], header.c:34, map_events.c:75):
+        #     case 0:
+        #         Player_ControlFreeze();
+        #         CutsceneBorder_ForceShow();
+        #         g_SysWork.sysStateSteps[0] = 0;
+        #         g_SysWork.sysFlags       |= SysFlag_CutsceneActive;
+        #         func_8003D03C();
+        #         Player_EmptyWeaponHandSet();
+        #         func_8005E70C();              // :5546
+        #         D_800F4805++;
+        #     case 1:
+        #         func_800E62CC();              // :5551 (LAST4's driver)
+        # and the twin wrapper func_800E3D18 (:5594-5634, the pre-LAST5
+        # wrapper — g_MapEventFuncs[5], header.c:36, map_events.c:98):
+        #     case 0:
+        #         ...
+        #         g_SysWork.sysStateSteps[0] = 0;   // :5603
+        #         func_8003D03C();
+        #         Player_EmptyWeaponHandSet();
+        #         func_8005E70C();                // :5608
+        #         D_800F4805++;                   // :5609
+        #     case 1:
+        #         func_800E7380();                 // :5612 (LAST5 fn1)
+        # i.e. the wrapper's case 0 zeroes sysStateSteps[0], runs the
+        # FULL particle clear (func_8005E70C, env_effects.c:311 — the
+        # 9-type wipe), then falls into case 1 which calls the
+        # sub-driver: the clear precedes the callee's case-0 body in the
+        # SAME tick. Each wrapper is the ONLY caller of its callee
+        # (grep map7_s03_3.c: func_800E62CC appears at :5551 only,
+        # func_800E7380 at :5612 only), so the row rides the CALLEE's
+        # driver entry — the callee's step 0 (the wrapper zeroed the
+        # callee's sysStateSteps[0] in the same case, :5541/:5603) — and
+        # the walk's step-entry one-shot fires it (sem_blood_group,
+        # sh1_dms.c:9038; the entered latch = the engine's once-per-visit
+        # case law). The engine's OTHER launch of a LAST5 driver — the
+        # master func_800E3390's own case-8 no-vial branch running
+        # func_800E70F0 (LAST5 fn0, :5435/:5441) — carries NO clear (the
+        # master's case 0 at :5316-5321 runs func_8003D03C +
+        # Player_EmptyWeaponHandSet + E94AC + E94F4, no func_8005E70C),
+        # so only the wrapper-launched fns take rows: the routing keys
+        # on the wrapper's own case-1 callee being THIS entry's fn.
+        chn = e.get("chain") or {}
+        own = {}
+        for gi, g in enumerate(e.get("fnGroups") or []):
+            own.setdefault(str(g.get("fn", "")).split(":")[-1], gi)
+        if own and chn.get("bloodClears"):
+            seen_bc = set()
+            for bc in chn["bloodClears"]:
+                for c in (chn.get("calls") or []):
+                    if c.get("machine") != bc.get("machine"):
+                        continue
+                    callee = str(c.get("callee", ""))
+                    if callee not in own:
+                        continue   # another DMS's sub-driver (W153 law)
+                    key = (0, own[callee], 1 if bc.get("filtered") else 0)
+                    if key in seen_bc:
+                        continue
+                    seen_bc.add(key)
+                    rows["bloodClears"].append(
+                        {"step": 0, "fnGroup": own[callee],
+                         "filtered": 1 if bc.get("filtered") else 0,
+                         "wrapper": bc.get("machine"),
+                         "cite": bc.get("cite", "")})
         sem_rows[name] = rows
 
     # the flat row pools (the kinds the walk copies into the player's
@@ -2373,6 +2442,17 @@ def emit_w2a(out, tab, files, anim):
 
     # W181: THE CUTSCENE BLOOD ROWS (env_effects.c:782-1089/:1861-1882/
     # :311-344 -- the splash/pool/clear of the corpus's 4 driver sites)
+    # W222: + the TWO ending-wrapper clears (the corpus's 5th/6th clear
+    # sites -- the pre-LAST4 wrapper func_800E3B6C case 0 fires
+    # func_8005E70C() at map7_s03_3.c:5546 then falls into case 1
+    # func_800E62CC() :5551; the pre-LAST5 wrapper func_800E3D18 case 0
+    # fires it at :5608 then case 1 func_800E7380() :5612; both wrappers
+    # zero the callee's sysStateSteps[0] in the same case (:5541/:5603),
+    # so the clear precedes the callee's case-0 body the SAME tick --
+    # routed onto the callee's own entry at ITS step 0: LAST4 fnGroup 0,
+    # LAST5 fnGroup 1). The master func_800E3390's own case-8 launch of
+    # func_800E70F0 (:5435/:5441) carries NO clear -- only the wrappers
+    # fire it.
     emit_rows("Sh1SemCBloodSplash", "k_semCBloodSplashes",
               [r for n in sem_rows for r in sem_rows[n]["bloodSplashes"]],
               '{ %d, %d, %d, %d, %d, %d, "%s", %d, %d, %d, %d, %d, %d }',
@@ -2392,6 +2472,42 @@ def emit_w2a(out, tab, files, anim):
                          r.get("growthArg", 0),
                          r.get("xQ12", 0), r.get("yQ12", 0),
                          r.get("zQ12", 0)))
+    # W222 (bloodclears): the emitted law comment for the wrapper rows
+    out.append("/* W222 (bloodclears): THE PRE-ENDING WRAPPER CLEARS — the")
+    out.append(" * two ending-dispatcher boot-clears, decompiled verbatim")
+    out.append(" * (map7_s03_3.c:5533-5562, func_800E3B6C — the pre-LAST4")
+    out.append(" * wrapper, g_MapEventFuncs[3], header.c:34/map_events.c:75):")
+    out.append(" *     case 0:")
+    out.append(" *         Player_ControlFreeze();")
+    out.append(" *         CutsceneBorder_ForceShow();")
+    out.append(" *         g_SysWork.sysStateSteps[0] = 0;   // :5541")
+    out.append(" *         g_SysWork.sysFlags |= SysFlag_CutsceneActive;")
+    out.append(" *         func_8003D03C();")
+    out.append(" *         Player_EmptyWeaponHandSet();")
+    out.append(" *         func_8005E70C();                    // :5546")
+    out.append(" *         D_800F4805++;")
+    out.append(" *     case 1:")
+    out.append(" *         func_800E62CC();                    // :5551")
+    out.append(" * and the twin (map7_s03_3.c:5594-5634, func_800E3D18 — the")
+    out.append(" * pre-LAST5 wrapper, g_MapEventFuncs[5], header.c:36/")
+    out.append(" * map_events.c:98): the clear at :5608, sysStateSteps[0] = 0")
+    out.append(" * at :5603, D_800F4805++ at :5609, case 1 func_800E7380()")
+    out.append(" * at :5612. The wrapper's case 0 zeroes the callee's")
+    out.append(" * sysStateSteps[0], runs the FULL particle clear")
+    out.append(" * (func_8005E70C, env_effects.c:311 — the 9-type wipe), then")
+    out.append(" * falls into case 1 which launches the sub-driver: the clear")
+    out.append(" * precedes the callee's case-0 body the SAME tick. Each")
+    out.append(" * wrapper is the ONLY caller of its callee (func_800E62CC")
+    out.append(" * appears at :5551 alone, func_800E7380 at :5612 alone), so")
+    out.append(" * each row rides the CALLEE's driver entry at ITS step 0:")
+    out.append(" * LAST4 fnGroup 0 (func_800E62CC) and LAST5 fnGroup 1")
+    out.append(" * (func_800E7380) — fired by the walk's step-entry one-shot")
+    out.append(" * (sem_blood_group, sh1_dms.c:9038). The master")
+    out.append(" * func_800E3390's own case-8 launch of func_800E70F0 (LAST5")
+    out.append(" * fn0, :5435/:5441) carries NO clear (its case 0 at")
+    out.append(" * :5316-5321 runs func_8003D03C + Player_EmptyWeaponHandSet")
+    out.append(" * + E94AC + E94F4 — no func_8005E70C), so only the")
+    out.append(" * wrapper-launched fns take rows. */")
     emit_rows("Sh1SemCBloodClear", "k_semCBloodClears",
               [r for n in sem_rows for r in sem_rows[n]["bloodClears"]],
               "{ %d, %d, %d }",
