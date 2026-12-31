@@ -2441,6 +2441,15 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 }
                 p->glbRow = 0;
                 ok = 1;
+                /* W224 (the W203-B law, extended to the GLB-first arm): the
+                 * ACTIVE-DMS name arms at EVERY load — the standalone LAST4
+                 * walk loads from the ROOM GLB embed (W114-R2: the compiled
+                 * table is only the fallback), so load_compiled's W203-B set
+                 * never ran and the per-driver hooks (the W134/W224 ln rows)
+                 * gated on an EMPTY semSegDms — measured: the LAST4 rows
+                 * matched fn AND step but the strcmp refused 100% of the
+                 * entries. The embed arm sets the same name law. */
+                snprintf(p->semSegDms, sizeof(p->semSegDms), "%s", name);
                 LOG_INFO("[cutscene] driver table from the ROOM GLB embed "
                        "(%s: %d row(s), %d anim row(s)%s%s) — the GLB-first "
                        "law (W114-R2; the compiled table is the fallback)\n",
@@ -9630,6 +9639,26 @@ static const Sh1SemLnHook k_semLnHooks[] = {
     { "LAST5", 1, 0, 0, 7 },
     /* E37: state 8 + the epilogue dolly, case 5 (:7141 + :7196-7220) */
     { "LAST5", 1, 5, 0, 8 },
+    /* W224 (the E62CC rows, map31 §1): THE GOD-BIRTH LIGHTNING CHOREOGRAPHY —
+     * func_800E62CC's own func_800E1788 writes, the whole death-to-birth
+     * sequence (every row cites the decomp site; the states resolve through
+     * the ported D_800ED274 table g_lnTable, sh1_lightning.c's
+     * ln_state_machine cases 11-15):
+     *   step 5  state 11 (row [10], the incubus-death beam)  :6658
+     *   step 7  state 12 (row [11] then t>3.5 -> [12])        :6668
+     *   step 9  state 13 (row [13] -> [14] -> [15] <-> [14],
+     *           the oscillating pair, decomp "@bug Missed break"
+     *           :4769)                                       :6691
+     *   step 13 state 14 (row [16], 4 s then the final strike) :6729
+     *   step 17 state 15 (row [17])                            :6751
+     * The fn group is LAST4 fnGroup 0 (func_800E62CC — the standalone
+     * --cutscene LAST4 boot walks it; the E3B6C arm's natural flag-578
+     * route is the documented remainder, map31 §0). */
+    { "LAST4", 0, 5, 0, 11 },
+    { "LAST4", 0, 7, 0, 12 },
+    { "LAST4", 0, 9, 0, 13 },
+    { "LAST4", 0, 13, 0, 14 },
+    { "LAST4", 0, 17, 0, 15 },
     { "LAST5", 1, 5, 3, 1 },
 };
 
