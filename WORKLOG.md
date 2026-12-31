@@ -21375,3 +21375,43 @@ pages byte-identical. -> PR #1190 [OPEN].
 THE THREE W222 FIX PRs NOW OPEN: #1188 (blood clears) + #1189 (XA supersede
 fade) + #1190 (page clamp) — the two audible voice-path bugs AND one VFX bug
 from the W220 audit, all fixed, all gated, all primary-spot-checked.
+
+## SESSION W224 RECORD (2026-12-31, the LAST session of this thread) — HONEST FINAL
+
+THE MERGES: the primary agent merged my W222 trio (#1188 blood clears, #1189
+XA supersede fade, #1190 page clamp) + #1180 — the quality bar held.
+
+THE REGRESSION FOUND (THE headline): **my own PR #1190 broke the HALLWAY D4
+gate** — w208_hallway on merged main 14c389a = 23 PASS/1 FAIL (D4: the HERO
+item renders NO transform at t=2 AND t=20; zero [hero-xf] lines); bisect-proven
+at the PRE-#1190 parent 6ec46dd (built + gated in /tmp/w224pre): 24 PASS/0
+FAIL with the same corpus. Root cause: the page clamp holds pages LONGER than
+the engine (the engine's own law is ~J-seconds-ALONE, map_msg.c:159-163 — the
+PR body disclosed this scoping honestly but the timing consequence was NOT
+foreseen): HALLWAY msg 62's ~J values are shorter than the payloads (page 3
+~J 6.3 vs audioCmd 4701's 8.0s) — +1-2s per page shifts the whole walk late
+(step 4's Visible restore lands past t=20). THE FIX DIRECTION (next session,
+PRIORITY): restore the engine's ~J-only law (revert #1190 or re-shape: the
+under-reported-~J protection must ride the page's finish gate checking the
+LIVE XA stream's completion state — sd_call.c:935's audioLength+32 side —
+NOT the page timer). Then re-run w208_hallway + w215 census + msg_concurrency.
+
+THE OTHER PR: #1196 [OPEN] — the w181 C3 truncation law fix (C3 was RED on
+main since #1154's merge; the expectation kept round() vs the generator's
+C-cast truncation; ALL PASS now).
+
+THE MEASUREMENTS (reusable): LAST5 black window NARROWED to t=165-210 (was
+145+; t=155/158/160/162 render now, t=170/180/200 PURE BLACK, t=220/240
+render) — the Auto-fade delegation port (events_util.c:215-275 steps[2] law
+vs sh1_dms.c:11805's direct Start) remains the flagship fix. HALLWAY renders
+at t=10..58 all render; w208 D1-D3 units PASS (the ghost ramps/hide laws
+correct — the D4 break is the #1190 timing shift, not the transparency).
+
+THE 4 AGENTS (launched, NOT pushed at cutoff — in-memory work lost, re-launch
+per the briefs saved in evidence/w220-cutscene-audit/STATE-W224.md): the
+Auto-fade delegation FIX + the culling/BGM/ELAST audits (the three
+never-landed W220 blocks).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; NO FALSE
+POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+COORDINATE VIA WORKLOG.MD; ENGLISH ONLY.
