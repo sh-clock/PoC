@@ -7273,4 +7273,28 @@ static const Sh1SemCExit k_semCExits[] = {
     { NULL, 0, 0, 0, 0, NULL }
 };
 
+typedef struct { const char *cut; int16_t fnGroup, step; int32_t set; } Sh1SemCFlashlight;
+static const Sh1SemCFlashlight k_semCFlashlights[] = {
+    { "AMUSE1", 0, 0, 1 },   /* src/maps/map6_s04/map6_s04_2.c:2462 */
+    { "AQRM", 0, 0, 1 },   /* src/maps/map4_s01/map4_s01_2.c:704 */
+    { "HALLWAY", 0, 0, 1 },   /* src/maps/map7_s02/map7_s02_2.c:2110 */
+    { "HIDDEN1", 0, 0, 1 },   /* src/maps/map7_s02/map7_s02_2.c:1845 */
+    { "HSPTL3", 0, 0, 1 },   /* src/maps/map3_s04/map3_s04_2.c:290 */
+    { "HSPTL5", 0, 0, 1 },   /* src/maps/map4_s04/map4_s04_2.c:457 */
+    { "NURSE1", 0, 0, 1 },   /* src/maps/map7_s01/map7_s01_2.c:251 */
+    { "NURSE2", 0, -1, 1 },   /* src/maps/map7_s01/map7_s01_2.c:544 */
+    { "PARK", 0, 0, 1 },   /* src/maps/map6_s04/map6_s04_2.c:1950 */
+    { "PARK", 1, 0, 1 },   /* src/maps/map6_s04/map6_s04_2.c:2031 */
+    { "PARK", 2, 0, 1 },   /* src/maps/map6_s04/map6_s04_2.c:2312 */
+    { "POOL1", 0, 0, 1 },   /* src/maps/map5_s02/map5_s02_2.c:521 */
+    { "RSU", 0, 0, 1 },   /* src/maps/map6_s00/map6_s00.c:182 */
+    { "SIP", 0, -1, 1 },   /* src/maps/map6_s01/map6_s01_2.c:556 */
+    { "SQSU", 0, -1, 1 },   /* src/maps/map4_s01/map4_s01_2.c:1269 */
+    { "UFO1", 0, 3, 1 },   /* src/maps/map1_s03/map1_s03.c:1511 */
+    { "UFO2", 0, 3, 1 },   /* src/maps/map4_s05/map4_s05.c:392 */
+    { "UFO3", 0, 3, 1 },   /* src/maps/map5_s01/map5_s01.c:863 */
+    { "UFO4", 0, 3, 1 },   /* src/maps/map6_s01/map6_s01_2.c:762 */
+    { "UFO5", 0, 3, 1 },   /* src/maps/map6_s02/map6_s02_2.c:458 */
+};
+
 #endif /* SH1_DMS_DR_TAB_H */

@@ -9792,6 +9792,48 @@ static void sem_flagwrite_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W219 (the W218-A3 flashlight spec): the Game_TurnFlashlightOn rows
+ * (k_semCFlashlights, the generated standalone span table — the
+ * k_semCNpcAnimLocks law: cut-name keyed, fired from the step walk).
+ * The engine law (effects.c:270-274): isFlashlightOn = true + the
+ * savegame FlashlightOff-bit clear — the ramp DIRECTION of the off/on
+ * preset crossfade (WorldEnv_Update, effects.c:404-455; the port twin
+ * sh_env_tick, sh1_billboard.c:585-653 — the dt*4 ramp). GATED by
+ * sh_env_flashlight_allowed (the !isFlashlightUnavailable inventory
+ * rule, sh1_billboard.c:809 — the engine's own identical-pair auto-off
+ * makes the write a no-op there, effects.c:343-350). NOT a boot law
+ * and NOT a K_F override: outside the cutscene the user toggle
+ * (sh1_main.c:1799) stays the only writer — the owner's aim-#3
+ * user-programmable-light surface is untouched; the row wins over a
+ * user-forced OFF only for the cutscene's duration (the engine's call
+ * is unconditional). The savegame-bit clear has NO port twin (no
+ * savegame model — out of scope, the W218-A3 audit's own note). */
+static void sem_flashlight_fire(Sh1DmsPlayer *p, int step) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    for (int i = 0; i < (int)(sizeof(k_semCFlashlights) /
+                             sizeof(k_semCFlashlights[0])); i++) {
+        const Sh1SemCFlashlight *r = &k_semCFlashlights[i];
+        if (strcmp(r->cut, cd->name) != 0 || r->step != step) continue;
+        if (r->fnGroup != p->semFnIdx) continue;
+        if (!r->set) continue;   /* no corpus Off site — the honest arm */
+        /* the W172 pair-request seam: the request rides this frame's
+         * sh_env_sync_live (the port's WorldEnv_Update), which drains
+         * it BEFORE the frame's reads — the engine's own order (the
+         * case body writes isFlashlightOn; WorldEnv_Update then seeds
+         * the frame's light/fog). The GATE (sh_env_flashlight_allowed)
+         * rides the drain (sh1_billboard.c). */
+        sh1_env_cutscene_flashlight_request(1);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: Game_TurnFlashlightOn() — "
+                   "isFlashlightOn = 1 requested (effects.c:270-274; the "
+                   "0.25 s env crossfade rides sh_env_tick's dt*4 ramp; "
+                   "the row wins over a user-forced OFF for the "
+                   "cutscene — the engine's call is unconditional)\n",
+                   step);
+    }
+}
+
 static void sem_enter_step(Sh1DmsPlayer *p) {
     int step = p->semStep;
     p->semAtStep = step;   /* W137: this case's body runs now */
@@ -9803,6 +9845,9 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_lensflare_fire_group(p, step);
     /* W172: the case body's WorldEnv_PresetsSet(idx0, idx1) swap */
     sem_envpair_fire_group(p, step);
+    /* W219: the case body's Game_TurnFlashlightOn force-on (the
+     * flashlightOn rows — the user-OFF divergence fix, W218-A3) */
+    sem_flashlight_fire(p, step);
     /* W179: the case body's WorldGfx_CharaModelTransparentSet /
      * CharaModelMaterialSet write (the whole-model semi-transparency
      * toggle + the one ABR switch) */
@@ -11129,6 +11174,12 @@ static void sem_end(Sh1DmsPlayer *p) {
                    "no Enable; only a map load's shLensFlareInit resets "
                    "it, lens_flare.c:28-35)\n");
     }
+    /* W219 (the W218-A3 flashlight spec): the driver's own DEFAULT-
+     * clause Game_TurnFlashlightOn rows (SQSU map4_s01_2.c:1269, SIP
+     * map6_s01_2.c:556, NURSE2 map7_s01_2.c:544) — the END-law twin
+     * of the step-entry fire (the same step -1 pass the W170/W171
+     * families ride; sem_flashlight_fire matches r->step == -1). */
+    sem_flashlight_fire(p, -1);
     /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
      *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
      *     flashlight's own light attribs; the port's carrier restore) */

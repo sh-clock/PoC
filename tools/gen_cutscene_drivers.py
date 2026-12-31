@@ -1680,6 +1680,18 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lensFlares") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "set"]))]
+        # W219 (the W218-A3 flashlight spec): the Game_TurnFlashlightOn
+        # rows -- the cutscene's own flashlight force-on (all corpus
+        # sites set:1; there are NO corpus TurnFlashlightOff sites --
+        # the 12 Off sites in the map files sit outside the driver
+        # corpus). step -1 = the driver's default clause (SQSU/SIP/
+        # NURSE2 -- the END fires them).
+        rows["flashlightOns"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "set": 1 if r.get("set") else 0, "cite": r.get("cite", "")}
+            for r in _dedupe(e.get("flashlightOns") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "set"]))]
         # W207 (the spawnmap/twin salvage): the controller twin swap
         # rows -- the walk fn's own func_800E9498/func_800E94AC fires
         # (func_800E7380 case 0's restore at map7_s03_3.c:7096, three
@@ -3117,6 +3129,23 @@ def emit_w2a(out, tab, files, anim):
                                   r[idk] if idk else 0, tgt,
                                   r["cite"].split(" ")[0]))
     out.append("    { NULL, 0, 0, 0, 0, NULL }")
+    out.append("};")
+    out.append("")
+    # W219 (the W218-A3 flashlight spec): the Game_TurnFlashlightOn rows
+    # -- a STANDALONE span table like k_semCNpcAnimLocks (cut-name
+    # keyed at fire time; no embed twin, no driver-span fields). All 20
+    # corpus sites are set:1 (17 case-0/boot + 3 default/END: SQSU,
+    # SIP, NURSE2); NO corpus TurnFlashlightOff site exists. The step
+    # -1 rows ride the walk's END fire (the W170/W171 default-clause
+    # law); the >= 0 rows fire at the step entry (sem_enter_step).
+    out.append("typedef struct { const char *cut; int16_t fnGroup, step;"
+               " int32_t set; } Sh1SemCFlashlight;")
+    out.append("static const Sh1SemCFlashlight k_semCFlashlights[] = {")
+    for name in sorted(sem_rows.keys()):
+        for r in sem_rows[name].get("flashlightOns") or []:
+            out.append('    { "%s", %d, %d, %d },   /* %s */'
+                       % (name, r["fnGroup"], r["step"], r["set"],
+                          r["cite"].split(" ")[0]))
     out.append("};")
     out.append("")
 

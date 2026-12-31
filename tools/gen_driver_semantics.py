@@ -152,6 +152,19 @@ CALL_PATTERNS = {
     # fns, 0 guarded; both calls take no argument.
     "lensFlare": re.compile(
         r"\bLensFlare_LensFlare(Disable|Enable)\s*\(\s*\)\s*;"),
+    # W219 (the W218-A3 (d) flashlight audit): the case bodies'
+    # flashlight force-on -- Game_TurnFlashlightOn() (effects.c:270-274:
+    # worldEnv.isFlashlightOn = true + the savegame FlashlightOff-bit
+    # clear; the consumer WorldEnv_Update ramps the off/on preset
+    # crossfade at dt*4 -- 0.25 s at 30 Hz, effects.c:404-455). 20
+    # corpus sites (17 case-0/early-case boot + 3 END/default: SQSU
+    # map4_s01_2.c:1269, SIP map6_s01_2.c:556, NURSE2 map7_s01_2.c:544),
+    # all set:1 -- NO corpus Game_TurnFlashlightOff site exists (the 12
+    # Off sites in the map files sit outside the driver corpus). The
+    # AttribsSet twin is NOT a row family (the walk's END restore
+    # sh1_cutscene_light_restore already carries it).
+    "flashlightOn": re.compile(
+        r"\bGame_TurnFlashlightOn\s*\(\s*\)\s*;"),
     # W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP -- the
     # finale's two one-line calls that re-route Chara_Incubator's
     # (charaId 36, MAR.ILM) per-tick controller:
@@ -4665,6 +4678,13 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "set": 1 if m.group(1) == "Disable" else 0,
                          "cite": cite, "fn": fn})
             continue
+        # W219: THE FLASHLIGHT FORCE-ON -- see the CALL_PATTERNS entry.
+        # set = 1 always (no corpus TurnFlashlightOff site exists).
+        m = CALL_PATTERNS["flashlightOn"].search(line)
+        if m and case is not None:
+            rows.append({"kind": "flashlightOn", "step": step,
+                         "set": 1, "cite": cite, "fn": fn})
+            continue
         # W172: THE INSTANT ENV-PRESET SWITCH -- see the CALL_PATTERNS
         # entry. Both indices are literals at every corpus site.
         m = CALL_PATTERNS["worldEnvPair"].search(line)
@@ -5759,6 +5779,9 @@ def main():
                  # W171: the LensFlare_LensFlareDisable/Enable rows (the
                  # flare + water-shimmer inhibit boolean)
                  "lensFlares": [],
+                 # W219: the Game_TurnFlashlightOn rows (the cutscene
+                 # bodies' flashlight force-on, effects.c:270-274)
+                 "flashlightOns": [],
                  # W172: the WorldEnv_PresetsSet(idx0, idx1) rows (the
                  # instant world-env pair swap)
                  "worldEnvPairs": [],
@@ -6207,6 +6230,8 @@ def main():
                     entry["lightIntensities"].append(r)
                 elif k == "lensFlare":
                     entry["lensFlares"].append(r)
+                elif k == "flashlightOn":
+                    entry["flashlightOns"].append(r)
                 elif k == "worldEnvPair":
                     entry["worldEnvPairs"].append(r)
                 elif k == "charaTransparent":
