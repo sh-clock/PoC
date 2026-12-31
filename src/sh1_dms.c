@@ -1214,9 +1214,10 @@ typedef struct { int step, fnGroup; int32_t valueQ12; } Sh1DmsSemLightInt;
  * LensFlare_LensFlareDisable()/Enable() inside a case body
  * (lens_flare.c:36-44: g_LensFlareWork.flare_inhibit_f = true/false).
  * `set` is the engine boolean (1 Disable, 0 Enable); the flag gates the
- * flare exec (lens_flare.c:50-52) and the water-shimmer walk, so the case
- * body's one-shot holds until the next row. The corpus max is 6 rows on
- * one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
+ * flare exec (lens_flare.c:63-64) — the water-shimmer branch is OUTSIDE
+ * that gate (:83-98, owned by Gate 1 + water_inhibit_f alone) — so the
+ * case body's one-shot holds until the next row. The corpus max is 6 rows
+ * on one driver (NURSE2's twin fns); 16 is the loud-reject bound. */
 typedef struct { int step, fnGroup, set; } Sh1DmsSemLensFlare;
 #define SH1_DMS_SEM_LENSFLARES 16
 /* W207 (the spawnmap/twin salvage): THE CONTROLLER TWIN SWAP ROWS —
