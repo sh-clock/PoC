@@ -21449,3 +21449,111 @@ ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; VERIFY EVERY API MERGE
 LANDED; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE VERIFICATION AGENT
 CATCHES THE FIRST DRAFT — ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W224 RECORD (2026-12-31, the AutomatedAuditAgent cron session, Job 583988) — THE RANDOMIZED 3-CHUNK WAVE: THE W152 FALLS<0 INVERSION (THE MAJOR) + THE TRANSPS/MATSETS APPEND LEAK + THE ANIM-STATUS DATA COMPLETION (13 PRs: #1199-#1211)
+
+THE START: the cron fire (Job 583988); the commandments fetched fresh; origin at 0d5acaf
+(v33.401) with 9 open PRs (the W214/W218/W220 in-flight + the W195 drafts — avoided); my prior
+session's #1058-#1065 all MERGED. The lost W204-D/E second-wave briefs re-run as the new W224
+randomized order (time-seed 1798708818965575094, 12 chunks): CH-I generators -> CH-D sh1_dms.c
+walk core -> CH-G camtrack twin -> ... — three parallel zero-trust audit agents (W224-A/B/C), then
+EVERY finding primary-verified line-by-line against the live decomp (shdec) BEFORE any fix.
+
+THE REJECTIONS (the no-false-positives ledger — the primary verification CATCHES the audit):
+* W224-B F3's "LIVE" PREMISE REFUTED: the audit claimed HSPTL2 case 8's timer is long-capped at
+  step-8 entry ("the msg pages hold 29.6/24.6 s") — FALSE for the shipped corpus: the msg pages
+  fire audioCmds ids 4319/4279 which carry NO registered payload, so the W222 page-gate clamp
+  never applies and the pages hold their authored ~J0(1.5)/~J0(2.6) (the real fog_poc run + the
+  w156 gate both fire 8->9 at exactly 60 ticks = the counter's law). The structural asymmetry
+  was real though — shipped as #1207 with the honest LATENT framing + a payload-armed probe
+  gate (RED on BASE at 30 ticks, GREEN at 60).
+* W224-A F4's ENDAB ATTRIBUTION CORRECTED: the audit placed func_800E787C case 23's USA-gated
+  SetState 51 under ENDAB — the D_800F4806 selector at the SetState instant is STILL 1 (ENDAA,
+  FS_BUFFER_18; the case's own flip to 0 comes after at :7480). The row shipped under ENDAA
+  (#1205) with the selector-law note; the ENDAA note's "cases 17-31 = the ENDAB stretch" claim
+  corrected the same way.
+
+THE MAJOR (#1199): the W152 tick-boundary fold wrote the falls-absent leg INVERTED —
+`contOnAdv = (falls<0) ? msgLive : falls` where the pre-W152 law it replaced was
+`if (!msgLive) continue` (work/v4:5201 et al.). On the falls-absent embed route (the documented
+old-vintage-GLB class): a live message re-dispatched IN-TICK (the W136-T2 double-tick — BASE's
+wiped-falls HSPTL2 skips 4->6/6->8/12->14/18->20 at every msg FINISH) and a quiet advance
+RETURNED (the boot 0->4 chain cost 4 ticks instead of 1). One token (`!msgLive`); the new
+w224_falls_boundary gate RED on BASE / GREEN on the fix; the HSPTL2 t=200 shot byte-identical.
+
+THE LEAK (#1200): sh1_dms_sem_reset never zeroed semTranspsN/semMatSetsN (the PR #1169 class
+completion — the two W179 families missed): the embed loader APPENDS and the consumer serves
+whenever either count is live, so two embed-armed ER03FD-room drivers in one process (LAST3 then
+LAST4 — the census/consecutive-ending route) leak LAST3's step-26/48 rows into LAST4's walk. The
+w224_transp_leak probe fabricates glbs_all/ER03FD.glb (both nodes, the REAL corpus rows): BASE
+arms LAST4 at (6,1) with the stale rows; the fix at exactly (4,1).
+
+THE REGEN-LAW VIOLATION (#1201): the generator still emitted the pre-L1 lens-flare law text —
+every `gen_cutscene_drivers.py` run REVERTED 171dcf2's hand-fix of the emitted header (a 1-line
+diff, reproduced on main). The generator now emits the corrected law (lens_flare.c:63-64 the
+flare gate, :83-98 the water branch OUTSIDE it); the regen is byte-stable again.
+
+THE LIGHTNING ROWS (#1204, MERGED): the LAST4 E62CC lightning-state rows —
+func_800E62CC's own func_800E1788 writes, the whole god-birth death-to-birth sequence (five rows,
+steps 5/7/9/13/17 -> ln states 11-15, resolving through the ported D_800ED274 table g_lnTable,
+sh1_lightning.c's ln_state_machine cases 11-15; sh1_dms.c:9658-9672) + the W203-B law extended
+to the GLB-first semSegDms arm (the ACTIVE-DMS name arms at EVERY load, sh1_dms.c:2444). The
+E3B6C arm's natural flag-578 route is the documented remainder (map31 §0).
+
+THE DATA WAVE (#1202/#1203/#1205/#1206, stacked): LOCKER's four min-op from-literals re-synced
+to the fields-doc law (the states' own MAX-floor literals 16/34/49/49, map1_s01.c:912/:928/
+:935/:945 — the +0.44 s class W170 fixed on the semantics side; the room-table/GLB-embed twin
+was stale; steps 12/13 now collapse per the generator's own law, LOCKER 6->5 rows); ENDC's
+entry re-attributed (func_800E8D20, not func_800E7380) + its 2 PLAYER rows (39->103, 123->101,
+the map-table rows 12/13 read from MAP7_S03.BIN at 0x20B58); the 9 missing PLAYER rows (ENDAA's
+selector-1 stretches 3, ENDAB's USA-gated case 17, PARK's continuation fns 3, AQRM's
+g_Cutscene_Timer3 continuation 2 — every map-table row BIN-verified: MAP6_S04 rows 25/27/28,
+MAP4_S01 rows 8/12); the AMUSE2/AMUSE2B split (both entries held the fn's full 10-row schedule —
+10 spurious fallback rows, AMUSE2's 2 at t=30/110 + AMUSE2B's 8 at t=0/39/104/162/199/310/431/
+454 per #1206's own shipped comment; the W117-R/W128-C split carried to the anim-status twin).
+
+THE DOC WAVES (#1208/#1209/#1210/#1211): the (d2) audio-gate census (only ONE of the five
+`!= XaPlaying` sites is the cls-2 advance — LAST3-31; LAST3-32/UFO5-7/18 are cls-1 break forms,
+map1_s04:257-260 is a state write, no gate); the camtrack W93-D banner's INVERTED fov formula
+(fovDeg = 2*atan(112/projDist), not the reverse) + the fov-lerp "exact" claim qualified (the C
+lerps projDist, applies atan after) + five stale C-twin cites re-anchored (sh1_audio.c grew
+~1900 lines through W207/W222; the stopfade harness's own cite checks pass on the new anchors);
+the generator's phantom "43 files" count (41 — the HIDDEN1/KITCHEN1 skip + the silent anim drop
+named) + the room table's continuation-row fileIdx/driver-string prefixes + the fields doc's
+min-op floor convention; the camtrack fire-path banner's RETIRED rationale (the W122
+synchronous-fire collapse was retired by the C's W207 EnableAudio staging + the W222 supersede —
+fire+0 is now named as THIS PREVIEW's own documented divergence, the port the tracked follow-up).
+
+THE PROCESS NOTES: every chunk audited by a parallel zero-trust agent, then EVERY finding
+primary-verified line-by-line against the live decomp (the two rejections above prove the law's
+value — zero false positives shipped); the anim-status data PRs STACKED (locker -> endc -> 9rows
+-> amuse2b-split) to keep the generated-index shifts conflict-free for the owner; every PR
+carries a RED-on-BASE gate or a byte-identity proof (6 new gates: w224_falls_boundary,
+w224_transp_matset_reset, w224_b2_counter_race + their harnesses; the rest ride the existing
+gates + PNG md5s); the closed-PR branch cleanup: 4 of the 8 merged W220-W223 remote heads
+deleted (w221-endsnow-bank450, w221-render-cites, w222b-master-fade, w223-record) — the
+session's first draft claimed all 8, but `git ls-remote --heads origin` at record-amendment
+time shows FOUR STILL LIVE: w220-last-anm-staging, w222-bloodclears, w222-page-xa-clamp,
+w222-xa-supersede-fade (the in-flight #1179's w220-pool1-needle + the evidence branches
+w220-worklog-record/w222-last5-blackframe KEPT per the W223 record, as claimed).
+
+THE HONEST REMAINS (the next waves' queue): (1) THE CAMTRACK FIRE-PATH PORT — the EnableAudio
+staging (fire + S + 8 ticks) + the W222 supersede onto the JS player's 30 Hz clock (the #1211
+banner names the divergence; the port is the follow-up); (2) THE RANDOMIZED ORDER'S REMAINDER
+(9 chunks): wallpaper:CamtrackEditorActivity.java -> sh1_lightning.c -> fog_poc.c -> sh1_fog.c
+-> wallpaper:Sh1Camdat.java -> wallpaper:Sh1WallpaperService.java -> sh1_camdat.c ->
+sh1_preview.c -> camtrack:tools/camtrack.html's unaudited blocks (the W224-C wave covered the
+DMS/propAnims/fire clusters only); (3) the W219c open follow-ups (the SCREENFADECMD_
+AUTO delegation law events_util.c:219-227 + the ENDING-CHAIN MACHINES func_800E62CC steps 0-41
+— PARTIALLY shipped by #1204: the LAST4 lightning-state rows, the states 11-15 pass through
+the ported g_lnTable, sh1_dms.c:9658-9672; the E3B6C arm's natural flag-578 route remains,
+map31 §0); (4) the fleet's room-GLB embeds carry the stale LOCKER froms + the pre-split AMUSE2B schedule —
+the owner's glb_dms_embed.py re-run rides the #1202/#1206 merges (the same re-embed step every
+room-table change rides).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE
+API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE;
+ENGLISH ONLY.**
