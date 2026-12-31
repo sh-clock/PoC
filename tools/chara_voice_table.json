@@ -40,7 +40,8 @@
       "sd_dat.c:96 (the row)",
       "sd_call.c:919-922 cdlFilter.file=2, chan=5",
       "sd_call.c:939 length = audioLength(196) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/05_02152/12.wav"
     },
     {
      "sfxId": 4753,
@@ -74,7 +75,8 @@
       "sd_dat.c:741 (the row)",
       "sd_call.c:919-922 cdlFilter.file=15, chan=0",
       "sd_call.c:939 length = audioLength(228) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/657.wav"
     },
     {
      "sfxId": 4698,
@@ -108,7 +110,8 @@
       "sd_dat.c:686 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=6",
       "sd_call.c:939 length = audioLength(615) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/602.wav"
     },
     {
      "sfxId": 4796,
@@ -143,7 +146,8 @@
       "sd_dat.c:784 (the row)",
       "sd_call.c:919-922 cdlFilter.file=23, chan=7",
       "sd_call.c:939 length = audioLength(116) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/700.wav"
     },
     {
      "sfxId": 4775,
@@ -179,7 +183,8 @@
       "sd_dat.c:763 (the row)",
       "sd_call.c:919-922 cdlFilter.file=20, chan=3",
       "sd_call.c:939 length = audioLength(183) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/679.wav"
     },
     {
      "sfxId": 4807,
@@ -215,7 +220,8 @@
       "sd_dat.c:795 (the row)",
       "sd_call.c:919-922 cdlFilter.file=24, chan=2",
       "sd_call.c:939 length = audioLength(97) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/711.wav"
     },
     {
      "sfxId": 4814,
@@ -375,7 +381,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/1.wav"
     },
     {
      "sfxId": 4098,
@@ -465,7 +472,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/2.wav"
     },
     {
      "sfxId": 4099,
@@ -555,7 +563,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/3.wav"
     },
     {
      "sfxId": 4102,
@@ -645,7 +654,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/6.wav"
     },
     {
      "sfxId": 4103,
@@ -735,7 +745,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/7.wav"
     },
     {
      "sfxId": 4104,
@@ -825,7 +836,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/8.wav"
     },
     {
      "sfxId": 4105,
@@ -915,7 +927,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/9.wav"
     },
     {
      "sfxId": 4106,
@@ -1005,7 +1018,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/10.wav"
     },
     {
      "sfxId": 4107,
@@ -1095,7 +1109,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/11.wav"
     },
     {
      "sfxId": 4110,
@@ -1185,7 +1200,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/14.wav"
     },
     {
      "sfxId": 4111,
@@ -1275,7 +1291,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/15.wav"
     },
     {
      "sfxId": 4112,
@@ -1365,7 +1382,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/16.wav"
     },
     {
      "sfxId": 4113,
@@ -1455,7 +1473,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/17.wav"
     },
     {
      "sfxId": 4114,
@@ -1545,7 +1564,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/18.wav"
     },
     {
      "sfxId": 4115,
@@ -1635,7 +1655,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/19.wav"
     },
     {
      "sfxId": 4116,
@@ -1725,7 +1746,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/20.wav"
     },
     {
      "sfxId": 4117,
@@ -1815,7 +1837,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/21.wav"
     },
     {
      "sfxId": 4118,
@@ -1905,7 +1928,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/22.wav"
     },
     {
      "sfxId": 4120,
@@ -1995,7 +2019,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/24.wav"
     },
     {
      "sfxId": 4121,
@@ -2085,7 +2110,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/25.wav"
     },
     {
      "sfxId": 4122,
@@ -2175,7 +2201,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/26.wav"
     },
     {
      "sfxId": 4123,
@@ -2265,7 +2292,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/27.wav"
     },
     {
      "sfxId": 4124,
@@ -2355,7 +2383,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/28.wav"
     },
     {
      "sfxId": 4125,
@@ -2445,7 +2474,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/29.wav"
     },
     {
      "sfxId": 4127,
@@ -2535,7 +2565,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/31.wav"
     },
     {
      "sfxId": 4128,
@@ -2625,7 +2656,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/32.wav"
     },
     {
      "sfxId": 4129,
@@ -2715,7 +2747,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/33.wav"
     },
     {
      "sfxId": 4130,
@@ -2805,7 +2838,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/34.wav"
     },
     {
      "sfxId": 4133,
@@ -2895,7 +2929,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/37.wav"
     },
     {
      "sfxId": 4134,
@@ -2985,7 +3020,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/38.wav"
     },
     {
      "sfxId": 4135,
@@ -3075,7 +3111,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/39.wav"
     },
     {
      "sfxId": 4136,
@@ -3165,7 +3202,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/40.wav"
     },
     {
      "sfxId": 4137,
@@ -3255,7 +3293,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/41.wav"
     },
     {
      "sfxId": 4139,
@@ -3345,7 +3384,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/43.wav"
     },
     {
      "sfxId": 4140,
@@ -3435,7 +3475,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/44.wav"
     },
     {
      "sfxId": 4141,
@@ -3525,7 +3566,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/45.wav"
     },
     {
      "sfxId": 4142,
@@ -3615,7 +3657,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/46.wav"
     },
     {
      "sfxId": 4143,
@@ -3705,7 +3748,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/47.wav"
     },
     {
      "sfxId": 4144,
@@ -3795,7 +3839,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/48.wav"
     },
     {
      "sfxId": 4145,
@@ -3885,7 +3930,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/49.wav"
     },
     {
      "sfxId": 4146,
@@ -3975,7 +4021,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/50.wav"
     },
     {
      "sfxId": 4147,
@@ -4065,7 +4112,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/51.wav"
     },
     {
      "sfxId": 4148,
@@ -4155,7 +4203,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by CAFE (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/52.wav"
     },
     {
      "sfxId": 4183,
@@ -4245,7 +4294,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/87.wav"
     },
     {
      "sfxId": 4189,
@@ -4335,7 +4385,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/93.wav"
     },
     {
      "sfxId": 4192,
@@ -4425,7 +4476,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/96.wav"
     },
     {
      "sfxId": 4193,
@@ -4514,7 +4566,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/97.wav"
     },
     {
      "sfxId": 4194,
@@ -4604,7 +4657,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/98.wav"
     },
     {
      "sfxId": 4195,
@@ -4693,7 +4747,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/99.wav"
     },
     {
      "sfxId": 4196,
@@ -4783,7 +4838,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/100.wav"
     },
     {
      "sfxId": 4200,
@@ -4873,7 +4929,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/104.wav"
     },
     {
      "sfxId": 4201,
@@ -4963,7 +5020,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/105.wav"
     },
     {
      "sfxId": 4203,
@@ -5053,7 +5111,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/107.wav"
     },
     {
      "sfxId": 4204,
@@ -5143,7 +5202,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/108.wav"
     },
     {
      "sfxId": 4205,
@@ -5233,7 +5293,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/109.wav"
     },
     {
      "sfxId": 4207,
@@ -5323,7 +5384,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/111.wav"
     },
     {
      "sfxId": 4208,
@@ -5413,7 +5475,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/112.wav"
     },
     {
      "sfxId": 4216,
@@ -5503,7 +5566,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/120.wav"
     },
     {
      "sfxId": 4219,
@@ -5593,7 +5657,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/123.wav"
     },
     {
      "sfxId": 4222,
@@ -5683,7 +5748,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/126.wav"
     },
     {
      "sfxId": 4224,
@@ -5773,7 +5839,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/128.wav"
     },
     {
      "sfxId": 4225,
@@ -5863,7 +5930,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/129.wav"
     },
     {
      "sfxId": 4228,
@@ -5953,7 +6021,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/132.wav"
     },
     {
      "sfxId": 4235,
@@ -6043,7 +6112,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/139.wav"
     },
     {
      "sfxId": 4236,
@@ -6133,7 +6203,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/140.wav"
     },
     {
      "sfxId": 4238,
@@ -6223,7 +6294,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/142.wav"
     },
     {
      "sfxId": 4239,
@@ -6313,7 +6385,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/143.wav"
     },
     {
      "sfxId": 4241,
@@ -6403,7 +6476,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/145.wav"
     },
     {
      "sfxId": 4242,
@@ -6493,7 +6567,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/146.wav"
     },
     {
      "sfxId": 4246,
@@ -6582,7 +6657,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/150.wav"
     },
     {
      "sfxId": 4248,
@@ -6671,7 +6747,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/152.wav"
     },
     {
      "sfxId": 4249,
@@ -6761,7 +6838,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/153.wav"
     },
     {
      "sfxId": 4252,
@@ -6851,7 +6929,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/156.wav"
     },
     {
      "sfxId": 4256,
@@ -6940,7 +7019,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/160.wav"
     },
     {
      "sfxId": 4257,
@@ -7030,7 +7110,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/161.wav"
     },
     {
      "sfxId": 4258,
@@ -7120,7 +7201,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/162.wav"
     },
     {
      "sfxId": 4262,
@@ -7210,7 +7292,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/166.wav"
     },
     {
      "sfxId": 4264,
@@ -7300,7 +7383,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/168.wav"
     },
     {
      "sfxId": 4265,
@@ -7390,7 +7474,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/169.wav"
     },
     {
      "sfxId": 4266,
@@ -7480,7 +7565,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/170.wav"
     },
     {
      "sfxId": 4270,
@@ -7569,7 +7655,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/174.wav"
     },
     {
      "sfxId": 4271,
@@ -7659,7 +7746,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/175.wav"
     },
     {
      "sfxId": 4275,
@@ -7749,7 +7837,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/179.wav"
     },
     {
      "sfxId": 4276,
@@ -7839,7 +7928,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/180.wav"
     },
     {
      "sfxId": 4283,
@@ -7929,7 +8019,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/187.wav"
     },
     {
      "sfxId": 4285,
@@ -8019,7 +8110,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/189.wav"
     },
     {
      "sfxId": 4287,
@@ -8109,7 +8201,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/191.wav"
     },
     {
      "sfxId": 4289,
@@ -8199,7 +8292,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/193.wav"
     },
     {
      "sfxId": 4290,
@@ -8289,7 +8383,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/194.wav"
     },
     {
      "sfxId": 4291,
@@ -8379,7 +8474,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/195.wav"
     },
     {
      "sfxId": 4292,
@@ -8469,7 +8565,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/196.wav"
     },
     {
      "sfxId": 4293,
@@ -8559,7 +8656,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/197.wav"
     },
     {
      "sfxId": 4294,
@@ -8649,7 +8747,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/198.wav"
     },
     {
      "sfxId": 4295,
@@ -8739,7 +8838,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/199.wav"
     },
     {
      "sfxId": 4297,
@@ -8829,7 +8929,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/201.wav"
     },
     {
      "sfxId": 4299,
@@ -8919,7 +9020,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/203.wav"
     },
     {
      "sfxId": 4300,
@@ -9009,7 +9111,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/204.wav"
     },
     {
      "sfxId": 4302,
@@ -9099,7 +9202,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/206.wav"
     },
     {
      "sfxId": 4305,
@@ -9189,7 +9293,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/209.wav"
     },
     {
      "sfxId": 4306,
@@ -9279,7 +9384,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/210.wav"
     },
     {
      "sfxId": 4307,
@@ -9369,7 +9475,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/211.wav"
     },
     {
      "sfxId": 4310,
@@ -9459,7 +9566,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/214.wav"
     },
     {
      "sfxId": 4311,
@@ -9549,7 +9657,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/215.wav"
     },
     {
      "sfxId": 4312,
@@ -9639,7 +9748,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/216.wav"
     },
     {
      "sfxId": 4314,
@@ -9729,7 +9839,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/218.wav"
     },
     {
      "sfxId": 4318,
@@ -9819,7 +9930,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/222.wav"
     },
     {
      "sfxId": 4321,
@@ -9909,7 +10021,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/225.wav"
     },
     {
      "sfxId": 4322,
@@ -9999,7 +10112,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/226.wav"
     },
     {
      "sfxId": 4323,
@@ -10089,7 +10203,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/227.wav"
     },
     {
      "sfxId": 4325,
@@ -10179,7 +10294,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/229.wav"
     },
     {
      "sfxId": 4326,
@@ -10269,7 +10385,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/230.wav"
     },
     {
      "sfxId": 4327,
@@ -10359,7 +10476,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/231.wav"
     },
     {
      "sfxId": 4328,
@@ -10449,7 +10567,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/232.wav"
     },
     {
      "sfxId": 4329,
@@ -10539,7 +10658,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/233.wav"
     },
     {
      "sfxId": 4333,
@@ -10629,7 +10749,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/237.wav"
     },
     {
      "sfxId": 4335,
@@ -10718,7 +10839,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/239.wav"
     },
     {
      "sfxId": 4336,
@@ -10808,7 +10930,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/240.wav"
     },
     {
      "sfxId": 4338,
@@ -10898,7 +11021,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/242.wav"
     },
     {
      "sfxId": 4339,
@@ -10988,7 +11112,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/243.wav"
     },
     {
      "sfxId": 4340,
@@ -11078,7 +11203,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/244.wav"
     },
     {
      "sfxId": 4343,
@@ -11168,7 +11294,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/247.wav"
     },
     {
      "sfxId": 4344,
@@ -11258,7 +11385,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/248.wav"
     },
     {
      "sfxId": 4345,
@@ -11348,7 +11476,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/249.wav"
     },
     {
      "sfxId": 4346,
@@ -11438,7 +11567,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/250.wav"
     },
     {
      "sfxId": 4349,
@@ -11528,7 +11658,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/253.wav"
     },
     {
      "sfxId": 4350,
@@ -11708,7 +11839,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/376.wav"
     },
     {
      "sfxId": 4473,
@@ -11798,7 +11930,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/377.wav"
     },
     {
      "sfxId": 4474,
@@ -11888,7 +12021,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/378.wav"
     },
     {
      "sfxId": 4475,
@@ -11978,7 +12112,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/379.wav"
     },
     {
      "sfxId": 4476,
@@ -12068,7 +12203,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/380.wav"
     },
     {
      "sfxId": 4477,
@@ -12158,7 +12294,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/381.wav"
     },
     {
      "sfxId": 4478,
@@ -12248,7 +12385,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/382.wav"
     },
     {
      "sfxId": 4479,
@@ -12338,7 +12476,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/383.wav"
     },
     {
      "sfxId": 4480,
@@ -12428,7 +12567,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/384.wav"
     },
     {
      "sfxId": 4482,
@@ -12518,7 +12658,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/386.wav"
     },
     {
      "sfxId": 4483,
@@ -12608,7 +12749,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/387.wav"
     },
     {
      "sfxId": 4484,
@@ -12698,7 +12840,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/388.wav"
     },
     {
      "sfxId": 4486,
@@ -12788,7 +12931,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/390.wav"
     },
     {
      "sfxId": 4487,
@@ -12878,7 +13022,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/391.wav"
     },
     {
      "sfxId": 4488,
@@ -12968,7 +13113,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/392.wav"
     },
     {
      "sfxId": 4489,
@@ -13058,7 +13204,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/393.wav"
     },
     {
      "sfxId": 4491,
@@ -13148,7 +13295,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/395.wav"
     },
     {
      "sfxId": 4492,
@@ -13238,7 +13386,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/396.wav"
     },
     {
      "sfxId": 4493,
@@ -13328,7 +13477,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/397.wav"
     },
     {
      "sfxId": 4495,
@@ -13418,7 +13568,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/399.wav"
     },
     {
      "sfxId": 4496,
@@ -13508,7 +13659,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/400.wav"
     },
     {
      "sfxId": 4498,
@@ -13598,7 +13750,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/402.wav"
     },
     {
      "sfxId": 4499,
@@ -13688,7 +13841,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/403.wav"
     },
     {
      "sfxId": 4500,
@@ -13778,7 +13932,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/404.wav"
     },
     {
      "sfxId": 4501,
@@ -13868,7 +14023,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/405.wav"
     },
     {
      "sfxId": 4502,
@@ -13958,7 +14114,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/406.wav"
     },
     {
      "sfxId": 4503,
@@ -14048,7 +14205,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/407.wav"
     },
     {
      "sfxId": 4505,
@@ -14138,7 +14296,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/409.wav"
     },
     {
      "sfxId": 4506,
@@ -14228,7 +14387,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/410.wav"
     },
     {
      "sfxId": 4508,
@@ -14318,7 +14478,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/412.wav"
     },
     {
      "sfxId": 4509,
@@ -14408,7 +14569,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/413.wav"
     },
     {
      "sfxId": 4510,
@@ -14498,7 +14660,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/414.wav"
     },
     {
      "sfxId": 4511,
@@ -14588,7 +14751,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/415.wav"
     },
     {
      "sfxId": 4512,
@@ -14678,7 +14842,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/416.wav"
     },
     {
      "sfxId": 4513,
@@ -14768,7 +14933,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/417.wav"
     },
     {
      "sfxId": 4514,
@@ -14858,7 +15024,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/418.wav"
     },
     {
      "sfxId": 4516,
@@ -14948,7 +15115,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/420.wav"
     },
     {
      "sfxId": 4517,
@@ -15038,7 +15206,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/421.wav"
     },
     {
      "sfxId": 4518,
@@ -15128,7 +15297,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/422.wav"
     },
     {
      "sfxId": 4519,
@@ -15218,7 +15388,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/423.wav"
     },
     {
      "sfxId": 4520,
@@ -15308,7 +15479,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/424.wav"
     },
     {
      "sfxId": 4521,
@@ -15398,7 +15570,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/425.wav"
     },
     {
      "sfxId": 4522,
@@ -15488,7 +15661,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/426.wav"
     },
     {
      "sfxId": 4523,
@@ -15578,7 +15752,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/427.wav"
     },
     {
      "sfxId": 4525,
@@ -15668,7 +15843,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/429.wav"
     },
     {
      "sfxId": 4528,
@@ -15758,7 +15934,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/432.wav"
     },
     {
      "sfxId": 4530,
@@ -15848,7 +16025,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/434.wav"
     },
     {
      "sfxId": 4532,
@@ -15938,7 +16116,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/436.wav"
     },
     {
      "sfxId": 4533,
@@ -16028,7 +16207,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/437.wav"
     },
     {
      "sfxId": 4534,
@@ -16118,7 +16298,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/438.wav"
     },
     {
      "sfxId": 4535,
@@ -16208,7 +16389,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/439.wav"
     },
     {
      "sfxId": 4536,
@@ -16298,7 +16480,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/440.wav"
     },
     {
      "sfxId": 4537,
@@ -16388,7 +16571,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/441.wav"
     },
     {
      "sfxId": 4538,
@@ -16478,7 +16662,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/442.wav"
     },
     {
      "sfxId": 4539,
@@ -16568,7 +16753,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/443.wav"
     },
     {
      "sfxId": 4541,
@@ -16658,7 +16844,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/445.wav"
     },
     {
      "sfxId": 4542,
@@ -16748,7 +16935,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/446.wav"
     },
     {
      "sfxId": 4543,
@@ -16838,7 +17026,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/447.wav"
     },
     {
      "sfxId": 4545,
@@ -16928,7 +17117,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/449.wav"
     },
     {
      "sfxId": 4546,
@@ -17018,7 +17208,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/450.wav"
     },
     {
      "sfxId": 4549,
@@ -17108,7 +17299,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/453.wav"
     },
     {
      "sfxId": 4551,
@@ -17198,7 +17390,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/455.wav"
     },
     {
      "sfxId": 4552,
@@ -17288,7 +17481,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/456.wav"
     },
     {
      "sfxId": 4553,
@@ -17378,7 +17572,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/457.wav"
     },
     {
      "sfxId": 4554,
@@ -17468,7 +17663,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/458.wav"
     },
     {
      "sfxId": 4557,
@@ -17558,7 +17754,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/461.wav"
     },
     {
      "sfxId": 4558,
@@ -17648,7 +17845,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Cybil staged by SIP (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/462.wav"
     },
     {
      "sfxId": 4561,
@@ -17866,7 +18064,8 @@
       "sd_dat.c:137 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=0",
       "sd_call.c:939 length = audioLength(1773) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/10_04432/53.wav"
     },
     {
      "sfxId": 4150,
@@ -17898,7 +18097,8 @@
       "sd_dat.c:138 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=1",
       "sd_call.c:939 length = audioLength(1479) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/10_04432/54.wav"
     },
     {
      "sfxId": 4152,
@@ -17930,7 +18130,8 @@
       "sd_dat.c:140 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=3",
       "sd_call.c:939 length = audioLength(461) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/10_04432/56.wav"
     },
     {
      "sfxId": 4661,
@@ -17962,7 +18163,8 @@
       "sd_dat.c:649 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=3",
       "sd_call.c:939 length = audioLength(938) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/565.wav"
     },
     {
      "sfxId": 4658,
@@ -17994,7 +18196,8 @@
       "sd_dat.c:646 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=0",
       "sd_call.c:939 length = audioLength(10404) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/562.wav"
     },
     {
      "sfxId": 4731,
@@ -18032,7 +18235,8 @@
       "sd_dat.c:719 (the row)",
       "sd_call.c:919-922 cdlFilter.file=15, chan=5",
       "sd_call.c:939 length = audioLength(273) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/635.wav"
     },
     {
      "sfxId": 4177,
@@ -18063,7 +18267,8 @@
      ],
      "dialogMsgIdx": 17,
      "dialogText": "What are you talking about?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[17] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[17] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/81.wav"
     },
     {
      "sfxId": 4181,
@@ -18094,7 +18299,8 @@
      ],
      "dialogMsgIdx": 20,
      "dialogText": "The girl?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[20] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[20] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/85.wav"
     },
     {
      "sfxId": 4176,
@@ -18125,7 +18331,8 @@
      ],
      "dialogMsgIdx": 21,
      "dialogText": "You're talking about Cheryl?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[21] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[21] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/80.wav"
     },
     {
      "sfxId": 4169,
@@ -18167,7 +18374,8 @@
      ],
      "dialogMsgIdx": 23,
      "dialogText": "You know something!? Tell me!",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[23] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[23] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/73.wav"
     },
     {
      "sfxId": 4162,
@@ -18198,7 +18406,8 @@
      ],
      "dialogMsgIdx": 28,
      "dialogText": "What? What are you talking about?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[28] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[28] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/66.wav"
     },
     {
      "sfxId": 4170,
@@ -18235,7 +18444,8 @@
      ],
      "dialogMsgIdx": 34,
      "dialogText": "Wait! Don't go yet!",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[34] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[34] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/74.wav"
     },
     {
      "sfxId": 4100,
@@ -18277,7 +18487,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/4.wav"
     },
     {
      "sfxId": 4138,
@@ -18319,7 +18530,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/05_02152/42.wav"
     },
     {
      "sfxId": 4439,
@@ -18361,7 +18573,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/343.wav"
     },
     {
      "sfxId": 4440,
@@ -18403,7 +18616,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/344.wav"
     },
     {
      "sfxId": 4544,
@@ -18457,7 +18671,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/448.wav"
     },
     {
      "sfxId": 4555,
@@ -18511,7 +18726,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/459.wav"
     },
     {
      "sfxId": 4564,
@@ -18709,7 +18925,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/472.wav"
     },
     {
      "sfxId": 4572,
@@ -18799,7 +19016,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/476.wav"
     },
     {
      "sfxId": 4573,
@@ -18889,7 +19107,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/477.wav"
     },
     {
      "sfxId": 4574,
@@ -18979,7 +19198,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/478.wav"
     },
     {
      "sfxId": 4578,
@@ -19069,7 +19289,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/482.wav"
     },
     {
      "sfxId": 4579,
@@ -19159,7 +19380,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/483.wav"
     },
     {
      "sfxId": 4581,
@@ -19249,7 +19471,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/485.wav"
     },
     {
      "sfxId": 4582,
@@ -19339,7 +19562,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/486.wav"
     },
     {
      "sfxId": 4590,
@@ -19429,7 +19653,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/494.wav"
     },
     {
      "sfxId": 4594,
@@ -19519,7 +19744,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/498.wav"
     },
     {
      "sfxId": 4596,
@@ -19609,7 +19835,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/500.wav"
     },
     {
      "sfxId": 4602,
@@ -19699,7 +19926,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/506.wav"
     },
     {
      "sfxId": 4606,
@@ -19789,7 +20017,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/510.wav"
     },
     {
      "sfxId": 4610,
@@ -19879,7 +20108,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/514.wav"
     },
     {
      "sfxId": 4613,
@@ -19969,7 +20199,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/517.wav"
     },
     {
      "sfxId": 4620,
@@ -20059,7 +20290,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/524.wav"
     },
     {
      "sfxId": 4625,
@@ -20149,7 +20381,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/529.wav"
     },
     {
      "sfxId": 4626,
@@ -20239,7 +20472,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/530.wav"
     },
     {
      "sfxId": 4627,
@@ -20329,7 +20563,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/531.wav"
     },
     {
      "sfxId": 4632,
@@ -20419,7 +20654,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/536.wav"
     },
     {
      "sfxId": 4633,
@@ -20509,7 +20745,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/537.wav"
     },
     {
      "sfxId": 4634,
@@ -20599,7 +20836,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/538.wav"
     },
     {
      "sfxId": 4637,
@@ -20689,7 +20927,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/541.wav"
     },
     {
      "sfxId": 4638,
@@ -20779,7 +21018,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/542.wav"
     },
     {
      "sfxId": 4641,
@@ -20869,7 +21109,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/545.wav"
     },
     {
      "sfxId": 4642,
@@ -20959,7 +21200,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/546.wav"
     },
     {
      "sfxId": 4644,
@@ -21049,7 +21291,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/548.wav"
     },
     {
      "sfxId": 4647,
@@ -21139,7 +21382,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/551.wav"
     },
     {
      "sfxId": 4648,
@@ -21229,7 +21473,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/552.wav"
     },
     {
      "sfxId": 4650,
@@ -21319,7 +21564,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/554.wav"
     },
     {
      "sfxId": 4651,
@@ -21409,7 +21655,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Flauros staged by AMUSE2B (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/555.wav"
     },
     {
      "sfxId": 4653,
@@ -21733,7 +21980,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/599.wav"
     },
     {
      "sfxId": 4697,
@@ -21803,7 +22051,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/601.wav"
     },
     {
      "sfxId": 4705,
@@ -21857,7 +22106,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/609.wav"
     },
     {
      "sfxId": 4707,
@@ -21922,7 +22172,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/611.wav"
     },
     {
      "sfxId": 4709,
@@ -21987,7 +22238,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/613.wav"
     },
     {
      "sfxId": 4712,
@@ -22023,7 +22275,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/616.wav"
     },
     {
      "sfxId": 4714,
@@ -22059,7 +22312,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/618.wav"
     },
     {
      "sfxId": 4715,
@@ -22124,7 +22378,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/619.wav"
     },
     {
      "sfxId": 4717,
@@ -22189,7 +22444,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/621.wav"
     },
     {
      "sfxId": 4718,
@@ -22225,7 +22481,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/622.wav"
     },
     {
      "sfxId": 4719,
@@ -22261,7 +22518,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/623.wav"
     },
     {
      "sfxId": 4721,
@@ -22297,7 +22555,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/625.wav"
     },
     {
      "sfxId": 4725,
@@ -22362,7 +22621,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/629.wav"
     },
     {
      "sfxId": 4726,
@@ -22427,7 +22687,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/630.wav"
     },
     {
      "sfxId": 4727,
@@ -22492,7 +22753,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/631.wav"
     },
     {
      "sfxId": 4728,
@@ -22528,7 +22790,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/632.wav"
     },
     {
      "sfxId": 4729,
@@ -22598,7 +22861,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/633.wav"
     },
     {
      "sfxId": 4730,
@@ -22663,7 +22927,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/634.wav"
     },
     {
      "sfxId": 4733,
@@ -22699,7 +22964,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/637.wav"
     },
     {
      "sfxId": 4735,
@@ -22764,7 +23030,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/639.wav"
     },
     {
      "sfxId": 4736,
@@ -22829,7 +23096,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/640.wav"
     },
     {
      "sfxId": 4737,
@@ -22894,7 +23162,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/641.wav"
     },
     {
      "sfxId": 4738,
@@ -22959,7 +23228,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/642.wav"
     },
     {
      "sfxId": 4739,
@@ -22995,7 +23265,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/643.wav"
     },
     {
      "sfxId": 4740,
@@ -23049,7 +23320,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/644.wav"
     },
     {
      "sfxId": 4741,
@@ -23119,7 +23391,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/645.wav"
     },
     {
      "sfxId": 4744,
@@ -23184,7 +23457,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/648.wav"
     },
     {
      "sfxId": 4747,
@@ -23254,7 +23528,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/651.wav"
     },
     {
      "sfxId": 4748,
@@ -23319,7 +23594,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/652.wav"
     },
     {
      "sfxId": 4749,
@@ -23389,7 +23665,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/653.wav"
     },
     {
      "sfxId": 4751,
@@ -23425,7 +23702,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/655.wav"
     },
     {
      "sfxId": 4752,
@@ -23495,7 +23773,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/656.wav"
     },
     {
      "sfxId": 4754,
@@ -23560,7 +23839,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/658.wav"
     },
     {
      "sfxId": 4755,
@@ -23649,7 +23929,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/659.wav"
     },
     {
      "sfxId": 4756,
@@ -23703,7 +23984,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/660.wav"
     },
     {
      "sfxId": 4757,
@@ -23768,7 +24050,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/661.wav"
     },
     {
      "sfxId": 4758,
@@ -23822,7 +24105,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/662.wav"
     },
     {
      "sfxId": 4759,
@@ -23892,7 +24176,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/663.wav"
     },
     {
      "sfxId": 4760,
@@ -23957,7 +24242,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/664.wav"
     },
     {
      "sfxId": 4761,
@@ -24022,7 +24308,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/665.wav"
     },
     {
      "sfxId": 4763,
@@ -24087,7 +24374,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/667.wav"
     },
     {
      "sfxId": 4765,
@@ -24123,7 +24411,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/669.wav"
     },
     {
      "sfxId": 4766,
@@ -24188,7 +24477,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/670.wav"
     },
     {
      "sfxId": 4767,
@@ -24224,7 +24514,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/671.wav"
     },
     {
      "sfxId": 4769,
@@ -24260,7 +24551,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/673.wav"
     },
     {
      "sfxId": 4770,
@@ -24330,7 +24622,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/674.wav"
     },
     {
      "sfxId": 4771,
@@ -24400,7 +24693,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/675.wav"
     },
     {
      "sfxId": 4772,
@@ -24470,7 +24764,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/676.wav"
     },
     {
      "sfxId": 4773,
@@ -24535,7 +24830,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/677.wav"
     },
     {
      "sfxId": 4774,
@@ -24571,7 +24867,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/678.wav"
     },
     {
      "sfxId": 4778,
@@ -24607,7 +24904,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/682.wav"
     },
     {
      "sfxId": 4779,
@@ -24696,7 +24994,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/683.wav"
     },
     {
      "sfxId": 4781,
@@ -24766,7 +25065,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/685.wav"
     },
     {
      "sfxId": 4782,
@@ -24836,7 +25136,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/686.wav"
     },
     {
      "sfxId": 4783,
@@ -24901,7 +25202,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/687.wav"
     },
     {
      "sfxId": 4785,
@@ -24971,7 +25273,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/689.wav"
     },
     {
      "sfxId": 4786,
@@ -25041,7 +25344,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/690.wav"
     },
     {
      "sfxId": 4787,
@@ -25106,7 +25410,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/691.wav"
     },
     {
      "sfxId": 4789,
@@ -25195,7 +25500,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/693.wav"
     },
     {
      "sfxId": 4790,
@@ -25284,7 +25590,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/694.wav"
     },
     {
      "sfxId": 4791,
@@ -25338,7 +25645,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/695.wav"
     },
     {
      "sfxId": 4792,
@@ -25408,7 +25716,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/696.wav"
     },
     {
      "sfxId": 4793,
@@ -25478,7 +25787,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/697.wav"
     },
     {
      "sfxId": 4794,
@@ -25514,7 +25824,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostDoctor staged by HIDDEN1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/698.wav"
     },
     {
      "sfxId": 4797,
@@ -25603,7 +25914,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/701.wav"
     },
     {
      "sfxId": 4798,
@@ -25692,7 +26004,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/702.wav"
     },
     {
      "sfxId": 4799,
@@ -25762,7 +26075,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/703.wav"
     },
     {
      "sfxId": 4800,
@@ -25832,7 +26146,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/704.wav"
     },
     {
      "sfxId": 4801,
@@ -25902,7 +26217,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/705.wav"
     },
     {
      "sfxId": 4802,
@@ -25972,7 +26288,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/706.wav"
     },
     {
      "sfxId": 4803,
@@ -26061,7 +26378,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/707.wav"
     },
     {
      "sfxId": 4804,
@@ -26126,7 +26444,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/708.wav"
     },
     {
      "sfxId": 4805,
@@ -26191,7 +26510,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/709.wav"
     },
     {
      "sfxId": 4808,
@@ -26615,7 +26935,8 @@
       "sd_dat.c:652 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=6",
       "sd_call.c:939 length = audioLength(369) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/568.wav"
     },
     {
      "sfxId": 4690,
@@ -26660,7 +26981,8 @@
       "sd_dat.c:678 (the row)",
       "sd_call.c:919-922 cdlFilter.file=7, chan=5",
       "sd_call.c:939 length = audioLength(55) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/594.wav"
     },
     {
      "sfxId": 4677,
@@ -26705,7 +27027,8 @@
       "sd_dat.c:665 (the row)",
       "sd_call.c:919-922 cdlFilter.file=2, chan=3",
       "sd_call.c:939 length = audioLength(145) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/581.wav"
     },
     {
      "sfxId": 4686,
@@ -26750,7 +27073,8 @@
       "sd_dat.c:674 (the row)",
       "sd_call.c:919-922 cdlFilter.file=6, chan=7",
       "sd_call.c:939 length = audioLength(77) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/590.wav"
     },
     {
      "sfxId": 4670,
@@ -26795,7 +27119,8 @@
       "sd_dat.c:658 (the row)",
       "sd_call.c:919-922 cdlFilter.file=3, chan=7",
       "sd_call.c:939 length = audioLength(209) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/574.wav"
     },
     {
      "sfxId": 4669,
@@ -26840,7 +27165,8 @@
       "sd_dat.c:657 (the row)",
       "sd_call.c:919-922 cdlFilter.file=2, chan=4",
       "sd_call.c:939 length = audioLength(212) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/573.wav"
     },
     {
      "sfxId": 4685,
@@ -26885,7 +27211,8 @@
       "sd_dat.c:673 (the row)",
       "sd_call.c:919-922 cdlFilter.file=6, chan=6",
       "sd_call.c:939 length = audioLength(93) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/589.wav"
     },
     {
      "sfxId": 4679,
@@ -26930,7 +27257,8 @@
       "sd_dat.c:667 (the row)",
       "sd_call.c:919-922 cdlFilter.file=5, chan=5",
       "sd_call.c:939 length = audioLength(141) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/583.wav"
     },
     {
      "sfxId": 4689,
@@ -26975,7 +27303,8 @@
       "sd_dat.c:677 (the row)",
       "sd_call.c:919-922 cdlFilter.file=7, chan=7",
       "sd_call.c:939 length = audioLength(55) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/593.wav"
     },
     {
      "sfxId": 4672,
@@ -27020,7 +27349,8 @@
       "sd_dat.c:660 (the row)",
       "sd_call.c:919-922 cdlFilter.file=3, chan=6",
       "sd_call.c:939 length = audioLength(202) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/576.wav"
     },
     {
      "sfxId": 4673,
@@ -27065,7 +27395,8 @@
       "sd_dat.c:661 (the row)",
       "sd_call.c:919-922 cdlFilter.file=3, chan=4",
       "sd_call.c:939 length = audioLength(180) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/577.wav"
     },
     {
      "sfxId": 4682,
@@ -27110,7 +27441,8 @@
       "sd_dat.c:670 (the row)",
       "sd_call.c:919-922 cdlFilter.file=3, chan=3",
       "sd_call.c:939 length = audioLength(129) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/586.wav"
     },
     {
      "sfxId": 4671,
@@ -27155,7 +27487,8 @@
       "sd_dat.c:659 (the row)",
       "sd_call.c:919-922 cdlFilter.file=3, chan=5",
       "sd_call.c:939 length = audioLength(205) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/575.wav"
     },
     {
      "sfxId": 4665,
@@ -27198,7 +27531,8 @@
       "sd_dat.c:653 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=7",
       "sd_call.c:939 length = audioLength(359) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/569.wav"
     },
     {
      "sfxId": 4683,
@@ -27241,7 +27575,8 @@
       "sd_dat.c:671 (the row)",
       "sd_call.c:919-922 cdlFilter.file=5, chan=4",
       "sd_call.c:939 length = audioLength(116) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/587.wav"
     },
     {
      "sfxId": 4660,
@@ -27277,7 +27612,8 @@
       "sd_dat.c:648 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=2",
       "sd_call.c:939 length = audioLength(2100) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/564.wav"
     },
     {
      "sfxId": 4187,
@@ -27367,7 +27703,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/91.wav"
     },
     {
      "sfxId": 4190,
@@ -27457,7 +27794,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/94.wav"
     },
     {
      "sfxId": 4197,
@@ -27547,7 +27885,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/101.wav"
     },
     {
      "sfxId": 4198,
@@ -27637,7 +27976,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/102.wav"
     },
     {
      "sfxId": 4202,
@@ -27727,7 +28067,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/106.wav"
     },
     {
      "sfxId": 4206,
@@ -27817,7 +28158,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/110.wav"
     },
     {
      "sfxId": 4209,
@@ -27907,7 +28249,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/113.wav"
     },
     {
      "sfxId": 4213,
@@ -27997,7 +28340,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/117.wav"
     },
     {
      "sfxId": 4217,
@@ -28087,7 +28431,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/121.wav"
     },
     {
      "sfxId": 4220,
@@ -28177,7 +28522,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/124.wav"
     },
     {
      "sfxId": 4221,
@@ -28267,7 +28613,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/125.wav"
     },
     {
      "sfxId": 4230,
@@ -28357,7 +28704,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/134.wav"
     },
     {
      "sfxId": 4240,
@@ -28447,7 +28795,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/144.wav"
     },
     {
      "sfxId": 4244,
@@ -28537,7 +28886,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/148.wav"
     },
     {
      "sfxId": 4245,
@@ -28627,7 +28977,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/149.wav"
     },
     {
      "sfxId": 4247,
@@ -28717,7 +29068,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/151.wav"
     },
     {
      "sfxId": 4250,
@@ -28807,7 +29159,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/154.wav"
     },
     {
      "sfxId": 4253,
@@ -28897,7 +29250,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/157.wav"
     },
     {
      "sfxId": 4255,
@@ -28987,7 +29341,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/159.wav"
     },
     {
      "sfxId": 4268,
@@ -29077,7 +29432,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/172.wav"
     },
     {
      "sfxId": 4269,
@@ -29167,7 +29523,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/173.wav"
     },
     {
      "sfxId": 4272,
@@ -29257,7 +29614,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/176.wav"
     },
     {
      "sfxId": 4280,
@@ -29347,7 +29705,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/184.wav"
     },
     {
      "sfxId": 4284,
@@ -29437,7 +29796,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/188.wav"
     },
     {
      "sfxId": 4303,
@@ -29527,7 +29887,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/207.wav"
     },
     {
      "sfxId": 4304,
@@ -29617,7 +29978,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/208.wav"
     },
     {
      "sfxId": 4308,
@@ -29707,7 +30069,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/212.wav"
     },
     {
      "sfxId": 4316,
@@ -29797,7 +30160,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/220.wav"
     },
     {
      "sfxId": 4317,
@@ -29887,7 +30251,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/221.wav"
     },
     {
      "sfxId": 4331,
@@ -29977,7 +30342,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/235.wav"
     },
     {
      "sfxId": 4342,
@@ -30067,7 +30433,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/246.wav"
     },
     {
      "sfxId": 4347,
@@ -30157,7 +30524,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/251.wav"
     },
     {
      "sfxId": 4353,
@@ -30222,7 +30590,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/257.wav"
     },
     {
      "sfxId": 4354,
@@ -30287,7 +30656,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/258.wav"
     },
     {
      "sfxId": 4355,
@@ -30352,7 +30722,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/259.wav"
     },
     {
      "sfxId": 4356,
@@ -30417,7 +30788,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/260.wav"
     },
     {
      "sfxId": 4357,
@@ -30482,7 +30854,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/261.wav"
     },
     {
      "sfxId": 4358,
@@ -30547,7 +30920,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/262.wav"
     },
     {
      "sfxId": 4359,
@@ -30612,7 +30986,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/263.wav"
     },
     {
      "sfxId": 4360,
@@ -30677,7 +31052,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/264.wav"
     },
     {
      "sfxId": 4362,
@@ -30742,7 +31118,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/266.wav"
     },
     {
      "sfxId": 4363,
@@ -30807,7 +31184,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/267.wav"
     },
     {
      "sfxId": 4364,
@@ -30872,7 +31250,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/268.wav"
     },
     {
      "sfxId": 4365,
@@ -30937,7 +31316,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/269.wav"
     },
     {
      "sfxId": 4369,
@@ -31002,7 +31382,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/273.wav"
     },
     {
      "sfxId": 4370,
@@ -31067,7 +31448,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/274.wav"
     },
     {
      "sfxId": 4372,
@@ -31132,7 +31514,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/276.wav"
     },
     {
      "sfxId": 4374,
@@ -31197,7 +31580,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/278.wav"
     },
     {
      "sfxId": 4375,
@@ -31272,7 +31656,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/279.wav"
     },
     {
      "sfxId": 4378,
@@ -31347,7 +31732,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/282.wav"
     },
     {
      "sfxId": 4380,
@@ -31412,7 +31798,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/284.wav"
     },
     {
      "sfxId": 4381,
@@ -31487,7 +31874,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/285.wav"
     },
     {
      "sfxId": 4383,
@@ -31562,7 +31950,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/287.wav"
     },
     {
      "sfxId": 4388,
@@ -31637,7 +32026,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/292.wav"
     },
     {
      "sfxId": 4389,
@@ -31702,7 +32092,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/293.wav"
     },
     {
      "sfxId": 4390,
@@ -31767,7 +32158,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/294.wav"
     },
     {
      "sfxId": 4392,
@@ -31832,7 +32224,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/296.wav"
     },
     {
      "sfxId": 4393,
@@ -31907,7 +32300,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/297.wav"
     },
     {
      "sfxId": 4397,
@@ -31972,7 +32366,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/301.wav"
     },
     {
      "sfxId": 4398,
@@ -32047,7 +32442,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/302.wav"
     },
     {
      "sfxId": 4401,
@@ -32122,7 +32518,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/305.wav"
     },
     {
      "sfxId": 4402,
@@ -32197,7 +32594,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/306.wav"
     },
     {
      "sfxId": 4403,
@@ -32262,7 +32660,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/307.wav"
     },
     {
      "sfxId": 4404,
@@ -32327,7 +32726,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/308.wav"
     },
     {
      "sfxId": 4405,
@@ -32392,7 +32792,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/309.wav"
     },
     {
      "sfxId": 4406,
@@ -32467,7 +32868,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/310.wav"
     },
     {
      "sfxId": 4407,
@@ -32532,7 +32934,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/311.wav"
     },
     {
      "sfxId": 4409,
@@ -32607,7 +33010,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/313.wav"
     },
     {
      "sfxId": 4411,
@@ -32672,7 +33076,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/315.wav"
     },
     {
      "sfxId": 4413,
@@ -32747,7 +33152,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/317.wav"
     },
     {
      "sfxId": 4414,
@@ -32812,7 +33218,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/318.wav"
     },
     {
      "sfxId": 4416,
@@ -32887,7 +33294,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/320.wav"
     },
     {
      "sfxId": 4417,
@@ -32962,7 +33370,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/321.wav"
     },
     {
      "sfxId": 4418,
@@ -33037,7 +33446,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/322.wav"
     },
     {
      "sfxId": 4419,
@@ -33112,7 +33522,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/323.wav"
     },
     {
      "sfxId": 4420,
@@ -33177,7 +33588,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/324.wav"
     },
     {
      "sfxId": 4421,
@@ -33252,7 +33664,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/325.wav"
     },
     {
      "sfxId": 4426,
@@ -33317,7 +33730,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/330.wav"
     },
     {
      "sfxId": 4427,
@@ -33392,7 +33806,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/331.wav"
     },
     {
      "sfxId": 4428,
@@ -33467,7 +33882,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/332.wav"
     },
     {
      "sfxId": 4432,
@@ -33542,7 +33958,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/336.wav"
     },
     {
      "sfxId": 4433,
@@ -33617,7 +34034,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/337.wav"
     },
     {
      "sfxId": 4434,
@@ -33682,7 +34100,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/338.wav"
     },
     {
      "sfxId": 4438,
@@ -33747,7 +34166,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/342.wav"
     },
     {
      "sfxId": 4441,
@@ -33812,7 +34232,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/345.wav"
     },
     {
      "sfxId": 4442,
@@ -33877,7 +34298,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/346.wav"
     },
     {
      "sfxId": 4447,
@@ -33952,7 +34374,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/351.wav"
     },
     {
      "sfxId": 4449,
@@ -34027,7 +34450,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/353.wav"
     },
     {
      "sfxId": 4450,
@@ -34102,7 +34526,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/354.wav"
     },
     {
      "sfxId": 4451,
@@ -34177,7 +34602,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/355.wav"
     },
     {
      "sfxId": 4452,
@@ -34252,7 +34678,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/356.wav"
     },
     {
      "sfxId": 4453,
@@ -34327,7 +34754,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/357.wav"
     },
     {
      "sfxId": 4459,
@@ -34402,7 +34830,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/363.wav"
     },
     {
      "sfxId": 4461,
@@ -34477,7 +34906,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/365.wav"
     },
     {
      "sfxId": 4463,
@@ -34552,7 +34982,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/367.wav"
     },
     {
      "sfxId": 4466,
@@ -34627,7 +35058,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/370.wav"
     },
     {
      "sfxId": 4471,
@@ -34790,7 +35222,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/475.wav"
     },
     {
      "sfxId": 4583,
@@ -34865,7 +35298,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/487.wav"
     },
     {
      "sfxId": 4584,
@@ -34940,7 +35374,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/488.wav"
     },
     {
      "sfxId": 4592,
@@ -35015,7 +35450,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/496.wav"
     },
     {
      "sfxId": 4593,
@@ -35090,7 +35526,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/497.wav"
     },
     {
      "sfxId": 4595,
@@ -35165,7 +35602,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/499.wav"
     },
     {
      "sfxId": 4597,
@@ -35240,7 +35678,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/501.wav"
     },
     {
      "sfxId": 4599,
@@ -35315,7 +35754,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/503.wav"
     },
     {
      "sfxId": 4600,
@@ -35390,7 +35830,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/504.wav"
     },
     {
      "sfxId": 4601,
@@ -35465,7 +35906,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/505.wav"
     },
     {
      "sfxId": 4603,
@@ -35540,7 +35982,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/507.wav"
     },
     {
      "sfxId": 4604,
@@ -35615,7 +36058,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/508.wav"
     },
     {
      "sfxId": 4605,
@@ -35690,7 +36134,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/509.wav"
     },
     {
      "sfxId": 4609,
@@ -35765,7 +36210,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/513.wav"
     },
     {
      "sfxId": 4612,
@@ -35840,7 +36286,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/516.wav"
     },
     {
      "sfxId": 4624,
@@ -35915,7 +36362,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/528.wav"
     },
     {
      "sfxId": 4628,
@@ -35990,7 +36438,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/532.wav"
     },
     {
      "sfxId": 4636,
@@ -36065,7 +36514,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/540.wav"
     },
     {
      "sfxId": 4643,
@@ -36140,7 +36590,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/547.wav"
     },
     {
      "sfxId": 4645,
@@ -36215,7 +36666,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/549.wav"
     },
     {
      "sfxId": 4646,
@@ -36290,7 +36742,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/550.wav"
     },
     {
      "sfxId": 4654,
@@ -36488,7 +36941,8 @@
       "sd_dat.c:650 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=4",
       "sd_call.c:939 length = audioLength(554) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/566.wav"
     },
     {
      "sfxId": 4664,
@@ -36529,7 +36983,8 @@
       "sd_call.c:919-922 cdlFilter.file=1, chan=6",
       "sd_call.c:939 length = audioLength(369) + 32 ticks"
      ],
-     "pairedAlsoOn": "the transformation cutscene (map7_s01_2.c func_800D725C case 19) swaps the speaking Lisa to Chara_BloodyLisa right after this line; carried on both stems"
+     "pairedAlsoOn": "the transformation cutscene (map7_s01_2.c func_800D725C case 19) swaps the speaking Lisa to Chara_BloodyLisa right after this line; carried on both stems",
+     "wavFile": "input/xa/wav/35_26008/568.wav"
     }
    ]
   },
@@ -36567,7 +37022,8 @@
       "sd_dat.c:653 (the row)",
       "sd_call.c:919-922 cdlFilter.file=1, chan=7",
       "sd_call.c:939 length = audioLength(359) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/35_26008/569.wav"
     },
     {
      "sfxId": 4699,
@@ -36599,7 +37055,8 @@
       "sd_dat.c:687 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=7",
       "sd_call.c:939 length = audioLength(599) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/603.wav"
     },
     {
      "sfxId": 4701,
@@ -36664,7 +37121,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/605.wav"
     },
     {
      "sfxId": 4703,
@@ -36729,7 +37187,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/607.wav"
     },
     {
      "sfxId": 4704,
@@ -36794,7 +37253,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/608.wav"
     },
     {
      "sfxId": 4713,
@@ -36859,7 +37319,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/617.wav"
     },
     {
      "sfxId": 4720,
@@ -36924,7 +37385,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/624.wav"
     },
     {
      "sfxId": 4732,
@@ -36989,7 +37451,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/636.wav"
     },
     {
      "sfxId": 4742,
@@ -37054,7 +37517,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/646.wav"
     },
     {
      "sfxId": 4745,
@@ -37119,7 +37583,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/649.wav"
     },
     {
      "sfxId": 4768,
@@ -37184,7 +37649,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/672.wav"
     },
     {
      "sfxId": 4776,
@@ -37249,7 +37715,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/680.wav"
     },
     {
      "sfxId": 4777,
@@ -37314,7 +37781,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/681.wav"
     },
     {
      "sfxId": 4788,
@@ -37379,7 +37847,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/692.wav"
     },
     {
      "sfxId": 4806,
@@ -37444,7 +37913,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_GhostChildAlessa staged by HALLWAY (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/40_10384/710.wav"
     },
     {
      "sfxId": 4809,
@@ -37549,7 +38019,8 @@
       "sd_dat.c:684 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=4",
       "sd_call.c:939 length = audioLength(769) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/600.wav"
     },
     {
      "sfxId": 4702,
@@ -37583,7 +38054,8 @@
       "sd_dat.c:690 (the row)",
       "sd_call.c:919-922 cdlFilter.file=11, chan=6",
       "sd_call.c:939 length = audioLength(477) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/606.wav"
     }
    ]
   },
@@ -37623,7 +38095,8 @@
       "sd_dat.c:680 (the row)",
       "sd_call.c:919-922 cdlFilter.file=10, chan=0",
       "sd_call.c:939 length = audioLength(1770) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/596.wav"
     },
     {
      "sfxId": 4708,
@@ -37657,7 +38130,8 @@
       "sd_dat.c:696 (the row)",
       "sd_call.c:919-922 cdlFilter.file=12, chan=6",
       "sd_call.c:939 length = audioLength(401) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/612.wav"
     }
    ]
   },
@@ -37698,7 +38172,8 @@
       "sd_dat.c:712 (the row)",
       "sd_call.c:919-922 cdlFilter.file=14, chan=6",
       "sd_call.c:939 length = audioLength(305) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/628.wav"
     },
     {
      "sfxId": 4750,
@@ -37733,7 +38208,8 @@
       "sd_dat.c:738 (the row)",
       "sd_call.c:919-922 cdlFilter.file=17, chan=4",
       "sd_call.c:939 length = audioLength(234) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/654.wav"
     },
     {
      "sfxId": 4723,
@@ -37768,7 +38244,8 @@
       "sd_dat.c:711 (the row)",
       "sd_call.c:919-922 cdlFilter.file=14, chan=5",
       "sd_call.c:939 length = audioLength(305) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/627.wav"
     },
     {
      "sfxId": 4706,
@@ -37803,7 +38280,8 @@
       "sd_dat.c:694 (the row)",
       "sd_call.c:919-922 cdlFilter.file=11, chan=1",
       "sd_call.c:939 length = audioLength(426) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/610.wav"
     },
     {
      "sfxId": 4764,
@@ -37838,7 +38316,8 @@
       "sd_dat.c:752 (the row)",
       "sd_call.c:919-922 cdlFilter.file=19, chan=7",
       "sd_call.c:939 length = audioLength(205) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/668.wav"
     },
     {
      "sfxId": 4700,
@@ -37873,7 +38352,8 @@
       "sd_dat.c:688 (the row)",
       "sd_call.c:919-922 cdlFilter.file=11, chan=7",
       "sd_call.c:939 length = audioLength(513) + 32 ticks"
-     ]
+     ],
+     "wavFile": "input/xa/wav/40_10384/604.wav"
     },
     {
      "sfxId": 4174,
@@ -37910,7 +38390,8 @@
      ],
      "dialogMsgIdx": 15,
      "dialogText": "Were you ringing that bell?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[15] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[15] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/78.wav"
     },
     {
      "sfxId": 4153,
@@ -37941,7 +38422,8 @@
      ],
      "dialogMsgIdx": 16,
      "dialogText": "I've been expecting you. It was foretold by Gyromancy.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[16] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[16] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/57.wav"
     },
     {
      "sfxId": 4172,
@@ -37978,7 +38460,8 @@
      ],
      "dialogMsgIdx": 18,
      "dialogText": "I knew you'd come.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[18] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[18] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/76.wav"
     },
     {
      "sfxId": 4167,
@@ -38009,7 +38492,8 @@
      ],
      "dialogMsgIdx": 19,
      "dialogText": "You want the girl, right?",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[19] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[19] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/71.wav"
     },
     {
      "sfxId": 4166,
@@ -38040,7 +38524,8 @@
      ],
      "dialogMsgIdx": 22,
      "dialogText": "I see everything.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[22] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[22] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/70.wav"
     },
     {
      "sfxId": 4178,
@@ -38077,7 +38562,8 @@
      ],
      "dialogMsgIdx": 24,
      "dialogText": "Stay back!",
-     "attributionBasis": "W115-audit re-verification: DAHLIA (not Harry) \u2014 the JAP0/NTSCJ own text is \u8fd1\u3065\u304b\u306a\u3044\u3067\uff01 (the soft ~-\u306a\u3044\u3067 request \u2014 the warned-off party speaks, every certain-Harry line is masculine plain form); the staging runs PLAYER_CHARA anim 113 (Harry stepping TOWARD the stationary dahliaChara) across the 23/24 window, map2_s01_2.c:259-279, so the approached speaker is Dahlia; the decoded audio's MFCC-timbre/F0 profile sides with the Dahlia cluster"
+     "attributionBasis": "W115-audit re-verification: DAHLIA (not Harry) \u2014 the JAP0/NTSCJ own text is \u8fd1\u3065\u304b\u306a\u3044\u3067\uff01 (the soft ~-\u306a\u3044\u3067 request \u2014 the warned-off party speaks, every certain-Harry line is masculine plain form); the staging runs PLAYER_CHARA anim 113 (Harry stepping TOWARD the stationary dahliaChara) across the 23/24 window, map2_s01_2.c:259-279, so the approached speaker is Dahlia; the decoded audio's MFCC-timbre/F0 profile sides with the Dahlia cluster",
+     "wavFile": "input/xa/wav/10_04432/82.wav"
     },
     {
      "sfxId": 4158,
@@ -38114,7 +38600,8 @@
      ],
      "dialogMsgIdx": 25,
      "dialogText": "Nothing is to be gained from floundering about at random.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[25] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[25] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/62.wav"
     },
     {
      "sfxId": 4171,
@@ -38145,7 +38632,8 @@
      ],
      "dialogMsgIdx": 26,
      "dialogText": "You must follow the path.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[26] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[26] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/75.wav"
     },
     {
      "sfxId": 4156,
@@ -38176,7 +38664,8 @@
      ],
      "dialogMsgIdx": 27,
      "dialogText": "The path of the hermit, concealed by Flauros...",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[27] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[27] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/60.wav"
     },
     {
      "sfxId": 4160,
@@ -38228,7 +38717,8 @@
      ],
      "dialogMsgIdx": 29,
      "dialogText": "Here, the Flauros, a cage of peace.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[29] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[29] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/64.wav"
     },
     {
      "sfxId": 4163,
@@ -38259,7 +38749,8 @@
      ],
      "dialogMsgIdx": 30,
      "dialogText": "It can break through the walls of darkness,",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[30] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[30] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/67.wav"
     },
     {
      "sfxId": 4159,
@@ -38290,7 +38781,8 @@
      ],
      "dialogMsgIdx": 31,
      "dialogText": "and counteract the wrath of the underworld.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[31] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[31] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/63.wav"
     },
     {
      "sfxId": 4164,
@@ -38321,7 +38813,8 @@
      ],
      "dialogMsgIdx": 32,
      "dialogText": "These will help you.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[32] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[32] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/68.wav"
     },
     {
      "sfxId": 4154,
@@ -38358,7 +38851,8 @@
      ],
      "dialogMsgIdx": 33,
      "dialogText": "Make haste to the hospital before it's too late.",
-     "attributionBasis": "the decomp's own MAP_MESSAGES[33] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)"
+     "attributionBasis": "the decomp's own MAP_MESSAGES[33] text (map2_s01_2.c:104-149) \u2014 the speaker is the dialog's own content (the hospital/Dahlia conversation)",
+     "wavFile": "input/xa/wav/10_04432/58.wav"
     },
     {
      "sfxId": 4182,
@@ -38438,7 +38932,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/86.wav"
     },
     {
      "sfxId": 4184,
@@ -38518,7 +39013,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/88.wav"
     },
     {
      "sfxId": 4185,
@@ -38598,7 +39094,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/89.wav"
     },
     {
      "sfxId": 4186,
@@ -38678,7 +39175,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/90.wav"
     },
     {
      "sfxId": 4212,
@@ -38758,7 +39256,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/116.wav"
     },
     {
      "sfxId": 4215,
@@ -38838,7 +39337,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/119.wav"
     },
     {
      "sfxId": 4218,
@@ -38918,7 +39418,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/122.wav"
     },
     {
      "sfxId": 4223,
@@ -38998,7 +39499,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/127.wav"
     },
     {
      "sfxId": 4226,
@@ -39078,7 +39580,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/130.wav"
     },
     {
      "sfxId": 4227,
@@ -39158,7 +39661,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/131.wav"
     },
     {
      "sfxId": 4229,
@@ -39238,7 +39742,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/133.wav"
     },
     {
      "sfxId": 4243,
@@ -39318,7 +39823,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/147.wav"
     },
     {
      "sfxId": 4267,
@@ -39398,7 +39904,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/171.wav"
     },
     {
      "sfxId": 4279,
@@ -39478,7 +39985,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/183.wav"
     },
     {
      "sfxId": 4315,
@@ -39558,7 +40066,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/219.wav"
     },
     {
      "sfxId": 4319,
@@ -39638,7 +40147,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/223.wav"
     },
     {
      "sfxId": 4330,
@@ -39718,7 +40228,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/234.wav"
     },
     {
      "sfxId": 4337,
@@ -39798,7 +40309,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/241.wav"
     },
     {
      "sfxId": 4341,
@@ -39878,7 +40390,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/245.wav"
     }
    ]
   },
@@ -39964,7 +40477,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/471.wav"
     },
     {
      "sfxId": 4575,
@@ -40044,7 +40558,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/479.wav"
     },
     {
      "sfxId": 4576,
@@ -40124,7 +40639,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/480.wav"
     },
     {
      "sfxId": 4580,
@@ -40204,7 +40720,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/484.wav"
     },
     {
      "sfxId": 4585,
@@ -40284,7 +40801,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/489.wav"
     },
     {
      "sfxId": 4586,
@@ -40364,7 +40882,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/490.wav"
     },
     {
      "sfxId": 4589,
@@ -40444,7 +40963,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/493.wav"
     },
     {
      "sfxId": 4591,
@@ -40524,7 +41044,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/495.wav"
     },
     {
      "sfxId": 4607,
@@ -40604,7 +41125,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/511.wav"
     },
     {
      "sfxId": 4611,
@@ -40684,7 +41206,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/515.wav"
     },
     {
      "sfxId": 4614,
@@ -40764,7 +41287,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/518.wav"
     },
     {
      "sfxId": 4616,
@@ -40844,7 +41368,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/520.wav"
     },
     {
      "sfxId": 4617,
@@ -40924,7 +41449,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/521.wav"
     },
     {
      "sfxId": 4618,
@@ -41004,7 +41530,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/522.wav"
     },
     {
      "sfxId": 4621,
@@ -41084,7 +41611,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/525.wav"
     },
     {
      "sfxId": 4622,
@@ -41164,7 +41692,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/526.wav"
     },
     {
      "sfxId": 4629,
@@ -41244,7 +41773,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/533.wav"
     },
     {
      "sfxId": 4630,
@@ -41324,7 +41854,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/534.wav"
     },
     {
      "sfxId": 4631,
@@ -41404,7 +41935,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/535.wav"
     },
     {
      "sfxId": 4635,
@@ -41484,7 +42016,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/539.wav"
     },
     {
      "sfxId": 4639,
@@ -41564,7 +42097,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/30_04056/543.wav"
     },
     {
      "sfxId": 4652,
@@ -41746,7 +42280,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/92.wav"
     },
     {
      "sfxId": 4191,
@@ -41836,7 +42371,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/95.wav"
     },
     {
      "sfxId": 4199,
@@ -41926,7 +42462,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/103.wav"
     },
     {
      "sfxId": 4210,
@@ -42016,7 +42553,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/114.wav"
     },
     {
      "sfxId": 4211,
@@ -42106,7 +42644,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/115.wav"
     },
     {
      "sfxId": 4214,
@@ -42196,7 +42735,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/118.wav"
     },
     {
      "sfxId": 4231,
@@ -42286,7 +42826,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/135.wav"
     },
     {
      "sfxId": 4232,
@@ -42376,7 +42917,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/136.wav"
     },
     {
      "sfxId": 4233,
@@ -42466,7 +43008,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/137.wav"
     },
     {
      "sfxId": 4234,
@@ -42556,7 +43099,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/138.wav"
     },
     {
      "sfxId": 4237,
@@ -42646,7 +43190,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/141.wav"
     },
     {
      "sfxId": 4251,
@@ -42736,7 +43281,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/155.wav"
     },
     {
      "sfxId": 4254,
@@ -42826,7 +43372,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/158.wav"
     },
     {
      "sfxId": 4259,
@@ -42916,7 +43463,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/163.wav"
     },
     {
      "sfxId": 4260,
@@ -43006,7 +43554,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/164.wav"
     },
     {
      "sfxId": 4261,
@@ -43096,7 +43645,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/165.wav"
     },
     {
      "sfxId": 4263,
@@ -43186,7 +43736,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/167.wav"
     },
     {
      "sfxId": 4274,
@@ -43276,7 +43827,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/178.wav"
     },
     {
      "sfxId": 4277,
@@ -43366,7 +43918,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/181.wav"
     },
     {
      "sfxId": 4278,
@@ -43456,7 +44009,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/182.wav"
     },
     {
      "sfxId": 4281,
@@ -43546,7 +44100,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/185.wav"
     },
     {
      "sfxId": 4282,
@@ -43636,7 +44191,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/186.wav"
     },
     {
      "sfxId": 4286,
@@ -43726,7 +44282,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/190.wav"
     },
     {
      "sfxId": 4288,
@@ -43816,7 +44373,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/192.wav"
     },
     {
      "sfxId": 4296,
@@ -43906,7 +44464,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/200.wav"
     },
     {
      "sfxId": 4298,
@@ -43996,7 +44555,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/202.wav"
     },
     {
      "sfxId": 4301,
@@ -44086,7 +44646,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/205.wav"
     },
     {
      "sfxId": 4309,
@@ -44176,7 +44737,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/213.wav"
     },
     {
      "sfxId": 4313,
@@ -44266,7 +44828,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/217.wav"
     },
     {
      "sfxId": 4332,
@@ -44356,7 +44919,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/236.wav"
     },
     {
      "sfxId": 4348,
@@ -44446,7 +45010,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/15_07496/252.wav"
     },
     {
      "sfxId": 4351,
@@ -44596,7 +45161,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/298.wav"
     },
     {
      "sfxId": 4395,
@@ -44656,7 +45222,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/299.wav"
     },
     {
      "sfxId": 4408,
@@ -44716,7 +45283,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/312.wav"
     },
     {
      "sfxId": 4412,
@@ -44776,7 +45344,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/316.wav"
     },
     {
      "sfxId": 4415,
@@ -44836,7 +45405,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/319.wav"
     },
     {
      "sfxId": 4425,
@@ -44896,7 +45466,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/329.wav"
     },
     {
      "sfxId": 4435,
@@ -44956,7 +45527,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/339.wav"
     },
     {
      "sfxId": 4437,
@@ -45016,7 +45588,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/341.wav"
     },
     {
      "sfxId": 4443,
@@ -45076,7 +45649,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/347.wav"
     },
     {
      "sfxId": 4448,
@@ -45136,7 +45710,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/352.wav"
     },
     {
      "sfxId": 4455,
@@ -45196,7 +45771,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/359.wav"
     },
     {
      "sfxId": 4456,
@@ -45256,7 +45832,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/360.wav"
     },
     {
      "sfxId": 4462,
@@ -45316,7 +45893,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/366.wav"
     },
     {
      "sfxId": 4465,
@@ -45376,7 +45954,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/369.wav"
     },
     {
      "sfxId": 4467,
@@ -45436,7 +46015,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/371.wav"
     },
     {
      "sfxId": 4470,
@@ -45496,7 +46076,8 @@
      ],
      "attribution": "multi-chara common set; attributed to Chara_Kaufmann staged by POOL1 (dominant driver)",
      "confidence": "inferred",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/20_06552/374.wav"
     },
     {
      "sfxId": 4481,
@@ -45550,7 +46131,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/385.wav"
     },
     {
      "sfxId": 4485,
@@ -45604,7 +46186,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/389.wav"
     },
     {
      "sfxId": 4494,
@@ -45658,7 +46241,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/398.wav"
     },
     {
      "sfxId": 4497,
@@ -45712,7 +46296,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/401.wav"
     },
     {
      "sfxId": 4504,
@@ -45766,7 +46351,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/408.wav"
     },
     {
      "sfxId": 4507,
@@ -45820,7 +46406,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/411.wav"
     },
     {
      "sfxId": 4515,
@@ -45874,7 +46461,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/419.wav"
     },
     {
      "sfxId": 4524,
@@ -45928,7 +46516,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/428.wav"
     },
     {
      "sfxId": 4526,
@@ -45982,7 +46571,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/430.wav"
     },
     {
      "sfxId": 4529,
@@ -46036,7 +46626,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/433.wav"
     },
     {
      "sfxId": 4547,
@@ -46090,7 +46681,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/451.wav"
     },
     {
      "sfxId": 4548,
@@ -46144,7 +46736,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/452.wav"
     },
     {
      "sfxId": 4550,
@@ -46198,7 +46791,8 @@
      ],
      "attribution": "the staged non-PLAYER chara of the demanding driver(s)",
      "confidence": "exact",
-     "source": "b4-corpus"
+     "source": "b4-corpus",
+     "wavFile": "input/xa/wav/25_03904/454.wav"
     },
     {
      "sfxId": 4559,
@@ -46347,6 +46941,7 @@
  },
  "counts": {
   "charas": 10,
-  "lines": 617
+  "lines": 617,
+  "wavFiles": 594
  }
 }
