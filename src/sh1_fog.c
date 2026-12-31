@@ -167,9 +167,12 @@ static void engine_fog_init_from_preset(EngineFog *f, const FogPreset *p) {
     engine_fog_update_intensity(f, nearQ12);
 
     /* worldTintColor = tintQ12 >> 5  (WorldEnvRender_WorldLightingParamSet,
-     * bodyprog_80055028.c:173-194, 0x80055330) */
+     * bodyprog_80055028.c:173-194, 0x80055330) — the store lands in the
+     * CVECTOR u8 field (world.h:82; u_char r,g,b,cd — libgte.h:153-155),
+     * truncating mod 256; the live path's twin store (sh1_billboard.c:695)
+     * wraps the same way */
     int tint[3];
-    for (int c = 0; c < 3; c++) tint[c] = (int)p->worldTintQ12[c] >> 5;
+    for (int c = 0; c < 3; c++) tint[c] = (uint8_t)((int)p->worldTintQ12[c] >> 5);
     /* Gfx_MeshDraw pre-pass: field_8 = dpcs(DP=4096-field_20, RGB=tint, FC=0)
      *   -> out = tint * field_20 / 4096  (saturating, DPCS 8-bit output)   */
     for (int c = 0; c < 3; c++) {
