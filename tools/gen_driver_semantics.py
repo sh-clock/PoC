@@ -831,6 +831,32 @@ CALL_PATTERNS = {
         r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&(\w+)\s*,\s*"
         r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\))\s*,\s*"
         r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
+    # W218: THE DYNAMIC-POSITION FORMS — the same Sfx_WithFlagsPlay call
+    # with the position carried by LIVE ENGINE STATE, not a constant:
+    #   &NPC_CHARA(n).position — the slot's chara pose, which the driver's
+    #     own pre-switch DMS feed block writes every tick
+    #     (Dms_CharacterTransformGet(&NPC_CHARA(n).position, ..., "NAME",
+    #     g_Cutscene_Timer, ...) — the dmsReads family's own rows):
+    #     AMUSE1 case 8's parasite pair (Sfx_Unk1625/Sfx_Unk1624, the
+    #     "ICU" entry, map6_s04_2.c:2526-2527) + LAST3 case 0's Kaufmann
+    #     walk (Sfx_Unk1670, the "DARIA" entry, map7_s03_3.c:6132);
+    #   &g_WorldObject_Door.position — the door world object, Init'd
+    #     "DOOR_HID" at (182.5247, 0.0, -106.064) (map7_s01_2.c:2155 =
+    #     map7_s02_2.c:3462) then fed every tick by the DMS "ADOOR" entry
+    #     (map7_s01_2.c:559, map7_s02_2.c:694): NURSE2's door pairs x2
+    #     (Sfx_DoorOpenM7S01/Sfx_DoorCloseM7S01, map7_s01_2.c:465/:475 +
+    #     the map7_s02 twin map7_s02_2.c:600/:610).
+    # Neither `\w+` ident form (W155/W208) can match these — and AMUSE1's
+    # RAW q23_8 vol `32` fails both vol alternations too. The row carries
+    # posSource "npcSlot"/"adoor" (+npcSlot n); the LIVE sample resolves
+    # at fire time in the C consumer (sem_sfxpos_row_fire), the adoor
+    # fallback = the Init literal above.
+    "sfxPosDyn": re.compile(
+        r"Sfx_WithFlagsPlay\(\s*(\w+)\s*,\s*&"
+        r"(NPC_CHARA\(\s*(\d+)\s*\)|g_WorldObject_Door)"
+        r"\s*\.\s*position\s*,\s*"
+        r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\)|\d+)\s*,\s*"
+        r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
     # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
@@ -1151,11 +1177,17 @@ def parse_q8vol(tok):
     integer Sfx_WithFlagsPlay takes (sfx.h:74 `q23_8 vol`). Q8(x) = x*256
     (fixed_point.h); Q8_CLAMPED(x) = CLAMP(x, 0, 1)*256 — the CLAMPED form
     is the engine's own `vol = Q8_CLAMPED(0.0f) < x ? x : ...` clamp
-    (sfx.c:172-179) already folded into the literal. Returns None for a
-    non-numeric expression (kept verbatim by the caller)."""
+    (sfx.c:172-179) already folded into the literal. W218: a BARE integer
+    token (AMUSE1's `32`, map6_s04_2.c:2526-2527 — the parasite-cutscene
+    pair at &NPC_CHARA(1).position) is ALREADY in q23_8 units (the engine's
+    own convention, the same law parse_lit applies to bare q19_12 ints) —
+    returned verbatim. Returns None for any other non-numeric expression
+    (kept verbatim by the caller)."""
     raw = tok.strip()
     m = re.match(r"^Q8(_CLAMPED)?\(\s*(.+?)\s*\)$", raw)
     if not m:
+        if re.fullmatch(r"\d+", raw):
+            return int(raw)          # a raw q23_8 integer, verbatim
         return None
     clamped = bool(m.group(1))
     expr = m.group(2)
@@ -3861,6 +3893,77 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                          "volQ8": vol,
                          "flags": m.group(6).replace(" ", ""),
                          "cite": cite, "fn": fn})
+            continue
+        # W218: THE DYNAMIC-POSITION SFX — Sfx_WithFlagsPlay(sfxId,
+        # &NPC_CHARA(n).position | &g_WorldObject_Door.position, vol,
+        # flags): the position is LIVE ENGINE STATE the row cannot carry
+        # as a literal. The row carries a posSource CLASS instead and the
+        # C consumer (sem_sfxpos_row_fire) resolves the world position at
+        # fire time:
+        #   "npcSlot" — the slot's DMS entry (this fn's own dmsReads row:
+        #     the engine's pre-switch feed block writes
+        #     &NPC_CHARA(n).position every tick; AMUSE1 npc1 = "ICU"
+        #     [map6_s04_2.c:2705], LAST3 npc1 = "DARIA"
+        #     [map7_s03_3.c:5201, Map_CutsceneObjectsUpdate]); the live
+        #     dms_character_transform_get sample at the walk's timer; the
+        #     x/y/z fields stay 0 (a failed sample fires at the origin —
+        #     the SAME zero law the HERO listener applies,
+        #     sh1_dms_sfx_listeners).
+        #   "adoor" — the DMS "ADOOR" entry (fed every tick once the
+        #     driver's D_800E1671/D_800E9ECD gate opens at its case 6,
+        #     map7_s01_2.c:556-561 / map7_s02_2.c:691-696); the x/y/z
+        #     fields carry the FALLBACK = the WorldObject_Init literal
+        #     (182.5247, 0.0, -106.064 — map7_s01_2.c:2155, the exact
+        #     Q12 truncation law, WorldObject_Init's own Q12(posX) macro
+        #     [include/maps/common/shared.h:458-461]) for the
+        #     no-entry/no-feed case. The vol may be a RAW q23_8 integer
+        #     (AMUSE1's 32) — parse_q8vol's W218 bare-int law.
+        m = CALL_PATTERNS["sfxPosDyn"].search(line)
+        if m and case is not None:
+            if guard:
+                log.warning(
+                    "W218: dynamic sfxPos site skipped (guarded — a "
+                    "stateful branch the rows do not model): %s", cite)
+                continue
+            vol = parse_q8vol(m.group(4))
+            if m.group(3) is not None:        # &NPC_CHARA(n).position
+                npc = int(m.group(3))
+                row = {"kind": "sfxPos", "step": step,
+                       "sfxEnum": m.group(1),
+                       "sfxId": sfx_enum.get(m.group(1)),
+                       "x": 0.0, "y": 0.0, "z": 0.0,
+                       "xQ12": 0, "yQ12": 0, "zQ12": 0,
+                       "volQ8": vol,
+                       "flags": m.group(5).replace(" ", ""),
+                       "posSource": "npcSlot", "npcSlot": npc,
+                       "cite": cite, "fn": fn}
+            else:                             # &g_WorldObject_Door.position
+                # the Init literal fallback — the file's own
+                # WorldObject_Init(&g_WorldObject_Door, ...) call
+                mi = re.search(r"WorldObject_Init\(\s*&g_WorldObject_Door"
+                               r"\s*,\s*\"[^\"]*\"\s*,\s*"
+                               r"(-?[\d.]+)f\s*,\s*(-?[\d.]+)f\s*,\s*"
+                               r"(-?[\d.]+)f\s*,", text)
+                if mi:
+                    fx, fy, fz = (float(mi.group(1)), float(mi.group(2)),
+                                  float(mi.group(3)))
+                else:
+                    fx = fy = fz = 0.0
+                    log.warning(
+                        "W218: g_WorldObject_Door Init literal not found "
+                        "in %s — the adoor fallback stays the origin: %s",
+                        fname, cite)
+                row = {"kind": "sfxPos", "step": step,
+                       "sfxEnum": m.group(1),
+                       "sfxId": sfx_enum.get(m.group(1)),
+                       "x": fx, "y": fy, "z": fz,
+                       "xQ12": q12_of(fx), "yQ12": q12_of(fy),
+                       "zQ12": q12_of(fz),
+                       "volQ8": vol,
+                       "flags": m.group(5).replace(" ", ""),
+                       "posSource": "adoor", "npcSlot": 0,
+                       "cite": cite, "fn": fn}
+            rows.append(row)
             continue
         # W208: THE NAMED-CONST POSITION — Sfx_WithFlagsPlay(sfxId,
         # &IDENT, vol, flags), the same W155 family with the position

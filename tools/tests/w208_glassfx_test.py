@@ -308,38 +308,41 @@ def layer_c():
     print("== C. the compiled table (src/sh1_dms_dr_tab.h) ==")
     drt = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
                encoding="utf-8", errors="ignore").read()
-    ok("int16_t intervalQ12, phaseQ12; } Sh1SemCSfxPos;" in drt,
-       "C1 the Sh1SemCSfxPos struct carries intervalQ12/phaseQ12")
+    ok("int16_t intervalQ12, phaseQ12; int8_t posSource, npcSlot; }"
+       " Sh1SemCSfxPos;" in drt,
+       "C1 the Sh1SemCSfxPos struct carries intervalQ12/phaseQ12 "
+       "(+ the W218 posSource/npcSlot dynamic class)")
     seg = drt[drt.index("k_semCSfxPos[]"):drt.index("k_semCAnimFlags[]")]
     rows = [tuple(int(v) for v in
                   m.group(1).replace(" ", "").split(","))
             for m in re.finditer(r"\{([^{}]*)\}", seg)]
-    ok(len(rows) == 38, "C2 38 sfxPos rows (main carried 28)", str(len(rows)))
+    ok(len(rows) == 43, "C2 43 sfxPos rows (main 28; W208 38; W218 +5 "
+       "dynamic)", str(len(rows)))
     have = set(rows)
-    ok((15, 0, 1373, q12(0.8), q12(-1.8), q12(267.7), 128, 0, 0, 0)
+    ok((15, 0, 1373, q12(0.8), q12(-1.8), q12(267.7), 128, 0, 0, 0, 0, 0)
        in have and
-       (17, 0, 1374, q12(0.8), q12(-1.8), q12(264.1), 128, 0, 0, 0)
+       (17, 0, 1374, q12(0.8), q12(-1.8), q12(264.1), 128, 0, 0, 0, 0, 0)
        in have and
-       (17, 0, 1375, q12(0.8), q12(-1.8), q12(264.1), 128, 0, 0, 0)
+       (17, 0, 1375, q12(0.8), q12(-1.8), q12(264.1), 128, 0, 0, 0, 0, 0)
        in have, "C3 CAFE2's glass pair rows")
     ok((1, 0, 1656, q12(-63.2), q12(-1.45), q12(-139.05), 128, 0,
-        q12(1.2), q12(0.3)) in have and
+        q12(1.2), q12(0.3), 0, 0) in have and
        (2, 0, 1656, q12(-63.2), q12(-1.45), q12(-139.05), 128, 0,
-        q12(1.2), q12(0.3)) in have,
+        q12(1.2), q12(0.3), 0, 0) in have,
        "C4 the DRIVR cooldown rows (interval %d / phase %d)"
        % (q12(1.2), q12(0.3)))
-    ok((3, 0, 1655, q12(-62.9), 0, q12(-139.1), 128, 0, 0, 0) in have,
+    ok((3, 0, 1655, q12(-62.9), 0, q12(-139.1), 128, 0, 0, 0, 0, 0) in have,
        "C5 the DRIVR 1655 row (the twins dedupe — the identical "
        "map7_s02 rows collapse)")
-    ok((4, 0, 1309, q12(182.0), q12(-1.2), q12(58.9), 128, 0, 0, 0)
+    ok((4, 0, 1309, q12(182.0), q12(-1.2), q12(58.9), 128, 0, 0, 0, 0, 0)
        in have and
-       (6, 0, 1310, q12(182.0), q12(-1.2), q12(58.9), 128, 0, 0, 0)
+       (6, 0, 1310, q12(182.0), q12(-1.2), q12(58.9), 128, 0, 0, 0, 0, 0)
        in have, "C6 the AQSH1 soundPos rows")
-    ok((32, 0, 1309, q12(94.6), q12(-1.2), q12(101.5), 128, 0, 0, 0)
+    ok((32, 0, 1309, q12(94.6), q12(-1.2), q12(101.5), 128, 0, 0, 0, 0, 0)
        in have and
-       (34, 0, 1310, q12(94.6), q12(-1.2), q12(101.5), 128, 0, 0, 0)
+       (34, 0, 1310, q12(94.6), q12(-1.2), q12(101.5), 128, 0, 0, 0, 0, 0)
        in have, "C7 the HP1F03 BIN-read door rows (steps 32/34)")
-    ok((47, 0, 1357, 3276, -4915, 1103872, 128, 0, 0, 0) in have,
+    ok((47, 0, 1357, 3276, -4915, 1103872, 128, 0, 0, 0, 0, 0) in have,
        "C8 the truncation fix landed in the table (1357 x 3276)")
 
 
