@@ -15180,6 +15180,10 @@ function sh1xDriverInit(propAnims, header, opts) {
       scatterAng: new Array(16).fill(0), scatterAmp: new Array(16).fill(0),
       liveVy: new Array(16).fill(0), liveVz: new Array(16).fill(0),
       seeded: 0, isCabin: 0,
+      /* W221 (R1-A2-F1): the cabin family's parityMod (-1 = unfiltered /
+       * the wheel families — the animInst IS the engine arm) + the ONE
+       * ferris system's state owner (the first driver-14 anim) */
+      ferrisParity: -1, ferrisLead: -1,
       /* v44 (C-6): the driveGate PLAYER_NEAR_POS rects (fog_poc.c mirror) */
       dgNear: 0, dgBaseXQ12: 0, dgTolXQ12: 0, dgBaseZQ12: 0, dgTolZQ12: 0
     };
@@ -15387,6 +15391,10 @@ function sh1xDriverInit(propAnims, header, opts) {
     a.rwMask = sh1xJi(e, 'dirMask', 0x1F);
     a.rwBias = sh1xJi(e, 'dirBias', 0x20);
     a.isCabin = sh1xJib(e, 'cabin', 0);
+    /* W221 (R1-A2-F1): the parity filter marker on the two cabin catalog
+     * entries (ipd2gltf.py:1885/:1909) — the LOCAL->ENGINE arm map's
+     * data half (fog_poc.c sh1_scene.c mirror) */
+    a.ferrisParity = sh1xJi(e, 'parityMod', -1);
     /* V44 (C-2): rotStepDeg — the per-instance yaw step (SAK_POL_ 45 deg
      * x7 fence sectors / MGR_DRL_ + DRL2_ILI 90 deg x4 dolls; the ripper
      * writes NO node rotation for posed emissions, so it is the ONLY
@@ -15541,6 +15549,23 @@ function sh1xDriverInit(propAnims, header, opts) {
     if (m >= 0 && m < S.anims.length && S.anims[m].sharedLeader === k) {
       S.anims[k].sharedLeader = -1;
       S.anims[m].sharedLeader = -1;
+    }
+  }
+  /* W221 (R1-A2-F1): the ferris ONE-SYSTEM link (fog_poc.c mirror). The
+   * engine has ONE ride update — func_800E6CB8, called ONCE per frame in
+   * the near rect (map6_s04_2.c:3493-3497) — over the file-scope ONE
+   * master D_800EBB30, ONE wrap counter D_800EBB34 and ONE pendulum set
+   * D_800EBB10[4]/D_800EBB20[4] (include/maps/map6/map6_s04.h:199-202);
+   * the 5 GLB families are 5 MODELS of that one system (:3821-3824 all
+   * 3 wheel models per arm + :3838 ONE parity-selected cabin). Every
+   * driver-14 anim points at the FIRST one (the state owner); the tick
+   * runs only on it and pushes the shared state to the followers. */
+  {
+    let ferrisLead = -1;
+    for (let k = 0; k < S.anims.length; k++) {
+      if (S.anims[k].driver !== 14) continue;
+      if (ferrisLead < 0) ferrisLead = k;
+      S.anims[k].ferrisLead = ferrisLead;
     }
   }
   return S;
@@ -16045,7 +16070,19 @@ function sh1xDriverTick(S, dt, cam) {
       a.mvMaster = (a.mvMaster +
                     sh1xMulSh(dtRaw, S.animsDemo ? -122 : 0, 12)) & 0xFFF;
       break;
-    case 14: { /* ferrisWheel — map6_s04_2.c:3746-3845 */
+    case 14: { /* ferrisWheel — map6_s04_2.c:3746-3845. W221 (R1-A2-F1):
+                  the ENGINE ticks this ONCE per frame (func_800E6CB8, one
+                  call site map6_s04_2.c:3493-3497, over the file-scope ONE
+                  master D_800EBB30 + ONE wrap counter D_800EBB34 + ONE
+                  pendulum set D_800EBB10[4]/D_800EBB20[4], map6_s04.h:
+                  199-202) — the 5 GLB families are 5 MODELS of that one
+                  system, not 5 independent tickers (the old per-family
+                  tick drew the shared sh_rng stream at 5x the engine's
+                  rate and diverged the pendulum sequences). Only the
+                  leader (ferrisLead) runs the update and pushes the
+                  shared state to the followers — fog_poc.c mirror. */
+      if (a.ferrisLead >= 0 && i !== a.ferrisLead)
+        break;   /* follower: the leader's ONE tick is the engine's */
       const add = sh1xMulSh(dtRaw, 186413, 12);
       a.mvMaster += add;
       if (a.mvMaster > 1258291) {
@@ -16084,6 +16121,19 @@ function sh1xDriverTick(S, dt, cam) {
             } else {
               a.mvPendVel[q] >>= 1;
             }
+          }
+        }
+      }
+      /* the shared-state push (fog_poc.c mirror): the engine's ONE set
+       * readable from every family's pose path */
+      if (a.ferrisLead >= 0) {
+        for (let m2 = 0; m2 < S.anims.length; m2++) {
+          if (m2 === i || S.anims[m2].driver !== 14) continue;
+          const fa = S.anims[m2];
+          fa.mvMaster = a.mvMaster; fa.mvWrapCount = a.mvWrapCount;
+          for (let q2 = 0; q2 < 4; q2++) {
+            fa.mvPend[q2] = a.mvPend[q2];
+            fa.mvPendVel[q2] = a.mvPendVel[q2];
           }
         }
       }
@@ -16425,8 +16475,17 @@ function sh1xDriverPose(S, i, inst) {
                     a.rotStepDeg * ((inst > 0 ? inst : 0) + a.instBase) +
                     a.mvMaster * R2D;
     break;
-  case 14: { /* ferrisWheel — map6_s04_2.c:3814-3845 */
+  case 14: { /* ferrisWheel — map6_s04_2.c:3814-3845. W221 (R1-A2-F1):
+                the LOCAL -> ENGINE arm map — the ripper's V45 R2-F1
+                parity filter (ipd2gltf.py:5272-5275) keeps only arms with
+                (arm & 1) == parityMod, so a CABIN's animInst is the LOCAL
+                filtered index (FWBOX1_B 0,1,2 = arms 0,2,4; FWBOX2_B 0,1
+                = arms 1,3); engine arm = 2*local + parityMod (fog_poc.c
+                mirror). parityMod absent (-1: pre-V45 GLBs' unfiltered
+                families + the 3 wheel families) -> identity. */
     let ii = inst > 0 ? inst : 0;
+    if (a.isCabin && a.ferrisParity >= 0)
+      ii = 2 * ii + a.ferrisParity;
     if (ii > 15) ii = 15;
     const ang = (a.mvMaster >> 12) + (-739 + ii * 307);
     if (a.isCabin) {
