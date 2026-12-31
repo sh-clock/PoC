@@ -610,13 +610,23 @@ static void ufo_init(Ufo *U, int overlay) {
     memset(U, 0, sizeof(*U));
     U->overlay = overlay;
     U->enabled = 1;
-    /* W199: a fresh room boot clears the armed-cutscene hold — the
-     * hold is the cutscene session's own law (a room booted with no
-     * cutscene keeps the W149 room model, the documented deviation) */
-    g_ufoCsHold = 0;
-    g_ufoCsOverlay = -1;
-    g_ufoCsN = 0;
-    g_ufoCsReq = 0;
+    /* W223: NO hold clear here. The statics boot at 0 (a fresh room
+     * with NO cutscene keeps the W149 room model, the documented
+     * deviation), but the boot ARM runs BEFORE the family inits:
+     * sh1_main.c's --cutscene block arms at cutscene_arm_loaded :5879
+     * (-> sh1_dms_driver_attach -> sh1_ufo_cutscene_arm, sh1_dms.c:6462)
+     * and the room-level hold gate fires at :7437-7438, while ufo_init
+     * runs at :7646 — a clear HERE wiped the boot arm, and the
+     * armed-boot sessions with no later re-arm (the live window's
+     * first pass, --r2shot, the benchmark; only the --shot loop's
+     * per-shot cutscene_rewind re-arms, sh1_main.c:8106) fell back
+     * onto the room-model stand-in cadence, the W199 law violation
+     * the hold exists to prevent. The fire/glass law: fire_init
+     * (sh1_fire.c:643) and glass_init (sh1_glass.c:800) never clear
+     * their holds (glass's own W215 law: the hold NEVER clears
+     * in-process), and ufo_init runs ONCE per process (the K_R
+     * restart and the sync's backward jump reload through ufo_reset,
+     * which never touches the hold globals). */
     ufo_reset(U);
 }
 
