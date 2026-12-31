@@ -21351,3 +21351,27 @@ the audible class is the mid-payload fire — gated by D8b). -> PR #1189 [OPEN].
 NOTE: the earlier local-diff confusion (the W219c lightning content) was the
 BASE's own merged #1177 history — the branch's true diff vs origin/main is the
 4 files above.
+
+## W222 ADDENDUM 3 — PR #1190 [OPEN] SHIPPED (the page-gate XA clamp)
+The page-xa-clamp agent COMPLETED (branch 2aa6d69, 3 files — sh1_dms.c +
+sh1_mapmsg.c + the PR body). CONFIRMED+FIXED (Voice-BUG-2): the W134-A2
+mandate ("the page gate clamped to the XA payload's decoded length") was
+NEVER wired — sh1_audio_dialogue_xa_length had zero page-gate callers; the
+page gate ran the extracted ~J seconds alone. The fix: the page's own fired
+audioCmd id (pageXaId — written at all three fire sites from sem_fire_next's
+return, the driver's one-fire-per-page-start cursor), the clamp at the ~J
+arm edge (effective duration = MAX(authored ~J, the registered payload
+length)); the no-XA path byte-identical (0/-1/data-only never clamp; the ~J2
+videotape class clears the id — the engine's own law). NOTE the honest scoping:
+the ENGINE itself never gates on the payload (map_msg.c:159-163 counts the
+authored ~J alone; the stream's audioLength+32 VBlank auto-stop is a parallel
+clock) — the clamp is the PORT's own design mandate against extraction
+under-reporting ~J; the PR body discloses this fully. Primary verification:
+mapmsg_xa_hold 14/14, mapmsg_walk_forms 16/16, w197_amuse1_pagehold ALL
+PASS, cutscene_dialogue ALL PASS; the HP1F03 A/B re-run with my own binaries —
+before/after md5s DIFFER (the clamped pages hold: msg 20's ~J1(2.8) vs the
+2.88 s payload; msg 23's ~J1(4.5) vs KAU 4188's 4.53 s) and the unclamped
+pages byte-identical. -> PR #1190 [OPEN].
+THE THREE W222 FIX PRs NOW OPEN: #1188 (blood clears) + #1189 (XA supersede
+fade) + #1190 (page clamp) — the two audible voice-path bugs AND one VFX bug
+from the W220 audit, all fixed, all gated, all primary-spot-checked.
