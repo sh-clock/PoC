@@ -21185,3 +21185,54 @@ THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL
 WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP
 LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES;
 COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; ENGLISH ONLY.
+
+## SESSION W220 RECORD — CONTINUATION (2026-12-31 evening) — THE CORPUS STAGED + 2 PRs SHIPPED
+
+THE RESUME (from STATE.md §6): the full CDN sample staged (ANIM 152 / CHARA 95 /
+SND 130 / XA 30 / TIM 207 / BG 701 / 1ST 14 / MISC 32); the chara corpus built
+(39 GLBs incl. HERO/SIBYL/TAR/KAU/MAR/BAR at /home/z/my-project/stage/glbs_chara,
+symlinked as glbs_chara + glbs_chara_full); 28 cutscene room GLBs built into
+glbs_all/; the four *_LAST.ANM staged into input/anim.
+
+THE E2E GATES NOW RUN (the "green units, broken render" gap closed for these):
+- npc_state_map_test: 0 FAIL (was 1 FAIL after the corpus staging, 8 environmental
+  FAILs before it). TWO REAL bugs found by the now-runnable gate:
+
+THE PRs (both verified live, never force-pushed, fresh origin/main b8485d5 bases):
+1. **#1179 [OPEN] fix(test): the POOL1 needle predates the anim-status split** —
+   the gate's POOL1 clause demanded 'driver SetState -> status 45' (ln_has =
+   startswith) while sh1_anm.c:5204's SUCCESS line has said 'anim status' since
+   the fc48 seed split; the stale needle could ONLY match the NO-anim-info-table
+   reject line (sh1_anm.c:5156) — i.e. the clause could never pass on correct
+   behavior and would pass on the RC-5 regression it exists to catch. One-word
+   fix; gate 0 FAIL after (anchors + NURSE1/NURSE2/POOL1/PARK E2E boots green;
+   live trace 'Kaufmann: driver SetState -> anim status 45 (1 instance, the
+   fc48 time seed kf 208)'; decomp cite re-verified kaufmann.c:213-219,
+   KaufmannAnim_22 = kaufmann.h:60).
+2. **#1180 [OPEN] feat(corpus): the four finale *_LAST.ANM staged into input/anim**
+   — the engine's finale rewrite (map7_s03_3.c:8111-8117) consumes SBL/BAR/KAU/
+   MAR_LAST both via the runtime raw search (sh1_anm.c:4023: input/anim -> input
+   -> GLB dir) and the factory fold; their absence made every fresh-clone factory
+   run emit GLBs with NO RC-1 fold (the factory's own LAST-SKIP warning: 'the
+   finale would keep the DEFAULT set'). Binary before/after proof: KAU.glb
+   1,868,368 B (KAU_LAST absent) -> 2,015,716 B (present, +147,348). 133 KB of
+   data, zero code change.
+
+THE STANDING FINDINGS (the audit wave's — the fix queue for the next waves):
+VFX-BUG-1 (pre-LAST4/LAST5 blood clears: k_semCBloodClears count 0; decomp
+map7_s03_3.c:5546/:5608), VFX-BUG-2 (the Nowhere glass break's 253-tick stand-in
+clock, map7_s01_2.c:962), Voice-BUG-1 (the XA supersede hard-cut vs the engine's
+-24/tick fade — sh1_audio.c:6018-6027 vs sd_call.c:828-844/:1088-1142), Voice-BUG-2
+(the page gate's XA-length clamp never wired — sh1_mapmsg.c:411-425, zero callers
+of sh1_audio_dialogue_xa_length), SFX-BUG-1 (HSPTL2's three door SFX ride the bed
+timeline only — the extern &D_800D26F8 fell to the literal-only extractor; the
+W120 BIN-resolution precedent fixes it), the Mumbler/Bloodsucker zero-state-map-rows
+gap, the LAST12 master case-6 tail question, the ELAST family consumption, and the
+unaudited blocks: culling (LAST cutscenes), BGM overlap, the HALLWAY E2E render,
+the full 44-cutscene census walk (w215_census_walk_test.py — runnable NOW with the
+staged corpus: glbs_all 28 rooms; the remaining 15 rooms need building).
+
+THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK
+PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES;
+NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA
+WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY PR; ENGLISH ONLY.
