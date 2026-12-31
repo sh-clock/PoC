@@ -289,9 +289,36 @@ def main():
                 continue
             tbl = "NPC_%s_ANIM_INFOS" % ch.upper()
             nrows = len(rows)
-            out.append("/* %s — %s, %d statuses (%s) */" %
-                       (tbl, anm_name, nrows,
-                        str(entry.get("animInfoSource"))[:60].replace("\n", " ")))
+            # W221 (R1-A2-F2): emit the FULL animInfoSource note — the old
+            # [:60] truncation cut the W185/ROM-decode disclosures mid-word
+            # in the shipped header (DA.ANM's 5-of-6 majority vs the
+            # map2_s01@0x800CFDEC per-map variant, the VIN .data VA
+            # anchors, the NO-ENGINE-TABLE verdicts), destroying exactly
+            # the provenance a future auditor/consumer needs where they
+            # look for it. Wrap at 76 (the file's own comment width) with
+            # the note's newlines folded to spaces; the data rows are
+            # UNTOUCHED (comment-only regeneration).
+            note = " ".join(str(entry.get("animInfoSource") or
+                                entry.get("source") or "transcription").split())
+            if not note:
+                note = "transcription"
+            # C-comment safety: the JSON notes can quote verbatim C
+            # comment fragments (CKN.ANM's "'Chicken /** @unused */'")
+            # — an embedded */ would TERMINATE the header comment early
+            # and leak the rest as code (the W221 build break), and the
+            # bare /* trips -Wcomment. Fold both (single pass so the two
+            # forms cannot re-create each other): */ -> '* /', /* -> '/ *'.
+            note = re.sub(r"\*/|/\*",
+                          lambda m: "* /" if m.group(0) == "*/" else "/ *",
+                          note)
+            import textwrap as _tw
+            wrapped = _tw.wrap("(%s)" % note, width=76,
+                              break_long_words=True,
+                              break_on_hyphens=False) or ["()"]
+            out.append("/* %s — %s, %d statuses" % (tbl, anm_name, nrows))
+            for _wl in wrapped:
+                out.append(" * %s" % _wl)
+            out.append(" */")
             out.append("static const AnmInfo %s[] = {" % tbl)
             for r in rows:
                 # W170-B: the NO_VALUE spacer's status BYTE in the binary
