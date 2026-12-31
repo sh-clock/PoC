@@ -141,7 +141,7 @@ static void fx_water_scroll_sync(const Sh1x *sx, const ShEnv *env,
     float wx = (float)g_fxLightPos[0] * (1.0f / 4096.0f);
     float wy = (float)g_fxLightPos[1] * (1.0f / 4096.0f);
     float wz = (float)g_fxLightPos[2] * (1.0f / 4096.0f);
-    /* GATE 2 + the water branch's own inhibit (lens_flare.c:59-93
+    /* GATE 2 + the water branch's own inhibit (lens_flare.c:56-98
      * structure — the maintainer's reimplementation of audit A-F3;
      * PR #3's hunk was rejected for the stale PAL constant 120):
      * the whole water branch is reachable only past the flare branch's

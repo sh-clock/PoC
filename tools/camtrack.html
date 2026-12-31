@@ -1583,7 +1583,7 @@ const SHCore = (function () {
         /* v49 (the flashlight-circle fix): ONE light — the engine's single
          * g_WorldEnvRenderWork.light feeds the mesh lighting AND the water
          * FX; the pre-v49 camera-coincident else-branch (the v6 directive)
-         * failed Gate 2 (vz > 112 Q8, lens_flare.c:73-75) and killed the
+         * failed Gate 2 (vz > 112 Q8, lens_flare.c:69/:79) and killed the
          * whole reflection family. The DEFAULT = the ENGINE TRAILING
          * ANCHOR: the camera stands in for the eye, the light = the player
          * ~2.5 m ahead of the camera (vc_main.c:2137-2151 — the trailing
@@ -19509,7 +19509,7 @@ function sh1xDrWaterEnsureMeshes() {
 function drQ12Ang(deg) { return Math.trunc(deg / 360 * 4096) & 4095; }
 
 /* THE per-frame DR water update (the syncAndDraw hook). The engine flow
- * (shLensFlareExec lens_flare.c:52-94): GATE 1 (Spot + lensFlare != 0)
+ * (shLensFlareExec lens_flare.c:56-98): GATE 1 (Spot + lensFlare != 0)
  * -> the light screen projection -> GATE 2 (vz > 112 Q8 — the early
  * return skips the water too) -> the zone test on the LIGHT's engine x/z
  * -> func_8008E5B4 (the ctr++ + the live-tile rewrite) -> the glint +
@@ -19577,13 +19577,13 @@ function sh1xDrWaterFxUpdate() {
         const rtCam = V.rtCam;
         const L = env.light;
         const lx = L.pos[0] / 4096, ly = L.pos[1] / 4096, lz = L.pos[2] / 4096;
-        /* the light's view depth for GATE 2 (lens_flare.c:63-75:
+        /* the light's view depth for GATE 2 (lens_flare.c:63-76:
            vz > ReadGeomScreen()/2 = 112 Q8 = 0.4375 m — the early
            return skips the water branch and the ctr too)              */
         const v = new THREE.Vector3(lx, ly, lz).applyMatrix4(rtCam.matrixWorldInverse);
         const d = -v.z;
         /* v4b: the engine/C compare the TRUNCATED Q8 depth (fog_poc.c:12845
-           `!((int)(d * 256.0f) > 112)`, lens_flare.c:73-75) — the raw float
+           `!((int)(d * 256.0f) > 112)`, lens_flare.c:69/:79) — the raw float
            passed a 3.9 mm band (d*256 in (112,113)) the engine returns on. */
         /* w5-audit (F11a/b/c/d): the 30Hz ctr grid — the C twin
            (fx_water_scroll_sync, fog_poc.c:12814-12863) runs PER FIRED

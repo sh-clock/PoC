@@ -8078,7 +8078,7 @@ static void sem_leave_step(Sh1DmsPlayer *p) {
  * like the timer rows. The carriers are the port's twin seams: disable ->
  * g_flaresys.flareInhibit = 1, enable -> sh1_lens_flare_enable() (both
  * VERBATIM to lens_flare.c:36-44), which sh1_fx_pass.c:208 (the flare
- * exec's gate) and sh1_tvnoise.c:1507-1509 / :1755 (execOn/spotOn and
+ * exec's gate) and sh1_tvnoise.c:1542-1544 / :1790 (execOn/spotOn and
  * the water collector's gate) and sh1_water.c:135-137 / :164 (the water
  * shimmer's Gate 1 and waterInhibit) read every frame. Embed-first,
  * compiled fallback — the same two-source law as every other family. */
