@@ -2696,6 +2696,22 @@ def emit_w2a(out, tab, files, anim):
         for b in (ch.get("branches") or []):
             br_pool.append(b)
         rowFirst = len(crow)
+        # W219 (the W218-A2 A item): the chain machines' own flare-
+        # inhibit rows (chain.lensFlares -- extracted since W171 but
+        # never compiled: no chain-row kind existed). The engine law:
+        # func_800E3390's case 0 runs WorldEnv_PresetsSet(18,18) at
+        # map7_s03_3.c:5274 THEN LensFlare_LensFlareDisable() at :5275,
+        # BEFORE the LAST12.DMS read (:5305) -- the endings' boot
+        # Disable, and the ONLY LensFlare site in the whole chain (no
+        # Enable exists: the epilogue :5513-5522 carries none, so the
+        # walk's END law stays as-is). Kind 19 rides the chain-boot
+        # case-0 pass (sh1_dms_chain_boot_rows) -- a = set (1 Disable /
+        # 0 Enable, the Sh1SemCLensFlare encoding).
+        for r in (ch.get("lensFlares") or []):
+            crow.append({"kind": 19, "step": r.get("step", 0),
+                         "a": 1 if r.get("set") else 0, "s": None,
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         for r in (ch.get("dmsLoads") or []):
             crow.append({"kind": 0, "step": r.get("step", 0),
                          "a": fs_buffer(r.get("buffer")),
