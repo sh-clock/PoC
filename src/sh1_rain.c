@@ -620,9 +620,20 @@ static void snow_reset_seed(Snow *S, unsigned seed) {
 
 /* the engine-fresh boot seed everywhere the PoC models a fresh session
  * (snow_init, the boot-weather recipes, the seek/backward-jump re-sim,
- * the K_R restart, the B toggle) — identical to the pre-v41 form       */
+ * the K_R restart, the B toggle) — identical to the pre-v41 form.
+ * W229 (E-4): the BOOT seed is g_bootSnowSeed (= --snow-seed N), NOT
+ * the SNOW_SEED_DEFAULT constant — the K_R restart already re-seeds
+ * with it (the V45 W7 law: "re-seed with the BOOT seed, not the
+ * default — else the re-seeded RNG stream differs from the fresh
+ * session's, restart != fresh with any --snow-seed != 1"); the old
+ * SNOW_SEED_DEFAULT here re-seeded the seek/backward-jump re-sim
+ * (snow_sync_live's scrub arm + snow_sync_exact's target<ticksDone
+ * arm — reachable on any camtrack phase wrap, Left-key scrub, or
+ * backward seek past a tick already simulated) from seed 1, so any
+ * --snow-seed != 1 session rendered differently after its first
+ * wrap/scrub than its own fresh boot did. */
 static void snow_reset(Snow *S) {
-    snow_reset_seed(S, SNOW_SEED_DEFAULT);
+    snow_reset_seed(S, g_bootSnowSeed);
 }
 
 /* The engine's RUNTIME weather switch (the map6_s00.c:184-186 event
