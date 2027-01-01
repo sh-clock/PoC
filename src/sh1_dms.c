@@ -9741,6 +9741,38 @@ static const Sh1SemLnHook k_semLnHooks[] = {
      * The fn group is LAST4 fnGroup 0 (func_800E62CC — the standalone
      * --cutscene LAST4 boot walks it; the E3B6C arm's natural flag-578
      * route is the documented remainder, map31 §0). */
+    /* W231: THE E62CC EPILOGUE-STATIC LIFECYCLE — the LAST4 arm/clear
+     * pair (func_800E62CC's OWN D_800F4820 writes, map7_s03_3.c — NOT
+     * the E7380 rows above):
+     *   case 0 (:6624)  D_800F4820 = 0 — the fn-ENTRY clear (written
+     *                   before the increment to 1): a family left armed
+     *                   by a prior walk (LAST5's own arm deliberately
+     *                   survives its walk END — the W220 law) dies at
+     *                   LAST4's first tick. The engine's OTHER clear
+     *                   class for this family is the map-boot reset
+     *                   (Map_WorldObjectsInit :8172 — the port's
+     *                   scene-load sh1_lightning_reset, W231 in
+     *                   sh1_main.c), which covers the fresh-load path.
+     *   case 11 (:6716-6720) SysWork_StateStepIncrement(0);
+     *                   D_800F4820 = 1 (:6718); D_800F4824 = 0; flag
+     *                   593 — the ARM, written AFTER the increment but
+     *                   consumed by the SAME tick's per-frame FX hook
+     *                   (func_800E9874, :8233-8252: the update phase's
+     *                   map-event fn runs first, game_sys_states.c:119,
+     *                   the draw phase's hook after it, :153-156), so
+     *                   the family's first render lands on the step-11
+     *                   tick itself. The walk-visit fire (sem_enter_
+     *                   step's hook dispatch, the step-11 tick's case
+     *                   entry — the one-shot block, BEFORE the stepInc
+     *                   fall-through block, the same update-phase
+     *                   ordering) is the same tick: equivalent timing.
+     * The arm is ARM-ONLY (act 4 — sh1_lightning_epilogue_arm): the
+     * D_800ED8B0 dolly rows are func_800E7380's OWN fn tail
+     * (:7196-7220, the ONLY D_800ED8B0 walker), never the E62CC
+     * path's — the dolly feed gate stays OFF (W231's g_lnDollyFeedOn
+     * law in sh1_lightning.c). */
+    { "LAST4", 0, 0, 4, 0 },
+    { "LAST4", 0, 11, 4, 1 },
     { "LAST4", 0, 5, 0, 11 },
     { "LAST4", 0, 7, 0, 12 },
     { "LAST4", 0, 9, 0, 13 },
@@ -10350,6 +10382,9 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         case 1: sh1_lightning_static_on(h->arg); break;
         case 2: sh1_lightning_ground_static(h->arg); break;
         case 3: sh1_lightning_epilogue(h->arg, step); break;
+        /* W231: the E62CC arm-only surface — the LAST4 case-0/case-11
+         * pair (NO dolly feed; sh1_lightning.c's g_lnDollyFeedOn law) */
+        case 4: sh1_lightning_epilogue_arm(h->arg); break;
         default: break;
         }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: the lightning hook (act %d, arg %d — "
@@ -10838,10 +10873,18 @@ static void sem_end(Sh1DmsPlayer *p) {
      * reset here killed the family exactly at the walk END (t~218 on
      * LAST5): every render past the END drew a dead frame — the
      * finale's frozen tail (the owner's "the majority of the end of
-     * the cutscene doesn't play"). The family's port lifecycle: the
-     * boot's player_init reset + the next walk's own re-arm (the
-     * epilogue(0) clear class rides the tables' rows when a driver
-     * carries one) — the engine's own two lifecycles. */
+     * the cutscene doesn't play"). The family's port lifecycle (W231,
+     * the truth of the two clears): the scene-load map-boot reset —
+     * sh1_lightning_reset at sh1_main.c's Map_WorldObjectsInit
+     * stand-in (the engine's own boot clear: D_800F4820 = 0 at :8172
+     * + func_800D5D24/func_800E16FC at :8174-8175, registered as the
+     * overlay's .initWorldObjects, header.c:61 -> func_8005E650,
+     * env_effects.c:305-307 -> GameBoot_InGameInit, game_boot.c:297)
+     * — plus the next walk's own clauses (the tables' rows when a
+     * driver carries one: W231's LAST4 case-0 clear / case-11 arm
+     * pair, the k_semLnHooks act-4 rows) — the engine's own two
+     * lifecycles. (The pre-W231 wording claimed "the boot's
+     * player_init reset" — that call site never existed.) */
     /* W148: the timer_C6 fade state clears with the family (the next
      * fn's own D_800F4820 = 0 + the master's restore — the SubCharacter
      * state is the engine's map-exit reset class) */
@@ -13143,15 +13186,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * rows 6-11 (the god's birth static) NEVER walked. The feed:
          * LAST5 fn1 (func_800E7380) at steps >= 5 (D_800F4820 armed at
          * case 5 :7139, never cleared inside the fn) hands the CURRENT
-         * step to the lightning module's own tail every tick; the END
-         * restore (sem_end -> sh1_lightning_reset) is the master's own
-         * case-2 stand-down — func_800E3D18 case 2, map7_s03_3.c:5615-
-         * 5637: D_800F4820 = 0 (:5630) + Sd_SfxStop(Sfx_Unk1688/1689/
-         * 1690) + the default's SysState_Gameplay/flag 587 (the fn1
+         * step to the lightning module's own tail every tick (W231:
+         * this call is the ONE setter of the module's dolly feed gate
+         * g_lnDollyFeedOn — the E7380-tail-only law; the E62CC arm
+         * path arms the family WITHOUT the feed). Past the walk END
+         * the family SURVIVES (the W220 law — sem_end resets nothing);
+         * the engine's own stand-downs are the LATER fns' clauses
+         * (func_800E3D18 case 2, map7_s03_3.c:5615-5637:
+         * D_800F4820 = 0 (:5630) + Sd_SfxStop(Sfx_Unk1688/1689/1690)
+         * + the default's SysState_Gameplay/flag 587 (the fn1
          * default's D_800F4805++ is what hands the master there; the
          * END-family interleaved machines carry their own stand-downs
          * at :7539/:7592/:7781 — func_800E787C's case 31/default and
-         * func_800E86BC's, the ENDAB/ENDBB boots' own, never LAST5's). */
+         * func_800E86BC's, the ENDAB/ENDBB boots' own, never LAST5's)
+         * — plus W231's LAST4 case-0 clear + the map-boot reset. */
         if (!strcmp(p->semSegDms, "LAST5") && p->semFnIdx == 1 &&
                 p->semStep >= 5) {
             sh1_lightning_epilogue(1, p->semStep);

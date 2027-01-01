@@ -206,6 +206,9 @@ static void user_light_aim(LiveApp *A, int axis, float d) {
 #include <dirent.h>   /* W95-P4b: the .DMS enumeration (opendir/readdir)   */
 #endif
 #include "sh1_anm.h"  /* W134-A3: the ANM runtime's public API (the alias/finale-swap surface — the boot's --anm-swap/--anm-restore debug twins call it; the sh1_dms.c driver wires the same face) */
+#include "sh1_lightning.h"  /* W231: the scene-load map-boot reset — the
+                             * Map_WorldObjectsInit stand-in below calls
+                             * sh1_lightning_reset (func_800E16FC) */
 
 /* ==================================================================== */
 /* W95-P4b — THE CUTSCENE MODE (the user-facing surface)                   */
@@ -1744,8 +1747,12 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * re-enters Map_WorldObjectsInit -> func_800CB0D8 on every map
          * load, so the restart re-runs the ripple spawn AFTER the fresh
          * stream resets above (the fresh-load order: seed=1, then spawn —
-         * the same order as the per-shot site). */
+         * the same order as the per-shot site). W231: the map-boot
+         * lightning reset rides the same re-entry (Map_WorldObjectsInit
+         * :8172-8175 — the scene-load stand-in's own law; the restart ==
+         * fresh-session contract extends to the finale FX family). */
         sh1x_water_ripple_spawn((Sh1x *)&A->R.sc->sh1x);
+        sh1_lightning_reset();
         break;
     case K_PLUS:  if (A->play.speed < 8.0)    A->play.speed *= 2.0; break;
     case K_MINUS: if (A->play.speed > 0.125)  A->play.speed *= 0.5; break;
@@ -5719,6 +5726,24 @@ int main(int argc, char **argv) {
      * map). GLBs without a waterRipple anim consume NOTHING (the loop
      * finds no driver-21 entry) — shipped rooms are unaffected. */
     sh1x_water_ripple_spawn(&sc.sh1x);
+    /* W231: THE MAP-BOOT LIGHTNING RESET — the engine's own call site
+     * chain, verbatim: GameBoot_InGameInit (game_boot.c:297) calls
+     * func_8005E650 (env_effects.c:283-308), which invokes the loaded
+     * overlay's g_MapOverlayHdr.initWorldObjects (env_effects.c:305-
+     * 307) — for map7_s03 that is Map_WorldObjectsInit
+     * (map7_s03_3.c:8142, registered at header.c:61), whose body
+     * resets the whole finale FX family at every map load:
+     * D_800F4820 = 0 (:8172 — the epilogue-static gate) +
+     * func_800D5D24 (:8174) + func_800E16FC (:8175 — the port's
+     * sh1_lightning_reset, the verbatim map7_s03 boot init) +
+     * D_800F4838/D_800F4830 = 0 (:8177-8178). This is the ONE
+     * production reset site (NOT sem_end — the W220 law: the family
+     * deliberately SURVIVES the walk END into the ending screens; NOT
+     * the per-driver arm — the endings chain runs several drivers on
+     * ONE map load, LAST5 -> LAST4 -> ENDAB/ENDBB as separate map
+     * events): a fresh scene load boots the family dead, exactly as
+     * the engine's every-map-load init does. */
+    sh1_lightning_reset();
     /* W80 (MapDataRun): the chara spawn exec — Game_NpcRoomInitSpawn's
      * slot derivation (npc_main.c:58-161) placing the ACTOR INSTANCES
      * engine-fresh (charaId/group resolve, stateStep = the spawn flags,
