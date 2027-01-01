@@ -115,10 +115,22 @@ static double quat_angle_to(Quat a, Quat b) {
  * (s = this._w, n = this._x, i = this._y, r = this._z; a = s*t._w +
  * n*t._x + i*t._y + r*t._z, left-assoc), a DIFFERENT float64 sum from
  * dot()'s xyzw order (quat_dot64 above models dot()/the camtrack norm
- * law, stays xyzw) — the verbatim form restored for fidelity. */
-static Quat quat_slerp(Quat a, Quat b, float t) {
-    if (t <= 0.0f) return a;
-    if (t >= 1.0f) return b;
+ * law, stays xyzw) — the verbatim form restored for fidelity.
+ * W229: the remaining float32 boundaries restored — (1) the factor t
+ * is a DOUBLE (the editor law computes Math.min(maxStep / ang, 1) in
+ * float64 and passes it straight into slerp, camtrack.html:9500; the
+ * old float parameter truncated it at the API boundary, ~6e-8 rel);
+ * (2) the endpoint guards are r170's EXACT equalities (slerp(t,e){
+ * if(0===e)return this;if(1===e)return this.copy(t);} — the old <=/>=
+ * clamps diverge on out-of-range t, unreachable from the sole
+ * caller but not the verbatim form); (3) the EPSILON lerp branch's
+ * blend runs in float64, meeting the float32 store only at the
+ * struct boundary (r170: const t=1-e; this._w=t*s+e*this._w,... ,
+ * this.normalize() — all float64 JS numbers; the old form blended
+ * into the float32 struct fields first). */
+static Quat quat_slerp(Quat a, Quat b, double t) {
+    if (t == 0.0) return a;
+    if (t == 1.0) return b;
     double cosHalf = (double)a.w * b.w + (double)a.x * b.x
                    + (double)a.y * b.y + (double)a.z * b.z;
     Quat target = b;
@@ -134,22 +146,31 @@ static Quat quat_slerp(Quat a, Quat b, float t) {
      * is r170's this.normalize() twin — the dot()-order length in
      * double, 0 === l -> {0,0,0,1}, reciprocal multiply, NOT quat_norm. */
     if (sqrSinHalf <= 2.2204460492503131e-16) {
-        Quat r; float s = 1.0f - t;
-        r.x = s * a.x + t * target.x;
-        r.y = s * a.y + t * target.y;
-        r.z = s * a.z + t * target.z;
-        r.w = s * a.w + t * target.w;
-        double l = sqrt(quat_dot64(r, r));
+        /* W229: the blend in double — r170's const t=1-e;
+         * this._w=t*s+e*this._w,... runs on float64 numbers and
+         * this.normalize() reads them float64; the float32 store is
+         * the struct boundary only (the old form blended into the
+         * float32 struct fields first). */
+        double s = 1.0 - t;
+        double bx = s * a.x + t * target.x;
+        double by = s * a.y + t * target.y;
+        double bz = s * a.z + t * target.z;
+        double bw = s * a.w + t * target.w;
+        /* the W215 tail on the doubles: normalize() = the xyzw-order
+         * length() in double, 0 === l -> {0,0,0,1}, the reciprocal
+         * multiply (NOT quat_norm) */
+        double l = sqrt(bx * bx + by * by + bz * bz + bw * bw);
+        Quat r;
         if (l == 0.0) { r.x = r.y = r.z = 0.0f; r.w = 1.0f; return r; }
         double inv = 1.0 / l;
-        r.x = (float)(r.x * inv); r.y = (float)(r.y * inv);
-        r.z = (float)(r.z * inv); r.w = (float)(r.w * inv);
+        r.x = (float)(bx * inv); r.y = (float)(by * inv);
+        r.z = (float)(bz * inv); r.w = (float)(bw * inv);
         return r;
     }
     double sinHalf = sqrt(sqrSinHalf);
     double halfTheta = atan2(sinHalf, cosHalf);
     double ratioA = sin((1.0 - t) * halfTheta) / sinHalf;
-    double ratioB = sin((double)t * halfTheta) / sinHalf;
+    double ratioB = sin(t * halfTheta) / sinHalf;
     Quat r;
     r.x = (float)((double)a.x * ratioA + (double)target.x * ratioB);
     r.y = (float)((double)a.y * ratioA + (double)target.y * ratioB);
