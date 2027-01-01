@@ -90,8 +90,9 @@ check(g13 == {("OPEN", 0, -1, 3), ("OPEN", 0, -1, 2), ("UFO5", 0, -1, 2)},
 
 # ---- T3: the regeneration parity ----------------------------------------
 env = dict(os.environ)
-env["SH1_DECOMP"] = os.environ.get(
-    "SH1_DECOMP", "/home/z/my-project/work/silent-hill-decomp")
+# SH1_DECOMP passes through when set; the generator's own fallback list
+# resolves the decomp otherwise (the old hardcoded sandbox path poisoned
+# every fresh sandbox)
 r = subprocess.run([sys.executable, GEN, "--check"], env=env,
                    cwd=ROOT, capture_output=True, text=True)
 check(r.returncode == 0, "T3 the generator --check (the tables are fresh)")
