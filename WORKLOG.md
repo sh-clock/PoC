@@ -21807,6 +21807,260 @@ FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
 PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
 
+## SESSION W229 RECORD (2027-01-01, the AutomatedAuditAgent cron session, Job 587968) — THE RANDOMIZED 3-CHUNK WAVE: THE DROOL/MATH/ALIASDOC + THE SLERP R170 BOUNDARIES + THE SNOW RE-SEED & DATA_190 LAWS (6 PRs: #1242-#1247)
+
+THE START: the cron fire (trace ...-cron-agent-loop-202701010858); the sandbox
+fresh — PoC + the decomp shallow recloned, the PAT rebuilt. origin/main at
+b3b486de (v33.417); 8 open PRs (the W219 cutscene feat family #1235-#1239 +
+the three W195 drafts — untouched, no stale shipping). The W228 session's
+record (Job 587966) read in full; its declared remainder queue noted and
+AVOIDED for collision (no sh1_camdat/fog/wallpaper work this wave).
+
+THE RANDOMIZED ORDER (OS-entropy seeded): sh1_drool.c -> sh1_math.c ->
+sh1_snow.c -> (sh1_worldobj.c, sh1_env.c, sh1_dms.c, ... deferred). Two
+parallel zero-trust agents per chunk (A/B drool tick/render, C/D math
+three.js-blob/call-site, E/F snow tick/draw), then EVERY finding
+primary-verified line-by-line against the live decomp (the union layout,
+the projector internals, the decoded r170 blob, the snow re-seed sites,
+the D0B18 switch) before any fix — the primary verification CAUGHT the
+audit twice: (1) the r170 slerp's GENERAL branch has NO trailing
+normalize() (ends this._onChangeCallback(),this) — a memory-based "fix"
+would have been a FALSE POSITIVE; (2) the E-4 cross-check hypothesis
+(base+seed7 == default stream post-wrap) was falsified — the PR body
+retracts the commit message's parenthetical claim explicitly.
+
+THE PRS:
+* #1242 (docs, drool): the strand's 16-bit endpoint ALIAS READS
+  (drool.c:435/:450 — x via field_0.s_1.field_0 u16, z via field_4.
+  s_0.field_0 s16, map.h:185/:193/:199/:202) vs the full-s32 |AB|
+  (:480-481), + the q4_12 UNSIGNED read alias of the splat age/partner
+  (map.h:226, types.h:31, drool.c:171/:174/:186/:235/:429) — both
+  value-identical on reachable inputs, documented (binary byte-identical).
+* #1243 (fix, math): quat_slerp's remaining r170 boundaries — the factor
+  t in DOUBLE (the editor law's float64 Math.min, camtrack.html:9500),
+  the exact-equality endpoint guards (0===e/1===e), the EPSILON lerp
+  branch's float64 blend + W215 tail on doubles. Renders byte-identical
+  (dead-or-sub-pixel), sole caller's (float) cast removed.
+* #1244 (docs, math): the W229 cite wave — cross3 :7495->:7523, dist3
+  :7491->:7519, the quat-norm law :9423-9424->:9458-9459 (x2), the
+  sh1_drool.c precedent re-anchored to function names, mat4_perspective's
+  bare '-- exact' softened (element formulas exact; the numerics the
+  float32 twin of r170's float64 Math.tan chain).
+* #1245 (fix, snow): snow_reset re-seeds from the BOOT seed
+  (g_bootSnowSeed) not SNOW_SEED_DEFAULT — the V45 W7 K_R law extended
+  to the seek/backward-jump re-sim + the B toggle; --snow-seed != 1
+  sessions rendered differently after their first camtrack wrap/scrub
+  than their own fresh boot (gate: default identical; seed7 pre-wrap
+  identical, post-wrap DIFFERS as the law requires, deterministic).
+* #1246 (fix, weather): D0B18's case-2 arm writes the blood gate
+  data_190 (particle.c:3914-3919 — the THIRD write site; the old twin
+  delayed the blood gate by the full 512-tick cross-fade); the false
+  'written ONLY by' ledger claim corrected; a throwaway probe branch
+  (never pushed) verified the write fires at the switch event.
+* #1247 (docs, cites): the D0B18 lock anchor :3870->:3886 (x3), the
+  g_IntervalVBlanks=2 credit -> game_sys_states.c:90, AUDIT.md's
+  tail-zero :583-586->:631-634 and density-selector :676/:1273->
+  :696/:1293 anchors.
+
+THE REFUTATIONS (no-false-positives ledger): drool's RNG n<=0 guard and
+the s16-vs-u16 read forms (value-identical, unreachable) documented
+NOT fixed; the quat_from_basis trailing quat_norm verified CORRECT for
+its noised/LUT-basis callers (the camtrack law normalizes; three.js does
+not — the operative reference wins); the r170 general-branch normalize
+memory REFUTED against the decoded blob; the E-4 cross-check retracted
+(see above); a /tmp write-race once showed a false render-DIFFERS
+(re-compared IDENTICAL immediately — logged in #1246's body).
+
+THE DEFERRED QUEUE (the next wave's hand-off — the W229 agents' LARGE
+findings, all primary-confirmed against the decomp but each a
+multi-law port beyond this session's budget):
+(1) E-1/F-1 (HIGH, MAP7_S03 endings snow): the compile variants never
+    ported — the 8 m box/spawn/rest family (SNOW_XZ_SPAWN_RANGE 8 /
+    UNK_VAL 8 / PASS_ADD 8, particle.c:3503-3504/:3182-3186/:3226/
+    :3355-3361) vs the PoC's 5 m; the y=0 flat snap (no collision
+    query, :3242-3245) vs the PoC's -0.2 band; the D_800F23D0 backward
+    drift ((dt*10936)>>12, :1341-1343/:3222-3224/:3366-3368) — zero
+    occurrences in the PoC; the D_800F23D4>Q12(7) OT-bucket-64 clamp
+    (:2689-2694, D_800F23D4 += dt at :428, =0 at the case-0 arm :404).
+    The fix wants the compile-variant layer on the Snow struct (box/
+    spawn/rest/groundMode/drift) selected beside mapIdxGate.
+(2) E-2/F-3 (MEDIUM, 800DD591): the rest-handler early return (particle.
+    c:3378-3385, the per-map writers :950-:1283) + the draw-time
+    BoundaryClamp (:2464-2572) + the DD591==2 +256 bucket shift
+    (:2698-2702) + the clamped-xz/raw-vy quirk (:2562-2564) — the PoC
+    hard-codes the street's DD591=0; the corpus's 27 RSR rooms
+    (MAP5_S01) set DD591=1 in their window boxes.
+(3) E-3 (MEDIUM): the per-room weather update gates (MAP1_S06 rooms
+    9/12/13/14, MAP2_S02:17, MAP3 rooms {3,5,8,9,11}, MAP4_S02:17,
+    MAP4_S03:20, MAP5_S03 {7,8}) — the engine draws NO weather on gated
+    rooms; the PoC ticks/draws everywhere.
+(4) F-2 follow-up: the DFB70/data190 fix (#1246) is state-only until a
+    blood-room corpus scene renders — the blood gate's growth cap
+    Q12(45) branch (env_effects.c:1926) should be re-verified against a
+    blood overlay scene (MAP4_S05) once one is staged.
+(5) The sh1_camera.c camtrack-cite drift sweep (the same +28/+35 family
+    as #1244: sh1_camera.c:235 7993-7998->8021-8077, :1258-1259
+    7491->7519 / 9474-9475->9509-9510) — sh1_camera.c's own chunk.
+(6) The snow agents' minor notes: the DFB70 write's DFB6C case-1
+    sibling verified mirrored (clean); the DD584 pause gate (particle.
+    c:437) unreachable in the viewer paradigm; the W207 cutsceneArmed
+    top-up cadence question for the DMS-walk owner.
+
+THE HOUSEKEEPING: no excess closed-PR branches (all 13 non-main remote
+heads map to open PRs — the w219 family, the three W195 drafts, and
+this wave's six w229-*); the 9 closed-unmerged PRs (#1162, #1202-#1206,
+#1208-#1210, #1212) all carry their archival comments from the earlier
+sessions — verified, nothing to re-archive. No force push anywhere; one
+branch per PR; every PR number pinned from the API response.
+
+================================================================================
+W230 — THE RANDOMIZED 3-CHUNK WAVE (2027-01-01, Job 582558)
+================================================================================
+
+THE RANDOMIZED ORDER (drawn fresh this session): (1) PoC:src/sh1_env.c ->
+(2) wallpaper:CamtrackEditorActivity.java -> (3) PoC:src/sh1_camdat.c.
+The remainder of the queue stays open for the next wave: sh1_fog.c ->
+wallpaper:Sh1Camdat.java -> camtrack:tools/camtrack.html's unaudited
+blocks.
+
+CHUNK 1 — sh1_env.c (3 parallel audit agents: presets/constants, the blend
+state machine, the light/flashlight math; independent verification of every
+finding; 4 PRs, all gates: make clean, --shot t=2.0/t=10.5 md5 == base):
+
+* #1249 (hygiene): sh_light_build_table's Q12(1024) divisor was cast to
+  uint32_t where the engine divides s32/s32 (MIPS div — signed;
+  bodyprog_80055028.c:318-319); sh_mesh_light_vertex's trailing
+  `if (var_a1 < 0) var_a1 = 0;` was PoC-only — the engine stores straight
+  to u8 (`*(var_t0 - 1) = var_a1;`, bodyprog_80056D8C.c:428/:458; its only
+  clamp is the mid-function -16 one at :409-415, which the port already
+  carried). Both unreachable-domain; renders byte-identical.
+* #1250 (the cite wave): 16 drifted/false anchors re-pinned — {19,4} is
+  map1_s06.c:92 (:68 is NTSC-J dialogue); presets [16..20] span map_info.c
+  297..387; the census is 43 sites/16 map files and the pair list was
+  missing {17,17} (map7_s03_3.c:7779); s_StructUnk3 -> s_WorldEnvState
+  (game.h:296-303); Gfx_MapEnvStepUpdate does not exist — the S32 driver
+  family is the IN-MAP cutscene/event family, NOT the load-screen path
+  (WorldEnv_LoadScreenPresetsSet, effects.c:329-333, is an instant
+  PrimitiveType_None swap) — same correction at sh1_hud.c + sh1_main.c
+  K_N; the '9 sites over 7 corpus drivers' count is the PoC's own DMS
+  corpus (12 rows over 8 drivers, re-derived from k_semCEnvPairs), not an
+  engine census (43 sites, some guarded, e.g. map0_s01_events.c:977-980);
+  the real preset field names flags/lightLevelMax/lightMode; the beam
+  'true-math -1061/3957' was a hand approximation (real true-math
+  -1060/3956; the LUT pair -1056/3958 is the rounded quantized-angle
+  value); AUDIT.md:327's stale 0x7FFF clamp -> 0x1000; MODES_GUIDE's
+  terrain.h:7 -> formats/ipd.h:19; sh1_main.c's bodyprog_effects_8005E0DC.c
+  -> gfx/env_effects.c:672-674 (0x8005E0DC is Map_EffectTexturesLoad,
+  env_effects.c:105). One string literal changed (the K_F refusal print).
+* #1251 (layout): ShEffectsInfo/ShEnvEntry narrowed/reordered to the exact
+  decomp widths — q3_12 s16 spot/wLI/worldTint, 4-byte CVECTOR colors
+  (offsets 0x14/0x19/0x1D/0x21/0x25), flashlightLensFlareIntensity
+  (0x2C) BEFORE brightnessIntensity (0x2E) — layout-identical to
+  s_WorldEnvPreset 44 / s_WorldEnvState 52 (game.h:272-303). Value-range
+  proof in the PR; the 240-tick AQRM env-dump byte-identical to base.
+* #1252 (cadence): WorldEnv_PresetsSet = TransitionStart + an IMMEDIATE
+  WorldEnv_Update (effects.c:301-305) — and a driver-fired frame
+  (updateWorldObjects at game_sys_states.c:139) gets a SECOND update from
+  the loop's own :164 call in the SAME iteration, so the fired frame
+  advances the ramp 2x544 and RENDERS after both. The W172 carrier had
+  ported only the TransitionStart half (its own comment even claimed the
+  full body). sh_env_tick split into sh_env_update (the body) + the grid
+  wrapper (frame clock + ticksDone); the drain site runs the full body.
+  THE DISCRIMINATING GATE: the SIP {16,16} fire — base rendered the fired
+  frame at fi=544, the fix at fi=0 (engine-exact), both updates dumping
+  on tick=0 in the engine's order.
+
+CHUNK 2 — wallpaper:CamtrackEditorActivity.java (2 parallel audit agents:
+env/weather/UI-model + playback chrome/save-load; every finding
+re-verified against camtrack.html/the C twin before fixing; 8 PRs; no
+Android SDK in the sandbox — the gates were the standalone pure-logic
+extractions (8/8, 15/15, 10/10, 5/5), two shipped static gate scripts with
+base negative controls (9/9 + 7/7, base 5+4 FAIL), row-mapping tables and
+python brace checks):
+
+* #397: Sh1Pairs.PAIRS rebuilt from the reference SH_PAIR_LIST
+  (camtrack.html:667-693 — 24 pairs) — the old list had 6 fabricated pairs
+  ({8,8} {12,12} {19,19} {20,20} {5,0} {12,5}), 7 missing ({6,10} {6,5}
+  {6,12} {19,4} {6,20} {7,9} {7,7}) and bogus cites on nearly every row.
+* #398: the model-weather picker offers the -1 "un-authored (boot
+  recipe)" row (camtrack.html:5866, the W64 law) — an authored default
+  could never be un-picked; the click now maps position->value (the -1
+  row at position 0 shifted every 0..8 position — a latent bug).
+* #399: 7 drifted camtrack.html cites re-pinned + "Gfx_MapEnvSet" (a
+  function that never existed) reworded + the bootWeatherLabel laws
+  (-1 -> "room original (GLB env)"; hand-edited 3/4 -> blank).
+* #400: the chrome clock's dt capped at 0.1 s (camtrack.html:20421,
+  sh1_playback_selfview.c:601-602) + lastFrameNs rebased on resume —
+  a backgrounded gap fed the whole hidden time into trackTime.
+* #401: the wrap law — once CLAMPS at T (the end pose holds), finite
+  loops wrap, static/infinite never wrap (the fictional 8 s window was
+  also folding Infinity; the scrub is disabled for non-finite cycles,
+  camtrack.html:14761).
+* #402: Play restarts a finished once track (camtrack.html:14674) + a
+  row-play is no longer a document commit (the reference's row play does
+  no markDirty — the Save/Discard exit dialog no longer arms on a pure
+  selection/play).
+* #403: the randomizer stands down during an editor session — it gated
+  only on !sEngineStarted (TRUE during a session) and silently replaced
+  the user's wallpaper at endEditorPreview; all 5 entry paths +
+  the write-site re-check (the W228 C-2 caller-plus-recheck pattern).
+* #404: every editor-lifecycle native boot re-asserts the boot playback
+  state (setPaused(false) + setRate(1.0)) through the seams — the
+  process-static pending slots could boot the preview paused against
+  bootPreview's declared "playing at 1x" (the quit pass breaks before
+  the bridge consume).
+
+CHUNK 3 — PoC:src/sh1_camdat.c (1 audit agent, field-by-field vs
+sanitizeTrack/sanitizeEnv/sanitizeLight/makeTrack/trackToJSON + empirical
+number-layer gates): the parse semantics are FAITHFUL, 0 functional bugs;
+every functional deviation already ledgered on both sides. 1 doc PR:
+
+* #1253: the name-cap ledger's "63 chars" -> 63 BYTES (multi-byte UTF-8
+  names truncate mid-sequence) + 8 drifted camtrack.html cites re-pinned
+  (8524->8588, 8670->8734, 8653->8717, 8725->8790, 8727->8792,
+  8536-8537->8600-8601, 8544-8545->8608-8609, 8355/8363/8372->8418/8426/8435).
+
+THE REFUTATION LEDGER (the no-false-positives discipline):
+* Agent A's struct-width findings were verified VALUE-PRESERVING and
+  shipped as the exact-widths fix (#1251) — the audit's own hint cites for
+  {3,3}/{5,5} and {14,14}/{15,15} were WRONG (shuffled; the fix agent
+  re-derived every cite from the decomp before writing it).
+* The zigzag-lanes rounding-form suspicion: REFUTED empirically (32-value
+  adversarial sweep, compiled C vs real node — outcome-identical through
+  the 2..64 clamp).
+* The number-layer edge inputs (hex, +1, Infinity, 1e999...): REFUTED —
+  the C mirrors JSON.parse's grammar exactly (25-token table).
+* The editor 'playback timing' suspicion: the two-clock architecture is
+  LEDGERED (documented in-code); only the UNBOUNDED divergence was real
+  (#400).
+* The DMS embed parse, sanitizeEnv/strict-2 pair, the --track N law
+  (all parseable tracks count regardless of enabled), the fixCam
+  all-types parse + resolve-time zeroing, the duplicate-key first-wins
+  law (W137, LEDGERED — the editor's own refusal toast documents it):
+  all verified correct/ledgered, nothing shipped.
+* Agent B's B-15-class findings (the S32 ramp family's absence,
+  FollowLight's 491 constant, the overlay/lighter exclusions): all
+  LEDGERED (documented in-code) — the one REAL finding among them (the
+  halved PresetsSet body) shipped as #1252 with its own gate.
+
+THE TWIN CARRY NOTE: the wallpaper's cpp twin is pre-W230 at the three env
+sites (the glue's live_apply_preset, the boot pair, the cutscene drain) —
+the carry of #1251/#1252-class changes rides the NEXT twin-carry wave
+after the PoC PRs merge (the twin carries PoC MAIN only).
+
+THE REMAINDER (the next waves' queue, unchanged + today's): sh1_fog.c ->
+wallpaper:Sh1Camdat.java -> camtrack:tools/camtrack.html's unaudited
+blocks; plus the W219c open follow-ups (the SCREENFADECMD_AUTO delegation
+law + the ENDING-CHAIN MACHINES' E3B6C arm) and the W224 camtrack
+fire-path port (EnableAudio staging).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
+PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
+
 ## SESSION W231 RECORD (2027-01-01, the AutomatedAuditAgent cron session, Job 583988) — THE RANDOMIZED 3-CHUNK WAVE: THE ENDING-CHAIN/AUTO-DELEGATION/SFX-TRACKING AUDITS (the W219c follow-ups taken) + THE DEAD-GATE TIER REPAIR (5 PRs #1255-#1259)
 
 THE START: the cron fire (Job 583988); the commandments fetched fresh; the sandbox had

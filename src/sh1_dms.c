@@ -1341,6 +1341,32 @@ typedef struct { int step, fnGroup, sfxId, initAtt, rampUpRateQ12,
                  rampUpCapQ12, rampDownRateQ12, fadeForm, wobble,
                  timerPhase, doubleDt, keyOff; } Sh1DmsSemHumLoop;
 #define SH1_DMS_SEM_HUMLOOPS 4
+/* W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS —
+ * Sfx_WithFalloffAndPitchPlay(sfxId, &NPC_CHARA(n).position, vol,
+ * falloff, pitch) (sfx.c:250-296), the per-tick Sd_SfxAttributes-
+ * Update OVERWRITE stream (sd_call.c:502-592 — the no-op-when-not-
+ * playing law :540-543): the case body re-runs EVERY tick the step
+ * holds and the engine overwrites the sfxPoses key-on volume with
+ * the falloff law — atten0 = (vol * dist) / falloff (the s32
+ * truncating division), dist = |PLAYER - pos| Q12 (Math_Vector3Mag-
+ * CalcSafe: Q6_TO_Q12(SquareRoot0(SQUARE(Q12_TO_Q6(x)) + ...)),
+ * math.h:215-216); the adjVol ladder (sfx.c:268-293): vol clamped to
+ * 256, unkVol = vol - 256, the (atten0 - unkVol) >= 256 || >= 0
+ * branch, atten2 = atten0 - unkVol, adjVol = 256 when atten2 >= 256
+ * else atten1 = (uint8_t)(atten0 - (vol + 1)) — THE u8 WRAP IS THE
+ * LAW (the PS1 quirk, accuracy over modernity; AMUSE1's vol 32:
+ * atten0 = 2*dist_m, atten1 = 223 + 2*dist_m for dist < 16 m).
+ * posSource: 1 = npcSlot (the &NPC_CHARA(n).position live DMS
+ * sample — the driver's own dmsReads feed, sem_sfxpos_row_fire's
+ * resolution law); timerGuardQ12/timerGuardOp: the case-13
+ * `if (g_Cutscene_Timer < Q12(202.0f))` window (map6_s04_2.c:2559;
+ * op 1 '>=' / 2 '<' / 3 '>' / 4 '<='; 0/0 = unguarded) — the
+ * W159-F2 stop twin's else side. The corpus max is 3 rows on one
+ * driver (AMUSE1 steps 9/11/13); 8 is the loud-reject bound. */
+typedef struct { int step, fnGroup, sfxId, volQ8, falloffQ12, pitch,
+                 posSource, npcSlot, timerGuardQ12,
+                 timerGuardOp; } Sh1DmsSemSfxFalloff;
+#define SH1_DMS_SEM_FALLOFFS 8
 /* W206 (lightcon): THE LIGHTSETS POSE FAMILY — the case bodies' FIXED
  * light writes (Math_Vector3Set(&g_SysWork.lightPosition, ...) +
  * Math_SetSVectorFast(&g_SysWork.lightRotation, ...), the 8 corpus rows:
@@ -1603,6 +1629,12 @@ typedef struct Sh1DmsPlayer {
     int32_t           semHumTQ12;
     int               semHumKeyed;
     int               semHumLastStep;
+    /* W231 (the sfx falloff-law audit): the per-tick falloff rows
+     * (sfx.c:250-296 — the Sd_SfxAttributesUpdate OVERWRITE stream;
+     * AMUSE1's parasite-bed 1624 voice at steps 9/11/13, the
+     * case-13 timer window the engine's own < Q12(202.0f) gate) */
+    Sh1DmsSemSfxFalloff semFalloffLoops[SH1_DMS_SEM_FALLOFFS];
+    int               semFalloffLoopsN;
     /* W206 (lightcon): the lightsets pose family's rows + the orbit
      * state — semLightOrbitAngleQ12 = the engine's D_800ED5B6 (the
      * q3_12 orbit angle, reset at the AMUSE1/PARK case-0 rows),
@@ -2532,6 +2564,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semHumTQ12 = 0;
                 p->semHumKeyed = 0;
                 p->semHumLastStep = -99;
+                p->semFalloffLoopsN = 0;  /* W231: the falloff rows
+                                          * re-arm with the rest */
                 p->semLightSetsN = 0;     /* W206: the lightset rows +
                                           * the orbit state re-arm too */
                 p->semLightOrbitParamsN = 0;
@@ -3680,6 +3714,65 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             r->timerPhase = jint(rv, "timerPhase", 0);
                             r->doubleDt = jint(rv, "doubleDt", 0);
                             r->keyOff = jint(rv, "keyOff", 0);
+                        }
+                    }
+                    /* W231 (the sfx falloff-law audit): the per-tick
+                     * Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 —
+                     * the Sd_SfxAttributesUpdate OVERWRITE stream; the
+                     * dedupe key mirrors the generator's: the full site
+                     * identity). The vol/falloff/pitch are the verbatim
+                     * call literals; posSource rides the extractor's
+                     * own string; the case-13 window is the Q12/op int
+                     * pair. */
+                    {
+                        const JValue *fj = jarr(drv, "sfxFalloffLoops");
+                        for (int i = 0; i < jcount(fj); i++) {
+                            const JValue *rv = jat(fj, i);
+                            if (!rv || rv->type != JV_OBJ) continue;
+                            if (p->semFalloffLoopsN >=
+                                SH1_DMS_SEM_FALLOFFS) break;
+                            int step = jint(rv, "step", 0);
+                            int fg = jint(rv, "fnGroup", 0);
+                            int sfxId = jint(rv, "sfxId", 0);
+                            int volQ8 = jint(rv, "volQ8", 0);
+                            int falloffQ12 = jint(rv, "falloffQ12", 0);
+                            int pitch = jint(rv, "pitch", 0);
+                            int npcSlot = jint(rv, "npcSlot", 0);
+                            int tgQ12 = jint(rv, "timerGuardQ12", 0);
+                            int tgOp = jint(rv, "timerGuardOp", 0);
+                            int dup = 0;
+                            for (int e = 0; e < p->semFalloffLoopsN && !dup;
+                                 e++)
+                                if (p->semFalloffLoops[e].fnGroup == fg &&
+                                    p->semFalloffLoops[e].step == step &&
+                                    p->semFalloffLoops[e].sfxId == sfxId &&
+                                    p->semFalloffLoops[e].volQ8 == volQ8 &&
+                                    p->semFalloffLoops[e].falloffQ12 ==
+                                        falloffQ12 &&
+                                    p->semFalloffLoops[e].pitch == pitch &&
+                                    p->semFalloffLoops[e].npcSlot ==
+                                        npcSlot &&
+                                    p->semFalloffLoops[e].timerGuardQ12 ==
+                                        tgQ12 &&
+                                    p->semFalloffLoops[e].timerGuardOp ==
+                                        tgOp)
+                                    dup = 1;
+                            if (dup) continue;
+                            Sh1DmsSemSfxFalloff *r =
+                                &p->semFalloffLoops[
+                                         p->semFalloffLoopsN++];
+                            memset(r, 0, sizeof(*r));
+                            r->step = step;
+                            r->fnGroup = fg;
+                            r->sfxId = sfxId;
+                            r->volQ8 = volQ8;
+                            r->falloffQ12 = falloffQ12;
+                            r->pitch = pitch;
+                            r->posSource = strcmp(jstr(rv, "posSource", ""),
+                                                  "npcSlot") ? 0 : 1;
+                            r->npcSlot = npcSlot;
+                            r->timerGuardQ12 = tgQ12;
+                            r->timerGuardOp = tgOp;
                         }
                     }
                 }
@@ -5080,6 +5173,8 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semHumTQ12 = 0;
     p->semHumKeyed = 0;
     p->semHumLastStep = -99;
+    p->semFalloffLoopsN = 0;   /* W231: same reset law — the
+                                * falloff rows re-arm from zero */
     p->semLightSetsN = 0;  /* W206: same reset law — the lightset rows */
     p->semLightOrbitParamsN = 0;
     p->semLightOrbitsN = 0;
@@ -5524,6 +5619,24 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->timerPhase = d->humLoops[i].timerPhase;
         t->doubleDt = d->humLoops[i].doubleDt;
         t->keyOff = d->humLoops[i].keyOff;
+    }
+    /* W231 (the sfx falloff-law audit): the per-tick falloff rows (the
+     * compiled k_semCSfxFalloffs twin of the embed's sfxFalloffLoops[]
+     * — the embed-first fallback) */
+    for (int i = 0; i < d->nSfxFalloffs &&
+         p->semFalloffLoopsN < SH1_DMS_SEM_FALLOFFS; i++) {
+        Sh1DmsSemSfxFalloff *t =
+            &p->semFalloffLoops[p->semFalloffLoopsN++];
+        t->step = d->sfxFalloffs[i].step;
+        t->fnGroup = d->sfxFalloffs[i].fnGroup;
+        t->sfxId = d->sfxFalloffs[i].sfxId;
+        t->volQ8 = d->sfxFalloffs[i].volQ8;
+        t->falloffQ12 = d->sfxFalloffs[i].falloffQ12;
+        t->pitch = d->sfxFalloffs[i].pitch;
+        t->posSource = d->sfxFalloffs[i].posSource;
+        t->npcSlot = d->sfxFalloffs[i].npcSlot;
+        t->timerGuardQ12 = d->sfxFalloffs[i].timerGuardQ12;
+        t->timerGuardOp = d->sfxFalloffs[i].timerGuardOp;
     }
     /* W206 (lightcon): the lightsets pose rows (k_semCLightSets/
      * k_semCLightOrbitParams/k_semCLightOrbits — the compiled twins of
@@ -9689,6 +9802,167 @@ static void sem_hum_tick(Sh1DmsPlayer *p, int step, double dt) {
     }
 }
 
+/* W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF CONSUMER —
+ * Sfx_WithFalloffAndPitchPlay's own law, VERBATIM (sfx.c:250-296).
+ * The engine's case bodies call it EVERY tick the step holds (behind
+ * Event_CutsceneTimerAdvance + break), and it NEVER keys a voice: it
+ * computes the balance (Vc_StereoBalanceGet — the stereo-config path,
+ * sfx.c:259-266; the port's MONO mixer passes 0, the same law the hum
+ * family applies, sem_hum_tick), the attenuation and the adjVol
+ * ladder, then hands them to Sd_SfxAttributesUpdate alone (:295 — the
+ * no-op-when-not-playing law, sd_call.c:540-543, so the ticks outside
+ * the voice's own key-on..stop window are silent no-ops in the engine
+ * too; the port's sh1_audio_sfx_attributes_update carries the same
+ * gate, W203-B).
+ *
+ * The adjVol ladder, field by field (sfx.c:268-293):
+ *   vol      clamped to Q8_CLAMPED(1.0f) = 256 (a vol < 0 returns
+ *            WITHOUT any update, :273-276);
+ *   atten0   AttenuationCalc(vol, pos, falloff) = (vol * dist) /
+ *            falloff — the s32 TRUNCATING division (C semantics);
+ *   unkVol   vol - 256;
+ *   the gate (atten0 - unkVol) >= 256 || (…same…) >= 0;
+ *   atten2   atten0 - unkVol; adjVol = 256 when atten2 >= 256 (the
+ *            u16 adjVol KEEPS 256 — the q0_8 PARAM truncates it to 0 =
+ *            FULL volume in Sd's inverted domain), else
+ *   atten1   (u8)(atten0 - (vol + 1)) — THE u8 WRAP IS THE LAW (the
+ *            PS1 quirk: AMUSE1's vol 32 at dist 1.62 m gives atten0 3
+ *            and adjVol (u8)(3 - 33) = 226; at 0.40 m atten0 0 and
+ *            adjVol 223 — the trace's own key-on contrast is 191,
+ *            evidence/w182s1/eng_out/AMUSE1.0.txt.gz T 312);
+ *   else     adjVol = Q8(0.0f) = 0 (unreachable for vol <= 256 — the
+ *            honest verbatim branch).
+ * dist = |PLAYER_CHARA().position - pos| in Q12 — Math_Vector3Mag-
+ * CalcSafe VERBATIM (math.h:215-216: Q6_TO_Q12(SquareRoot0(SQUARE(
+ * Q12_TO_Q6(x)) + ...)); Q12_TO_Q6 is >>6, Q6_TO_Q12 is <<6,
+ * SquareRoot0 the GTE floor sqrt — the dms_vec2_mag idiom's own 3D
+ * form, sh1_dms.c:14387). The listener pair: the SOURCE is the
+ * &NPC_CHARA(n).position live DMS sample (the driver's own pre-switch
+ * feed row — sem_sfxpos_row_fire's resolution law), the PLAYER is the
+ * DMS "HERO" entry's own sample (the drivers' own read — the same
+ * pair sh1_dms_sfx_listeners applies). */
+static int32_t sem_falloff_mag3_safe(int32_t x, int32_t y, int32_t z) {
+    /* Math_Vector3MagCalcSafe (math.h:215-216), the dms_vec2_mag law
+     * with the third axis: the Q6 squares + the GTE floor sqrt + the
+     * <<6 back-scale (the products/sum in uint32 spell the engine's
+     * s32 arithmetic without the UB) */
+    uint32_t a = (uint32_t)(x >> 6), b = (uint32_t)(y >> 6),
+             c = (uint32_t)(z >> 6);
+    uint32_t s = a * a + b * b + c * c;
+    uint32_t r = (uint32_t)sqrt((double)s);
+    while (r > 0 && (uint64_t)r * (uint64_t)r > (uint64_t)s) r--;
+    while ((uint64_t)(r + 1) * (uint64_t)(r + 1) <= (uint64_t)s) r++;
+    return (int32_t)(r << 6);
+}
+
+/* the ONE row fire — the engine law above against the LIVE samples */
+static void sem_falloff_row_fire(Sh1DmsPlayer *p,
+                                 const Sh1DmsSemSfxFalloff *r, int step) {
+    /* the case-13 window — the engine's own `if (g_Cutscene_Timer <
+     * Q12(202.0f))` gate (map6_s04_2.c:2559; the W159-F2 stop row owns
+     * the else side — outside the window the stop already keyed the
+     * voice off and the engine does NOT call the update) */
+    if (r->timerGuardOp == 1 && !(p->timerQ12 >= r->timerGuardQ12)) return;
+    if (r->timerGuardOp == 2 && !(p->timerQ12 <  r->timerGuardQ12)) return;
+    if (r->timerGuardOp == 3 && !(p->timerQ12 >  r->timerGuardQ12)) return;
+    if (r->timerGuardOp == 4 && !(p->timerQ12 <= r->timerGuardQ12)) return;
+    /* the SOURCE position — the &NPC_CHARA(n).position live DMS sample
+     * (the slot's dmsReads entry, the engine's own pre-switch feed
+     * write, map6_s04_2.c:2704; a failed sample fires at the origin —
+     * the HERO-listener zero law, sh1_dms_sfx_listeners) */
+    int32_t sp[3] = { 0, 0, 0 }, srot[3];
+    if (r->posSource == 1) {
+        const char *entry = NULL;
+        for (int i = 0; i < p->semDmsReadsN; i++) {
+            const Sh1DmsSemDmsRead *dr = &p->semDmsReads[i];
+            if (dr->npc != r->npcSlot) continue;
+            if (dr->fnGroup == p->semFnIdx) { entry = dr->name; break; }
+            if (!entry) entry = dr->name;
+        }
+        if (entry)
+            dms_character_transform_get(sp, srot, entry, p->timerQ12,
+                                        &p->dms);
+    }
+    /* the PLAYER position — the DMS HERO entry's own sample at the
+     * walk's timer (the drivers' own read; the falloff listener,
+     * sfx.c:244-246) */
+    int32_t pp[3] = { 0, 0, 0 }, prot[3];
+    if (!dms_character_transform_get(pp, prot, "HERO", p->timerQ12,
+                                     &p->dms)) {
+        pp[0] = pp[1] = pp[2] = 0;
+    }
+    /* dist = |PLAYER - source| in Q12 (Math_Vector3MagCalcSafe) */
+    const int32_t dist = sem_falloff_mag3_safe(pp[0] - sp[0],
+                                               pp[1] - sp[1],
+                                               pp[2] - sp[2]);
+    /* THE ENGINE LADDER (sfx.c:268-293) — VERBATIM */
+    int32_t vol = r->volQ8;
+    if (vol > 256) vol = 256;                 /* Q8_CLAMPED(1.0f) */
+    if (vol < 0) return;                      /* :273-276 — no update */
+    const int32_t atten0 = vol * dist / r->falloffQ12;  /* s32 / trunc */
+    const int32_t unkVol = vol - 256;
+    int32_t adjVol;
+    if ((atten0 - unkVol) >= 256 || (atten0 - unkVol) >= 0) {
+        const int32_t atten2 = atten0 - unkVol;
+        adjVol = 256;                         /* Q8_CLAMPED(1.0f) */
+        if (atten2 < 256)
+            adjVol = (int32_t)(uint8_t)(atten0 - (vol + 1)); /* THE u8
+                                                  * WRAP — the PS1 law */
+    } else {
+        adjVol = 0;                           /* Q8(0.0f) */
+    }
+    /* balance 0: the port's MONO mixer (the hum family's own law —
+     * Vc_StereoBalanceGet is the engine's stereo-config path only);
+     * the (uint8_t) re-cast spells the q0_8 param's own truncation
+     * (adjVol 256 -> 0 = FULL in Sd's inverted domain) */
+    sh1_audio_sfx_attributes_update(r->sfxId, 0,
+                                    (int)(uint8_t)adjVol, r->pitch);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: Sfx_WithFalloffAndPitchPlay(%d, "
+               "&NPC_CHARA(%d).position, %d, Q12(%.1f), %d) — dist %.2f m, "
+               "atten0 %d, adjVol %d (the Sd_SfxAttributesUpdate "
+               "overwrite, sfx.c:295)\n",
+               step, r->sfxId, r->npcSlot, r->volQ8,
+               (double)r->falloffQ12 / 4096.0, r->pitch,
+               (double)dist / 4096.0, atten0, (int)(uint8_t)adjVol);
+}
+
+/* the per-tick dispatch — every row whose (fnGroup, step) is CURRENT
+ * fires (the engine's own case-body law); a step outside the rows'
+ * windows never ticks (the 202 stop row already owns the voice past
+ * the case-13 window — the engine calls NOTHING there) */
+static void sem_falloff_tick(Sh1DmsPlayer *p, int step, double dt) {
+    (void)dt;   /* the law has no dt term — the position samples carry
+                 * the per-tick variation */
+    const int fn = p->semFnIdx;
+    /* the embed-first row source (the loader armed BOTH routes into
+     * the same p->semFalloffLoops array; a pre-W231 GLB embed carries
+     * no sfxFalloffLoops — the compiled twin serves, the hum family's
+     * own fallback law) */
+    if (p->semFalloffLoopsN > 0) {
+        for (int i = 0; i < p->semFalloffLoopsN; i++) {
+            const Sh1DmsSemSfxFalloff *r = &p->semFalloffLoops[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_falloff_row_fire(p, r, step);
+        }
+        return;
+    }
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd || !cd->nSfxFalloffs) return;
+    for (int i = 0; i < cd->nSfxFalloffs; i++) {
+        static Sh1DmsSemSfxFalloff tmp;
+        const Sh1SemCSfxFalloff *s = &cd->sfxFalloffs[i];
+        if (s->fnGroup != fn || s->step != step) continue;
+        tmp.step = s->step;  tmp.fnGroup = s->fnGroup;
+        tmp.sfxId = s->sfxId;  tmp.volQ8 = s->volQ8;
+        tmp.falloffQ12 = s->falloffQ12;  tmp.pitch = s->pitch;
+        tmp.posSource = s->posSource;  tmp.npcSlot = s->npcSlot;
+        tmp.timerGuardQ12 = s->timerGuardQ12;
+        tmp.timerGuardOp = s->timerGuardOp;
+        sem_falloff_row_fire(p, &tmp, step);
+    }
+}
+
 /* the step's one-shot rows — fired ONCE per step visit (the entered
  * latch); the scrub-back re-arms (a replay re-fires, the PoC's viewer
  * semantics — the engine is linear) */
@@ -9741,6 +10015,38 @@ static const Sh1SemLnHook k_semLnHooks[] = {
      * The fn group is LAST4 fnGroup 0 (func_800E62CC — the standalone
      * --cutscene LAST4 boot walks it; the E3B6C arm's natural flag-578
      * route is the documented remainder, map31 §0). */
+    /* W231: THE E62CC EPILOGUE-STATIC LIFECYCLE — the LAST4 arm/clear
+     * pair (func_800E62CC's OWN D_800F4820 writes, map7_s03_3.c — NOT
+     * the E7380 rows above):
+     *   case 0 (:6624)  D_800F4820 = 0 — the fn-ENTRY clear (written
+     *                   before the increment to 1): a family left armed
+     *                   by a prior walk (LAST5's own arm deliberately
+     *                   survives its walk END — the W220 law) dies at
+     *                   LAST4's first tick. The engine's OTHER clear
+     *                   class for this family is the map-boot reset
+     *                   (Map_WorldObjectsInit :8172 — the port's
+     *                   scene-load sh1_lightning_reset, W231 in
+     *                   sh1_main.c), which covers the fresh-load path.
+     *   case 11 (:6716-6720) SysWork_StateStepIncrement(0);
+     *                   D_800F4820 = 1 (:6718); D_800F4824 = 0; flag
+     *                   593 — the ARM, written AFTER the increment but
+     *                   consumed by the SAME tick's per-frame FX hook
+     *                   (func_800E9874, :8233-8252: the update phase's
+     *                   map-event fn runs first, game_sys_states.c:119,
+     *                   the draw phase's hook after it, :153-156), so
+     *                   the family's first render lands on the step-11
+     *                   tick itself. The walk-visit fire (sem_enter_
+     *                   step's hook dispatch, the step-11 tick's case
+     *                   entry — the one-shot block, BEFORE the stepInc
+     *                   fall-through block, the same update-phase
+     *                   ordering) is the same tick: equivalent timing.
+     * The arm is ARM-ONLY (act 4 — sh1_lightning_epilogue_arm): the
+     * D_800ED8B0 dolly rows are func_800E7380's OWN fn tail
+     * (:7196-7220, the ONLY D_800ED8B0 walker), never the E62CC
+     * path's — the dolly feed gate stays OFF (W231's g_lnDollyFeedOn
+     * law in sh1_lightning.c). */
+    { "LAST4", 0, 0, 4, 0 },
+    { "LAST4", 0, 11, 4, 1 },
     { "LAST4", 0, 5, 0, 11 },
     { "LAST4", 0, 7, 0, 12 },
     { "LAST4", 0, 9, 0, 13 },
@@ -10350,6 +10656,9 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         case 1: sh1_lightning_static_on(h->arg); break;
         case 2: sh1_lightning_ground_static(h->arg); break;
         case 3: sh1_lightning_epilogue(h->arg, step); break;
+        /* W231: the E62CC arm-only surface — the LAST4 case-0/case-11
+         * pair (NO dolly feed; sh1_lightning.c's g_lnDollyFeedOn law) */
+        case 4: sh1_lightning_epilogue_arm(h->arg); break;
         default: break;
         }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: the lightning hook (act %d, arg %d — "
@@ -10838,10 +11147,18 @@ static void sem_end(Sh1DmsPlayer *p) {
      * reset here killed the family exactly at the walk END (t~218 on
      * LAST5): every render past the END drew a dead frame — the
      * finale's frozen tail (the owner's "the majority of the end of
-     * the cutscene doesn't play"). The family's port lifecycle: the
-     * boot's player_init reset + the next walk's own re-arm (the
-     * epilogue(0) clear class rides the tables' rows when a driver
-     * carries one) — the engine's own two lifecycles. */
+     * the cutscene doesn't play"). The family's port lifecycle (W231,
+     * the truth of the two clears): the scene-load map-boot reset —
+     * sh1_lightning_reset at sh1_main.c's Map_WorldObjectsInit
+     * stand-in (the engine's own boot clear: D_800F4820 = 0 at :8172
+     * + func_800D5D24/func_800E16FC at :8174-8175, registered as the
+     * overlay's .initWorldObjects, header.c:61 -> func_8005E650,
+     * env_effects.c:305-307 -> GameBoot_InGameInit, game_boot.c:297)
+     * — plus the next walk's own clauses (the tables' rows when a
+     * driver carries one: W231's LAST4 case-0 clear / case-11 arm
+     * pair, the k_semLnHooks act-4 rows) — the engine's own two
+     * lifecycles. (The pre-W231 wording claimed "the boot's
+     * player_init reset" — that call site never existed.) */
     /* W148: the timer_C6 fade state clears with the family (the next
      * fn's own D_800F4820 = 0 + the master's restore — the SubCharacter
      * state is the engine's map-exit reset class) */
@@ -12077,30 +12394,70 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * UFO5 case 12, map6_s02_2.c:535-540) — the fire lands on the
          * wait's completion tick in (c) below (the engine fires it right
          * after the increment). Wait-form rows never fire: their branch
-         * only polls (events_util.c:272-291). */
+         * only polls (events_util.c:272-291).
+         * W231: THE MULTI-ROW LAW — a case body may carry TWO
+         * Event_ScreenFadeCmd calls (the corpus's two, the loader's
+         * content-deduped fade tables): PARK fn group 2 case 2,
+         * map6_s04_2.c:2331-2335 —
+         *     Event_ScreenFadeCmd(Auto, false, 0, Q12(0.0f)) at :2332
+         *     (the fade-IN) then Event_ScreenFadeCmd(Start, true, 2,
+         *     Q12(0.0f)) at :2333 (the CybilDeath letterbox ARM — the
+         *     border tab carries only part-1 case-0's arm, so this
+         *     mid-clip re-arm is the row itself); and AMUSE2B case 61,
+         *     map6_s04_2.c:3118-3121 —
+         *     Event_ScreenFadeCmd(Start, true, 0, Q12(0.5f)) at :3119
+         *     (the fade-to-black) then Event_ScreenFadeCmd(Start, false,
+         *     2, Q12(0.0f)) at :3120 (the border RETRACT — the engine
+         *     drops the letterbox mid-clip, ~1.6 s before the cases-62+
+         *     window the generic END retract used to cover). The engine's
+         * body runs EVERY row at the step in source order, so the walk
+         * fires the whole batch at the entry edge. The loader preserves
+         * the JSON's source order (both loaders append in array order;
+         * the generator appends in cite order — k_semCFades carries
+         * PARK's two (2, fg2) rows and AMUSE2B's two (61, fg0) rows in
+         * the decomp's own statement order, verified). The semFadeAcc ==
+         * 0.0 "not fired this entry" marker gates the BATCH (set after
+         * it — a re-entered step re-fires ALL rows, the engine's own
+         * body re-run); the per-row timerGuardQ12 test rides each row
+         * (the guard applies to each row equally — the corpus's only
+         * guarded fade site, ENDC case 12, is a sole row, so a
+         * partially-blocked batch cannot arise). */
         {
-            const Sh1DmsSemFade *ff = sem_fade_at(p, step);
-            if (ff && ff->cmd != 1 /*ScreenFadeCmd_Wait*/ &&
-                p->semFadeAcc == 0.0 /* not fired this entry */ &&
-                !sem_wait_at(p, step) &&
-                (ff->timerGuardQ12 < 0 ||
-                 /* W217-C2: the engine's guarded fade tests the timer
-                  * AFTER this tick's advance — ENDC case 12 advances
-                  * first (map7_s03_3.c:7965) then guards the fire on
-                  * `> Q12(375.0f)` (:7966-7969). The pre-advance read
-                  * fired the fade one tick late. The post-advance
-                  * preview (the same law as the msg guard). */
-                 sem_timer_after_advance(p, step, dt) >
-                 ff->timerGuardQ12)) {
-                if (getenv("FOGPOC_CUTTRACE"))
-                    fprintf(stderr, "[cuttrace] step %d: fade fire cmd=%d "
-                            "out=%d type=%d tsQ12=%d (the census row's "
-                            "Event_ScreenFadeCmd)\n", step, ff->cmd,
-                            ff->fadeOut, ff->fadeType, ff->timestepQ12);
-                sh1_cutscene_event_fade_cmd(1, ff->fadeOut, ff->fadeType,
-                                            ff->timestepQ12);
-                p->semFadeAcc = -1.0;   /* the fired-this-entry marker */
-                fadeFiredNow = 1;
+            if (p->semFadeAcc == 0.0 /* not fired this entry */ &&
+                !sem_wait_at(p, step)) {
+                int firedAny = 0;
+                for (int i = 0; i < p->semFadesN; i++) {
+                    const Sh1DmsSemFade *ff = &p->semFades[i];
+                    if (ff->fnGroup != p->semFnIdx || ff->step != step)
+                        continue;
+                    if (ff->cmd == 1 /*ScreenFadeCmd_Wait*/)
+                        continue;   /* the poll form never fires */
+                    if (ff->timerGuardQ12 >= 0 &&
+                        /* W217-C2: the engine's guarded fade tests the
+                         * timer AFTER this tick's advance — ENDC case 12
+                         * advances first (map7_s03_3.c:7965) then guards
+                         * the fire on `> Q12(375.0f)` (:7966-7969). The
+                         * pre-advance read fired the fade one tick late.
+                         * The post-advance preview (the same law as the
+                         * msg guard). */
+                        sem_timer_after_advance(p, step, dt) <=
+                        ff->timerGuardQ12)
+                        continue;   /* the guard has not crossed yet */
+                    if (getenv("FOGPOC_CUTTRACE"))
+                        fprintf(stderr, "[cuttrace] step %d: fade fire "
+                                "cmd=%d out=%d type=%d tsQ12=%d (the "
+                                "census row's Event_ScreenFadeCmd)\n",
+                                step, ff->cmd, ff->fadeOut, ff->fadeType,
+                                ff->timestepQ12);
+                    sh1_cutscene_event_fade_cmd(1, ff->fadeOut,
+                                                ff->fadeType,
+                                                ff->timestepQ12);
+                    firedAny = 1;
+                }
+                if (firedAny) {
+                    p->semFadeAcc = -1.0;   /* the fired-this-entry marker */
+                    fadeFiredNow = 1;
+                }
             }
         }
         /* W152-stepInc-move: the immediate fall-through
@@ -12538,6 +12895,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * as the blood family. */
         sem_sfxpos_tick(p, step, dt);
 
+        /* (b1.45b) W231 (the sfx falloff-law audit): THE PER-TICK
+         * FALLOFF STREAM — the case bodies' Sfx_WithFalloffAndPitchPlay
+         * re-runs EVERY tick the step holds, in the engine's own
+         * statement order AFTER Event_CutsceneTimerAdvance and BEFORE
+         * the smoke stage call (map6_s04_2.c:2531-2535 case 9: the
+         * advance :2532, the falloff :2533, the smoke :2534 — placed
+         * between the sfxpos cooldown and the smoke tick to mirror
+         * it). The per-tick OVERWRITE of the case-8 sfxPoses key-on:
+         * the falloff law (sfx.c:250-296) replaces the key-on volume
+         * on the FIRST tick already (case 8 falls into case 9 the same
+         * tick, map6_s04_2.c:2529 — no break), and the 202 stop row
+         * (the W159-F2 twin) owns the voice past the case-13 window. */
+        sem_falloff_tick(p, step, dt);
+
         /* (b1.45b) W197 (vfxwire): THE PER-TICK SMOKE RE-ANCHOR — the
          * stage-2 rows of the case-7/9 timer-advance steps re-run every
          * tick the step holds (the engine's own case body order,
@@ -12818,12 +13189,22 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 /* W148: the guard-site fire — the increment made
                  * steps[0] != N, so the body's guarded Start/Auto call
                  * runs on THIS tick (HSPTL3 21 / UFO5 12); the entry
-                 * block skipped it while the wait was pending. */
+                 * block skipped it while the wait was pending.
+                 * W231: the same multi-row batch law as the entry fire
+                 * above — EVERY non-Wait row at the step fires, in
+                 * source order (no corpus step carries both a wait and
+                 * two fades; the law is uniform with the entry block). */
                 {
-                    const Sh1DmsSemFade *fw = sem_fade_at(p, step);
-                    if (fw && fw->cmd != 1 &&
-                        (fw->timerGuardQ12 < 0 ||
-                         p->timerQ12 > fw->timerGuardQ12)) {
+                    int firedAny = 0;
+                    for (int i = 0; i < p->semFadesN; i++) {
+                        const Sh1DmsSemFade *fw = &p->semFades[i];
+                        if (fw->fnGroup != p->semFnIdx || fw->step != step)
+                            continue;
+                        if (fw->cmd == 1 /*ScreenFadeCmd_Wait*/)
+                            continue;   /* the poll form never fires */
+                        if (fw->timerGuardQ12 >= 0 &&
+                            p->timerQ12 <= fw->timerGuardQ12)
+                            continue;   /* the guard has not crossed yet */
                         if (getenv("FOGPOC_CUTTRACE"))
                             fprintf(stderr, "[cuttrace] step %d: fade fire "
                                     "(post-wait) cmd=%d out=%d type=%d "
@@ -12833,6 +13214,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         sh1_cutscene_event_fade_cmd(1, fw->fadeOut,
                                                     fw->fadeType,
                                                     fw->timestepQ12);
+                        firedAny = 1;
+                    }
+                    if (firedAny) {
                         p->semFadeAcc = -1.0;
                         fadeFiredNow = 1;
                     }
@@ -12872,7 +13256,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * `semFadeAcc >= timestepF` read it as seconds). W128-C: the
          * timer guard still gates the row (ENDC case 12,
          * map7_s03_3.c:7965-7971: the engine walks the 124->400 row
-         * ~11.7 s BEFORE the guarded call arms past Q12(375.0f)). */
+         * ~11.7 s BEFORE the guarded call arms past Q12(375.0f)).
+         * W231: this poll KEEPS the FIRST row only (sem_fade_at) —
+         * BOTH multi-fade steps (PARK fn2 case 2, AMUSE2B case 61)
+         * carry their own SysWork_StateStepIncrement, which advances
+         * the step the SAME tick the batch fires, so this poll never
+         * sees them (fadeFiredNow also skips the fire tick itself); a
+         * multi-row step that HELD would need the Wait-form row's own
+         * poll law, which the corpus does not have. */
         const Sh1DmsSemFade *f = sem_fade_at(p, step);
         if (f && (f->timerGuardQ12 < 0 ||
                   p->timerQ12 > f->timerGuardQ12) &&
@@ -13143,15 +13534,20 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * rows 6-11 (the god's birth static) NEVER walked. The feed:
          * LAST5 fn1 (func_800E7380) at steps >= 5 (D_800F4820 armed at
          * case 5 :7139, never cleared inside the fn) hands the CURRENT
-         * step to the lightning module's own tail every tick; the END
-         * restore (sem_end -> sh1_lightning_reset) is the master's own
-         * case-2 stand-down — func_800E3D18 case 2, map7_s03_3.c:5615-
-         * 5637: D_800F4820 = 0 (:5630) + Sd_SfxStop(Sfx_Unk1688/1689/
-         * 1690) + the default's SysState_Gameplay/flag 587 (the fn1
+         * step to the lightning module's own tail every tick (W231:
+         * this call is the ONE setter of the module's dolly feed gate
+         * g_lnDollyFeedOn — the E7380-tail-only law; the E62CC arm
+         * path arms the family WITHOUT the feed). Past the walk END
+         * the family SURVIVES (the W220 law — sem_end resets nothing);
+         * the engine's own stand-downs are the LATER fns' clauses
+         * (func_800E3D18 case 2, map7_s03_3.c:5615-5637:
+         * D_800F4820 = 0 (:5630) + Sd_SfxStop(Sfx_Unk1688/1689/1690)
+         * + the default's SysState_Gameplay/flag 587 (the fn1
          * default's D_800F4805++ is what hands the master there; the
          * END-family interleaved machines carry their own stand-downs
          * at :7539/:7592/:7781 — func_800E787C's case 31/default and
-         * func_800E86BC's, the ENDAB/ENDBB boots' own, never LAST5's). */
+         * func_800E86BC's, the ENDAB/ENDBB boots' own, never LAST5's)
+         * — plus W231's LAST4 case-0 clear + the map-boot reset. */
         if (!strcmp(p->semSegDms, "LAST5") && p->semFnIdx == 1 &&
                 p->semStep >= 5) {
             sh1_lightning_epilogue(1, p->semStep);
