@@ -44,6 +44,15 @@
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
 #include "sh1_ufo.c"
+/* W231 harness repair: the walk's consumer surface grew on main (the
+ * W227 boot-visibility law, b6389b2/#1234, added the first-tick
+ * sh1_anm_chara_spawn_pending_boot call) and this harness stopped
+ * linking — the stub restores it (return 0 = no instances to hold, the
+ * inert pre-pass law; the harness does not model the anm instance
+ * table, the same seam law as the stubs above). */
+int sh1_anm_chara_spawn_pending_boot(const char *const *keep, int nKeep) {
+    (void)keep; (void)nKeep; return 0;
+}
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */

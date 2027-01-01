@@ -24,10 +24,13 @@
  *       DA774/DA550 spawn law) and the world sprites paint.
  *  [T7] reset() clears: every stat 0, state 0, no live bolts.
  *
- * THE VIEW: a fixed engine-world camera at (139.7, 1.5, -95.0) m with the
- * identity view rotation (the god anchor (139.7, 0, -99.2) lands centered,
- * ~4.2 m in front) — the ctx fields follow the renderer's gte_build_view
- * convention (camQ8 = (x, -y, -z)*256, sh1_render.c:361-384).
+ * THE VIEW: a fixed ENGINE-frame camera at (139.7, 1.5, -95.0) m looking
+ * -z (the god anchor (139.7, 0, -99.2) lands centered, ~4.2 m in front:
+ * TR[2] = +4.2) — the W219 frame law (3865e10): ln_project feeds the
+ * engine-frame points RAW, so the camera carries the engine frame too and
+ * the view's z-row negates (the -z look, diag(1, 1, -1) — the same
+ * staging the w198_ln_dolly_order gate re-pinned; the old (x, -y, -z)
+ * mirrored camera was tuned to the old mirrored feed the law removed).
  *
  * Build: cc -O2 -std=c99 -Wall -Wextra -Wno-unused-function \
  *          -Isrc -o /tmp/lightning tools/tests/lightning_family_test.c \
@@ -65,6 +68,18 @@ void sh1_mapmsg_draw_fb(int w, int h, unsigned char *rgb) {
 void sh1_vcam_change_projection_value(int v) { (void)v; }
 
 #include "../../src/sh1_lens_flare.c"   /* fx_blit_gouraud_tri (the QUAD path) */
+/* W231 harness repair: sh1_lightning_tick_sim's inst/bone feeds
+ * (sh1_chara_inst_list / sh1_anm_player_bone_world, landed with the
+ * LAST5 epilogue render-freeze laws, 3865e10) outgrew this test's
+ * stub set — the two inert stubs restore the link (0 = no instances /
+ * no bone: the tick runs with godPos/dahliaPos NULL and heroBones
+ * zeroed, the pre-feed law the sim's own NULL guards already model). */
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
+    (void)maxOut; (void)posQ12; (void)charaIds; return 0;
+}
+int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]) {
+    (void)boneIdx; (void)outR; (void)outT; return 0;
+}
 #include "../../src/sh1_lightning.c"
 
 static int g_fail = 0;
@@ -83,11 +98,17 @@ static void ctx_init(void) {
     g_ctx.rgb = g_rgb;
     g_ctx.w = 320;
     g_ctx.h = 224;
-    for (int i = 0; i < 3; i++) g_ctx.rt[i][i] = 4096;   /* identity view */
-    /* the camera at engine-world (139.7, 1.5, -95.0): the renderer form */
+    for (int i = 0; i < 3; i++) g_ctx.rt[i][i] = 4096;
+    /* W219 (the frame law, 3865e10): the ENGINE-frame camera, raw — the
+     * old (x, -y, -z) mirrored form was tuned to the mirrored point feed
+     * the law removed; the -z look (rt[2][2] = -4096) keeps the anchor
+     * 4.2 m IN FRONT (TR[2] = +4.2), the w198_ln_dolly_order staging. */
+    g_ctx.rt[0][0] = 4096;
+    g_ctx.rt[1][1] = 4096;
+    g_ctx.rt[2][2] = -4096;   /* the -z look */
     g_ctx.camQ8[0] = (int)(139.7f * 256.0f);
-    g_ctx.camQ8[1] = (int)(-1.5f * 256.0f);
-    g_ctx.camQ8[2] = (int)(95.0f * 256.0f);
+    g_ctx.camQ8[1] = (int)(1.5f * 256.0f);
+    g_ctx.camQ8[2] = (int)(-95.0f * 256.0f);
     g_ctx.viewH = 224;
     g_ctx.dither = 0;
     g_ctx.ps1 = 0;        /* the modern (non-quantized) paint path */
@@ -208,12 +229,24 @@ int main(void) {
      * engine's (w*scale) Q8 corners — 12..25 cm — visible at ~2-4 m, so
      * the test camera sits 3.6 m from the ring centre, inside the field */
     ctx_init();
+    /* W219 (the frame law): the ENGINE-frame camera (the old +101 form
+     * was tuned to the mirrored feed; -101 sits 3.6 m in front of the
+     * real ring, the w198_ln_dolly_order staging). */
     g_ctx.camQ8[0] = (int)(139.7f * 256.0f);
     g_ctx.camQ8[1] = (int)(6.0f * 256.0f);
-    g_ctx.camQ8[2] = (int)(101.0f * 256.0f);
+    g_ctx.camQ8[2] = (int)(-101.0f * 256.0f);
     sh1_lightning_reset();
+    /* the RNG stream's seed-0 start (rng.c's boot law — the same staging
+     * the w198_ln_dolly_order gate writes; without it T5's 191 sprite
+     * draws leave the stream mid-flight and the row's RNG-gated spawns
+     * starve inside 30 ticks) */
+    g_lnRngSeed = 0;
     sh1_lightning_epilogue(1, 6);                 /* the D_800ED8B0[6] row */
-    tickn(30);
+    /* the W219-family fallers paint from ~tick 147 (the ring's 2..10 m
+     * fall field + the D917C walk's own timer law — the w198 gate's
+     * 600-tick window is the reference); the old 30-tick window was
+     * tuned to the old mirrored-feed law and starves the paint */
+    tickn(600);
     printf("T6 epilogue: sprites=%d quads=%d\n",
            sh1_lightning_stats(SH1_LN_STAT_STATIC_SPRITES),
            sh1_lightning_stats(SH1_LN_STAT_QUADS));
