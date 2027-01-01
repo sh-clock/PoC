@@ -3892,6 +3892,43 @@
    },
    {
     "overlay": "MAP6_S04",
+    "dms": "PARK.DMS",
+    "fileIdx": 149,
+    "buffer": "FS_BUFFER_14",
+    "boot": {
+     "file": "map6_s04_2.c",
+     "fn": "func_800E1D50",
+     "line": 1954,
+     "site": "src/maps/map6_s04/map6_s04_2.c:1954 (DMS already in FS_BUFFER_14 — parked by the family's boot fn; this driver queues nothing)"
+    },
+    "driver": "map6_s04_2.c:func_800E2950",
+    "trigger": {
+     "idx": 8,
+     "requiredFlag": "EventFlag_444",
+     "completeFlag": "EventFlag_445",
+     "triggerType": "EventTriggerType_Tick",
+     "sysState": "SysState_EventCallback",
+     "eventParam": 6,
+     "eventFunc": "func_800E2950",
+     "mapEventsSrc": "src/maps/map6_s04/map_events.c:77-86",
+     "condition": "AUTO-BOOT via flag chain: Tick gated on requiredFlag EventFlag_444; completes EventFlag_445 — the 5th PARK map event (g_MapEventFuncs[6]). PLAYS NO DMS (W219-A1 re-verification): func_800E2950 loads no DMS file and reads FS_BUFFER_14 nowhere (fn body map6_s04_2.c:2211-2291) — the row groups the overlay's 5th PARK map event under the PARK driver for the fn-group roster (the NPC0 chara + the anim rows)"
+    },
+    "charaLoads": [],
+    "rates": [],
+    "citations": [
+     "src/maps/map6_s04/map6_s04_2.c:2211 (driver func_800E2950)",
+     "src/maps/map6_s04/map6_s04_2.c:2258 (Event_CharaAnimCmdExecute(CharaAnimCmd_SetState, &NPC_CHARA(0), 4, false), case 0)",
+     "src/maps/map6_s04/map6_s04_2.c:2263/:2268 (NPC0 AnimLock/Unlock, cases 1/2)",
+     "src/maps/map6_s04/map6_s04_2.c:2273 (NPC0 AwaitAnimEnd, case 3)",
+     "src/maps/map6_s04/map_events.c:77-86 (MAP_EVENTS[8], eventParam 6)",
+     "src/maps/map6_s04/header.c:34 (g_MapEventFuncs[6] = func_800E2950)",
+     "src/maps/map6_s04/map6_s04_2.c:1954 (the family's PARK.DMS queue that holds FS_BUFFER_14)"
+    ],
+    "proven": true,
+    "notes": "W219-A1: the 5th PARK map event (eventParam 6). NO Fs_QueueStartRead and NO Dms_* read anywhere in the fn — the 'plays no DMS' law (PR #1117, re-verified against the fn body; the W214-V3 F1 'reads FS_BUFFER_14 at :2405-2414' cite was MapEvent_CutsceneCybilDeath's tail, not this fn). Boot site = the family's original queue (the func_800E2724 VER_USA precedent: no own queue either). The fn warps player+NPC0, fires NPC0 SetState 4 at case 0, the NPC0 AnimLock (case 1) / AnimUnlock (case 2) pose-freeze pair, and the case-3 AwaitAnimEnd; Event_WaitTimer(Q12(1.0f)) holds case 1."
+   },
+   {
+    "overlay": "MAP6_S04",
     "dms": "AMUSE1.DMS",
     "fileIdx": 14,
     "buffer": "FS_BUFFER_14",
@@ -7076,7 +7113,7 @@
  "counts": {
   "overlaysSwept": 43,
   "overlaysWithCutscenes": 23,
-  "rows": 51,
+  "rows": 52,
   "distinctDms": 44,
   "fsQueueSites": 52
  },

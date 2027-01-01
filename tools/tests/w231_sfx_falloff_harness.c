@@ -149,6 +149,13 @@ void sh1_anm_npc_set_status(const char *charaName, int packedStatus) {
     (void)charaName; (void)packedStatus;
 }
 void sh1_anm_player_set_visible(int set) { (void)set; }
+/* the #1239 forward-compat stub (the W231 harness tier keeps pace with
+ * the merged W219 PARK rows): sh1_dms.c's keyframe-gated player lock
+ * rows call sh1_anm_player_keyframe() (the keyframeIdx > 1282 gate,
+ * map6_s04_2.c:2350/:2360) — the harness models no animation playback,
+ * so the read stays 0 (the gate never crosses; the locks never fire —
+ * this harness tests the audio family only) */
+int sh1_anm_player_keyframe(void) { return 0; }
 void sh1_anm_npc_set_visible(const char *charaName, int set) {
     (void)charaName; (void)set;
 }

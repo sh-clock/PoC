@@ -64,13 +64,16 @@ def check(cond, msg):
 rows = re.findall(
     r'\{ "(\w+)", (\d+), (-?\d+), (\d), (\d) \},\s*/\* (\S+) \*/', open(TAB).read())
 lock = [r for r in rows if r[3] in ("4", "5")]
-check(len(lock) == 20, "T1a the 20 PLAYER kind-4/5 rows (got %d)" % len(lock))
+# W219-A1: 20 -> 22 -- PARK-2 CybilDeath's keyframe-gated case-4/5 pair
+# joins as the gate=2 class (the entry keyframe poll).
+check(len(lock) == 22, "T1a the 22 PLAYER kind-4/5 rows (got %d)" % len(lock))
 WANT_FIXED = {
     ("AQSH1", 0, 28, 5, 0), ("CAFE", 0, 3, 4, 0), ("CAFE", 0, 5, 5, 0),
     ("ENDC", 0, 0, 5, 0), ("GARAGE1", 0, 12, 4, 0), ("GARAGE1", 0, 13, 5, 0),
     ("HIDDEN1", 0, 6, 4, 1), ("HIDDEN1", 0, -1, 5, 0), ("HSPTL2", 0, 2, 4, 0),
     ("HSPTL2", 0, 5, 5, 0), ("HSPTL2", 0, -1, 5, 0), ("HSPTL4", 0, 1, 4, 0),
-    ("HSPTL4", 0, 3, 5, 0), ("HSPTL4", 0, -1, 5, 0), ("PARK", 2, 6, 5, 0),
+    ("HSPTL4", 0, 3, 5, 0), ("HSPTL4", 0, -1, 5, 0), ("PARK", 2, 4, 4, 2),
+    ("PARK", 2, 5, 4, 2), ("PARK", 2, 6, 5, 0),
     ("POOL1", 0, 1, 4, 0), ("POOL1", 0, 2, 5, 0), ("SQSU", 0, 0, 4, 0),
     ("SQSU", 0, 2, 5, 0), ("UFO5", 2, 0, 4, 0),
 }
@@ -87,8 +90,9 @@ check(g13 == {("OPEN", 0, -1, 3), ("OPEN", 0, -1, 2), ("UFO5", 0, -1, 2)},
 
 # ---- T3: the regeneration parity ----------------------------------------
 env = dict(os.environ)
-env["SH1_DECOMP"] = os.environ.get(
-    "SH1_DECOMP", "/home/z/my-project/work/silent-hill-decomp")
+# SH1_DECOMP passes through when set; the generator's own fallback list
+# resolves the decomp otherwise (the old hardcoded sandbox path poisoned
+# every fresh sandbox)
 r = subprocess.run([sys.executable, GEN, "--check"], env=env,
                    cwd=ROOT, capture_output=True, text=True)
 check(r.returncode == 0, "T3 the generator --check (the tables are fresh)")

@@ -7677,6 +7677,32 @@ static void sem_player_freeze_arm_fire(Sh1DmsPlayer *p, const char *base) {
     sem_player_write(p, 0, 52, 0);
 }
 
+/* W219-A1: the keyframe-gate pass — a k_playerControlCalls gate=2 row's
+ * engine test `player->model.anim.keyframeIdx > N` (PARK-2 CybilDeath
+ * cases 4/5, map6_s04_2.c:2349/:2359), polled on the CURRENT player
+ * keyframe at the step's own entry. The engine runs the same test in the
+ * same breath (the driver body BEFORE Player_Update — the W187 tick-order
+ * law — so a pending SetState write has NOT landed yet: the read is the
+ * RUNNING anim's keyframe, exactly the engine's own channel). No
+ * companion row = the gate never passes (the honest refuse). */
+static int sem_player_kf_gate_pass(const Sh1PlayerCallRow *r) {
+    for (int i = 0; k_playerKfGates[i].name; i++) {
+        const Sh1PlayerKfGateRow *g = &k_playerKfGates[i];
+        if (g->step != r->step || g->fnGroup != r->fnGroup ||
+            strcmp(g->name, r->name)) continue;
+        int kf = sh1_anm_player_keyframe();
+        int pass = kf > g->kf;
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: PLAYER AnimLock kf gate — kf %d %s "
+                   "%d (the engine's own case-body test, "
+                   "map6_s04_2.c:2349)%s\n", r->step, kf,
+                   pass ? ">" : "<=", g->kf,
+                   pass ? "" : " — the if-body not taken");
+        return pass;
+    }
+    return 0;
+}
+
 /* the calls that change his state without a SetState (k_playerControlCalls):
  * once at the step's entry, or (AnimReset) on every tick of the step. 0 = none */
 static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
@@ -7685,13 +7711,22 @@ static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
         const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
         if (r->step != step || (r->kind == 1) != everyTick || !sem_is_drv(p, r->name, r->fnGroup))
             continue;
-        /* W190: a GATED lock/unlock row (the call sits inside the case
-         * body's own if-block) fires at the block's own crossing — the
-         * wait fire (sem_player_gate_fire) owns it; the entry fire skips
-         * it. Kinds 0-3 keep the entry law (their gate is recorded
-         * only — OPEN's skip-steered default pair, UFO5 fn0's else
-         * unfreeze). */
-        if (r->gate && (r->kind == 4 || r->kind == 5)) continue;
+        /* W190: a GATED (kind 1) lock/unlock row (the call sits inside
+         * the case body's own if-block) fires at the block's own
+         * crossing — the wait fire (sem_player_gate_fire) owns it; the
+         * entry fire skips it. Kinds 0-3 keep the entry law (their gate
+         * is recorded only — OPEN's skip-steered default pair, UFO5
+         * fn0's else unfreeze). W219-A1 (gate 2): the KEYFRAME gate is
+         * the engine's own case-body poll — `player->model.anim.
+         * keyframeIdx > N` (PARK CybilDeath cases 4/5,
+         * map6_s04_2.c:2349/:2359) — read at the step's OWN entry, the
+         * same breath the engine runs it in; the unconditional case-6
+         * Unlock (gate 0) follows in the same sweep — the engine's own
+         * lock-then-unlock breath. */
+        if (r->gate == 1 && (r->kind == 4 || r->kind == 5)) continue;
+        if (r->gate == 2 && (r->kind == 4 || r->kind == 5) &&
+            !sem_player_kf_gate_pass(r))
+            continue;
         n++;
         if (r->kind == 0) {                /* Player_ControlFreeze, player.c:266 */
             sem_player_state(p, step, 52);
@@ -7740,7 +7775,10 @@ static int sem_player_calls(Sh1DmsPlayer *p, int step, int everyTick) {
 static void sem_player_gate_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; k_playerControlCalls[i].name; i++) {
         const Sh1PlayerCallRow *r = &k_playerControlCalls[i];
-        if (r->step != step || !r->gate || (r->kind != 4 && r->kind != 5) ||
+        /* W219-A1: gate 2 is the ENTRY keyframe poll's class
+         * (sem_player_calls) — the leave fire stays the W190 gate-1
+         * class only. */
+        if (r->step != step || r->gate != 1 || (r->kind != 4 && r->kind != 5) ||
             !sem_is_drv(p, r->name, r->fnGroup))
             continue;
         sh1_anm_player_set_unlocked(r->kind == 4 ? 0 : 1);
@@ -7829,9 +7867,9 @@ static int npc_state_map_seed_from(const char *charaName, int state) {
 /* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 10 NPC-targeted
  * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
  * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
- * The map6_s04_2.c:2263/:2268 rows (the func_800E2950 driver) have NO
- * port cutscene (not in the corpus tables — func_800E2950 plays no DMS;
- * map_events.c:83 eventParam 6) — a REMAIN. W212: the AQRM fn1
+ * W219-A1: the func_800E2950 pair (PARK's fnGroup 4 — the fn plays NO
+ * DMS, the PR #1117 law re-verified by W219-A1, but it joined the corpus
+ * via room_cutscene_table.json's 5th PARK row) lands below. W212: the AQRM fn1
  * (func_800D3420, the aquarium-door continuation — Cybil at NPC0,
  * #define cybilChara &NPC_CHARA(0) map4_s01_2.c:361) and HP1F03 fn0
  * (func_800D0CF8 — Kaufmann at NPC0, g_SysWork.npcs) pairs join the
@@ -7854,6 +7892,12 @@ static const Sh1SemCNpcAnimLock k_semCNpcAnimLocks[] = {
     /* W212: HP1F03's Kaufmann freeze (the fn0's own case-2/3 pair). */
     { "HP1F03",  2, 0, 1 },  /* map3_s00_2.c:177  (Kaufmann, NPC0) */
     { "HP1F03",  3, 0, 0 },  /* map3_s00_2.c:182 */
+    /* W219-A1: PARK fn4 (func_800E2950, the overlay's 5th PARK map event,
+     * map_events.c:77-86 eventParam 6) — the NPC0 (MSB/Cybil) pose-freeze
+     * pair: case 1 locks her through the 1.0 s wait, case 2 unlocks before
+     * the case-3 AwaitAnimEnd. */
+    { "PARK",    1, 4, 1 },  /* map6_s04_2.c:2263 (Cybil, NPC0, fn4) */
+    { "PARK",    2, 4, 0 },  /* map6_s04_2.c:2268 */
 };
 
 static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {

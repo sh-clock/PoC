@@ -15,9 +15,10 @@ room is forced back ON mid-cutscene by the engine's unconditional call.
 
 This gate proves the closed loop on the current tree:
   A  the JSON carries the flashlightOns rows (the extractor pattern):
-     22 raw rows over 18 cuts (the NURSE1/NURSE2 S02 twins duplicate
+     23 raw rows over 18 cuts (the NURSE1/NURSE2 S02 twins duplicate
+     + the W219 #1239 fnGroup-4 row; 21 deduped compiled rows)
      their fnGroup-0 rows — the lensflare twin law), all set:1;
-  B  the compiled k_semCFlashlights carries EXACTLY the 20 census rows
+  B  the compiled k_semCFlashlights carries EXACTLY the 21 census rows
      (the (fnGroup, step, set) dedupe) — cross-checked against the
      W218-A3 census table verbatim;
   C  the fire: sem_enter_step calls sem_flashlight_fire after the
@@ -56,7 +57,9 @@ CENSUS = [
     ("HSPTL3", 0, 0, "map3_s04_2.c:290"), ("HSPTL5", 0, 0, "map4_s04_2.c:457"),
     ("NURSE1", 0, 0, "map7_s01_2.c:251"), ("NURSE2", 0, -1, "map7_s01_2.c:544"),
     ("PARK", 0, 0, "map6_s04_2.c:1950"), ("PARK", 1, 0, "map6_s04_2.c:2031"),
-    ("PARK", 2, 0, "map6_s04_2.c:2312"), ("POOL1", 0, 0, "map5_s02_2.c:521"),
+    ("PARK", 2, 0, "map6_s04_2.c:2312"),
+    ("PARK", 4, 0, "map6_s04_2.c:2227"),   # #1239's fnGroup 4 (func_800E2950) 
+    ("POOL1", 0, 0, "map5_s02_2.c:521"),
     ("RSU", 0, 0, "map6_s00.c:182"), ("SIP", 0, -1, "map6_s01_2.c:556"),
     ("SQSU", 0, -1, "map4_s01_2.c:1269"), ("UFO1", 0, 3, "map1_s03.c:1511"),
     ("UFO2", 0, 3, "map4_s05.c:392"), ("UFO3", 0, 3, "map5_s01.c:863"),
@@ -70,8 +73,8 @@ raw = []
 for n in sorted(doc["drivers"]):
     raw += [(n, r) for r in (doc["drivers"][n].get("flashlightOns") or [])]
 cuts = {n for n, _ in raw}
-if len(raw) == 22 and len(cuts) == 18:
-    ok("22 raw rows over 18 cuts (the NURSE1/NURSE2 S02 twins included)")
+if len(raw) == 23 and len(cuts) == 18:
+    ok("23 raw rows over 18 cuts (the NURSE1/NURSE2 S02 twins + the #1239 fnGroup-4 row)")
 else:
     bad("the raw census is %d rows over %d cuts — expected 22/18"
         % (len(raw), len(cuts)))
@@ -83,7 +86,7 @@ else:
 proj = sorted({(n, r.get("fnGroup"), r.get("step")) for n, r in raw})
 exp = sorted((c, f, s) for c, f, s, _ in CENSUS)
 if proj == exp:
-    ok("the (cut, fnGroup, step) projection == the 20-row W218-A3 census")
+    ok("the (cut, fnGroup, step) projection == the 21-row census (the W218-A3 20 + the #1239 fnGroup-4 row)")
 else:
     bad("the projection deviates from the census: %r"
         % (set(proj) ^ set(exp)))
@@ -99,7 +102,7 @@ if not m:
 rows = re.findall(r'\{\s*"(\w+)",\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\s*\},'
                   r"\s*/\*\s*(\S+)\s*\*/", m.group(1))
 got = sorted((c, int(f), int(s)) for c, f, s, _st, _ct in rows)
-if got == exp and len(rows) == 20:
+if got == exp and len(rows) == 21:
     ok("exactly the 20 census rows, all set:1")
 else:
     bad("the compiled table deviates: %d rows, delta %r"
