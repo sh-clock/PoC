@@ -173,10 +173,13 @@ typedef struct {
 
     /* *data_190 (the overlay header's pointer, every room ->
      * &sharedData_800DFB70_0_s00): the engine's weather flag written
-     * ONLY by Particle_EnvironmentSet's mode switch (modes 5/6 -> 1,
-     * else 0 — particle.c:3761-3802) and the transition completion's
-     * class switch (class 2 -> 1 — particle.c:606-616). The blood
-     * pool's growth/fade gate reads it live (env_effects.c:1926). */
+     * by THREE sites — Particle_EnvironmentSet's mode switch (modes
+     * 5/6 -> 1, else 0 — particle.c:3758-3807), sharedFunc_800D0B18's
+     * own case-2 arm (rain class -> 1 — particle.c:3915, W229 F-2: the
+     * old 'ONLY by the mode switch and the completion' claim missed
+     * this site) and the transition completion's class switch (class
+     * 2 -> 1 — particle.c:606-616). The blood pool's growth/fade gate
+     * reads it live (env_effects.c:1495/:1729/:1926/:2609). */
     int       data190;
 
     /* W207 (ENDSNOW): the MAP7_S03 per-tick call-site gate. The engine's
