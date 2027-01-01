@@ -61,6 +61,12 @@ void sh1_anm_chara_spawn_seed(const char *charaName,
                               const char *controllerName, int stateStep) {
     (void)charaName; (void)controllerName; (void)stateStep;
 }
+/* W231 forward-compat: the LAST4 epilogue arm (#1257) adds the walk's
+ * sh1_lightning_epilogue_arm call (the k_semLnHooks dispatch) — this
+ * stub is inert until that lands (an unused non-static definition) and
+ * keeps the link whole after it does (the harnesses that DO include
+ * sh1_lightning.c resolve the real export natively). */
+void sh1_lightning_epilogue_arm(int on) { (void)on; }
 #include "sh1_dms.c"
 
 /* W205: the cross-module stubs — sh1_dms.c's later-component extern
