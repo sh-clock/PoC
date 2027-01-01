@@ -12077,30 +12077,70 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * UFO5 case 12, map6_s02_2.c:535-540) — the fire lands on the
          * wait's completion tick in (c) below (the engine fires it right
          * after the increment). Wait-form rows never fire: their branch
-         * only polls (events_util.c:272-291). */
+         * only polls (events_util.c:272-291).
+         * W231: THE MULTI-ROW LAW — a case body may carry TWO
+         * Event_ScreenFadeCmd calls (the corpus's two, the loader's
+         * content-deduped fade tables): PARK fn group 2 case 2,
+         * map6_s04_2.c:2331-2335 —
+         *     Event_ScreenFadeCmd(Auto, false, 0, Q12(0.0f)) at :2332
+         *     (the fade-IN) then Event_ScreenFadeCmd(Start, true, 2,
+         *     Q12(0.0f)) at :2333 (the CybilDeath letterbox ARM — the
+         *     border tab carries only part-1 case-0's arm, so this
+         *     mid-clip re-arm is the row itself); and AMUSE2B case 61,
+         *     map6_s04_2.c:3118-3121 —
+         *     Event_ScreenFadeCmd(Start, true, 0, Q12(0.5f)) at :3119
+         *     (the fade-to-black) then Event_ScreenFadeCmd(Start, false,
+         *     2, Q12(0.0f)) at :3120 (the border RETRACT — the engine
+         *     drops the letterbox mid-clip, ~1.6 s before the cases-62+
+         *     window the generic END retract used to cover). The engine's
+         * body runs EVERY row at the step in source order, so the walk
+         * fires the whole batch at the entry edge. The loader preserves
+         * the JSON's source order (both loaders append in array order;
+         * the generator appends in cite order — k_semCFades carries
+         * PARK's two (2, fg2) rows and AMUSE2B's two (61, fg0) rows in
+         * the decomp's own statement order, verified). The semFadeAcc ==
+         * 0.0 "not fired this entry" marker gates the BATCH (set after
+         * it — a re-entered step re-fires ALL rows, the engine's own
+         * body re-run); the per-row timerGuardQ12 test rides each row
+         * (the guard applies to each row equally — the corpus's only
+         * guarded fade site, ENDC case 12, is a sole row, so a
+         * partially-blocked batch cannot arise). */
         {
-            const Sh1DmsSemFade *ff = sem_fade_at(p, step);
-            if (ff && ff->cmd != 1 /*ScreenFadeCmd_Wait*/ &&
-                p->semFadeAcc == 0.0 /* not fired this entry */ &&
-                !sem_wait_at(p, step) &&
-                (ff->timerGuardQ12 < 0 ||
-                 /* W217-C2: the engine's guarded fade tests the timer
-                  * AFTER this tick's advance — ENDC case 12 advances
-                  * first (map7_s03_3.c:7965) then guards the fire on
-                  * `> Q12(375.0f)` (:7966-7969). The pre-advance read
-                  * fired the fade one tick late. The post-advance
-                  * preview (the same law as the msg guard). */
-                 sem_timer_after_advance(p, step, dt) >
-                 ff->timerGuardQ12)) {
-                if (getenv("FOGPOC_CUTTRACE"))
-                    fprintf(stderr, "[cuttrace] step %d: fade fire cmd=%d "
-                            "out=%d type=%d tsQ12=%d (the census row's "
-                            "Event_ScreenFadeCmd)\n", step, ff->cmd,
-                            ff->fadeOut, ff->fadeType, ff->timestepQ12);
-                sh1_cutscene_event_fade_cmd(1, ff->fadeOut, ff->fadeType,
-                                            ff->timestepQ12);
-                p->semFadeAcc = -1.0;   /* the fired-this-entry marker */
-                fadeFiredNow = 1;
+            if (p->semFadeAcc == 0.0 /* not fired this entry */ &&
+                !sem_wait_at(p, step)) {
+                int firedAny = 0;
+                for (int i = 0; i < p->semFadesN; i++) {
+                    const Sh1DmsSemFade *ff = &p->semFades[i];
+                    if (ff->fnGroup != p->semFnIdx || ff->step != step)
+                        continue;
+                    if (ff->cmd == 1 /*ScreenFadeCmd_Wait*/)
+                        continue;   /* the poll form never fires */
+                    if (ff->timerGuardQ12 >= 0 &&
+                        /* W217-C2: the engine's guarded fade tests the
+                         * timer AFTER this tick's advance — ENDC case 12
+                         * advances first (map7_s03_3.c:7965) then guards
+                         * the fire on `> Q12(375.0f)` (:7966-7969). The
+                         * pre-advance read fired the fade one tick late.
+                         * The post-advance preview (the same law as the
+                         * msg guard). */
+                        sem_timer_after_advance(p, step, dt) <=
+                        ff->timerGuardQ12)
+                        continue;   /* the guard has not crossed yet */
+                    if (getenv("FOGPOC_CUTTRACE"))
+                        fprintf(stderr, "[cuttrace] step %d: fade fire "
+                                "cmd=%d out=%d type=%d tsQ12=%d (the "
+                                "census row's Event_ScreenFadeCmd)\n",
+                                step, ff->cmd, ff->fadeOut, ff->fadeType,
+                                ff->timestepQ12);
+                    sh1_cutscene_event_fade_cmd(1, ff->fadeOut,
+                                                ff->fadeType,
+                                                ff->timestepQ12);
+                    firedAny = 1;
+                }
+                if (firedAny) {
+                    p->semFadeAcc = -1.0;   /* the fired-this-entry marker */
+                    fadeFiredNow = 1;
+                }
             }
         }
         /* W152-stepInc-move: the immediate fall-through
@@ -12818,12 +12858,22 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 /* W148: the guard-site fire — the increment made
                  * steps[0] != N, so the body's guarded Start/Auto call
                  * runs on THIS tick (HSPTL3 21 / UFO5 12); the entry
-                 * block skipped it while the wait was pending. */
+                 * block skipped it while the wait was pending.
+                 * W231: the same multi-row batch law as the entry fire
+                 * above — EVERY non-Wait row at the step fires, in
+                 * source order (no corpus step carries both a wait and
+                 * two fades; the law is uniform with the entry block). */
                 {
-                    const Sh1DmsSemFade *fw = sem_fade_at(p, step);
-                    if (fw && fw->cmd != 1 &&
-                        (fw->timerGuardQ12 < 0 ||
-                         p->timerQ12 > fw->timerGuardQ12)) {
+                    int firedAny = 0;
+                    for (int i = 0; i < p->semFadesN; i++) {
+                        const Sh1DmsSemFade *fw = &p->semFades[i];
+                        if (fw->fnGroup != p->semFnIdx || fw->step != step)
+                            continue;
+                        if (fw->cmd == 1 /*ScreenFadeCmd_Wait*/)
+                            continue;   /* the poll form never fires */
+                        if (fw->timerGuardQ12 >= 0 &&
+                            p->timerQ12 <= fw->timerGuardQ12)
+                            continue;   /* the guard has not crossed yet */
                         if (getenv("FOGPOC_CUTTRACE"))
                             fprintf(stderr, "[cuttrace] step %d: fade fire "
                                     "(post-wait) cmd=%d out=%d type=%d "
@@ -12833,6 +12883,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         sh1_cutscene_event_fade_cmd(1, fw->fadeOut,
                                                     fw->fadeType,
                                                     fw->timestepQ12);
+                        firedAny = 1;
+                    }
+                    if (firedAny) {
                         p->semFadeAcc = -1.0;
                         fadeFiredNow = 1;
                     }
@@ -12872,7 +12925,14 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * `semFadeAcc >= timestepF` read it as seconds). W128-C: the
          * timer guard still gates the row (ENDC case 12,
          * map7_s03_3.c:7965-7971: the engine walks the 124->400 row
-         * ~11.7 s BEFORE the guarded call arms past Q12(375.0f)). */
+         * ~11.7 s BEFORE the guarded call arms past Q12(375.0f)).
+         * W231: this poll KEEPS the FIRST row only (sem_fade_at) —
+         * BOTH multi-fade steps (PARK fn2 case 2, AMUSE2B case 61)
+         * carry their own SysWork_StateStepIncrement, which advances
+         * the step the SAME tick the batch fires, so this poll never
+         * sees them (fadeFiredNow also skips the fire tick itself); a
+         * multi-row step that HELD would need the Wait-form row's own
+         * poll law, which the corpus does not have. */
         const Sh1DmsSemFade *f = sem_fade_at(p, step);
         if (f && (f->timerGuardQ12 < 0 ||
                   p->timerQ12 > f->timerGuardQ12) &&
