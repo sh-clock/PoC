@@ -6476,6 +6476,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2462 (func_800E3244, case 0)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -8598,6 +8609,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -10626,6 +10638,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -12538,6 +12551,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:704 (func_800D2F74, case 0)",
+     "fn": "func_800D2F74",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -14394,6 +14418,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -18072,6 +18097,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -20441,6 +20467,7 @@
      "step": 21
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -21586,6 +21613,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -23222,6 +23250,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -23794,6 +23823,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -25613,6 +25643,7 @@
      "step": 13
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -27607,6 +27638,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -29167,6 +29199,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -30623,6 +30656,7 @@
      "step": 4
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -32094,6 +32128,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -33111,6 +33146,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -34521,6 +34557,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2110 (func_800DF21C, case 0)",
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -35690,6 +35737,17 @@
      "op": "set",
      "overlay": "MAP7_S02",
      "step": 10
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1845 (func_800DE1FC, case 0)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -36866,6 +36924,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -38947,6 +39006,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -40540,6 +40600,17 @@
      "op": "set",
      "overlay": "MAP3_S04",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:290 (func_800D2668, case 0)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP3_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -42220,6 +42291,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -43574,6 +43646,17 @@
      "op": "set",
      "overlay": "MAP4_S04",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:457 (func_800D23E4, case 0)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -45283,6 +45366,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -46718,6 +46802,7 @@
      "step": 5
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -48837,6 +48922,7 @@
      "step": 15
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -52523,6 +52609,7 @@
      "step": 48
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -55955,6 +56042,7 @@
      "step": 29
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -58491,6 +58579,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -59803,6 +59892,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -60582,6 +60672,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -61729,6 +61820,26 @@
      "op": "set",
      "overlay": "MAP7_S02",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:251 (func_800D725C, case 0)",
+     "fn": "func_800D725C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:387 (func_800DA248, case 0)",
+     "fn": "func_800DA248",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -63844,6 +63955,26 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:544 (func_800D7A60, default)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S01",
+     "set": 1,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:679 (func_800DAA4C, default)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": -1
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -65012,6 +65143,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -66188,6 +66320,35 @@
      "op": "set",
      "overlay": "MAP6_S04",
      "step": 1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:1950 (func_800E1D50, case 0)",
+     "fn": "func_800E1D50",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2031 (func_800E219C, case 0)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2312 (MapEvent_CutsceneCybilDeath, case 0)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -67739,6 +67900,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:521 (MapEvent_KaufmannBarFightCutscene, case 0)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP5_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -69261,6 +69433,17 @@
      "op": "clear",
      "overlay": "MAP6_S00",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s00/map6_s00.c:182 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S00",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -70892,6 +71075,17 @@
      "kind": "flagWrite",
      "op": "set",
      "overlay": "MAP6_S01",
+     "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:556 (func_800D13D8, default)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S01",
+     "set": 1,
      "step": -1
     }
    ],
@@ -74189,6 +74383,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1269 (func_800D4410, default)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": -1
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -74993,6 +75198,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1511 (func_800DCDDC, case 3)",
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP1_S03",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -75586,6 +75802,17 @@
      "op": "set",
      "overlay": "MAP4_S05",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:392 (func_800D6BC0, case 3)",
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S05",
+     "set": 1,
+     "step": 3
     }
    ],
    "fnGroups": [
@@ -76211,6 +76438,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:863 (func_800EC42C, case 3)",
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP5_S01",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -76805,6 +77043,17 @@
      "op": "set",
      "overlay": "MAP6_S01",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:762 (func_800D2658, case 3)",
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S01",
+     "set": 1,
+     "step": 3
     }
    ],
    "fnGroups": [
@@ -77903,6 +78152,17 @@
      "op": "set",
      "overlay": "MAP6_S02",
      "step": -2
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:458 (func_800CFC34, case 3)",
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S02",
+     "set": 1,
+     "step": 3
     }
    ],
    "fnGroups": [
