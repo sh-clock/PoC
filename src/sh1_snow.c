@@ -13,7 +13,9 @@
 /*                    particle.c:3774-3778 + the :3826 write; 0 and 1   */
 /*                    are both wind-off: ramp needs >=2 (:892), rest    */
 /*                    drift needs 3 (:3371)), warmup 150 ticks          */
-/*   game_main.c    : g_IntervalVBlanks=2 -> 30Hz logic,                */
+/*   game_sys_states.c:90 : g_IntervalVBlanks=2 -> 30Hz logic (the
+ *                    Gameplay write; game_main.c only computes the
+ *                    vblank counts)                                     */
 /*                    g_DeltaTime = Q12(1/30) = 136 (TIMESTEP_30_FPS)   */
 /*   game_sys_states.c: WeatherParticle_SystemUpdate(0, mapIdx, 1) per tick */
 /*   map0_s00       : 800DD592=1 (spawn type Snow), 800DD591=0 (plain   */

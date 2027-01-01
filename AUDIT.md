@@ -638,9 +638,9 @@ configs byte-identical to v11 + verify.sh all-pass + VLM fog check).
 | DPCS/DPCL output clamp | `gte_dpcs_fc0` / `gte_dpcl_fc0` | DuckStation gte.cpp TruncateRGB (u32)(MAC>>4) > 0xFF -> 0xFF | v12 FIX: unsigned semantics (negative MAC -> 255; unreachable for k<=4096) |
 | 800DD592 snow-spawn-type | `sh_particle_weather_tick` i==0 block + `snow_spawn` + `snow_movement_update` Unk1 branch | particle.c:465-545 / :3501-3508 / :3192-3200 | v12 FIX: verbatim switch (count>=76 fields 4/6/32/48, >=151 fields 5/7/40/56); Unk1 vy ramp = 12 - prevPosY - 2*prevPosY - (count>>4) + GEN(rand,-2,2), limitRange(5,1000), fresh RNG draw |
 | per-tick RNG order | `snow_tick` rand draw before the wind ramp | particle.c:868 vs :872-913 | v12 FIX: engine order (matters once wind >= 2 draws 2/tick) |
-| tail zeroing | `snow_tick` post-bank loop | particle.c:583-586 | v12 FIX: state=0 beyond addedCount[0]+addedCount[1] |
+| tail zeroing | `snow_tick` post-bank loop | particle.c:631-634 | v12 FIX: state=0 beyond addedCount[0]+addedCount[1] |
 | field_234A transition lock | `sh_particle_weather_target_set` gate + completion set | particle.c:3870 / :551 / :3926-3929 | v12 FIX: D0B18 refused mid-fade; side effects field_2349=arg0, prevPosY=(wind 0 or 2)?2:0 |
-| snow density selector | `snow_reset` / `snow_tick` pass 0 | particle.c:676 / :1273 `(field_2349 == 1) ? 1 : 3` | v12 FIX: tracked (boot BSS 0; D0B18 sets =arg0) |
+| snow density selector | `snow_reset` / `snow_tick` pass 0 | particle.c:696 / :1293 `(field_2349 == 1) ? 1 : 3` | v12 FIX: tracked (boot BSS 0; D0B18 sets =arg0) |
 | wind in snow movement | `snow_movement_update` +windX/+windZ | particle.c:3202-3204 | v12 FIX: verbatim (v11 hardcoded 0; wind now reachable) |
 | ALL weather exposure | W key 0..8 + `--weather-target N` | sharedFunc_800D0B18 full arg domain; map0_s00_2.c:1679 (arg 6) | v12: all NINE runtime states selectable; wind machinery live |
 | bank-count clamp | `sh_particle_weather_tick` post-switch clamps | engine has NO clamp (latent overrun: D0B18(6) fields 40/5 -> temp*2 up to 600 > 300) | v12: verbatim math + lawful clamps (D10 documented) |
