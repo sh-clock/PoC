@@ -899,6 +899,7 @@ static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
         int t0 = 0, t1 = 0, tv = 0, ts = 0, te = 0;
         if (sh1_env_cutscene_transition_take(&t0, &t1, &tv, &ts, &te))
             sh1_env_cutscene_transition_apply(env, t0, t1, tv, ts, te);
+    }
     /* W219 (the W218-A3 flashlight spec): THE DRIVER'S FLASHLIGHT
      * FORCE-ON — the same drop-then-drain law as the pair switch: the
      * cutscene case body's Game_TurnFlashlightOn() (effects.c:270-274)

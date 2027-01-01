@@ -60,9 +60,16 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DECOMP = os.environ.get(
-    "SH1_DECOMP",
-    "/home/z/projects/draft-0966c523-bf87-4d15-8ac4-ab155c47abb1/decomp")
+DECOMP = os.environ.get("SH1_DECOMP", "")
+if not DECOMP:
+    # the repo convention (driver_semantics_test.py): the decomp root
+    # with a sibling-symlink fallback
+    for _cand in ("/home/z/my-project/silent-hill-decomp",
+                  "/home/z/my-project/repos/silent-hill-decomp",
+                  "/home/z/my-project/repos/decomp"):
+        if os.path.isdir(_cand):
+            DECOMP = _cand
+            break
 SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
 TAB = os.path.join(ROOT, "src", "sh1_dms_dr_tab.h")
 DMS_C = os.path.join(ROOT, "src", "sh1_dms.c")
