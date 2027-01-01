@@ -6403,6 +6403,9 @@ static void sem_cam_fire(Sh1DmsPlayer *p, int step, int kind, int warp,
  * step entry both consume it). */
 static void sem_ctrltwin_apply(Sh1DmsPlayer *p, int to, int step,
                                const char *src);
+/* W219: the lens-flare family's apply (defined with the family below;
+ * the chain row fire consumes it — the master's case-0 boot Disable). */
+static void sem_lensflare_apply(int set, int step, const char *src);
 
 /* W134-W2a/1: THE CHAIN ROW FIRE — one of the master's own one-shots
  * (Sh1SemCChainRow): 0 dmsLoad, 1 timerSet, 2 dmsIndexWrite, 3 machineSet,
@@ -6530,6 +6533,18 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
                * 8100) */
         sem_ctrltwin_apply(p, (int)r->a, r->step, r->cite ? r->cite :
                            "the chain row");
+        break;
+    case 19:  /* the chain machine's own LensFlare_LensFlareDisable/
+               * Enable (W219 — func_800E3390's case-0 boot Disable,
+               * map7_s03_3.c:5275, fired at the chain attach before
+               * the LAST12 re-arm — the engine's own case-0 source
+               * order; a = set, the Sh1SemCLensFlare encoding. No
+               * Enable exists anywhere in the chain (the epilogue
+               * :5513-5522 carries none), so the END law never forces
+               * one — flare_inhibit_f stays until the next map load,
+               * the engine's own law) */
+        sem_lensflare_apply((int)r->a, r->step, r->cite ? r->cite :
+                            "the chain row");
         break;
     default:
         if (sh1_dms_step_trace()) printf("[cutscene] chain row kind %d @ state %d — no consumer "
