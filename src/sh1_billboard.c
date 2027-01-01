@@ -656,8 +656,14 @@ static void sh_env_update(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
      * idempotent for static pairs, REQUIRED for the dynamic fog above to
      * propagate into the blend). The PoC previously copied only at pair-set
      * time — same result while field_84 never changed; now verbatim.)      */
-    env->env1C[0] = env->env84[0];
-    env->env1C[1] = env->env84[1];
+    /* W219: the progress branch moved into sh_env_progress_step
+     * (src/sh1_env.c) — WorldEnv_Update :437-453 verbatim: the None
+     * path keeps this old unconditional copy (the dynamic-fog
+     * propagation above depends on it), the S32 path runs the eased
+     * from->to blend at weight = func_8003F6F0(*progressValue, start,
+     * end) until the weight reaches Q12(1.0) (the completion write
+     * clears the type). */
+    sh_env_progress_step(env);
 
     sh_env_blend(&env->cur, &env->env1C[0], &env->env1C[1], env->flashlightIntensity);
 
@@ -839,6 +845,14 @@ static int sh_env_flashlight_allowed(const ShEnv *env) {
 /* W172: the cutscene env-preset request from src/sh1_env.c */
 int  sh1_env_cutscene_pair_take(int *idx0, int *idx1);
 void sh1_env_cutscene_pair_apply(ShEnv *env, int idx0, int idx1);
+/* W219: the cutscene eased env-transition arm from src/sh1_env.c */
+int  sh1_env_cutscene_transition_take(int *idx0, int *idx1, int *varId,
+                                      int *startQ12, int *endQ12);
+void sh1_env_cutscene_transition_apply(ShEnv *env, int idx0, int idx1,
+                                       int varId, int startQ12,
+                                       int endQ12);
+/* W219: WorldEnv_Update's progress branch (effects.c:437-453) */
+void sh_env_progress_step(ShEnv *env);
 
 static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
                              int forceTick) {
@@ -873,6 +887,18 @@ static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
             sh1_env_cutscene_pair_apply(env, p0, p1);
             sh_env_update(env, SHENV_DT30, camPos, camQ); /* effects.c:305 */
         }
+    }
+    /* W219: the driver's EASED transition arm (the same one-frame
+     * drain order as the instant pair above — the engine's driver
+     * writes, WorldEnv_Update reads in the same tick; the from-state
+     * snapshot happens here, AFTER any same-step instant pair apply,
+     * matching the case body's own statement order — DWSTWY's default
+     * clause runs PresetsSet(2,2) then TransitionStart(7,7),
+     * map3_s02_2.c:371-372). */
+    {
+        int t0 = 0, t1 = 0, tv = 0, ts = 0, te = 0;
+        if (sh1_env_cutscene_transition_take(&t0, &t1, &tv, &ts, &te))
+            sh1_env_cutscene_transition_apply(env, t0, t1, tv, ts, te);
     }
     /* W219 (the W218-A3 flashlight spec): THE DRIVER'S FLASHLIGHT
      * FORCE-ON — the same drop-then-drain law as the pair switch: the

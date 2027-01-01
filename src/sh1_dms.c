@@ -1245,6 +1245,20 @@ typedef struct { int step, fnGroup, to; } Sh1DmsSemCtrlTwin;
  * max is 2 rows on one driver; 8 is the loud-reject bound. */
 typedef struct { int step, fnGroup, idx0, idx1; } Sh1DmsSemEnvPair;
 #define SH1_DMS_SEM_ENVPAIRS 8
+/* W219 (the eased WorldEnv transitions): the case bodies'
+ * WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_S32, &var,
+ * start, end) rows (world/effects.c:335-362) — varId keys the env-side
+ * carrier slot (the engine's own file-scope static); seedQ12 -1 = the
+ * site has no seed write (the var carries its prior value). */
+typedef struct { int step, fnGroup, idx0, idx1, varId;
+                 int startQ12, endQ12, seedQ12; } Sh1DmsSemEnvTransition;
+#define SH1_DMS_SEM_ENVTRANS 4
+/* W219: the carrier's per-tick `VAR += Q12_MULT_FLOAT_PRECISE(
+ * g_DeltaTime, N)` advance rows (the later case bodies); clampMaxQ12
+ * -1 = the site has no `> Q12(x)` clamp write. */
+typedef struct { int step, fnGroup, varId, rateQ12, clampMaxQ12; }
+    Sh1DmsSemEnvTransRate;
+#define SH1_DMS_SEM_ENVTRANSRATES 12
 /* W179 (chara-transparency audit): THE WHOLE-MODEL SEMI-TRANSPARENCY
  * TOGGLE — WorldGfx_CharaModelTransparentSet(Chara_X, bool) inside a
  * case body (draw.c:1034-1070: Lm_TransparentPrimSet flips EVERY
@@ -1575,6 +1589,14 @@ typedef struct Sh1DmsPlayer {
     /* W172: the case bodies' WorldEnv_PresetsSet(idx0, idx1) rows */
     Sh1DmsSemEnvPair  semEnvPairs[SH1_DMS_SEM_ENVPAIRS];
     int               semEnvPairsN;
+    /* W219: the eased env-transition rows + the carrier advance rows.
+     * The var slots themselves live in src/sh1_env.c (one per carrier
+     * id — the engine's own file-scope statics, which persist across
+     * arms and across the endings' shared D_800F483C carrier). */
+    Sh1DmsSemEnvTransition semEnvTransitions[SH1_DMS_SEM_ENVTRANS];
+    int               semEnvTransitionsN;
+    Sh1DmsSemEnvTransRate semEnvTransRates[SH1_DMS_SEM_ENVTRANSRATES];
+    int               semEnvTransRatesN;
     /* W179: the case bodies' WorldGfx_CharaModelTransparentSet /
      * CharaModelMaterialSet rows (the whole-model semi-transparency
      * toggle + the one ABR switch) */
@@ -2547,6 +2569,9 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semEnvPairsN = 0;   /* W172: the env rows re-arm with
                                          * the rest — a re-armed player must
                                          * not carry the prior arm's rows */
+                p->semEnvTransitionsN = 0;   /* W219: the eased rows ride
+                                              * the same re-arm law */
+                p->semEnvTransRatesN = 0;
                 p->semFireStartsN = 0;   /* W179: the fire rows re-arm with
                                           * the rest — the prior arm's lit/
                                           * kill rows must not leak */
@@ -3473,6 +3498,43 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                     r->fnGroup = fg;
                     r->idx0 = i0;
                     r->idx1 = i1;
+                }
+                /* W219: THE EASED ENV-TRANSITION ROWS — the case bodies'
+                 * WorldEnv_TransitionStart(idx0, idx1, PrimitiveType_S32,
+                 * &var, start, end) (world/effects.c:335) + the carrier's
+                 * per-tick advance rows. Same embed-first law as every
+                 * family: the GLB's own rows serve, the compiled
+                 * k_semCEnvTransitions twin is the no-embed fallback. */
+                const JValue *wtJ = jarr(drv, "worldEnvTransitions");
+                for (int i = 0; i < jcount(wtJ); i++) {
+                    const JValue *rv = jat(wtJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semEnvTransitionsN >= SH1_DMS_SEM_ENVTRANS)
+                        break;
+                    Sh1DmsSemEnvTransition *r =
+                        &p->semEnvTransitions[p->semEnvTransitionsN++];
+                    r->step = jint(rv, "step", 0);
+                    r->fnGroup = jint(rv, "fnGroup", 0);
+                    r->idx0 = jint(rv, "idx0", 0);
+                    r->idx1 = jint(rv, "idx1", 0);
+                    r->varId = jint(rv, "varId", 0);
+                    r->startQ12 = jint(rv, "startQ12", 0);
+                    r->endQ12 = jint(rv, "endQ12", 409600);
+                    r->seedQ12 = jint(rv, "seedQ12", -1);
+                }
+                const JValue *wrJ = jarr(drv, "worldEnvTransitionRates");
+                for (int i = 0; i < jcount(wrJ); i++) {
+                    const JValue *rv = jat(wrJ, i);
+                    if (!rv || rv->type != JV_OBJ) continue;
+                    if (p->semEnvTransRatesN >= SH1_DMS_SEM_ENVTRANSRATES)
+                        break;
+                    Sh1DmsSemEnvTransRate *r =
+                        &p->semEnvTransRates[p->semEnvTransRatesN++];
+                    r->step = jint(rv, "step", 0);
+                    r->fnGroup = jint(rv, "fnGroup", 0);
+                    r->varId = jint(rv, "varId", 0);
+                    r->rateQ12 = jint(rv, "rateQ12", 0);
+                    r->clampMaxQ12 = jint(rv, "clampMaxQ12", -1);
                 }
                 /* W179 (chara-transparency audit): THE WHOLE-MODEL
                  * SEMI-TRANSPARENCY ROWS — the embed's twin of the
@@ -5147,6 +5209,10 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semLightIntsN = 0;
     p->semEnvPairsN = 0;   /* W172: same reset law as the light rows —
                             * the walk's re-arm starts from zero rows */
+    p->semEnvTransitionsN = 0;   /* W219: same reset law (the env-side
+                                  * var slots themselves carry — the
+                                  * engine's own map statics) */
+    p->semEnvTransRatesN = 0;
     p->semFireStartsN = 0;   /* W179: same reset law — the fire rows
                               * re-arm from zero */
     p->semFireKillsN = 0;
@@ -5548,6 +5614,32 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         t->fnGroup = d->envPairs[i].fnGroup;
         t->idx0 = d->envPairs[i].idx0;
         t->idx1 = d->envPairs[i].idx1;
+    }
+    /* W219: the eased env-transition rows (k_semCEnvTransitions +
+     * k_semCEnvTransRates — the compiled twins of the embed's
+     * worldEnvTransitions[]/worldEnvTransitionRates[]) */
+    for (int i = 0; i < d->nEnvTransitions &&
+         p->semEnvTransitionsN < SH1_DMS_SEM_ENVTRANS; i++) {
+        Sh1DmsSemEnvTransition *t =
+            &p->semEnvTransitions[p->semEnvTransitionsN++];
+        t->step = d->envTransitions[i].step;
+        t->fnGroup = d->envTransitions[i].fnGroup;
+        t->idx0 = d->envTransitions[i].idx0;
+        t->idx1 = d->envTransitions[i].idx1;
+        t->varId = d->envTransitions[i].varId;
+        t->startQ12 = d->envTransitions[i].startQ12;
+        t->endQ12 = d->envTransitions[i].endQ12;
+        t->seedQ12 = d->envTransitions[i].seedQ12;
+    }
+    for (int i = 0; i < d->nEnvTransRates &&
+         p->semEnvTransRatesN < SH1_DMS_SEM_ENVTRANSRATES; i++) {
+        Sh1DmsSemEnvTransRate *t =
+            &p->semEnvTransRates[p->semEnvTransRatesN++];
+        t->step = d->envTransRates[i].step;
+        t->fnGroup = d->envTransRates[i].fnGroup;
+        t->varId = d->envTransRates[i].varId;
+        t->rateQ12 = d->envTransRates[i].rateQ12;
+        t->clampMaxQ12 = d->envTransRates[i].clampMaxQ12;
     }
     /* W179 (AQRM fire audit): the cutscene fire lit/kill rows
      * (k_semCFireStarts/k_semCFireKills — the compiled twins of the
@@ -8645,6 +8737,87 @@ static void sem_envpair_fire_group(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W219 (the eased WorldEnv transitions): THE RAMPED ENV-SWITCH FIRE —
+ * the case body's WorldEnv_TransitionStart(idx0, idx1,
+ * PrimitiveType_S32, &var, start, end) (world/effects.c:335-362). The
+ * engine order at the three seeded sites is the call FIRST, then the
+ * `VAR = Q12(x)` write (map4_s01_2.c:854-855, map7_s03_3.c:7452-7454/
+ * :7557-7559) — the arm queues the from/to snapshot + the progress
+ * window, the seed writes the carrier slot, and WorldEnv_Update (the
+ * next env tick) reads it. Embed-first, compiled fallback — the same
+ * two-source law as every family. */
+void sh1_env_cutscene_transition_arm(int idx0, int idx1, int varId,
+                                     int startQ12, int endQ12,
+                                     int seedQ12);
+void sh1_env_cutscene_transition_advance(int varId, int dtQ12,
+                                         int rateQ12, int clampMaxQ12);
+
+static void sem_envtransition_fire_one(int idx0, int idx1, int varId,
+                                       int startQ12, int endQ12,
+                                       int seedQ12, int step,
+                                       const char *src) {
+    sh1_env_cutscene_transition_arm(idx0, idx1, varId, startQ12, endQ12,
+                                    seedQ12);
+    if (sh1_dms_step_trace())
+        printf("[cutscene] step %d: WorldEnv_TransitionStart(%d, %d, "
+               "PrimitiveType_S32, &var, %d, %d) — the eased env blend "
+               "armed (world/effects.c:335-362; seed %d; %s)\n",
+               step, idx0, idx1, startQ12, endQ12, seedQ12, src);
+}
+
+static void sem_envtransition_fire_group(Sh1DmsPlayer *p, int step) {
+    const int fn = p->semFnIdx;
+    if (p->semEnvTransitionsN > 0) {
+        for (int i = 0; i < p->semEnvTransitionsN; i++) {
+            const Sh1DmsSemEnvTransition *r = &p->semEnvTransitions[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_envtransition_fire_one(r->idx0, r->idx1, r->varId,
+                                       r->startQ12, r->endQ12,
+                                       r->seedQ12, step,
+                                       "the embed's row");
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nEnvTransitions; i++) {
+            const Sh1SemCEnvTransition *r = &cd->envTransitions[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sem_envtransition_fire_one(r->idx0, r->idx1, r->varId,
+                                       r->startQ12, r->endQ12,
+                                       r->seedQ12, step,
+                                       "the compiled row");
+        }
+    }
+}
+
+/* W219: THE CARRIER ADVANCE — the later case bodies' per-tick
+ * `VAR += Q12_MULT_FLOAT_PRECISE(g_DeltaTime, N)` writes (AQRM cases
+ * 2/3/7 rate 12, map4_s01_2.c:880/:894/:916; ENDAB 21/22 rate 3,
+ * map7_s03_3.c:7463/:7468; ENDAA 32/33 + ENDBA 9 rate 10 with the
+ * `> Q12(100)` clamp, :7564-7567/:7574-7576/:7790-3793). The engine
+ * advances the var EVERY tick the case holds — the write is
+ * unconditional driver state, not gated on the blend being armed (the
+ * blend merely reads it). Embed-first, compiled fallback. */
+static void sem_envtransition_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const int fn = p->semFnIdx;
+    const int d = DMS_DT_Q12(dt);
+    if (p->semEnvTransRatesN > 0) {
+        for (int i = 0; i < p->semEnvTransRatesN; i++) {
+            const Sh1DmsSemEnvTransRate *r = &p->semEnvTransRates[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_env_cutscene_transition_advance(r->varId, d, r->rateQ12,
+                                                r->clampMaxQ12);
+        }
+    } else {
+        const Sh1SemCDriver *cd = sem_cdrv(p);
+        for (int i = 0; cd && i < cd->nEnvTransRates; i++) {
+            const Sh1SemCEnvTransRate *r = &cd->envTransRates[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            sh1_env_cutscene_transition_advance(r->varId, d, r->rateQ12,
+                                                r->clampMaxQ12);
+        }
+    }
+}
+
 /* W179 (chara-transparency audit): THE WHOLE-MODEL SEMI-TRANSPARENCY
  * FIRE — the case body's WorldGfx_CharaModelTransparentSet(charaId,
  * bool) / CharaModelMaterialSet(charaId, abr) writes. The engine's
@@ -10189,6 +10362,12 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     sem_lensflare_fire_group(p, step);
     /* W172: the case body's WorldEnv_PresetsSet(idx0, idx1) swap */
     sem_envpair_fire_group(p, step);
+    /* W219: the case body's WorldEnv_TransitionStart(..., S32, &var,
+     * ...) eased blend arm (fired AFTER any same-step instant pair —
+     * the engine's own statement order, e.g. ENDAA case 31's
+     * PresetsSet(9,9) at map7_s03_3.c:7556 then TransitionStart(17,17)
+     * at :7557) */
+    sem_envtransition_fire_group(p, step);
     /* W219: the case body's Game_TurnFlashlightOn force-on (the
      * flashlightOn rows — the user-OFF divergence fix, W218-A3) */
     sem_flashlight_fire(p, step);
@@ -11483,6 +11662,45 @@ static void sem_end(Sh1DmsPlayer *p) {
         if (fired)
             LOG_INFO("[cutscene] the END: the default clause's "
                    "WorldEnv_PresetsSet row fired (world/effects.c:301)\n");
+    }
+
+    /* 7b-W219 (the eased WorldEnv transitions): THE DRIVER'S DEFAULT-
+     * CLAUSE TRANSITION ARM — DWSTWY's default clause arms its (7,7)
+     * eased blend right after the instant (2,2) swap (map3_s02_2.c:
+     * 371-372, the engine's own statement order). Fire the driver's
+     * own step==-1 rows; a driver with none arms nothing (the engine
+     * runs no code). */
+    {
+        int firedt = 0;
+        if (p->semEnvTransitionsN > 0) {
+            for (int i = 0; i < p->semEnvTransitionsN; i++) {
+                const Sh1DmsSemEnvTransition *r =
+                    &p->semEnvTransitions[i];
+                if (r->step != -1) continue;
+                sem_envtransition_fire_one(r->idx0, r->idx1, r->varId,
+                                           r->startQ12, r->endQ12,
+                                           r->seedQ12, -1,
+                                           "the driver's own default "
+                                           "clause");
+                firedt = 1;
+            }
+        } else {
+            const Sh1SemCDriver *cd = sem_cdrv(p);
+            for (int i = 0; cd && i < cd->nEnvTransitions; i++) {
+                const Sh1SemCEnvTransition *r = &cd->envTransitions[i];
+                if (r->step != -1) continue;
+                sem_envtransition_fire_one(r->idx0, r->idx1, r->varId,
+                                           r->startQ12, r->endQ12,
+                                           r->seedQ12, -1,
+                                           "the driver's own default "
+                                           "clause");
+                firedt = 1;
+            }
+        }
+        if (firedt)
+            LOG_INFO("[cutscene] the END: the default clause's eased "
+                     "WorldEnv_TransitionStart row armed "
+                     "(world/effects.c:335)\n");
     }
 
     /* 7c. W179 (AQRM fire audit): THE DRIVER'S DEFAULT-CLAUSE FIRE KILL —
@@ -12966,6 +13184,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * map6_s04_2.c:3885-3892: Vw_CoordHierarchyMatrixCompute(
          * &playerBoneCoords[HarryBone_RightHand], ...) each tick). */
         sem_blood_tick(p, step, dt);
+        /* (b1.46) W219 (the eased WorldEnv transitions): THE CARRIER
+         * ADVANCE — the case body's own `VAR += Q12_MULT_FLOAT_PRECISE(
+         * g_DeltaTime, N)` write, in the same per-tick slot as the
+         * blood family (the engine's statement order inside the case
+         * body, after the timer advance). */
+        sem_envtransition_tick(p, step, dt);
 
         /* (b1.45b) W208 (glass-crash): THE PER-TICK SFX COOLDOWN — the
          * DRIVR clock's countdown field re-reads every tick the cooldown

@@ -7837,7 +7837,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AMUSE2": {
    "animFlags": [],
@@ -10108,7 +10110,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AMUSE2B": {
    "animFlags": [],
@@ -11721,7 +11725,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AQRM": {
    "animFlags": [
@@ -13582,6 +13588,65 @@
      "kind": "worldEnvPair",
      "overlay": "MAP4_S01",
      "step": 9
+    }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:880 (func_800D3420, case 2)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 2,
+     "var": "D_800D5B00",
+     "varId": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:894 (func_800D3420, case 3)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 3,
+     "var": "D_800D5B00",
+     "varId": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:916 (func_800D3420, case 7)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 7,
+     "var": "D_800D5B00",
+     "varId": 0
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:854 (func_800D3420, case 0)",
+     "endQ12": 409600,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "idx0": 11,
+     "idx1": 11,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP4_S01",
+     "seedF": 0.0,
+     "seedQ12": 0,
+     "startQ12": 0,
+     "step": 0,
+     "var": "D_800D5B00",
+     "varId": 0
     }
    ]
   },
@@ -17185,7 +17250,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CAFE": {
    "animFlags": [],
@@ -20013,7 +20080,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CAFE2": {
    "animFlags": [],
@@ -20944,7 +21013,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CHRC": {
    "animFlags": [],
@@ -22830,7 +22901,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "DRIVR": {
    "animFlags": [],
@@ -23538,7 +23611,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "DWSTWY": {
    "animFlags": [
@@ -23961,6 +24036,24 @@
      "kind": "worldEnvPair",
      "overlay": "MAP3_S02",
      "step": -1
+    }
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:372 (func_800D0608, default)",
+     "endQ12": 409600,
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "idx0": 7,
+     "idx1": 7,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP3_S02",
+     "seedQ12": null,
+     "startQ12": 0,
+     "step": -1,
+     "var": "D_800D1FBC",
+     "varId": 1
     }
    ]
   },
@@ -26137,6 +26230,94 @@
      "overlay": "MAP7_S03",
      "step": 31
     }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7463 (func_800E787C, case 21)",
+     "clampMaxQ12": null,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 3.0,
+     "rateQ12": 12288,
+     "step": 21,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7468 (func_800E787C, case 22)",
+     "clampMaxQ12": null,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 3.0,
+     "rateQ12": 12288,
+     "step": 22,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7564 (func_800E787C, case 32)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 32,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7574 (func_800E787C, case 33)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 33,
+     "var": "D_800F483C",
+     "varId": 2
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7452 (func_800E787C, case 20)",
+     "endQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedF": 40.0,
+     "seedQ12": 163840,
+     "startQ12": 0,
+     "step": 20,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7557 (func_800E787C, case 31)",
+     "endQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedF": 80.0,
+     "seedQ12": 327680,
+     "startQ12": 0,
+     "step": 31,
+     "var": "D_800F483C",
+     "varId": 2
+    }
    ]
   },
   "ENDAB": {
@@ -27727,7 +27908,9 @@
      "overlay": "MAP7_S03",
      "step": 23
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "ENDBA": {
    "animFlags": [
@@ -29281,6 +29464,38 @@
      "overlay": "MAP7_S03",
      "step": 8
     }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7793 (func_800E86BC, case 9)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 9,
+     "var": "D_800F483C",
+     "varId": 2
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7788 (func_800E86BC, case 8)",
+     "endQ12": 409600,
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedQ12": null,
+     "startQ12": 0,
+     "step": 8,
+     "var": "D_800F483C",
+     "varId": 2
+    }
    ]
   },
   "ENDBB": {
@@ -30607,7 +30822,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "ENDC": {
    "animFlags": [
@@ -32290,7 +32507,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "GARAGE1": {
    "animFlags": [
@@ -33882,7 +34101,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HALLWAY": {
    "animFlags": [
@@ -35077,7 +35298,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HIDDEN1": {
    "animFlags": [
@@ -35980,7 +36203,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HP1F03": {
    "animFlags": [],
@@ -38138,7 +38363,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL2": {
    "animFlags": [
@@ -39870,7 +40097,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL3": {
    "animFlags": [],
@@ -41696,7 +41925,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL4": {
    "animFlags": [],
@@ -42856,7 +43087,9 @@
      "overlay": "MAP4_S04",
      "step": 0
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL5": {
    "animFlags": [
@@ -44577,7 +44810,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL6": {
    "animFlags": [],
@@ -46302,7 +46537,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "KITCHEN1": {
    "animFlags": [],
@@ -46759,7 +46996,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST12": {
    "animFlags": [
@@ -50271,7 +50510,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST3": {
    "animFlags": [
@@ -54084,7 +54325,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST4": {
    "animFlags": [
@@ -56849,7 +57092,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST5": {
    "animFlags": [
@@ -59265,7 +59510,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LOCKER": {
    "animFlags": [],
@@ -60192,7 +60439,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LOOKAR": {
    "animFlags": [],
@@ -60670,7 +60919,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "NURSE1": {
    "animFlags": [],
@@ -62974,7 +63225,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "NURSE2": {
    "animFlags": [],
@@ -64649,7 +64902,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "OPEN": {
    "animFlags": [],
@@ -65282,7 +65537,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "PARK": {
    "animFlags": [
@@ -66796,7 +67053,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "POOL1": {
    "animFlags": [
@@ -68754,7 +69013,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "RSU": {
    "animFlags": [],
@@ -69839,7 +70100,9 @@
      "step": -1
     }
    ],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "SIP": {
    "animFlags": [
@@ -73802,7 +74065,9 @@
      "overlay": "MAP6_S01",
      "step": -1
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "SQSU": {
    "animFlags": [],
@@ -74674,7 +74939,9 @@
      "overlay": "MAP4_S01",
      "step": -1
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO1": {
    "animFlags": [],
@@ -75278,7 +75545,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO2": {
    "animFlags": [],
@@ -75870,7 +76139,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO3": {
    "animFlags": [],
@@ -76515,7 +76786,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO4": {
    "animFlags": [],
@@ -77119,7 +77392,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO5": {
    "animFlags": [],
@@ -78646,7 +78921,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   }
  },
  "npcSetState": {
