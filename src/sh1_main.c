@@ -1762,7 +1762,8 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         break;
     case K_N:
         /* NIGHT SEQUENCE — INSTANT slot swap (engine behavior; the smooth
-         * blend driver is the load-screen path only). N cycles through the
+         * S32 blend driver is the IN-MAP cutscene/event family only — see
+         * sh1_env.c's sh_env_set_pair note). N cycles through the
          * engine's authentic night street pairs:
          *   {6,3} — the early night street (map0_s01_events.c:979 — the
          *           street where the flashlight is picked up; 14 m black
@@ -1795,7 +1796,8 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * (item_screens_2.c:1267) — i.e. on every MIXED preset pair; an
          * identical pair ({1,1} day, {9,9}, ...) is refused up front AND
          * auto-off'd by the engine rule while it stays active
-         * (bodyprog_effects_8005E0DC.c:650). */
+         * (gfx/env_effects.c:672-674, inside func_8005E89C: the
+         * isFlashlightUnavailable && sysState==0 auto-off). */
         if (sh_env_flashlight_allowed(&A->env)) {
             sh_flashlight_toggle(&A->env);
             LOG_DBG("[env] flashlight %s (Game_FlashlightToggle; fade %d/4096)\n",
@@ -1803,7 +1805,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         } else {
             LOG_WARN("[env] flashlight REFUSED — identical env pair: the engine "
                    "marks the flashlight unavailable (item_screens_2.c:1267; "
-                   "auto-off rule bodyprog_effects_8005E0DC.c:650)\n");
+                   "auto-off rule gfx/env_effects.c:672-674)\n");
         }
         break;
     case K_M:     /* fog debug override (moved from F; engine has no user
