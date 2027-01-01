@@ -270,6 +270,11 @@ void sh1_lightning_state_set(int s) { (void)s; }
 void sh1_lightning_epilogue(int on, int step) { (void)on; (void)step; }
 void sh1_lightning_static_on(int on) { (void)on; }
 void sh1_lightning_ground_static(int on) { (void)on; }
+/* the #1258 forward-compat stub (the W231 harness tier keeps pace with
+ * the merged #1257: sh1_dms.c's k_semLnHooks dispatch case 4 calls
+ * sh1_lightning_epilogue_arm — the harness does not model the lightning
+ * family's pools, the arm is a no-op here) */
+void sh1_lightning_epilogue_arm(int on) { (void)on; }
 void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
 void sh1_glass_cutscene_break(int overlay, int breakIdx) {
     (void)overlay; (void)breakIdx;
