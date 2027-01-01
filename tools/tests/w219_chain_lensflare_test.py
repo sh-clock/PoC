@@ -78,8 +78,8 @@ if not re.search(r"\{\s*19,\s*-?\d+,\s*0,\s*NULL,", tab):
     ok("no kind-19 Enable row exists (the chain has no Enable site)")
 else:
     bad("a kind-19 set-0 row was invented — the chain has no Enable")
-if re.search(r"k_semCChainRows \+ \d+, 38,", tab):
-    ok("the ending drivers' chain-row spans include the new row (nRows 38)")
+if re.search(r"k_semCChainRows \+ \d+, 39,", tab):
+    ok("the ending drivers' chain-row spans include the new row (nRows 39 — both W219 rows)")
 else:
     bad("the per-driver nRows spans do not include the new row")
 

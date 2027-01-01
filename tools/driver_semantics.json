@@ -24931,6 +24931,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -27072,6 +27082,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -28641,6 +28661,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -30174,6 +30204,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -31528,6 +31568,16 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
      }
     ]
    },
@@ -47772,6 +47822,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -51245,6 +51305,16 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
      }
     ]
    },
@@ -54913,6 +54983,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [
@@ -57744,6 +57824,16 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
      }
     ]
    },

@@ -6403,6 +6403,10 @@ static void sem_cam_fire(Sh1DmsPlayer *p, int step, int kind, int warp,
  * step entry both consume it). */
 static void sem_ctrltwin_apply(Sh1DmsPlayer *p, int to, int step,
                                const char *src);
+/* W219: the env-pair family's apply (defined with the family below;
+ * the chain row fire consumes it — the master's case-0 boot pair). */
+static void sem_envpair_apply(int idx0, int idx1, int step,
+                              const char *src);
 /* W219: the lens-flare family's apply (defined with the family below;
  * the chain row fire consumes it — the master's case-0 boot Disable). */
 static void sem_lensflare_apply(int set, int step, const char *src);
@@ -6533,6 +6537,15 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
                * 8100) */
         sem_ctrltwin_apply(p, (int)r->a, r->step, r->cite ? r->cite :
                            "the chain row");
+        break;
+    case 20:  /* the chain machine's own WorldEnv_PresetsSet(idx0, idx1)
+               * (W219 — func_800E3390's case-0 boot pair (18,18),
+               * map7_s03_3.c:5274, the same chain-boot pass — the
+               * engine runs it one line BEFORE the LensFlareDisable at
+               * :5275; a packs idx0<<8 | idx1, world/effects.c:301-305,
+               * drained by the live env sync sh1_billboard.c:835) */
+        sem_envpair_apply((int)r->a >> 8, (int)r->a & 0xFF, r->step,
+                          r->cite ? r->cite : "the chain row");
         break;
     case 19:  /* the chain machine's own LensFlare_LensFlareDisable/
                * Enable (W219 — func_800E3390's case-0 boot Disable,

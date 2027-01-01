@@ -5638,6 +5638,17 @@ def build_chain(ov, fname, chain_fns, sub_drivers, enums, sfx_enum,
             elif k == "lensFlare":
                 lensFlares.append({x: r2.get(x) for x in
                                    ("machine", "fn", "step", "set", "cite")})
+            # W219 (the W218-A2 B item): the chain machines' own env-pair
+            # rows — func_800E3390's case 0 sets (18,18) at
+            # map7_s03_3.c:5274 (the finale's boot env, one line BEFORE
+            # the LensFlareDisable at :5275). The sweep emitted the rows
+            # since W172 but the collector dropped them (the dead
+            # worldEnvPairs init/emit pair — the same extracted-then-
+            # dropped class the W183 bloodClear comment documents).
+            elif k == "worldEnvPair":
+                worldEnvPairs.append({x: r2.get(x) for x in
+                                      ("machine", "fn", "step", "idx0",
+                                       "idx1", "cite")})
             # W207 (ARROWS): the chain's own controller-arm rows (the
             # master's case-8/default boss arms, machine-tagged)
             elif k == "charaArm":

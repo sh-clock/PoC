@@ -2751,6 +2751,20 @@ def emit_w2a(out, tab, files, anim):
         for b in (ch.get("branches") or []):
             br_pool.append(b)
         rowFirst = len(crow)
+        # W219 (the W218-A2 B item): the chain machines' own env-preset
+        # rows (chain.worldEnvPairs — swept since W172, collected since
+        # W219; before this they were dead data: no build_chain arm, no
+        # chain-row kind). The engine law: func_800E3390's case 0 runs
+        # WorldEnv_PresetsSet(18,18) at map7_s03_3.c:5274, the endings'
+        # boot env (one line before the LensFlareDisable at :5275 and
+        # before the LAST12.DMS read at :5305). Kind 20 rides the
+        # chain-boot case-0 pass; a packs idx0<<8 | idx1 (max preset
+        # index 20 — fits).
+        for r in (ch.get("worldEnvPairs") or []):
+            crow.append({"kind": 20, "step": r.get("step", 0),
+                         "a": (r.get("idx0", 0) << 8) | r.get("idx1", 0),
+                         "s": None, "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         # W219 (the W218-A2 A item): the chain machines' own flare-
         # inhibit rows (chain.lensFlares -- extracted since W171 but
         # never compiled: no chain-row kind existed). The engine law:
