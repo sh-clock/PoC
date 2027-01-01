@@ -21806,3 +21806,116 @@ DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
 FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
 PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W229 RECORD (2027-01-01, the AutomatedAuditAgent cron session, Job 587968) — THE RANDOMIZED 3-CHUNK WAVE: THE DROOL/MATH/ALIASDOC + THE SLERP R170 BOUNDARIES + THE SNOW RE-SEED & DATA_190 LAWS (6 PRs: #1242-#1247)
+
+THE START: the cron fire (trace ...-cron-agent-loop-202701010858); the sandbox
+fresh — PoC + the decomp shallow recloned, the PAT rebuilt. origin/main at
+b3b486de (v33.417); 8 open PRs (the W219 cutscene feat family #1235-#1239 +
+the three W195 drafts — untouched, no stale shipping). The W228 session's
+record (Job 587966) read in full; its declared remainder queue noted and
+AVOIDED for collision (no sh1_camdat/fog/wallpaper work this wave).
+
+THE RANDOMIZED ORDER (OS-entropy seeded): sh1_drool.c -> sh1_math.c ->
+sh1_snow.c -> (sh1_worldobj.c, sh1_env.c, sh1_dms.c, ... deferred). Two
+parallel zero-trust agents per chunk (A/B drool tick/render, C/D math
+three.js-blob/call-site, E/F snow tick/draw), then EVERY finding
+primary-verified line-by-line against the live decomp (the union layout,
+the projector internals, the decoded r170 blob, the snow re-seed sites,
+the D0B18 switch) before any fix — the primary verification CAUGHT the
+audit twice: (1) the r170 slerp's GENERAL branch has NO trailing
+normalize() (ends this._onChangeCallback(),this) — a memory-based "fix"
+would have been a FALSE POSITIVE; (2) the E-4 cross-check hypothesis
+(base+seed7 == default stream post-wrap) was falsified — the PR body
+retracts the commit message's parenthetical claim explicitly.
+
+THE PRS:
+* #1242 (docs, drool): the strand's 16-bit endpoint ALIAS READS
+  (drool.c:435/:450 — x via field_0.s_1.field_0 u16, z via field_4.
+  s_0.field_0 s16, map.h:185/:193/:199/:202) vs the full-s32 |AB|
+  (:480-481), + the q4_12 UNSIGNED read alias of the splat age/partner
+  (map.h:226, types.h:31, drool.c:171/:174/:186/:235/:429) — both
+  value-identical on reachable inputs, documented (binary byte-identical).
+* #1243 (fix, math): quat_slerp's remaining r170 boundaries — the factor
+  t in DOUBLE (the editor law's float64 Math.min, camtrack.html:9500),
+  the exact-equality endpoint guards (0===e/1===e), the EPSILON lerp
+  branch's float64 blend + W215 tail on doubles. Renders byte-identical
+  (dead-or-sub-pixel), sole caller's (float) cast removed.
+* #1244 (docs, math): the W229 cite wave — cross3 :7495->:7523, dist3
+  :7491->:7519, the quat-norm law :9423-9424->:9458-9459 (x2), the
+  sh1_drool.c precedent re-anchored to function names, mat4_perspective's
+  bare '-- exact' softened (element formulas exact; the numerics the
+  float32 twin of r170's float64 Math.tan chain).
+* #1245 (fix, snow): snow_reset re-seeds from the BOOT seed
+  (g_bootSnowSeed) not SNOW_SEED_DEFAULT — the V45 W7 K_R law extended
+  to the seek/backward-jump re-sim + the B toggle; --snow-seed != 1
+  sessions rendered differently after their first camtrack wrap/scrub
+  than their own fresh boot (gate: default identical; seed7 pre-wrap
+  identical, post-wrap DIFFERS as the law requires, deterministic).
+* #1246 (fix, weather): D0B18's case-2 arm writes the blood gate
+  data_190 (particle.c:3914-3919 — the THIRD write site; the old twin
+  delayed the blood gate by the full 512-tick cross-fade); the false
+  'written ONLY by' ledger claim corrected; a throwaway probe branch
+  (never pushed) verified the write fires at the switch event.
+* #1247 (docs, cites): the D0B18 lock anchor :3870->:3886 (x3), the
+  g_IntervalVBlanks=2 credit -> game_sys_states.c:90, AUDIT.md's
+  tail-zero :583-586->:631-634 and density-selector :676/:1273->
+  :696/:1293 anchors.
+
+THE REFUTATIONS (no-false-positives ledger): drool's RNG n<=0 guard and
+the s16-vs-u16 read forms (value-identical, unreachable) documented
+NOT fixed; the quat_from_basis trailing quat_norm verified CORRECT for
+its noised/LUT-basis callers (the camtrack law normalizes; three.js does
+not — the operative reference wins); the r170 general-branch normalize
+memory REFUTED against the decoded blob; the E-4 cross-check retracted
+(see above); a /tmp write-race once showed a false render-DIFFERS
+(re-compared IDENTICAL immediately — logged in #1246's body).
+
+THE DEFERRED QUEUE (the next wave's hand-off — the W229 agents' LARGE
+findings, all primary-confirmed against the decomp but each a
+multi-law port beyond this session's budget):
+(1) E-1/F-1 (HIGH, MAP7_S03 endings snow): the compile variants never
+    ported — the 8 m box/spawn/rest family (SNOW_XZ_SPAWN_RANGE 8 /
+    UNK_VAL 8 / PASS_ADD 8, particle.c:3503-3504/:3182-3186/:3226/
+    :3355-3361) vs the PoC's 5 m; the y=0 flat snap (no collision
+    query, :3242-3245) vs the PoC's -0.2 band; the D_800F23D0 backward
+    drift ((dt*10936)>>12, :1341-1343/:3222-3224/:3366-3368) — zero
+    occurrences in the PoC; the D_800F23D4>Q12(7) OT-bucket-64 clamp
+    (:2689-2694, D_800F23D4 += dt at :428, =0 at the case-0 arm :404).
+    The fix wants the compile-variant layer on the Snow struct (box/
+    spawn/rest/groundMode/drift) selected beside mapIdxGate.
+(2) E-2/F-3 (MEDIUM, 800DD591): the rest-handler early return (particle.
+    c:3378-3385, the per-map writers :950-:1283) + the draw-time
+    BoundaryClamp (:2464-2572) + the DD591==2 +256 bucket shift
+    (:2698-2702) + the clamped-xz/raw-vy quirk (:2562-2564) — the PoC
+    hard-codes the street's DD591=0; the corpus's 27 RSR rooms
+    (MAP5_S01) set DD591=1 in their window boxes.
+(3) E-3 (MEDIUM): the per-room weather update gates (MAP1_S06 rooms
+    9/12/13/14, MAP2_S02:17, MAP3 rooms {3,5,8,9,11}, MAP4_S02:17,
+    MAP4_S03:20, MAP5_S03 {7,8}) — the engine draws NO weather on gated
+    rooms; the PoC ticks/draws everywhere.
+(4) F-2 follow-up: the DFB70/data190 fix (#1246) is state-only until a
+    blood-room corpus scene renders — the blood gate's growth cap
+    Q12(45) branch (env_effects.c:1926) should be re-verified against a
+    blood overlay scene (MAP4_S05) once one is staged.
+(5) The sh1_camera.c camtrack-cite drift sweep (the same +28/+35 family
+    as #1244: sh1_camera.c:235 7993-7998->8021-8077, :1258-1259
+    7491->7519 / 9474-9475->9509-9510) — sh1_camera.c's own chunk.
+(6) The snow agents' minor notes: the DFB70 write's DFB6C case-1
+    sibling verified mirrored (clean); the DD584 pause gate (particle.
+    c:437) unreachable in the viewer paradigm; the W207 cutsceneArmed
+    top-up cadence question for the DMS-walk owner.
+
+THE HOUSEKEEPING: no excess closed-PR branches (all 13 non-main remote
+heads map to open PRs — the w219 family, the three W195 drafts, and
+this wave's six w229-*); the 9 closed-unmerged PRs (#1162, #1202-#1206,
+#1208-#1210, #1212) all carry their archival comments from the earlier
+sessions — verified, nothing to re-archive. No force push anywhere; one
+branch per PR; every PR number pinned from the API response.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
+PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
