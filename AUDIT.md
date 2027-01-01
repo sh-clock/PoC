@@ -21,7 +21,7 @@ Format: **PoC location → decomp / camdat.html reference → fidelity notes.**
 | dynamic fog (field_E=3) | `sh_env_tick` slot-84 write | Gfx_EffectsUpdate lines 405-410 | HERO=camera → the bone's view matrix is IDENTITY → fogDistance = Q12(0.12) = 491 CONSTANT; the per-tick env1C=env84 re-copy (PrimitiveType_None) added verbatim |
 | lightning flashEffect | `sh_env_tick` flash block + K_L/--lightning | Gfx_EffectsUpdate lines 434-447 + func_8003EDA8 | dark env → one-tick preset-8 overwrite (Gfx_FogParametersSet verbatim); flashlight env → +Q12(0.3); env-dump-verified (spot 1433/maxB 80/fog 32768/wLI 1638) |
 | IR0/dp clamp | `sh_mesh_light_vertex` | DuckStation gte.cpp:41-42 IR0_MAX_VALUE=0x1000 | [0,0x1000] (was 0x7FFF); no pixel change for real presets (max dp 1280) |
-| beam constants | `SH_SIN_M15/SH_COS_M15` | libkmath.s LUT: sin/cos(Q12_ANGLE(-15)=-170) = -1056/3958 | was true-math -1061/3957 (0.4% error); engine angle quantization wins |
+| beam constants | `SH_SIN_M15/SH_COS_M15` | libkmath.s LUT: sin/cos(Q12_ANGLE(-15)=-170) = -1056/3958 | was the v4-v7 hand approximation -1061/3957 (matches neither the true math at 15° — -1060/3956 — nor the LUT); engine angle quantization wins |
 | shot-path fog | `R.fog = &Es.fog` in the --shot loop | (PoC-internal correctness) | latent v7 bug: the shot path rendered with the boot-state fog; invisible for all v7 pairs (black fog), required for the new colored/dynamic modes; all v7 goldens re-verified byte-identical |
 | snow rest handler | `snow_rest_handler(S,p,dx,dz,pass)` | `sharedFunc_800CFFF8_0_s00` | pass param (threshold pass+5m: snow 5m, rain 6m), wind drift (E0CAC==3, engine-inert), HeavyWindy/243 pos1C tracking |
 | snow init generalization | `snow_reset` (weatherSettings class) | `Particle_SnowInitialize` (particle.c:657-799) | class 1 (snow: density 3, SnowType_Light types, Heavy spawnMult) / class 2 (rain: density 10, type 2) — the v7 map0_s00 boot RNG order UNCHANGED |
@@ -311,11 +311,11 @@ against SwanStation/DuckStation's cycle-accurate implementation (SwanStation is 
 | PoC | decomp | fidelity |
 |---|---|---|
 | `SH_PRESET_1/6/3` | `MAP_EFFECTS_INFOS[1/6/3]` (map_info.c) | verbatim fields incl. flags, spot, wLI, tints, field_E, fogColor, field_21/25 |
-| `sh_env_set_pair` | `Gfx_MapEnvSet`→`Gfx_MapEnvStepUpdate`→`Gfx_FogParametersSet` | identical slot logic; `isFlashlightUnavailable = (pair equal)`; field_E fogDistance cases |
-| day pair `{1,1}` / night pair `{6,3}` | `WorldEnv_MapPresetSet` case 1 / `map0_s01_events.c:920` | exact indices (exterior street → no active chunks → D_800A9F80) |
+| `sh_env_set_pair` | `WorldEnv_PresetsSet` (= `WorldEnv_TransitionStart(PrimitiveType_None)` + `WorldEnv_Update`, effects.c:301-305) | identical slot logic; `isFlashlightUnavailable = (pair equal)`; field_E fogDistance cases |
+| day pair `{1,1}` / night pair `{6,3}` | `WorldEnv_MapPresetSet` case 1 / `map0_s01_events.c:979` | exact indices (exterior street → no active chunks → D_800A9F80) |
 | `sh_env_blend` | `func_8003F838` + `func_8003FCB0/FD38/FE04` | verbatim: weight0/weight1, flags[0] switch at 0.5, field_E transitions, LoadAverageCol colors, worldTint/spot sweeps incl. the enum-1↔2 special ramps |
 | `load_average_col` | libgte `gte_LoadAverageCol` (gpf12+gpl12, MAC<<12 restore) | exact two-step fixed point |
-| `sh_env_tick` fade | `Gfx_EffectsUpdate` | flashlightIntensity ±Q12_MULT_FLOAT_PRECISE(dt,4.0) (dt=136/tick → 544 steps → 0.25 s), auto-off when unavailable (bodyprog_effects_8005E0DC.c:650) |
+| `sh_env_tick` fade | `Gfx_EffectsUpdate` | flashlightIntensity ±Q12_MULT_FLOAT_PRECISE(dt,4.0) (dt=136/tick → 544 steps → 0.25 s), auto-off when unavailable (gfx/env_effects.c:672-674) |
 | `sh_env_flashlight_allowed` | `game_sys_states.c:236-240` | FlashlightAllowed on the CURRENT env gates the toggle |
 | screenBrightness | `WorldEnv_FogLightingParamsUpdate` + `WorldGfx_2dEffectsDraw` | CLAMP(Q12_MULT(brightnessIntensity, 3*8+4)) = 28; additive 15-bit full-screen lift, drawn at the OT front (over snow) |
 | `sh_env_snow_base` | `func_8003EDB8` | `field_1C[isFlashlightOn].field_21` — instant boolean flip, not blended |
@@ -324,7 +324,7 @@ against SwanStation/DuckStation's cycle-accurate implementation (SwanStation is 
 
 | PoC | decomp | fidelity |
 |---|---|---|
-| `sh_mesh_light_vertex` | `func_80057658` | exact: s64 dot MACs >>12, IR clamp16, SZ3 clamp, `UNRDivide(16, SZ3)` (hardware table + algorithm), Sx/Sy with OFX=-1024<<16 then the engine's `+= 1024` (they cancel — the net is `(UNR*IR)>>16` with the -1024..1023 s16 clamp), dp = clamp((UNR*DQA)>>12, 0, 0x7FFF), value formula incl. the -16 clamp, wLI>>5 ambient, min(sx'/2+dp/4, 48), maxB clamp |
+| `sh_mesh_light_vertex` | `func_80057658` | exact: s64 dot MACs >>12, IR clamp16, SZ3 clamp, `UNRDivide(16, SZ3)` (hardware table + algorithm), Sx/Sy with OFX=-1024<<16 then the engine's `+= 1024` (they cancel — the net is `(UNR*IR)>>16` with the -1024..1023 s16 clamp), dp = clamp((UNR*DQA)>>12, 0, 0x1000), value formula incl. the -16 clamp, wLI>>5 ambient, min(sx'/2+dp/4, 48), maxB clamp |
 | `GTE_UNR_TABLE` + `gte_unr_divide` | GTE hardware UNR (DuckStation-verified) | 257 entries byte-identical; clz normalization; 0x1FFFF saturation |
 | `gte_dpcl_fc0` | GTE DPCL sf=1, FC=(0,0,0) | in_MAC=(tint*IR)<<4; IR'=clamp16(-in_MAC>>12); MAC=(IR'*IR0+in_MAC)>>12; out=clamp(MAC>>4) — the Gfx_MeshDraw enum-1 vertex color |
 | `gte_dpcs_fc0` | GTE DPCS sf=1, FC=(0,0,0) | same chain; NEGATIVE IR0 (raw s16, no clamp on register writes) extrapolates → the x1.1 day tint reproduced exactly (133,140,151 — matching v2/v3 references bit-for-bit) |
@@ -452,7 +452,9 @@ org[SIZE-1], the brightness overlay at org[0]):
 
 * Light pos = camPos + camQuat*offset, offset = engine (-0.08,-0.28,0.12) →
   glTF (-0.08,+0.28,-0.12) (Game_FlashlightAttributesFix + Gfx_FlashlightPositionUpdate:
-  bone matrix × Q8 offset); beam = camQuat × (0,-1061,-3957) (15° DOWN, func_8003F4DC);
+  bone matrix × Q8 offset); beam = camQuat × (0,-1056,-3958) (15° DOWN, func_8003F4DC —
+  the LUT values sin/cos(Q12_ANGLE(-15)=-170) = -1056/3958, see the v8 note in
+  sh1_env.c);
   field_28 = clamp16(beam)×intensity>>12, field_30 = pos Q8, DQA = intensity>>8 — all verbatim.
 * func_80057658 per-vertex math: unchanged (v4-verified 539/539 vs the decomp
   transcription; RTPS opcode 0x4A180001 → sf=1/lm=0, TR=0 via gte_ldtr_0,

@@ -608,6 +608,9 @@ static void sh_env_tick(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
 
     /* engine: auto-force-off when the pair is identical (the day street
      * has no flashlight effect — gfx/env_effects.c:672-674)             */
+    /* NOTE: the engine gate also requires g_SysWork.sysState == 0
+     * (SysState_Gameplay; gfx/env_effects.c:672) — dropped here, always-true
+     * in the viewer (see the sysState==0 note at the F-key gate below).  */
     if (env->isFlashlightUnavailable && env->isFlashlightOn)
         env->isFlashlightOn = 0;
 
@@ -794,7 +797,7 @@ static const uint8_t *sh_env_rain_base(const ShEnv *env) {
  *       ... show the OnOff command ...
  * so the player can toggle iff !isFlashlightUnavailable (set by
  * the preset-pair set, world/effects.c:343-350). The FlashlightAllowed
- * env flag (game.h SpecialEnvEventFlags bit 1) gates BGM layers
+ * env flag (e_WorldEnvFlags bit 1, effects.h:20) gates BGM layers
  * (Map_RoomBgmInit_*), monster AI (stalker/nurse/romper/creeper/...),
  * and the lightning +0.3 spot (world/effects.c:470) — it NEVER gates the
  * player toggle (verified across every FlashlightAllowed use site).
