@@ -21806,3 +21806,139 @@ DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
 FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
 PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W231 RECORD (2027-01-01, the AutomatedAuditAgent cron session, Job 583988) — THE RANDOMIZED 3-CHUNK WAVE: THE ENDING-CHAIN/AUTO-DELEGATION/SFX-TRACKING AUDITS (the W219c follow-ups taken) + THE DEAD-GATE TIER REPAIR (5 PRs #1255-#1259)
+
+THE START: the cron fire (Job 583988); the commandments fetched fresh; the sandbox had
+recycled the decomp clone (re-cloned blob-filtered at ae9ba34 — the same anchor W227/W228
+verified against); origin at b3b486d (v33.417) with 14 open PRs (the W229/W230 concurrent
+sessions' #1242-#1254 + the W219 feature drafts #1235-#1239 — all avoided; the file-overlap
+census: math/rain/snow/env/billboard/drool/water/camera/camdat/main held by W229/W230, the
+driver-semantics chain held by W219's drafts). My prior sessions W204 (#1058-#1065), W217
+(#1153-#1160), W224 (#1199-#1211) all MERGED — the lost W204 second wave was already re-run
+as W224, so this session took the NEXT queue.
+
+THE RANDOMIZED ORDER (time-seed 1798795307938563864, the candidates = the honest-remains
+queues of W217/W219c/W224/W227/W228 minus the concurrent sessions' holdings): D the ENDING-
+CHAIN MACHINES remainder (func_800E62CC steps 0-41 + the E3B6C flag-578 route) -> C the
+SCREENFADECMD_AUTO delegation law (events_util.c:215-298) -> F the AMUSE1 per-tick SFX
+attribute tracking (the W217 ledger). Three parallel zero-trust audit agents (W231-A/B/C),
+then EVERY finding primary-verified line-by-line against the live decomp before any fix.
+
+THE AUDIT HARVEST (the primary verification's confirmations AND rejections — the no-false-
+positives ledger):
+* W231-B's 102-site Auto census: the extraction is 1:1 complete and parameter-exact; the
+  slot-2 clear-on-advance law (game.h:448-503) holds at every corpus site; SQSU's raw-write
+  skip gate (map4_s01_2.c:1152, the ONLY slot-2-preserving form) correctly takes the Wait
+  leg through the port's W217-C1 kind-2 law — a PoC strength, not a gap. TWO real finds
+  shipped (below); ENDBA case-8's twin rows REFUTED as #if/#else version branches.
+* W231-A's E62CC walk: the 21 timer rows, 17 SetStates, stepInc/falls lattices, spawns,
+  sfx, fades, flags, transp, C6, the #1204 lightning rows — ALL exact (17 clean areas).
+  The ONE new find: the D_800F4820 lifecycle (below). The ash machine (D_800F4824/4830/
+  D_800ED7E0) re-verified as the documented W219c remainder; the held-item system the
+  documented open item; the E3B6C natural route the documented remainder; the per-channel
+  sampler gates REFUTED as coincident with the modeled spawn/despawn windows.
+* W231-C's Sfx_WithFalloffAndPitchPlay census: ALL 34 corpus+ambient sites are per-tick
+  attribute streams (none one-shot); 5 inside the 44-driver corpus (AMUSE1 x3, AQRM, HSPTL6)
+  all unmodeled; 1625's static one-shot CONFIRMED CORRECT (the W217 refutation re-proven at
+  trace level); the dominant term is the missing falloff-law LEVEL (the key-on overwrite on
+  the case-8->9 fall-through tick), not the tracking (~2x / +6 dB on AMUSE1's 1624).
+
+THE FIVE PRs (audit -> verify -> fix -> gate -> PR, one issue each):
+1. #1255 THE UFO5 MERGED-CASE WAITS: the `if (g_SysWork.sysStateSteps[0] == N)` guard form
+   inside merged case bodies — the extractor's stacked-label tracking attributed the guarded
+   WaitTimer to the LAST label (11/15/21) instead of the GUARDED step (10/14/20), leaving
+   steps 10/14/20 rowless (the 1.0 s phantom hold) and dropping the Auto fade's leg-1
+   completion gate (+~1.4 s cumulative skew on the UFO5 finale, map6_s02_2.c:710-724/
+   :734-748/:788-800). The STEP_EQ_GUARD attribution law + the regen (exactly the 3 wait
+   rows moved, fades untouched, idempotent); the census: 7 exact-form sites corpus-wide, the
+   other 4 correctly excluded (SIP's self-label no-op + 3 pre-switch sites). Gate 22/22
+   (BASE 19 FAIL): step 10 holds 195 ticks, the fade fires at the step-11 ENTRY tick, the
+   advance only on the 91st fade-finished poll.
+2. #1256 THE DOUBLE-FADE STEPS: the walk's (c)/(c2) fires used sem_fade_at (the FIRST row
+   at a step) — the two corpus steps carrying TWO Event_ScreenFadeCmd calls dropped the
+   second: PARK fg2 CybilDeath case 2's letterbox ARM (map6_s04_2.c:2333 — the letterbox
+   never appears in the whole CybilDeath part) and AMUSE2B case 61's mid-clip border
+   RETRACT (:3120 — the letterbox stays ~1.67 s past the engine's retract). Both fire sites
+   now iterate ALL rows in source order (the batch marker); the (d) poll keeps the first
+   row (both double-fade steps carry their own stepInc — proven safe, documented); the
+   census: the only 2 step>=0 double-row keys; ENDBA case 8's pair REFUTED (#if/#else).
+   Gate 14/14 (BASE 4 FAIL, the REAL walk + border machines + the E-SPLIT seam for PARK).
+3. #1257 THE LAST4 EPILOGUE-STATIC LIFECYCLE: func_800E62CC's D_800F4820 arm (case 11,
+   :6718) and clear (case 0, :6624) were absent — the ported epilogue-static family
+   (g_lnEpilogueStatic -> the D5E78 interference + D917C pool) armed ONLY on the LAST5
+   path, and sh1_lightning_reset had NO production caller (the W220 comment claimed a
+   player_init reset that never existed). The fix: the new arm-only surface (the E62CC path
+   arms WITHOUT the E7380 dolly feed — ln_dolly_walk now rides a feed gate only the LAST5
+   tail sets, the engine's own :7196-7220 tail-only law), the k_semLnHooks clear+arm rows,
+   and the production sh1_lightning_reset at the TWO Map_WorldObjectsInit stand-ins (the
+   engine's ONE caller, map7_s03_3.c:8175 -> header.c:61 -> func_8005E650 -> GameBoot_
+   InGameInit). D_800F4838 verified 0 throughout the LAST4 window (the event[8]->[9]->[10]
+   chain + the map-boot zeroing). Gate 9/9 laws (BASE 4 FAIL): the arm at step-11's visit,
+   ZERO dolly pendings during LAST4, the LAST5->LAST4 consecutive-walk clear, the re-arm,
+   the scene-load reset; w228_ln_flashboot/walkorder + w198_ln_dolly_order all PASS.
+4. #1258 THE DEAD-GATE TIER REPAIR (the session's unplanned major — the W204 #1059 class,
+   found by all three fix agents): TWO landings grew the walk's consumer surface without
+   the harness stubs — b6389b2/#1234 (the boot-visibility pass: sh1_anm_chara_spawn_
+   pending_boot, sh1_dms.c:10825) starved the 9 no-sh1_anm.c harnesses; 3865e10 (the LAST5
+   epilogue render-freeze laws: sh1_lightning_tick_sim's inst/bone feeds) broke the two
+   lightning tests; the W205-era sh1_anm_chara_spawn_seed gap broke w192 + dms_dump (a
+   pre-existing break, identical on pristine main). Worse: the link failures HID stale
+   expectations — the lightning family test's camera was still the old (x,-y,-z) mirrored
+   form tuned to the OLD mirrored feed the 3865e10 frame law removed (T3/T5/T6 red once
+   linkable — bisected: PASS at c911861, broken at 3865e10). The repair: the inert stubs
+   (return 0 / no-op — the seam laws), the staging re-pinned to the ENGINE frame (the -z
+   look rt = diag(1,1,-1) + the raw cameras — the SAME staging the w198_ln_dolly_order
+   gate already re-pinned), T6's seed-0 boot law + the 600-tick window (the fallers paint
+   from ~tick 147), and two census re-pins the restored gates surfaced (w161's #777-era
+   sfxPos counts 28->43/48; w181's nominal-site census 1->2 — the W227 #1231 save-final
+   forcing site). ALL PASS: w156 6 ok, w217_skipgate, w224 pair, w190, w192 22 ok, w181
+   38 checks, w161 29 ok, lightning_family 8/8, lightning_rng, the w198/w219 water family
+   unchanged. + the #1257 forward-compat commit: the sh1_lightning_epilogue_arm stub in
+   the 12 no-lightning harnesses (inert until #1257 lands — the merge order freed).
+5. #1259 THE SFX FALLOFF-LOOP CLASS + AMUSE1: the row class (the extractor's evidence-
+   based Sfx_WithFalloffAndPitchPlay pattern -> sfxFalloffLoops[] -> k_semCSfxFalloff ->
+   the embed twin -> both loader routes -> sem_falloff_tick: the verbatim AttenuationCalc
+   + the u8-wrap adjVol ladder + the Q6-intermediate SquareRoot0 magnitude (the glass
+   module's own law) -> the existing W203-B primitive sh1_audio_sfx_attributes_update).
+   AMUSE1's 3 rows (steps 9/11/13, the ICU-track parasite source, the case-13 pre-advance
+   window guard); the near-miss forms warn loudly and skip (the HSPTL6/AQRM siblings
+   named). Gate 50 checks — BASE 32 FAIL, fix GREEN: the key-on ONCE at the 8->9 tick
+   (the trace's T 312 law), EVERY fire's adjVol matching the ladder recompute 195/195,
+   the sustained 223-226 band (BASE held the key-on 191 — ~2x/+6 dB), the ramp live, the
+   202 stop unchanged, the walk END unharmed. The fix agent hit the 200-turn limit with
+   the work complete-but-uncommitted; the primary verified (BASE RED, idempotent regen,
+   the regressions) and shipped it.
+
+THE HONEST REMAINS (the next waves' queue): (1) the #1259 class siblings — AQRM's 1540
+flicker-modulated volume (needs the sharedData_800D8568_1_s05.field_10 flicker factor —
+coordinate with the W230 env merges) and HSPTL6's 1640 fade-in envelope + per-tick random
+pitch (the D_800D4362 ramp machine, map7_s00_2.c:345-357); (2) the W219c-documented
+remainder re-verified still open: the E62CC ash machine (D_800F4824/4830/D_800ED7E0), the
+held-item system (the CutsceneBaby law), the E3B6C natural flag-578 route; (3) W231-A F3
+(docs-grade): the load-barrier class (func_800E941C/Fs_QueueWaitForEmpty) has no rows AND
+no extractor caveat — scheduling-inert in the port (the loads are synchronous); (4) the
+ledgered pre-existing gate failures: amuse1_msg17_guard_test FAIL 3 IDENTICAL on pristine
+main, and w198_leash_quant_gate's fix-branch discriminators (a wrong-context artifact on
+main); (5) the W227-A-1 cutscene-domain family cadence spec still stands (9 families);
+(6) the W224 camtrack fire-path port (the EnableAudio staging) still stands; (7) the W219
+feature drafts #1235-#1239 still open (untouched — their files overlapped this wave's
+only in the merge-order-law sense: the JSON/dr_tab regens).
+
+THE PROCESS NOTES: every chunk audited by a parallel zero-trust agent, then EVERY finding
+primary-verified line-by-line against the live decomp BEFORE any fix (the refutations
+above prove the law — zero false positives shipped); all 5 PRs mergeable=True at record
+time; the merge-order notes: #1258 before #1257 (the forward-compat stub) and the standing
+regeneration law for #1255/#1259's shared JSON/dr_tab; NO force push anywhere; every PR
+number pinned from the API response; the branch cleanup: ZERO stale merged-PR heads (the
+remote's 24 heads all belong to open PRs or main — the W217/W224 sweeps left nothing; the
+PR-less work branches stand per the W214 precedent); the sandbox's asset gaps (HSPTL2/
+LAST3.DMS) staged from the CDN mid-session; the /tmp/w198-fix4/base stale worktree
+refreshed (the leash gate's environment, not the repo).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
+THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
+RUN ONE; ENGLISH ONLY.**
