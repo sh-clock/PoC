@@ -1169,8 +1169,13 @@ static void sh_light_build_table(ShLight *L, int intensity) {
         int dir = L->dir[i];
         int t1 = (int)(((int64_t)(dir + 5324) << 12) / 9420);  /* Q12(dir + Q12(1.3)) / Q12(2.3) — the int64 forms of 5324/9420 */
         int v1 = (int)(((int64_t)(5324 - dir) << 12) / 9420);
-        int t0 = (int)(4194304 / (uint32_t)t1);
-        int lo = (int)(4194304 / (uint32_t)v1);
+        /* W230: SIGNED division — the engine's `temp_v0 = Q12(1024.0f) /
+         * temp_t1` (bodyprog_80055028.c:318-319) is s32/s32 (MIPS div), so
+         * the t1/v1 <= 0 domain divides signed too; the old uint32_t cast
+         * would wrap it. Unreachable for beam dirs (|dir| <= 4096 keeps
+         * t1/v1 in (0, 4096)), kept verbatim anyway. */
+        int t0 = (int)(4194304 / t1);
+        int lo = (int)(4194304 / v1);
         for (int j = 0; j < 2; j++) {
             int t = j ? lo : t0;
             L->field_38[i][j].vy = (int)(((int64_t)tmpl[1] * intensity) >> 12);
@@ -1305,7 +1310,13 @@ static int sh_mesh_light_vertex(const ShMeshLight *ml,
     var_a1 += ml->wliAmb;
     var_a1 += var_v1;
     if (ml->maxB < var_a1) var_a1 = ml->maxB;
-    if (var_a1 < 0) var_a1 = 0;
+    /* W230: the engine stores var_a1 straight to u8 here
+     * (`*(var_t0 - 1) = var_a1;` bodyprog_80056D8C.c:428/:458) with NO
+     * negative clamp — the old `if (var_a1 < 0) var_a1 = 0;` was a PoC-only
+     * guard. Provable dead: var_a1 >= 0 after the -16 clamp, wliAmb =
+     * worldLightIntensity>>5 >= 0 (preset/blend values 0..4710),
+     * sxC ∈ [0,2047] and dp ∈ [0,0x1000] keep var_v1 >= 0, and maxB is a
+     * u8 — so the value is always in [0, maxB] here. */
     return var_a1;
 }
 
