@@ -587,18 +587,19 @@ static void sh_env_update_pose(ShEnv *env, v3 camPos, Quat camQ) {
  * — see the WorldEnv_Apply knob comment at its use below (--brightness N). */
 static int g_cfgBrightness = 3;
 
-static void sh_env_tick(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
-    /* v49: the LINE light's travel clock — the camtrack twin rides
-     * state.t, its FRAME clock (t += min(dt,0.1)*rate, tickPlayback
-     * camtrack.html:8540-8544 — the light phase is a pure function of
-     * it; rate != 1 scales it). The PoC's own playback advances play.t
-     * by exactly 1.0/30.0 per tick (live_advance). SHENV_DT30 (136) is the Q12-TRUNCATED
-     * engine dt = 255/256 of the real tick — accumulating it left the
-     * travel 1 tick behind every 256 (v49-audit A2-2). Advance the exact
-     * tick dt; frozen when paused (no ticks fire) exactly like the
-     * twin's state.t.                                                    */
-    if (g_userLightLine && dtQ12 > 0)
-        g_userLightLineT += 1.0 / 30.0;
+/* WorldEnv_Update — world/effects.c:404-488, VERBATIM (flashlight ramp,
+ * auto-force-off, FollowLight fog, slot copy, blend, the flashEffect
+ * one-shot, field_10, the fog/lighting params, the light pose, the
+ * dump). W230: this update BODY is also run OUTSIDE the 30 Hz tick grid
+ * by the cutscene env-pair fire (sh_env_sync_live below) — the engine's
+ * WorldEnv_PresetsSet (effects.c:301-305) is TransitionStart + an
+ * IMMEDIATE WorldEnv_Update, and a driver-fired frame (the :139
+ * updateWorldObjects call) gets a SECOND update from the loop's own
+ * :164 WorldEnv_Update in the SAME iteration, so a fired frame's ramp
+ * advances TWO dt-steps (2x544 Q12). The grid wrapper sh_env_tick adds
+ * only the twin's frame-clock advance and the ticksDone++ (the engine
+ * has no such clock/counter). */
+static void sh_env_update(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
     /* WorldEnv_Update (world/effects.c:404) — flashlight ramp + blend + fog params + light */
     if (env->isFlashlightOn)
         env->flashlightIntensity += (int)(((int64_t)dtQ12 * 16384) >> 12); /* dt*4.0 */
@@ -770,6 +771,24 @@ static void sh_env_tick(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
             env->light.pos[0], env->light.pos[1], env->light.pos[2], env->light.dqa,
             probe);
     }
+}
+
+/* the 30 Hz grid tick — one WorldEnv_Update + the frame bookkeeping.
+ * v49: the LINE light's travel clock — the camtrack twin rides
+ * state.t, its FRAME clock (t += min(dt,0.1)*rate, tickPlayback
+ * camtrack.html:8540-8544 — the light phase is a pure function of
+ * it; rate != 1 scales it). The PoC's own playback advances play.t
+ * by exactly 1.0/30.0 per tick (live_advance). SHENV_DT30 (136) is the Q12-TRUNCATED
+ * engine dt = 255/256 of the real tick — accumulating it left the
+ * travel 1 tick behind every 256 (v49-audit A2-2). Advance the exact
+ * tick dt; frozen when paused (no ticks fire) exactly like the
+ * twin's state.t. W230: the clock rides the FRAME (one advance per
+ * 30 Hz frame, never per update call — the engine's fired frame runs
+ * TWO WorldEnv_Updates but is still ONE frame on the twin's clock). */
+static void sh_env_tick(ShEnv *env, int dtQ12, v3 camPos, Quat camQ) {
+    if (g_userLightLine && dtQ12 > 0)
+        g_userLightLineT += 1.0 / 30.0;
+    sh_env_update(env, dtQ12, camPos, camQ);
     env->ticksDone++;
 }
 
@@ -834,11 +853,23 @@ static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
      * engine's order (the driver runs, WorldEnv_Update then seeds the
      * frame's light/fog). No request = nothing happens (the room keeps its
      * boot pair, exactly the engine's own law for a driver that never
-     * switches). */
+     * switches).
+     * W230 (cadence): WorldEnv_PresetsSet's body is TransitionStart + an
+     * IMMEDIATE WorldEnv_Update (effects.c:301-305) — and the driver fires
+     * it inside the :139 updateWorldObjects call, while the loop's own
+     * :164 WorldEnv_Update runs a SECOND update in the SAME iteration
+     * (game_sys_states.c:139/:164). So the fired frame's ramp advances
+     * TWO dt-steps (2x544 Q12, not one): the internal update runs the
+     * full body with the frame's own g_DeltaTime (136), the tick grid
+     * below then supplies the frame's regular update. The internal run
+     * is NOT a grid tick (ticksDone counts the :164 family only — the
+     * engine's clock advances once per frame however many updates ran). */
     {
         int p0 = 0, p1 = 0;
-        if (sh1_env_cutscene_pair_take(&p0, &p1))
+        if (sh1_env_cutscene_pair_take(&p0, &p1)) {
             sh1_env_cutscene_pair_apply(env, p0, p1);
+            sh_env_update(env, SHENV_DT30, camPos, camQ); /* effects.c:305 */
+        }
     }
     /* v19 FIX — THE ENGINE-EXACT 30 Hz TICK GRID (integer boundary counting).
      * The v18 code advanced a double accumulator (`lastTickT += 1.0/30.0`)
