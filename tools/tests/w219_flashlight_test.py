@@ -118,8 +118,10 @@ else:
 # ---- C. the fire side ------------------------------------------------------
 print("C. src/sh1_dms.c — the step fire + the END fire")
 dms = open(os.path.join(ROOT, "src/sh1_dms.c")).read()
+# W232: the merged order carries the #1238 env-transition arm between
+# the pair group and the flashlight fire (the drain order's mirror)
 if re.search(r"sem_envpair_fire_group\(p, step\);\s*\n\s*/\* W219:"
-             r"[\s\S]{0,200}?sem_flashlight_fire\(p, step\);", dms):
+             r"[\s\S]{0,600}?sem_flashlight_fire\(p, step\);", dms):
     ok("sem_enter_step fires the rows after the envpair group")
 else:
     bad("the step-entry fire is not wired into sem_enter_step")
