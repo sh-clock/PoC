@@ -100,8 +100,15 @@ def array_base(name):
 
 
 # the driver -> fades (ptr, count) map, from the k_semCDrivers entries
-FADE_IDX = 8            # families: disp msgs states spawns spawns2 waits
-                        # sfx timers fades ...
+# W231 repair: the Sh1SemCDriver struct gained three families after this
+# gate was written (charaArms after states; animTimers + timerMaxes
+# after timers — sh1_dms_dr_tab.h:7152), so `fades` is now the 12th
+# family (index 11), not the 9th (8): the old index read the k_semCTimers
+# (ptr, count) columns, and the driver_fades() slices came back empty or
+# pointing at the WRONG pool rows (10/15 checks failing on main).
+FADE_IDX = 11           # families: disp msgs states charaArms spawns
+                        # spawns2 waits sfx timers animTimers timerMaxes
+                        # fades ...
 drv_rows = array_rows("k_semCDrivers")
 fades_arr = array_rows("k_semCFades")
 fade_ptr_of = {}

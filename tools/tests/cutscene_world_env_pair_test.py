@@ -59,7 +59,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DECOMP = os.environ.get("SH1_DECOMP", "/home/user/decom")
+DECOMP = os.environ.get("SH1_DECOMP", "")
+if not DECOMP:
+    for _cand in ("/home/z/my-project/silent-hill-decomp",
+                  "/home/z/my-project/repos/silent-hill-decomp",
+                  "/home/z/my-project/repos/decomp"):
+        if os.path.isdir(_cand):
+            DECOMP = _cand
+            break
 SEM = os.path.join(ROOT, "tools", "driver_semantics.json")
 TAB = os.path.join(ROOT, "src", "sh1_dms_dr_tab.h")
 DMS_C = os.path.join(ROOT, "src", "sh1_dms.c")
@@ -184,9 +191,10 @@ if G:
            "corpus driver files)" % (len(cites), len(sites)))
     if ramps:
         ok("the ramped sibling form is present in the corpus (%d "
-           "TransitionStart(PrimitiveType_S32, &var) sites) and is OUT OF "
-           "SCOPE here — no progress carrier exists yet (recorded, not "
-           "half-ported)" % ramps)
+           "TransitionStart(PrimitiveType_S32, &var) sites) — carried by "
+           "the W219 worldEnvTransition family (gated by "
+           "cutscene_world_env_transition_test.py), out of scope HERE" %
+           ramps)
     else:
         bad("the corpus shows no ramped TransitionStart sites — the scope "
             "note in this gate is stale")

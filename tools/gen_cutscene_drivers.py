@@ -790,6 +790,28 @@ def emit_w2a(out, tab, files, anim):
                " int16_t intervalQ12, phaseQ12; int8_t posSource,"
                " npcSlot; }"
                " Sh1SemCSfxPos;")
+    # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS —
+    # Sfx_WithFalloffAndPitchPlay(sfxId, &NPC_CHARA(n).position, vol,
+    # falloff, pitch) (sfx.c:250-296), the per-tick Sd_SfxAttributes
+    # -Update OVERWRITE stream (sd_call.c:502-592 — the no-op-when-
+    # not-playing law :540-543): the case body re-runs EVERY tick the
+    # step holds and the engine overwrites the sfxPoses key-on volume
+    # with the falloff law (atten0 = (vol * dist) / falloff, dist =
+    # |PLAYER - pos| Q12 via Math_Vector3MagCalcSafe; the adjVol ladder
+    # with the u8 wrap: atten1 = (u8)(atten0 - (vol + 1))). volQ8/
+    # falloffQ12/pitch = the verbatim call literals; posSource 1 =
+    # npcSlot (the &NPC_CHARA(n).position live DMS sample — the
+    # dmsReads feed, sem_sfxpos_row_fire's own resolution law);
+    # timerGuardQ12/timerGuardOp = the case-13 `if (g_Cutscene_Timer <
+    # Q12(202.0f))` window (map6_s04_2.c:2559; op 1 '>=' / 2 '<' /
+    # 3 '>' / 4 '<='; 0/0 = unguarded) — the W159-F2 stop twin's else
+    # side. Corpus: AMUSE1 steps 9/11/13 (the parasite bed's 1624
+    # voice); the AQRM (:1082) / HSPTL6 (:361) post-switch
+    # expression-vol siblings are the loud-reject follow-ups.
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
+               " int32_t volQ8, falloffQ12; int16_t pitch; int8_t"
+               " posSource, npcSlot; int32_t timerGuardQ12; int8_t"
+               " timerGuardOp; } Sh1SemCSfxFalloff;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -944,6 +966,29 @@ def emit_w2a(out, tab, files, anim):
                " sibling is a separate family. */")
     out.append("typedef struct { int16_t step, fnGroup, idx0, idx1; }"
                " Sh1SemCEnvPair;")
+    out.append("/* W219 (the eased WorldEnv transitions): the case body's")
+    out.append(" * RAMPED env switch -- WorldEnv_TransitionStart(idx0,")
+    out.append(" * idx1, PrimitiveType_S32, &var, start, end)")
+    out.append(" * (world/effects.c:335-362: the CURRENT slot pair is")
+    out.append(" * snapshotted as transitionFrom, transitionTo is")
+    out.append(" * seeded from the presets and WorldEnv_Update :442-453")
+    out.append(" * blends from->to at weight = func_8003F6F0(*var,")
+    out.append(" * start, end) until it reaches Q12(1.0)). varId = the")
+    out.append(" * carrier var (D_800D5B00/D_800D1FBC/D_800F483C,")
+    out.append(" * first-seen ids); seedQ12 = the site's own `VAR =")
+    out.append(" * Q12(x)` write (engine order AFTER the call); -1 = no")
+    out.append(" * seed (the var carries its prior value, the engine's")
+    out.append(" * own file-scope static -- DWSTWY/ENDBA). */")
+    out.append("typedef struct { int16_t step, fnGroup, idx0, idx1, varId;"
+               " int32_t startQ12, endQ12, seedQ12; }"
+               " Sh1SemCEnvTransition;")
+    out.append("/* W219: the carrier ADVANCE rows -- the later case")
+    out.append(" * bodies' `VAR += Q12_MULT_FLOAT_PRECISE(g_DeltaTime,")
+    out.append(" * N)` per-tick writes (rateQ12 = Q12(N)); clampMaxQ12 =")
+    out.append(" * the `> Q12(x)` clamp write after the add (-1 = none).")
+    out.append(" * */")
+    out.append("typedef struct { int16_t step, fnGroup, varId;"
+               " int32_t rateQ12, clampMaxQ12; } Sh1SemCEnvTransRate;")
     out.append("/* W179 (chara-transparency audit): the case bodies'")
     out.append(" * WorldGfx_CharaModelTransparentSet(charaId, bool) rows --")
     out.append(" * the WHOLE-MODEL semi-transparency toggle (draw.c:1034-")
@@ -1395,6 +1440,27 @@ def emit_w2a(out, tab, files, anim):
                                    (1 if r.get("posSource") == "npcSlot"
                                     else 2 if r.get("posSource") == "adoor"
                                     else 0,))
+        # W231 (the sfx falloff-law audit): the per-tick
+        # Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 — the
+        # Sd_SfxAttributesUpdate OVERWRITE stream; the key adds the
+        # falloff-law constants + the npcSlot source + the timer
+        # window, the extractor's own dedupe identity)
+        rows["sfxFalloffLoops"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "sfxId": r.get("sfxId") or 0,
+             "volQ8": r.get("volQ8", 0),
+             "falloffQ12": r.get("falloffQ12", 0),
+             "pitch": r.get("pitch", 0),
+             "posSource": 1 if r.get("posSource") == "npcSlot" else 0,
+             "npcSlot": r.get("npcSlot", 0) or 0,
+             "timerGuardQ12": r.get("timerGuardQ12", 0),
+             "timerGuardOp": r.get("timerGuardOp", 0)}
+            for r in _dedupe(e.get("sfxFalloffLoops") or [],
+                             lambda r: _rowkey(
+                                 r, ["fnGroup", "step", "sfxId",
+                                     "volQ8", "falloffQ12", "pitch",
+                                     "npcSlot", "timerGuardQ12",
+                                     "timerGuardOp"]))]
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -1680,6 +1746,18 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("lensFlares") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "set"]))]
+        # W219 (the W218-A3 flashlight spec): the Game_TurnFlashlightOn
+        # rows -- the cutscene's own flashlight force-on (all corpus
+        # sites set:1; there are NO corpus TurnFlashlightOff sites --
+        # the 12 Off sites in the map files sit outside the driver
+        # corpus). step -1 = the driver's default clause (SQSU/SIP/
+        # NURSE2 -- the END fires them).
+        rows["flashlightOns"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "set": 1 if r.get("set") else 0, "cite": r.get("cite", "")}
+            for r in _dedupe(e.get("flashlightOns") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "set"]))]
         # W207 (the spawnmap/twin salvage): the controller twin swap
         # rows -- the walk fn's own func_800E9498/func_800E94AC fires
         # (func_800E7380 case 0's restore at map7_s03_3.c:7096, three
@@ -1693,6 +1771,31 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("ctrlTwinSwaps") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "to"]))]
+        # W219 (the eased WorldEnv transitions): the case bodies'
+        # RAMPED env switch -- WorldEnv_TransitionStart(idx0, idx1,
+        # PrimitiveType_S32, &var, start, end) (world/effects.c:335-362)
+        # + the carrier's per-tick advance rows. seedQ12 None -> -1
+        # (carry the var's prior value -- the engine's own global).
+        rows["worldEnvTransitions"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "idx0": r.get("idx0", 0), "idx1": r.get("idx1", 0),
+             "varId": r.get("varId", 0),
+             "startQ12": r.get("startQ12", 0),
+             "endQ12": r.get("endQ12", 409600),
+             "seedQ12": (r["seedQ12"] if r.get("seedQ12") is not None
+                         else -1)}
+            for r in _dedupe(e.get("worldEnvTransitions") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "idx0", "idx1"]))]
+        rows["worldEnvTransitionRates"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "varId": r.get("varId", 0),
+             "rateQ12": r.get("rateQ12", 0),
+             "clampMaxQ12": (r["clampMaxQ12"]
+                             if r.get("clampMaxQ12") is not None else -1)}
+            for r in _dedupe(e.get("worldEnvTransitionRates") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "rateQ12"]))]
         # W172 (world-env audit): the case body's instant env-preset
         # switch -- WorldEnv_PresetsSet(idx0, idx1). Per-STEP rows (a
         # driver may switch twice: DWSTWY case 0 -> (16,16) then its
@@ -2233,6 +2336,18 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("set", 0) or 0,
                          r.get("target", "PLAYER")))
+    # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS
+    # (sfx.c:250-296 — AMUSE1's parasite-bed 1624 voice, steps 9/11/13)
+    emit_rows("Sh1SemCSfxFalloff", "k_semCSfxFalloffs",
+              [r for n in sem_rows for r in sem_rows[n]["sfxFalloffLoops"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sfxId") or 0,
+                         r.get("volQ8", 0), r.get("falloffQ12", 0),
+                         r.get("pitch", 0),
+                         r.get("posSource", 0), r.get("npcSlot", 0),
+                         r.get("timerGuardQ12", 0),
+                         r.get("timerGuardOp", 0)))
     emit_rows("Sh1SemCAwait", "k_semCAwaits",
               [r for n in sem_rows for r in sem_rows[n]["awaits"]],
               '{ %d, %d, %d, %d, "%s" }',
@@ -2386,6 +2501,25 @@ def emit_w2a(out, tab, files, anim):
               "{ %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("idx0", 0), r.get("idx1", 0)))
+
+    # W219 (the eased WorldEnv transitions): THE RAMPED ENV-SWITCH ROWS
+    # (world/effects.c:335-362) + the carrier advance writes
+    emit_rows("Sh1SemCEnvTransition", "k_semCEnvTransitions",
+              [r for n in sem_rows
+               for r in sem_rows[n]["worldEnvTransitions"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("idx0", 0), r.get("idx1", 0),
+                         r.get("varId", 0), r.get("startQ12", 0),
+                         r.get("endQ12", 409600),
+                         r.get("seedQ12", -1)))
+    emit_rows("Sh1SemCEnvTransRate", "k_semCEnvTransRates",
+              [r for n in sem_rows
+               for r in sem_rows[n]["worldEnvTransitionRates"]],
+              "{ %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("varId", 0), r.get("rateQ12", 0),
+                         r.get("clampMaxQ12", -1)))
 
     # W179: THE CHARA-MODEL TRANSPARENCY ROWS (draw.c:1034-1070)
     emit_rows("Sh1SemCTransparent", "k_semCTransparents",
@@ -2696,6 +2830,36 @@ def emit_w2a(out, tab, files, anim):
         for b in (ch.get("branches") or []):
             br_pool.append(b)
         rowFirst = len(crow)
+        # W219 (the W218-A2 B item): the chain machines' own env-preset
+        # rows (chain.worldEnvPairs — swept since W172, collected since
+        # W219; before this they were dead data: no build_chain arm, no
+        # chain-row kind). The engine law: func_800E3390's case 0 runs
+        # WorldEnv_PresetsSet(18,18) at map7_s03_3.c:5274, the endings'
+        # boot env (one line before the LensFlareDisable at :5275 and
+        # before the LAST12.DMS read at :5305). Kind 20 rides the
+        # chain-boot case-0 pass; a packs idx0<<8 | idx1 (max preset
+        # index 20 — fits).
+        for r in (ch.get("worldEnvPairs") or []):
+            crow.append({"kind": 20, "step": r.get("step", 0),
+                         "a": (r.get("idx0", 0) << 8) | r.get("idx1", 0),
+                         "s": None, "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
+        # W219 (the W218-A2 A item): the chain machines' own flare-
+        # inhibit rows (chain.lensFlares -- extracted since W171 but
+        # never compiled: no chain-row kind existed). The engine law:
+        # func_800E3390's case 0 runs WorldEnv_PresetsSet(18,18) at
+        # map7_s03_3.c:5274 THEN LensFlare_LensFlareDisable() at :5275,
+        # BEFORE the LAST12.DMS read (:5305) -- the endings' boot
+        # Disable, and the ONLY LensFlare site in the whole chain (no
+        # Enable exists: the epilogue :5513-5522 carries none, so the
+        # walk's END law stays as-is). Kind 19 rides the chain-boot
+        # case-0 pass (sh1_dms_chain_boot_rows) -- a = set (1 Disable /
+        # 0 Enable, the Sh1SemCLensFlare encoding).
+        for r in (ch.get("lensFlares") or []):
+            crow.append({"kind": 19, "step": r.get("step", 0),
+                         "a": 1 if r.get("set") else 0, "s": None,
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         for r in (ch.get("dmsLoads") or []):
             crow.append({"kind": 0, "step": r.get("step", 0),
                          "a": fs_buffer(r.get("buffer")),
@@ -2853,6 +3017,9 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCClear *clears; int nClears;")
     out.append("  const Sh1SemCAnimFlag *animFlags; int nAnimFlags;")
     out.append("  const Sh1SemCSfxPos *sfxPoses; int nSfxPoses;")
+    # W231 (the sfx falloff-law audit): the per-tick falloff rows
+    # (sfx.c:250-296 — the Sd_SfxAttributesUpdate OVERWRITE stream)
+    out.append("  const Sh1SemCSfxFalloff *sfxFalloffs; int nSfxFalloffs;")
     out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
     out.append("  const Sh1SemCTimerC6 *timerC6s; int nTimerC6s;")
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
@@ -2868,6 +3035,10 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCLensFlare *lensFlares; int nLensFlares;")
     out.append("  const Sh1SemCCtrlTwin *ctrlTwinSwaps; int nCtrlTwinSwaps;")
     out.append("  const Sh1SemCEnvPair *envPairs; int nEnvPairs;")
+    out.append("  const Sh1SemCEnvTransition *envTransitions;"
+               " int nEnvTransitions;")
+    out.append("  const Sh1SemCEnvTransRate *envTransRates;"
+               " int nEnvTransRates;")
     out.append("  const Sh1SemCTransparent *charaTransparents;")
     out.append("  int nCharaTransparents;")
     out.append("  const Sh1SemCMaterialSet *charaMaterialSets;")
@@ -2929,13 +3100,15 @@ def emit_w2a(out, tab, files, anim):
               "timers", "timerMaxes", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
+              "sfxFalloffLoops",
               "awaits",
               "timerC6s",
               "timerSets",
               "dmsLoads", "machineSets", "dmsIndexWrites", "skipGates",
               "cams", "boneCams", "camShifts", "heroRotYs",
              "lightIntensities", "lensFlares", "ctrlTwinSwaps",
-             "worldEnvPairs",
+             "worldEnvPairs", "worldEnvTransitions",
+             "worldEnvTransitionRates",
              "charaTransparents", "charaMaterialSets",
              "fireStarts", "fireKills", "glassBreaks", "smokeStages",
              "weathers",
@@ -2971,6 +3144,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAnimFlags + %d, %d,'
                    ' k_semCSfxPos + %d, %d,'
+                   ' k_semCSfxFalloffs + %d, %d,'
                    ' k_semCAwaits + %d, %d,'
                    ' k_semCTimerC6s + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
@@ -2983,6 +3157,8 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCLensFlares + %d, %d,'
                    ' k_semCCtrlTwins + %d, %d,'
                    ' k_semCEnvPairs + %d, %d,'
+                   ' k_semCEnvTransitions + %d, %d,'
+                   ' k_semCEnvTransRates + %d, %d,'
                    ' k_semCTransparents + %d, %d,'
                    ' k_semCMaterialSets + %d, %d,'
                    ' k_semCFireStarts + %d, %d,'
@@ -3023,6 +3199,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "clears")], s.get("clears", 0),
                       off[(name, "animFlags")], s.get("animFlags", 0),
                       off[(name, "sfxPoses")], s.get("sfxPoses", 0),
+                      off[(name, "sfxFalloffLoops")],
+                      s.get("sfxFalloffLoops", 0),
                       off[(name, "awaits")], s.get("awaits", 0),
                       off[(name, "timerC6s")], s.get("timerC6s", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
@@ -3042,6 +3220,10 @@ def emit_w2a(out, tab, files, anim):
                       s.get("ctrlTwinSwaps", 0),
                       off[(name, "worldEnvPairs")],
                       s.get("worldEnvPairs", 0),
+                      off[(name, "worldEnvTransitions")],
+                      s.get("worldEnvTransitions", 0),
+                      off[(name, "worldEnvTransitionRates")],
+                      s.get("worldEnvTransitionRates", 0),
                       off[(name, "charaTransparents")],
                       s.get("charaTransparents", 0),
                       off[(name, "charaMaterialSets")],
@@ -3117,6 +3299,23 @@ def emit_w2a(out, tab, files, anim):
                                   r[idk] if idk else 0, tgt,
                                   r["cite"].split(" ")[0]))
     out.append("    { NULL, 0, 0, 0, 0, NULL }")
+    out.append("};")
+    out.append("")
+    # W219 (the W218-A3 flashlight spec): the Game_TurnFlashlightOn rows
+    # -- a STANDALONE span table like k_semCNpcAnimLocks (cut-name
+    # keyed at fire time; no embed twin, no driver-span fields). All 20
+    # corpus sites are set:1 (17 case-0/boot + 3 default/END: SQSU,
+    # SIP, NURSE2); NO corpus TurnFlashlightOff site exists. The step
+    # -1 rows ride the walk's END fire (the W170/W171 default-clause
+    # law); the >= 0 rows fire at the step entry (sem_enter_step).
+    out.append("typedef struct { const char *cut; int16_t fnGroup, step;"
+               " int32_t set; } Sh1SemCFlashlight;")
+    out.append("static const Sh1SemCFlashlight k_semCFlashlights[] = {")
+    for name in sorted(sem_rows.keys()):
+        for r in sem_rows[name].get("flashlightOns") or []:
+            out.append('    { "%s", %d, %d, %d },   /* %s */'
+                       % (name, r["fnGroup"], r["step"], r["set"],
+                          r["cite"].split(" ")[0]))
     out.append("};")
     out.append("")
 

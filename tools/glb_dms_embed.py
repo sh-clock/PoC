@@ -827,6 +827,15 @@ def semantics_fields(name, sem):
         # the same law as sfxCalls) so the suppression sees the ids and
         # the walk becomes the sole firer.
         "sfxPoses": [dict(s) for s in entry.get("sfxPoses", [])],
+        # W231 (the sfx falloff-law audit): the per-tick
+        # Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 — the
+        # Sd_SfxAttributesUpdate OVERWRITE stream; AMUSE1's parasite-bed
+        # 1624 voice at steps 9/11/13). Embedded verbatim (dict rows,
+        # the same law as sfxPoses) so the walk's sem_falloff_tick arms
+        # on the GLB path; the compiled k_semCSfxFalloffs twin is the
+        # no-embed fallback.
+        "sfxFalloffLoops": [dict(s) for s in
+                             entry.get("sfxFalloffLoops", [])],
         # W122-A4: the player-walk gate fields — the timer rows with the
         # VERBATIM bools, the immediate fall-through markers, the fade /
         # crossfade gates and the END (stepReset) markers.
@@ -1097,6 +1106,35 @@ def semantics_fields(name, sem):
                            "cite": r["cite"], "fn": r["fn"],
                            "overlay": r["overlay"]}
                           for r in entry.get("worldEnvPairs", [])],
+        # W219 (the eased WorldEnv transitions): the RAMPED switch rows +
+        # the carrier advance rows. The GLB-alone law: the walk reads
+        # these FIRST, the compiled k_semCEnvTransitions twin is the
+        # no-embed fallback (the same two-source law as every family).
+        "worldEnvTransitions": [{"step": r.get("step", 0),
+                                 "fnGroup": r.get("fnGroup", 0),
+                                 "idx0": r.get("idx0", 0),
+                                 "idx1": r.get("idx1", 0),
+                                 "varId": r.get("varId", 0),
+                                 "startQ12": r.get("startQ12", 0),
+                                 "endQ12": r.get("endQ12", 409600),
+                                 "seedQ12": (r["seedQ12"]
+                                             if r.get("seedQ12") is not None
+                                             else -1),
+                                 "cite": r["cite"], "fn": r["fn"],
+                                 "overlay": r["overlay"]}
+                                for r in entry.get("worldEnvTransitions",
+                                                   [])],
+        "worldEnvTransitionRates": [{"step": r.get("step", 0),
+                                     "fnGroup": r.get("fnGroup", 0),
+                                     "varId": r.get("varId", 0),
+                                     "rateQ12": r.get("rateQ12", 0),
+                                     "clampMaxQ12": (r["clampMaxQ12"]
+                                                     if r.get("clampMaxQ12")
+                                                     is not None else -1),
+                                     "cite": r["cite"], "fn": r["fn"],
+                                     "overlay": r["overlay"]}
+                                    for r in entry.get(
+                                        "worldEnvTransitionRates", [])],
         # W179 (chara-transparency audit): the case bodies'
         # WorldGfx_CharaModelTransparentSet/CharaModelMaterialSet rows
         # (draw.c:1034-1070/:1072-1079) — the whole-model semi-
@@ -1379,10 +1417,11 @@ def family_census(driver_node):
     completeness check: a family the census does not name is a family
     the walk will not arm on the GLB path)."""
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
-            "sfxCalls", "sfxPoses", "timerSteps", "fades", "stepInc", "stepReset",
+            "sfxCalls", "sfxPoses", "sfxFalloffLoops", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets", "timerMaxes",
             "lightIntensities", "lensFlares", "worldEnvPairs",
+            "worldEnvTransitions", "worldEnvTransitionRates",
             "humLoops",
             "lightSets", "lightOrbitParams", "lightOrbits",
             "charaTransparents", "charaMaterialSets",

@@ -5773,7 +5773,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/projects/draft-0966c523-bf87-4d15-8ac4-ab155c47abb1/decomp",
+ "decomp": "/home/z/my-project/repos/silent-hill-decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -6480,6 +6480,17 @@
      "op": "set",
      "overlay": "MAP6_S04",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2462 (func_800E3244, case 0)",
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -7246,6 +7257,58 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2533 (func_800E3244, case 9)",
+     "falloffQ12": 65536,
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "sfxFalloff",
+     "npcSlot": 1,
+     "overlay": "MAP6_S04",
+     "pitch": 0,
+     "posSource": "npcSlot",
+     "raw": "Sfx_WithFalloffAndPitchPlay(Sfx_Unk1624, &NPC_CHARA(1).position, 32, Q12(16.0f), 0);",
+     "sfxEnum": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "step": 9,
+     "volQ8": 32
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2548 (func_800E3244, case 11)",
+     "falloffQ12": 65536,
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "sfxFalloff",
+     "npcSlot": 1,
+     "overlay": "MAP6_S04",
+     "pitch": 0,
+     "posSource": "npcSlot",
+     "raw": "Sfx_WithFalloffAndPitchPlay(Sfx_Unk1624, &NPC_CHARA(1).position, 32, Q12(16.0f), 0);",
+     "sfxEnum": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "step": 11,
+     "volQ8": 32
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2561 (func_800E3244, case 13)",
+     "falloffQ12": 65536,
+     "fn": "func_800E3244",
+     "fnGroup": 0,
+     "kind": "sfxFalloff",
+     "npcSlot": 1,
+     "overlay": "MAP6_S04",
+     "pitch": 0,
+     "posSource": "npcSlot",
+     "raw": "Sfx_WithFalloffAndPitchPlay(Sfx_Unk1624, &NPC_CHARA(1).position, 32, Q12(16.0f), 0);",
+     "sfxEnum": "Sfx_Unk1624",
+     "sfxId": 1624,
+     "step": 13,
+     "timerGuardOp": 2,
+     "timerGuardQ12": 827392,
+     "volQ8": 32
+    }
+   ],
    "sfxPoses": [
     {
      "cite": "src/maps/map6_s04/map6_s04_2.c:2526 (func_800E3244, case 8)",
@@ -7780,7 +7843,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AMUSE2": {
    "animFlags": [],
@@ -8550,6 +8615,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -9344,6 +9410,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -10049,7 +10116,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AMUSE2B": {
    "animFlags": [],
@@ -10575,6 +10644,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -11325,6 +11395,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -11660,7 +11731,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "AQRM": {
    "animFlags": [
@@ -12484,6 +12557,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:704 (func_800D2F74, case 0)",
+     "fn": "func_800D2F74",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -12886,6 +12970,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -13509,6 +13594,65 @@
      "kind": "worldEnvPair",
      "overlay": "MAP4_S01",
      "step": 9
+    }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:880 (func_800D3420, case 2)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 2,
+     "var": "D_800D5B00",
+     "varId": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:894 (func_800D3420, case 3)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 3,
+     "var": "D_800D5B00",
+     "varId": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:916 (func_800D3420, case 7)",
+     "clampMaxQ12": null,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP4_S01",
+     "rateF": 12.0,
+     "rateQ12": 49152,
+     "step": 7,
+     "var": "D_800D5B00",
+     "varId": 0
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:854 (func_800D3420, case 0)",
+     "endQ12": 409600,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "idx0": 11,
+     "idx1": 11,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP4_S01",
+     "seedF": 0.0,
+     "seedQ12": 0,
+     "startQ12": 0,
+     "step": 0,
+     "var": "D_800D5B00",
+     "varId": 0
     }
    ]
   },
@@ -14280,6 +14424,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -16545,6 +16690,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map4_s01/map4_s01_2.c:408 (func_800D2408, case 4)",
@@ -17110,7 +17256,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CAFE": {
    "animFlags": [],
@@ -17955,6 +18103,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -19177,6 +19326,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:421 (MapEvent_CafeCutscene, case 47)",
@@ -19936,7 +20086,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CAFE2": {
    "animFlags": [],
@@ -20321,6 +20473,7 @@
      "step": 21
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -20503,6 +20656,7 @@
      "step": 0
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map0_s01/map0_s01_events.c:689 (MapEvent_AirScreamerIntroCutscene, case 15)",
@@ -20865,7 +21019,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "CHRC": {
    "animFlags": [],
@@ -21463,6 +21619,7 @@
      "step": -2
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -22184,6 +22341,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map2_s01/map2_s01_2.c:434 (func_800CED88, case 27)",
@@ -22749,7 +22907,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "DRIVR": {
    "animFlags": [],
@@ -23096,6 +23256,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -23136,6 +23297,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:1694 (func_800DAE00, case 1)",
@@ -23455,7 +23617,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "DWSTWY": {
    "animFlags": [
@@ -23665,6 +23829,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -23733,6 +23898,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -23876,6 +24042,24 @@
      "kind": "worldEnvPair",
      "overlay": "MAP3_S02",
      "step": -1
+    }
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map3_s02/map3_s02_2.c:372 (func_800D0608, default)",
+     "endQ12": 409600,
+     "fn": "func_800D0608",
+     "fnGroup": 0,
+     "idx0": 7,
+     "idx1": 7,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP3_S02",
+     "seedQ12": null,
+     "startQ12": 0,
+     "step": -1,
+     "var": "D_800D1FBC",
+     "varId": 1
     }
    ]
   },
@@ -24876,6 +25060,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -25455,6 +25649,7 @@
      "step": 13
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -25607,6 +25802,7 @@
      "step": 31
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -26039,6 +26235,94 @@
      "kind": "worldEnvPair",
      "overlay": "MAP7_S03",
      "step": 31
+    }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7463 (func_800E787C, case 21)",
+     "clampMaxQ12": null,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 3.0,
+     "rateQ12": 12288,
+     "step": 21,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7468 (func_800E787C, case 22)",
+     "clampMaxQ12": null,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 3.0,
+     "rateQ12": 12288,
+     "step": 22,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7564 (func_800E787C, case 32)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 32,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7574 (func_800E787C, case 33)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 33,
+     "var": "D_800F483C",
+     "varId": 2
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7452 (func_800E787C, case 20)",
+     "endQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedF": 40.0,
+     "seedQ12": 163840,
+     "startQ12": 0,
+     "step": 20,
+     "var": "D_800F483C",
+     "varId": 2
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7557 (func_800E787C, case 31)",
+     "endQ12": 409600,
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedF": 80.0,
+     "seedQ12": 327680,
+     "startQ12": 0,
+     "step": 31,
+     "var": "D_800F483C",
+     "varId": 2
     }
    ]
   },
@@ -27016,6 +27300,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -27350,6 +27644,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -27436,6 +27731,7 @@
      "step": 27
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -27618,7 +27914,9 @@
      "overlay": "MAP7_S03",
      "step": 23
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "ENDBA": {
    "animFlags": [
@@ -28584,6 +28882,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -28897,6 +29205,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -28995,6 +29304,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -29159,6 +29469,38 @@
      "kind": "worldEnvPair",
      "overlay": "MAP7_S03",
      "step": 8
+    }
+   ],
+   "worldEnvTransitionRates": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7793 (func_800E86BC, case 9)",
+     "clampMaxQ12": 409600,
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "worldEnvTransitionRate",
+     "overlay": "MAP7_S03",
+     "rateF": 10.0,
+     "rateQ12": 40960,
+     "step": 9,
+     "var": "D_800F483C",
+     "varId": 2
+    }
+   ],
+   "worldEnvTransitions": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7788 (func_800E86BC, case 8)",
+     "endQ12": 409600,
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "idx0": 17,
+     "idx1": 17,
+     "kind": "worldEnvTransition",
+     "overlay": "MAP7_S03",
+     "seedQ12": null,
+     "startQ12": 0,
+     "step": 8,
+     "var": "D_800F483C",
+     "varId": 2
     }
    ]
   },
@@ -30116,6 +30458,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -30310,6 +30662,7 @@
      "step": 4
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -30407,6 +30760,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -30474,7 +30828,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "ENDC": {
    "animFlags": [
@@ -31470,6 +31826,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -31768,6 +32134,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -31903,6 +32270,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -32145,7 +32513,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "GARAGE1": {
    "animFlags": [
@@ -32782,6 +33152,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -33222,6 +33593,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map5_s03/map5_s03_2.c:343 (func_800D1AF8, case 0)",
@@ -33735,7 +34107,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HALLWAY": {
    "animFlags": [
@@ -34189,6 +34563,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:2110 (func_800DF21C, case 0)",
+     "fn": "func_800DF21C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -34594,6 +34979,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -34918,7 +35304,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HIDDEN1": {
    "animFlags": [
@@ -35357,6 +35745,17 @@
      "step": 10
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:1845 (func_800DE1FC, case 0)",
+     "fn": "func_800DE1FC",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -35521,6 +35920,7 @@
      "step": -2
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -35809,7 +36209,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HP1F03": {
    "animFlags": [],
@@ -36528,6 +36930,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -37341,6 +37744,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map3_s00/map3_s00_2.c:149 (func_800D0CF8, case 0)",
@@ -37965,7 +38369,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL2": {
    "animFlags": [
@@ -38606,6 +39012,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -39176,6 +39583,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -39695,7 +40103,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL3": {
    "animFlags": [],
@@ -40196,6 +40606,17 @@
      "op": "set",
      "overlay": "MAP3_S04",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map3_s04/map3_s04_2.c:290 (func_800D2668, case 0)",
+     "fn": "func_800D2668",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP3_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -41133,6 +41554,7 @@
      "step": -2
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -41509,7 +41931,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL4": {
    "animFlags": [],
@@ -41873,6 +42297,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -42405,6 +42830,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -42667,7 +43093,9 @@
      "overlay": "MAP4_S04",
      "step": 0
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL5": {
    "animFlags": [
@@ -43224,6 +43652,17 @@
      "op": "set",
      "overlay": "MAP4_S04",
      "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s04/map4_s04_2.c:457 (func_800D23E4, case 0)",
+     "fn": "func_800D23E4",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S04",
+     "set": 1,
+     "step": 0
     }
    ],
    "fnGroups": [
@@ -43916,6 +44355,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map4_s04/map4_s04_2.c:487 (func_800D23E4, case 0)",
@@ -44376,7 +44816,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "HSPTL6": {
    "animFlags": [],
@@ -44930,6 +45372,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -45608,6 +46051,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:255 (func_800D0B64, case 18)",
@@ -46099,7 +46543,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "KITCHEN1": {
    "animFlags": [],
@@ -46362,6 +46808,7 @@
      "step": 5
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -46411,6 +46858,7 @@
      "step": 5
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s02/map7_s02_2.c:1454 (func_800DD2D4, case 0)",
@@ -46554,7 +47002,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST12": {
    "animFlags": [
@@ -47702,6 +48152,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [],
@@ -48468,6 +48928,7 @@
      "step": 15
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -49241,6 +49702,7 @@
      "step": 16
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -50054,7 +50516,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST3": {
    "animFlags": [
@@ -51175,6 +51639,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [
@@ -52141,6 +52615,7 @@
      "step": 48
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -52748,6 +53223,7 @@
      "step": 30
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s03/map7_s03_3.c:6132 (func_800E514C, case 0)",
@@ -53855,7 +54331,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST4": {
    "animFlags": [
@@ -54841,6 +55319,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [
@@ -55560,6 +56048,7 @@
      "step": 29
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -55721,6 +56210,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -56608,7 +57098,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LAST5": {
    "animFlags": [
@@ -57672,6 +58164,16 @@
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
      }
+    ],
+    "worldEnvPairs": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
+      "fn": "func_800E3390",
+      "idx0": 18,
+      "idx1": 18,
+      "machine": "func_800E3390",
+      "step": 0
+     }
     ]
    },
    "charaArms": [
@@ -58083,6 +58585,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "calledBy": [
@@ -58634,6 +59137,7 @@
      "step": 2
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -59012,7 +59516,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LOCKER": {
    "animFlags": [],
@@ -59392,6 +59898,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -59448,6 +59955,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:901 (func_800D87C0, case 8)",
@@ -59937,7 +60445,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "LOOKAR": {
    "animFlags": [],
@@ -60168,6 +60678,7 @@
      "step": -1
     }
    ],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -60228,6 +60739,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -60413,7 +60925,9 @@
    "vibPlays": [],
    "waits": [],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "NURSE1": {
    "animFlags": [],
@@ -61314,6 +61828,26 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:251 (func_800D725C, case 0)",
+     "fn": "func_800D725C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:387 (func_800DA248, case 0)",
+     "fn": "func_800DA248",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -61902,6 +62436,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -62696,7 +63231,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "NURSE2": {
    "animFlags": [],
@@ -63424,6 +63961,26 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map7_s01/map7_s01_2.c:544 (func_800D7A60, default)",
+     "fn": "func_800D7A60",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S01",
+     "set": 1,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s02/map7_s02_2.c:679 (func_800DAA4C, default)",
+     "fn": "func_800DAA4C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP7_S02",
+     "set": 1,
+     "step": -1
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -63620,6 +64177,7 @@
      "step": 18
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s01/map7_s01_2.c:465 (func_800D7A60, case 6)",
@@ -64350,7 +64908,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "OPEN": {
    "animFlags": [],
@@ -64589,6 +65149,7 @@
    "fireKills": [],
    "fireStarts": [],
    "flagWrites": [],
+   "flashlightOns": [],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -64678,6 +65239,7 @@
    ],
    "rumbles": [],
    "sfxCalls": [],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -64981,7 +65543,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "PARK": {
    "animFlags": [
@@ -65930,6 +66494,35 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:1950 (func_800E1D50, case 0)",
+     "fn": "func_800E1D50",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2031 (func_800E219C, case 0)",
+     "fn": "func_800E219C",
+     "fnGroup": 1,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s04/map6_s04_2.c:2312 (MapEvent_CutsceneCybilDeath, case 0)",
+     "fn": "MapEvent_CutsceneCybilDeath",
+     "fnGroup": 2,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S04",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -66200,6 +66793,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -66705,7 +67299,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "POOL1": {
    "animFlags": [
@@ -67550,6 +68146,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map5_s02/map5_s02_2.c:521 (MapEvent_KaufmannBarFightCutscene, case 0)",
+     "fn": "MapEvent_KaufmannBarFightCutscene",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP5_S02",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -67906,6 +68513,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map5_s02/map5_s02_2.c:730 (MapEvent_KaufmannBarFightCutscene, case 37)",
@@ -68651,7 +69259,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "RSU": {
    "animFlags": [],
@@ -69071,6 +69681,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s00/map6_s00.c:182 (func_800EB11C, case 0)",
+     "fn": "func_800EB11C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S00",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -69338,6 +69959,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -69724,7 +70346,9 @@
      "step": -1
     }
    ],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "SIP": {
    "animFlags": [
@@ -70697,6 +71321,17 @@
      "kind": "flagWrite",
      "op": "set",
      "overlay": "MAP6_S01",
+     "step": -1
+    }
+   ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:556 (func_800D13D8, default)",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S01",
+     "set": 1,
      "step": -1
     }
    ],
@@ -72747,6 +73382,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [
     {
      "cite": "src/maps/map6_s01/map6_s01_2.c:340 (func_800D13D8, case 15)",
@@ -73675,7 +74311,9 @@
      "overlay": "MAP6_S01",
      "step": -1
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "SQSU": {
    "animFlags": [],
@@ -73991,6 +74629,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1269 (func_800D4410, default)",
+     "fn": "func_800D4410",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": -1
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -74214,6 +74863,7 @@
      "step": -2
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -74535,7 +75185,9 @@
      "overlay": "MAP4_S01",
      "step": -1
     }
-   ]
+   ],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO1": {
    "animFlags": [],
@@ -74792,6 +75444,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map1_s03/map1_s03.c:1511 (func_800DCDDC, case 3)",
+     "fn": "func_800DCDDC",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP1_S03",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -74934,6 +75597,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -75127,7 +75791,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO2": {
    "animFlags": [],
@@ -75384,6 +76050,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map4_s05/map4_s05.c:392 (func_800D6BC0, case 3)",
+     "fn": "func_800D6BC0",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP4_S05",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -75514,6 +76191,7 @@
      "step": 0
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -75707,7 +76385,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO3": {
    "animFlags": [],
@@ -76004,6 +76684,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map5_s01/map5_s01.c:863 (func_800EC42C, case 3)",
+     "fn": "func_800EC42C",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP5_S01",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -76146,6 +76837,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -76340,7 +77032,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO4": {
    "animFlags": [],
@@ -76597,6 +77291,17 @@
      "step": -1
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:762 (func_800D2658, case 3)",
+     "fn": "func_800D2658",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S01",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "dispatch": "event",
@@ -76739,6 +77444,7 @@
      "step": -1
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -76932,7 +77638,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   },
   "UFO5": {
    "animFlags": [],
@@ -77692,6 +78400,17 @@
      "step": -2
     }
    ],
+   "flashlightOns": [
+    {
+     "cite": "src/maps/map6_s02/map6_s02_2.c:458 (func_800CFC34, case 3)",
+     "fn": "func_800CFC34",
+     "fnGroup": 0,
+     "kind": "flashlightOn",
+     "overlay": "MAP6_S02",
+     "set": 1,
+     "step": 3
+    }
+   ],
    "fnGroups": [
     {
      "chainLink": {
@@ -77964,6 +78683,7 @@
      "step": 17
     }
    ],
+   "sfxFalloffLoops": [],
    "sfxPoses": [],
    "skipGates": [],
    "smokeStages": [],
@@ -78386,7 +79106,7 @@
      "step": 8
     },
     {
-     "cite": "src/maps/map6_s02/map6_s02_2.c:714 (func_800D0500, case 11)",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:714 (func_800D0500, case 10)",
      "fn": "func_800D0500",
      "fnGroup": 1,
      "incSubStep": false,
@@ -78395,7 +79115,7 @@
      "raw": "Q12(6.5f)",
      "seconds": 26624,
      "secondsF": 6.5,
-     "step": 11
+     "step": 10
     },
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:726 (func_800D0500, case 12)",
@@ -78410,7 +79130,7 @@
      "step": 12
     },
     {
-     "cite": "src/maps/map6_s02/map6_s02_2.c:738 (func_800D0500, case 15)",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:738 (func_800D0500, case 14)",
      "fn": "func_800D0500",
      "fnGroup": 1,
      "incSubStep": false,
@@ -78419,10 +79139,10 @@
      "raw": "Q12(4.2f)",
      "seconds": 17203,
      "secondsF": 4.2,
-     "step": 15
+     "step": 14
     },
     {
-     "cite": "src/maps/map6_s02/map6_s02_2.c:792 (func_800D0500, case 21)",
+     "cite": "src/maps/map6_s02/map6_s02_2.c:792 (func_800D0500, case 20)",
      "fn": "func_800D0500",
      "fnGroup": 1,
      "incSubStep": false,
@@ -78431,7 +79151,7 @@
      "raw": "Q12(4.0f)",
      "seconds": 16384,
      "secondsF": 4.0,
-     "step": 21
+     "step": 20
     },
     {
      "cite": "src/maps/map6_s02/map6_s02_2.c:802 (func_800D0500, case 22)",
@@ -78447,7 +79167,9 @@
     }
    ],
    "weathers": [],
-   "worldEnvPairs": []
+   "worldEnvPairs": [],
+   "worldEnvTransitionRates": [],
+   "worldEnvTransitions": []
   }
  },
  "npcSetState": {
