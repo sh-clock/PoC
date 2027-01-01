@@ -2895,6 +2895,11 @@ def main():
         for t in trios:
             stem = os.path.basename(t[2])[:-4]
             groups.setdefault(stem, []).append(t)
+        # W227: create --outdir before the emission loop — the full
+        # decode burns first and then ipd2gltf.py:7703 raises
+        # FileNotFoundError when the outdir does not exist (the
+        # --all-chara arm never makedirs its target).
+        os.makedirs(args.outdir, exist_ok=True)
         for stem, rows in sorted(
                 groups.items(),
                 key=lambda kv: kv[1][0][1].get("charaId") or 0):

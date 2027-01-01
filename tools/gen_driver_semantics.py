@@ -857,6 +857,51 @@ CALL_PATTERNS = {
         r"\s*\.\s*position\s*,\s*"
         r"(Q8(?:_CLAMPED)?\(\s*-?[\d./f ]+\s*\)|\d+)\s*,\s*"
         r"(SfxFlag_\w+(?:\s*\|\s*SfxFlag_\w+)*)\s*\)"),
+    # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF STREAM —
+    # Sfx_WithFalloffAndPitchPlay(sfxId, pos, vol, falloff, pitch)
+    # (sfx.c:250-296). NEVER a key-on: the engine computes balance =
+    # Vc_StereoBalanceGet(pos) (sfx.c:259-266), the attenuation law
+    # AttenuationCalc(vol, pos, falloff) = (vol * dist) / falloff with
+    # dist = |PLAYER_CHARA().position - pos| (Math_Vector3MagCalcSafe,
+    # sfx.c:240-248) and the adjVol ladder (:268-293 — vol clamped to
+    # Q8_CLAMPED(1.0)=256; unkVol = vol - 256; the (atten0 - unkVol)
+    # >= 256 || >= 0 branch; atten2 = atten0 - unkVol; adjVol = 256 if
+    # atten2 >= 256 else atten1 = (u8)(atten0 - (vol + 1)) — THE u8
+    # WRAP IS THE LAW), then calls ONLY Sd_SfxAttributesUpdate(sfxId,
+    # balance, adjVol, pitch) (:295 — the no-op-when-not-playing law,
+    # sd_call.c:540-543). sfxCalls[] models SD_Call only (line ~744's
+    # own note) and sfxPoses[] the Sfx_WithFlagsPlay KEY-ON family, so
+    # the per-tick OVERWRITE sites were unmodelled: the port held the
+    # case-8 key-on volume (the trace's 191) until the 202 stop while
+    # the engine sustains the falloff law's adjVol ~223-226 (the
+    # parasite 0.4-1.6 m from the listener) — the 1624 bed ~2x / +6 dB
+    # too loud for ~6.4 s (evidence/w182s1/eng_out/AMUSE1.0.txt.gz, T 312:
+    # "sfx(1625,-9,191) sfx(1624,-9,191)" keyed ONCE at the 8->9
+    # transition, NO 1624 re-key-on before the 202 stop — the per-tick
+    # calls are attribute updates only). THE EVIDENCE-BASED EXACT FORM
+    # (the AMUSE1 sites, map6_s04_2.c:2533/:2548/:2561 — the parasite
+    # cutscene): the enum id, the &NPC_CHARA(n).position live source
+    # (the driver's own pre-switch "ICU" DMS feed, :2704), a BARE q23_8
+    # vol literal, the Q12(x) falloff literal and the bare s8 pitch
+    # literal. The W231-C census: the ONLY other corpus-driver sites of
+    # the call are the AQRM fire-bed twin (map4_s01_2.c:1082 — the
+    # POST-SWITCH D_800D5AF9-guarded tail, vol the Q8(0.5f) -
+    # Q12_MULT_PRECISE(sharedData.field_10, 128) expression) and the
+    # HSPTL6 drip twin (map7_s00_2.c:361 — the post-switch tail, vol
+    # D_800D4362 >> 5, pitch Rng_GenerateUInt(-8, 7)); both are
+    # follow-up PRs and are LOUDLY rejected by the near-miss pattern
+    # below (never a silent drop).
+    "sfxFalloff": re.compile(
+        r"Sfx_WithFalloffAndPitchPlay\(\s*(\w+)\s*,\s*&"
+        r"NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*position\s*,\s*(\d+)"
+        r"\s*,\s*Q12\(\s*([\d.]+)f?\s*\)\s*,\s*(-?\d+)\s*\)"),
+    # W231: the near-miss detector — ANY other Sfx_WithFalloffAndPitch-
+    # Play call in a corpus driver fn (the AQRM/HSPTL6 sibling forms
+    # above) is the loud reject at the emission site: the W231-C audit
+    # found NO pattern and NO warning for this family, so a silent
+    # drop was the failure mode this pattern pair exists to prevent.
+    "sfxFalloffNear": re.compile(
+        r"\bSfx_WithFalloffAndPitchPlay\s*\("),
     # W148: THE timer_C6 LAWS — the per-tick SubCharacter fade factor
     # (chara.h:160 `q3_12 timer_C6`) written by the ending drivers' case
     # bodies. THE CONSUMER is WorldGfx_CharaDraw(charaId, boneCoords,
@@ -1135,6 +1180,40 @@ def _attach_sfx_timer(row, guard):
     row["timerGuardQ12"] = int(round(float(m.group(2)) * 4096.0))
     row["timerGuardOp"] = {">=": 1, "<": 2, ">": 3, "<=": 4}[op]
     return row
+
+
+def _attach_falloff_timer(row, guard):
+    """W231: the falloff row's OWN timer window — the AMUSE1 case-13
+    shape (map6_s04_2.c:2559-2562):
+        if (g_Cutscene_Timer < Q12(202.0f))
+        {
+            Sfx_WithFalloffAndPitchPlay(Sfx_Unk1624, ...);
+        }
+        else
+        {
+            Sd_SfxStop(Sfx_Unk1624);
+        }
+    Unlike _attach_sfx_timer (the W159-F2 else-only law) this family
+    attaches BOTH the plain `if (g_Cutscene_Timer OP Q12(N))` form (the
+    falloff call IS the if-side of the engine's own window pair — the
+    stop twin carries the else side, W159-F2) and the `else` twin
+    (negated). Compound guards / non-timer guards never attach (the
+    emission site loud-rejects those instead). Returns True when the
+    guard was attached."""
+    if not guard or "g_Cutscene_Timer" not in guard:
+        return False
+    if "&&" in guard or "||" in guard:
+        return False
+    m = re.search(r"g_Cutscene_Timer\s*(>=|<=|<|>)\s*Q12\(\s*([\-\d.]+)f?\s*\)",
+                  guard)
+    if not m:
+        return False
+    op = m.group(1)
+    if guard.startswith("else"):
+        op = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}[op]
+    row["timerGuardQ12"] = int(round(float(m.group(2)) * 4096.0))
+    row["timerGuardOp"] = {">=": 1, "<": 2, ">": 3, "<=": 4}[op]
+    return True
 
 def f32(v):
     """the C float32 literal value (the decomp literals are `f`-suffixed)."""
@@ -2529,6 +2608,23 @@ def collect_chara_aliases(body):
 EXIT_GUARD = re.compile(
     r"^if \(g_SysWork\.sysStateSteps\[0\] != (\w+)\) \{?$")
 
+# W231: THE MERGED-CASE steps[0]==N GUARD — inside a stacked-label case
+# body (`case 10: case 11:` sharing ONE body) the decomp splits the two
+# steps' behavior with
+#     if (g_SysWork.sysStateSteps[0] == 10) { A(); } else { B(); }
+# (UFO5 fnGroup 1's three sites, map6_s02_2.c:710-724/:734-748/:788-800).
+# The TRUE branch runs ONLY at step N — the guard's own literal — so its
+# calls own step N, NOT the stacked run's LAST label the switch-stack
+# attribution reports (the extractor's stacked-label tracking answered
+# case 11 for the :714 Event_WaitTimer(Q12(6.5f)) that the engine runs
+# at step 10 ONLY).  NARROW: the exact sole-condition form only — no
+# `&&`-chains (HSPTL2's `D_800D2734 > Q12(2.0f) && steps[0] == 8`
+# counter, map3_s06_2.c:223-231, stays on the W156-D family), no
+# else-branch text (the else is the NOT-N leg and KEEPS the last-label
+# attribution — the :718 ScreenFadeCmd_Auto is step 11's own call).
+STEP_EQ_GUARD = re.compile(
+    r"^if \(g_SysWork\.sysStateSteps\[0\] == (\d+)\) \{$")
+
 
 def at_exit(guard, case, enums):
     """W137: does the call sit in the case's own `if (g_SysWork.
@@ -3180,6 +3276,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
         step = step_label(case)
+        # W231: the merged-case steps[0]==N guard — a call under the TRUE
+        # branch attributes to the guard's literal step, not the stacked
+        # run's last label (the engine runs that branch iff steps[0]==N;
+        # the else leg keeps the last label = the NOT-N step).  NARROW:
+        # the exact guard form (STEP_EQ_GUARD), inside a resolved case
+        # body only — the pre-switch init sites (LAST12 :5682, ENDAA
+        # :7258, ENDBA :7666, map7_s03_3.c) carry their own guard-derived
+        # fxFlag/weather rows and stay put — and only when the literal
+        # DIFFERS from the active label (SIP case 37's `== 37` guard,
+        # map6_s01_2.c:461-465, is the corpus's no-op: the awaitAnim row
+        # already sits at 37).
+        if case is not None and case >= 0 and guard:
+            m231 = STEP_EQ_GUARD.match(guard.strip())
+            if m231 and int(m231.group(1)) != case:
+                case = int(m231.group(1))
+                step = step_label(case)
         if case == -1:
             stepc = "default"
         elif case is None:
@@ -3964,6 +4076,61 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                        "posSource": "adoor", "npcSlot": 0,
                        "cite": cite, "fn": fn}
             rows.append(row)
+            continue
+        # W231: THE PER-TICK FALLOFF STREAM — Sfx_WithFalloffAndPitchPlay
+        # (sfx.c:250-296; the full law in the pattern's own comment above).
+        # The exact-form rows (the AMUSE1 sites map6_s04_2.c:2533/:2548/
+        # :2561): the case body re-runs EVERY tick the step holds (behind
+        # Event_CutsceneTimerAdvance + break), so the row is the per-tick
+        # OVERWRITE of the case-8 sfxPoses key-on — the walk consumer
+        # (sem_falloff_tick, sh1_dms.c) replays the AttenuationCalc +
+        # adjVol-ladder law against the LIVE ICU/HERO DMS samples. The
+        # case-13 window (the engine's own `if (g_Cutscene_Timer <
+        # Q12(202.0f))` gate) attaches as timerGuardQ12/timerGuardOp (the
+        # same field pair the W159-F2 stop row carries — the twin of this
+        # row's own else side); any OTHER guard is a stateful branch the
+        # rows do not model — the loud skip.
+        m = CALL_PATTERNS["sfxFalloff"].search(line)
+        if m:
+            if case is None or case == -3:
+                log.warning(
+                    "W231: Sfx_WithFalloffAndPitchPlay site outside a "
+                    "case body (pre/post-switch — a per-tick tail family "
+                    "the rows do not model): %s", cite)
+                continue
+            row = {"kind": "sfxFalloff", "step": step,
+                   "sfxEnum": m.group(1),
+                   "sfxId": sfx_enum.get(m.group(1)),
+                   "posSource": "npcSlot",
+                   "npcSlot": int(m.group(2)),
+                   "volQ8": int(m.group(3)),
+                   # the falloff Q12 int (the truncating TO_FIXED law,
+                   # q12_of — Q12(16.0f) = 65536)
+                   "falloffQ12": q12_of(float(m.group(4))),
+                   "pitch": int(m.group(5)),
+                   "raw": line.strip(),
+                   "cite": cite, "fn": fn}
+            if guard and not _attach_falloff_timer(row, guard):
+                log.warning(
+                    "W231: falloff site skipped (a non-timer guard — a "
+                    "stateful branch the rows do not model): %s guard=%r",
+                    cite, guard)
+                continue
+            rows.append(row)
+            continue
+        # W231: the NEAR-MISS LAW — the corpus driver fns' other
+        # Sfx_WithFalloffAndPitchPlay call forms (the AQRM fire-bed twin
+        # map4_s01_2.c:1082, the HSPTL6 drip twin map7_s00_2.c:361) are
+        # the LOUD reject, never the silent drop: the vol/pitch
+        # expressions (Q8(x) - Q12_MULT_PRECISE(...) / VAR >> 5 /
+        # Rng_GenerateUInt) are live engine state a literal row cannot
+        # carry — the follow-up-PR families (the W231-C census).
+        if CALL_PATTERNS["sfxFalloffNear"].search(line):
+            log.warning(
+                "W231: Sfx_WithFalloffAndPitchPlay near-miss form "
+                "skipped (NOT the evidence-based &NPC_CHARA(n).position + "
+                "literal-vol/falloff/pitch form — the sibling family, a "
+                "follow-up PR): %s", cite)
             continue
         # W208: THE NAMED-CONST POSITION — Sfx_WithFlagsPlay(sfxId,
         # &IDENT, vol, flags), the same W155 family with the position
@@ -5830,6 +5997,11 @@ def main():
                  "ctrlTwinSwaps": [],
                  # W155: the Sfx_WithFlagsPlay positional rows (sfx.c:151-204)
                  "sfxPoses": [],
+                 # W231 (the sfx falloff-law audit): the per-tick
+                 # Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 — the
+                 # Sd_SfxAttributesUpdate OVERWRITE stream; AMUSE1's
+                 # parasite-bed 1624 voice, steps 9/11/13)
+                 "sfxFalloffLoops": [],
                  "timerSets": [], "fnGroups": [],
                 # W170 (lightIntensity audit): the case bodies' own
                 # g_SysWork.lightIntensity = Q12(x) writes — the WORLD
@@ -6035,6 +6207,15 @@ def main():
                         r.get("initAtt"), r.get("rampUpRateQ12"),
                         r.get("rampUpCapQ12"), r.get("rampDownRateQ12"),
                         r.get("timerPhase"), r.get("doubleDt"))
+            # W231: the falloff rows dedupe on the full site identity
+            # (the step + the sfxId + the literal law constants + the
+            # npcSlot source + the timer window)
+            if k == "sfxFalloff":
+                return (k, r.get("step"), r.get("sfxId"),
+                        r.get("volQ8"), r.get("falloffQ12"),
+                        r.get("pitch"), r.get("npcSlot"),
+                        r.get("timerGuardQ12", 0),
+                        r.get("timerGuardOp", 0))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx
@@ -6199,6 +6380,11 @@ def main():
                     entry["charaArms"].append(r)
                 elif k == "sfxPos":
                     entry["sfxPoses"].append(r)
+                # W231 (the sfx falloff-law audit): the per-tick
+                # Sfx_WithFalloffAndPitchPlay rows (AMUSE1's steps
+                # 9/11/13 — the 1624 falloff stream)
+                elif k == "sfxFalloff":
+                    entry["sfxFalloffLoops"].append(r)
                 elif k == "timerC6":
                     entry["timerC6s"].append(r)
                 elif k == "awaitAnim":
@@ -6789,6 +6975,8 @@ def main():
             "ufoSpawns": len(entry["ufoSpawns"]),
             # W201 (hum): the saucer-hum envelope rows
             "humLoops": len(entry["humLoops"]),
+            # W231 (the sfx falloff-law audit): the per-tick falloff rows
+            "sfxFalloffLoops": len(entry["sfxFalloffLoops"]),
             "gaps": len(entry["gaps"]),
         })
     # ---- W159: THE NPC ROSTER IS GLOBAL PER DRIVER FUNCTION ------------
@@ -6948,6 +7136,7 @@ def main():
                    "the link's flag + cites. "
                    "W199: ufoSpawns[] = the five Channeling-Stone drivers' per-frame Particle_UfoSpawn rows (ufo.c:13-29; the draw is ONE-SHOT, ufo.c:65, so the case body re-spawns EVERY game frame the step holds — sizeQ12/jitterQ12 = the arg1/arg2 Q12 ints, flags = the arg3 form (0 / 1 the beam / 2 the i == 0 first-saucer beam, map6_s01_2.c:795), emitters = the loop's count, tail = UFO5's POST-SWITCH rows under steps 10/12/13 whose equality fan-out the extractor runs on the guard). "
                    "W215 (glassvis): glassBreaks[] = the driver fns' own sharedFunc_800CCB8C_0_s01 call sites (glass.c:32-158, the glass family's BREAK EVENT) — the named VECTOR3 pane/normal consts resolved through the W208 sfxPosNamed order (the const initializer / the overlay BIN at VA - 0x800C9578), the Q12 scalars truncated per fixed_point.h:30-31, breakIdx = the per-overlay source order (the port module's own verbatim table index, sh1_glass.c's kGlassBreakMap0S01). Corpus: CAFE2 steps 15/17 (map0_s01_events.c:688/:701); the map7_s01_2.c:962 clock-event site is a NON-driver map event (func_800D8FF8, g_MapEventFuncs[18]) — out of the family by definition (the W208 A11 precedent). "
+                   "W231 (the sfx falloff-law audit): sfxFalloffLoops[] = the per-tick Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296) — the Sd_SfxAttributesUpdate OVERWRITE stream (sd_call.c:502-592, the no-op-when-not-playing law :540-543), NEVER a key-on: the case body re-runs every tick the step holds, the engine overwrites the key-on volume with the falloff law (atten0 = (vol * dist) / falloff, dist = |PLAYER - pos| Q12; the adjVol ladder with the u8 wrap, atten1 = (u8)(atten0 - (vol + 1))). Each row carries sfxId, volQ8, falloffQ12, pitch, posSource (npcSlot — the &NPC_CHARA(n).position live source, resolved through the driver's own dmsReads feed), the enclosing step + fnGroup, timerGuardQ12/timerGuardOp (the case-13 `if (g_Cutscene_Timer < Q12(202.0f))` window, map6_s04_2.c:2559 — the W159-F2 stop twin's else side) and the verbatim raw call. Corpus: AMUSE1 steps 9/11/13 (map6_s04_2.c:2533/:2548/:2561, Sfx_Unk1624 vol 32 falloff Q12(16.0f) pitch 0); the AQRM (:1082) / HSPTL6 (:361) post-switch expression-vol siblings are the loud-reject follow-ups. "
                    "W181 (sub-bug 3): a crossfades[] row may carry "
                    "`law` — 0 = Bgm_CrossfadeToTrack (the default), 1 "
                    "= Bgm_NewSongPlay (newSongs[]), 2 = the CHAIN-"
@@ -7101,7 +7290,8 @@ def main():
              "%d dmsIndexWrites, %d NPC SetState rows, %d chain "
              "overlay(s); W135-A1: %d skip gates in %d drivers; W135-A2: "
              "%d camSets, %d boneCams, %d camShifts, "
-             "%d lookAtPointAlts in the drivers; the census: %d posSet / "
+             "%d lookAtPointAlts in the drivers; W231: %d sfxFalloff "
+             "rows; the census: %d posSet / "
              "%d lookSet / %d targetSet / %d watchSet / %d boneCam / "
              "%d lookAtPointAlt sites in src/maps/ -> %s"
           % (len(sem), doc["counts"]["driverFns"], tot("msgs"),
@@ -7119,7 +7309,7 @@ def main():
              len(doc["counts"]["chainOverlays"]),
              doc["counts"]["skipGates"], doc["counts"]["skipGateFns"],
              tot("camSets"), tot("boneCams"), tot("camShifts"),
-             tot("lookAtPointAlts"),
+             tot("lookAtPointAlts"), tot("sfxFalloffLoops"),
              cam_tot["posSet"], cam_tot["lookSet"], cam_tot["targetSet"],
              cam_tot["watchSet"], cam_tot["boneCam"],
              cam_tot["lookAtPointAlt"], args.out))

@@ -149,9 +149,15 @@ def main():
     print("\nR5 — the sibling lanes did not move")
     n_sfxpos = len(re.findall(r"\{[^}]*\}",
                               re.search(r"k_semCSfxPos\[\] = \{(.*?)\n\};", tab, re.S).group(1)))
-    check(n_sfxpos == 28, "k_semCSfxPos still compiles #777's 28 rows (%d)" % n_sfxpos)
+    # W231 harness repair: the count re-pinned — #777's 28 rows grew
+    # through the verified data waves (the W224 #1205 9-PLAYER-rows
+    # family + the AMUSE2B split #1206 + the W226 sfxpos-dynamic class
+    # #1222): 43 compiled / 48 JSON (the twins dedup at the loader).
+    check(n_sfxpos == 43, "k_semCSfxPos compiles the current corpus — "
+          "#777's 28 + the verified growth = 43 (%d)" % n_sfxpos)
     j_sfxpos = sum(len(e.get("sfxPoses") or []) for e in sem["drivers"].values())
-    check(j_sfxpos == 28, "the JSON still carries the same 28 positional rows (%d)"
+    check(j_sfxpos == 48, "the JSON carries the same 48 positional rows "
+          "(43 compiled + the loader-deduped twins) (%d)"
           % j_sfxpos)
 
     print("\nR6 — the RUNTIME fire")

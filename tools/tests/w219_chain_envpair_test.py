@@ -80,8 +80,8 @@ if n20 == 9:
        " step 0, guard 0)")
 else:
     bad("k_semCChainRows carries %d kind-20 rows — expected 9" % n20)
-if "k_semCChainRows + 0, 38," in tab:
-    ok("the ending drivers' chain-row spans include the new row (nRows 38)")
+if "k_semCChainRows + 0, 39," in tab:
+    ok("the ending drivers' chain-row spans include the new row (nRows 39 — both W219 rows)")
 else:
     bad("the per-driver nRows spans do not include the new row")
 

@@ -84,6 +84,12 @@
 #include "sh1_rain.c"
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
+/* W231 forward-compat: the LAST4 epilogue arm (#1257) adds the walk's
+ * sh1_lightning_epilogue_arm call (the k_semLnHooks dispatch) — this
+ * stub is inert until that lands (an unused non-static definition) and
+ * keeps the link whole after it does (the harnesses that DO include
+ * sh1_lightning.c resolve the real export natively). */
+void sh1_lightning_epilogue_arm(int on) { (void)on; }
 #include "sh1_dms.c"
 
 /* W205: the cross-module stubs — sh1_dms.c's later-component extern
