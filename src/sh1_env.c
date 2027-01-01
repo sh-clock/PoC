@@ -56,21 +56,28 @@
                                * (v9 correction: v8 had 32768 = Q12(8.0), a
                                * mis-reading of the decomp CHUNK_SIZE macro) */
 
-/* s_WorldEnvPreset — include/game.h + map_info.c (verbatim fields) */
+/* s_WorldEnvPreset — include/bodyprog/game.h:272-293 + map_info.c (verbatim
+ * fields, widths AND order: q3_12 = s16 for spotLightIntensity/
+ * worldLightIntensity/worldTint (game.h:278-282), q19_12 = s32 fogDistance
+ * (:284), 4-byte CVECTOR colors (:285-290); with natural alignment this
+ * port is layout-identical to the decomp's 44-byte s_WorldEnvPreset
+ * (STATIC_ASSERT_SIZEOF(s_WorldEnvPreset, 44), game.h:293) — the former
+ * int32/uint8_t[3] widening carried the same VALUES but not the widths) */
 typedef struct {
-    uint8_t  flags[4];        /* [0]=SpecialEnvEventFlags [1]=maxBrightness
-                               * [2]=UnkGfxEnum [3]=0                     */
-    int32_t  spotLightIntensity;  /* Q12 */
-    int32_t  worldLightIntensity; /* Q12 */
-    int32_t  worldTintQ12[3];
+    uint8_t  flags[4];        /* [0]=flags (e_WorldEnvFlags, effects.h:16-24)
+                               * [1]=lightLevelMax [2]=lightMode
+                               * (e_WorldEnvLightMode) [3]=0 (game.h:274-277)  */
+    int16_t  spotLightIntensity;  /* Q12 q3_12 */
+    int16_t  worldLightIntensity; /* Q12 q3_12 */
+    int16_t  worldTintQ12[3];    /* Q12 q3_12 */
     uint8_t  field_E;         /* 0/1 fog off/on (2 zero-dist, 3 dynamic) */
-    int32_t  fogDistance;     /* Q12 */
-    uint8_t  fogColor[3];
+    int32_t  fogDistance;     /* Q12 q19_12 (stays wide — decomp q19_12 s32) */
+    uint8_t  fogColor[4];         /* CVECTOR */
     uint8_t  enableTintLightOverlap;
-    uint8_t  pointLightTint[3];
-    uint8_t  worldTint8[3];
-    uint8_t  field_21[3];     /* particle base color (snow)              */
-    uint8_t  field_25[3];     /* particle secondary color                */
+    uint8_t  pointLightTint[4];  /* CVECTOR */
+    uint8_t  worldTint8[4];      /* CVECTOR */
+    uint8_t  field_21[4];    /* particle base color (snow)              */
+    uint8_t  field_25[4];    /* particle secondary color                */
 } ShEffectsInfo;
 
 /* WORLD_ENV_PRESETS — map_info.c: the COMPLETE 21-preset table, VERBATIM
@@ -225,11 +232,18 @@ static int sh_preset_local_from_decomp(int decompIdx) {
  * exterior so hasActiveChunk=false: {1,1} / {6,3} / {9,9}).                     */
 
 
-/* s_StructUnk3 — world/effects.c (the env slot state) */
+/* s_WorldEnvState — include/bodyprog/game.h:296-303 (the env slot state;
+ * VERBATIM field order and widths: s_WorldEnvPreset params, then
+ * flashlightLensFlareIntensity (0x2C) BEFORE brightnessIntensity (0x2E) —
+ * both q3_12 s16 — then fogDistance (0x30, q19_12 s32, stays wide);
+ * layout-identical to the decomp's 52-byte s_WorldEnvState
+ * (STATIC_ASSERT_SIZEOF(s_WorldEnvState, 52), game.h:303); the pre-port
+ * name s_StructUnk3 predates the decomp rename audit and does not exist
+ * in the current tree) */
 typedef struct {
     ShEffectsInfo effectsInfo;
-    int32_t brightnessIntensity;          /* Q12 0/1  */
-    int32_t flashlightLensFlareIntensity; /* Q12 0/1  */
+    int16_t flashlightLensFlareIntensity; /* Q12 0/1  */
+    int16_t brightnessIntensity;          /* Q12 0/1  */
     int32_t fogDistance;                  /* Q12 (field_E-adjusted) */
 } ShEnvEntry;
 
