@@ -61,7 +61,7 @@ LAYERS:
      re-arms at LAST4's own case 11; D1 sh1_lightning_reset clears the
      armed family + pools.
   B. THE OLD-CODE DISCRIMINATOR: the SAME harness compiled against a
-     pristine origin/main worktree must FAIL with the four-law RED
+     pre-#1257-base (9c4d98fab) worktree must FAIL with the four-law RED
      signature: A2/A3 (never armed, the interference tick dead) +
      C2/C3 (the stale arm persists — no case-0 clear).
   C. THE SHIPPED SOURCE: the act-4 rows + the dispatch case in
@@ -85,6 +85,11 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASE = os.environ.get("W231_BASE", "/home/z/w231-base")
+# W232: the RED discriminator's base is PINNED to the last pre-#1257
+# main (the #1256 merge 9c4d98fab) — "pristine origin/main" stopped
+# being RED when #1257 landed; the pinned commit keeps the four-law
+# RED signature verifiable forever.
+BASE_REF = os.environ.get("W231_BASE_REF", "9c4d98fab")
 CC = os.environ.get("CC", "cc")
 
 fails = []
@@ -161,14 +166,14 @@ else:
           "markers=%s" % markersA)
 
 # ---- Layer B: the pristine origin/main discriminator --------------------
-print("[B] the SAME harness on pristine origin/main:")
+print("[B] the SAME harness on the pre-#1257 base (%s):" % BASE_REF)
 if os.environ.get("W231_SKIP_BASE"):
     skips.append("B (W231_SKIP_BASE)")
     print("  SKIP (W231_SKIP_BASE)")
 elif not os.path.isdir(os.path.join(BASE, "src")):
     # auto-create the worktree (the w228 operator form, made self-serve)
     r = subprocess.run(["git", "-C", REPO, "worktree", "add", BASE,
-                        "origin/main"], capture_output=True, text=True)
+                        BASE_REF], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.isdir(os.path.join(BASE, "src")):
         skips.append("B (no %s — git worktree add %s origin/main)" %
                      (BASE, BASE))
@@ -185,7 +190,7 @@ if not any(s.startswith("B ") for s in skips):
         for l in [l for l in stdoutB.splitlines()
                   if l.startswith(("A2", "A3", "C2", "C3", "w231_"))][-6:]:
             print("    " + l)
-        check("B: the harness FAILS on pristine origin/main with the "
+        check("B: the harness FAILS on the pre-#1257 base with the "
               "four-law RED signature (A2/A3/C2/C3)",
               rcB == 1 and all(markersB.get(k) == "FAIL" for k in RED_LAWS)
               and markersB.get("A1") == "ok",
