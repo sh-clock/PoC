@@ -327,6 +327,17 @@ static int sh_particle_weather_target_set(Snow *S, int arg0) {
              * first post-D0B18 draw uses sp64 = tier(0) = 3 (the next
              * WeatherParticle_Update head snapshots the same value)      */
             S->sp64 = snow_sp64_of(S->rainIntensity);
+            /* W229 (F-2): the switch's OWN flag write — particle.c:3915
+             * `case 2: sharedData_800DFB70_0_s00 = 1;` — the engine's
+             * THIRD data_190 write site (the mode switch :3758-3807 and
+             * the completion switch :606-616 are the other two, both
+             * mirrored above). The blood pool's live gate
+             * (*g_MapOverlayHdr.data_190, env_effects.c:1495/:1729/:1926/
+             * :2609) turns on at the SWITCH EVENT, not the cross-fade
+             * completion — the old twin delayed it by the full 512-tick
+             * transition (~17 s). */
+            S->data190 = 1;
+            sh1_blood_set_data190(1);
             break;
         default:
             break;
