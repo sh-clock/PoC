@@ -2529,6 +2529,23 @@ def collect_chara_aliases(body):
 EXIT_GUARD = re.compile(
     r"^if \(g_SysWork\.sysStateSteps\[0\] != (\w+)\) \{?$")
 
+# W231: THE MERGED-CASE steps[0]==N GUARD — inside a stacked-label case
+# body (`case 10: case 11:` sharing ONE body) the decomp splits the two
+# steps' behavior with
+#     if (g_SysWork.sysStateSteps[0] == 10) { A(); } else { B(); }
+# (UFO5 fnGroup 1's three sites, map6_s02_2.c:710-724/:734-748/:788-800).
+# The TRUE branch runs ONLY at step N — the guard's own literal — so its
+# calls own step N, NOT the stacked run's LAST label the switch-stack
+# attribution reports (the extractor's stacked-label tracking answered
+# case 11 for the :714 Event_WaitTimer(Q12(6.5f)) that the engine runs
+# at step 10 ONLY).  NARROW: the exact sole-condition form only — no
+# `&&`-chains (HSPTL2's `D_800D2734 > Q12(2.0f) && steps[0] == 8`
+# counter, map3_s06_2.c:223-231, stays on the W156-D family), no
+# else-branch text (the else is the NOT-N leg and KEEPS the last-label
+# attribution — the :718 ScreenFadeCmd_Auto is step 11's own call).
+STEP_EQ_GUARD = re.compile(
+    r"^if \(g_SysWork\.sysStateSteps\[0\] == (\d+)\) \{$")
+
 
 def at_exit(guard, case, enums):
     """W137: does the call sit in the case's own `if (g_SysWork.
@@ -3180,6 +3197,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             body, local,
             state_res=state_res or (STATE_STEP_EXPR,)):
         step = step_label(case)
+        # W231: the merged-case steps[0]==N guard — a call under the TRUE
+        # branch attributes to the guard's literal step, not the stacked
+        # run's last label (the engine runs that branch iff steps[0]==N;
+        # the else leg keeps the last label = the NOT-N step).  NARROW:
+        # the exact guard form (STEP_EQ_GUARD), inside a resolved case
+        # body only — the pre-switch init sites (LAST12 :5682, ENDAA
+        # :7258, ENDBA :7666, map7_s03_3.c) carry their own guard-derived
+        # fxFlag/weather rows and stay put — and only when the literal
+        # DIFFERS from the active label (SIP case 37's `== 37` guard,
+        # map6_s01_2.c:461-465, is the corpus's no-op: the awaitAnim row
+        # already sits at 37).
+        if case is not None and case >= 0 and guard:
+            m231 = STEP_EQ_GUARD.match(guard.strip())
+            if m231 and int(m231.group(1)) != case:
+                case = int(m231.group(1))
+                step = step_label(case)
         if case == -1:
             stepc = "default"
         elif case is None:
