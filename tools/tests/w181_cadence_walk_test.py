@@ -333,8 +333,13 @@ def main():
           fn_body(main_src, "static int live_done(LiveApp *A)"))
     # and the dump/shot family is the ONLY step_dt consumer set
     nom_sites = len(re.findall(r"sh1_dms_cutscene_tick_nominal\(\)", main_src))
-    check("4 the nominal's only sh1_main.c call site is live_done",
-          nom_sites == 1, "%d sites" % nom_sites)
+    # W231 harness repair: the census re-pinned — the W227 #1231 save-final
+    # domain fix added live_save_final's own domain-aware forcing site
+    # (floor(D/tickDt)*tickDt, sh1_main.c:2124, merged 072760d with its own
+    # gate); the two sites are live_done (:2088) + live_save_final (:2124).
+    check("4 the nominal's sh1_main.c call sites are live_done + "
+          "live_save_final's #1231 forcing",
+          nom_sites == 2, "%d sites" % nom_sites)
 
     # the dead-state cites retired / the corrected cites present
     for f in ["src/sh1_dms.c", "src/sh1_main.c", "src/sh1_preview.c",
