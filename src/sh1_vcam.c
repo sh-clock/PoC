@@ -3019,8 +3019,19 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
      * vc_main.c:1150-1158). The game receives the player's heading every
      * tick; standing still keeps the last one, so the heading only updates
      * when the subject actually moves (> 1 cm), mirroring the player state.
-     * The glTF motion (dx, dz) -> engine yaw = ratan2(dx, -dz) (the same
-     * form vcam_boot resolves Harry's facing in, sh1_vcam.c:2611).           */
+     * W232-A: px/pz are ALREADY the engine frame (pz = VC_Q12F(-posGlb.z)
+     * — the ipd2gltf map applied above), so the engine heading of the
+     * motion is ratan2(dx, dz): the engine yaw of a vector is
+     * ratan2(x, z) at every section-C/D heading site (:332 vw velocity,
+     * :436 vwVectorToAngle, :1527/:1571 target vectors). The old
+     * ratan2(dx, -dz) re-applied the glTF-side -z map (the form the r2
+     * twin (sh1_playback_selfview.c:1440) and vcam_boot (:2635/:2712) use
+     * on glTF-FRAME deltas) to engine-frame deltas, storing the z-mirror
+     * 2048-h of the true heading. Latent-only: the sole consumer (the
+     * ofs_ang_y fold, :795-798) is mirror-invariant for both road axes —
+     * verified exhaustively, f(h) == f(2048-h) for all 4096 headings at
+     * rd = VC_ANGF(0)/VC_ANGF(90) — the same W194 invariance the r2
+     * twin's note at :3066-3071 documents; renders byte-identical.       */
     if (!g_zone_has_prev) {
         g_zone_prev_q12[0] = px; g_zone_prev_q12[1] = py; g_zone_prev_q12[2] = pz;
         g_zone_has_prev = 1;
@@ -3030,7 +3041,7 @@ int vcam_zone_flare_follow(const VcRoadData *roads, v3 posGlb) {
          * two large Q12 deltas can overflow int32)                      */
         if ((int64_t)dx * dx + (int64_t)dz * dz >
             (int64_t)VC_Q12F(0.01f) * (int64_t)VC_Q12F(0.01f)) {
-            g_zone_work.chara_mv_ang_y = vc_s16(vc_ratan2(dx, -dz));
+            g_zone_work.chara_mv_ang_y = vc_s16(vc_ratan2(dx, dz));
             g_zone_prev_q12[0] = px; g_zone_prev_q12[1] = py; g_zone_prev_q12[2] = pz;
         }
     }
