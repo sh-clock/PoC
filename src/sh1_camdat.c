@@ -1,7 +1,13 @@
 #include "sh1_log.h" /* W155: the canonical log law */
 /* ==================================================================== */
 /* CAMDAT — the CamTrack Editor camera-track format (camdat.json)         */
-/* verbatim model of camtrack.html's trackToJSON()/sanitizeTrack() fields */
+/* verbatim model of camtrack.html's trackToJSON()/sanitizeTrack() fields,
+ * EXCEPT the v13 per-track envDay/envNight pair (sanitizeTrack
+ * camtrack.html:8615-8618, trackToJSON :8439-8440): both editor twins
+ * round-trip it (CamtrackDoc.java:795-796) and the WALLPAPER HOST resolves
+ * it pre-engine (Sh1WallpaperService v9.6: track envDay > model
+ * env.dayEnv > ENV_DAY), but the engine has no day/night-phase consumer
+ * -- the desktop engine ignores the pair by design (W232-B)            */
 /* ==================================================================== */
 enum { TRK_LINE = 0, TRK_CIRCLE = 1, TRK_CURVE = 2, TRK_FIXED = 3,
        TRK_POLYLINE = 4, TRK_SPIRAL = 5, TRK_ZIGZAG = 6, TRK_FIGURE8 = 7 };
