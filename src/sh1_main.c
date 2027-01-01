@@ -1857,7 +1857,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
          * (old|temp)*8 & 0xE38 is old-dependent) and the cross-fade
          * starts from the fresh warm-up, exactly like the engine's event.
          * v12 VERBATIM (D6): D0B18 itself is GATED by g_SysWork.field_234A
-         * (particle.c:3870) — always true here (the case-0 arm re-armed it
+         * (particle.c:3886) — always true here (the case-0 arm re-armed it
          * one call earlier, exactly like map6_s00.c:185-186). The count
          * thresholds keep the verbatim snow-spawn-type (800DD592)
          * switching live during the ramps. */
@@ -1890,7 +1890,7 @@ static int live_action(LiveApp *A, LiveKey k, int down) {
         } else {
             LOG_WARN("[weather] REFUSED — transition lock (g_SysWork.field_234A "
                    "false): a 512-tick cross-fade is still in flight "
-                   "(particle.c:3870)\n");
+                   "(particle.c:3886)\n");
         }
         break;
     case K_L:

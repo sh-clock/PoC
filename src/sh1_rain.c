@@ -1130,7 +1130,7 @@ static void weather_cutscene_consume(Snow *S) {
             if (!sh_particle_weather_target_set(S, arg0))
                 LOG_WARN("[weather] cutscene D0B18(%d) REFUSED — the "
                        "transition lock (a 512-tick cross-fade is in "
-                       "flight, particle.c:3870)\n", arg0);
+                       "flight, particle.c:3886)\n", arg0);
         } else {
             LOG_INFO("[weather] cutscene D0B18(%d) refused — the family "
                    "binding (the row's overlay %s vs the booted %s)\n",
