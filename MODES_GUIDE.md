@@ -168,7 +168,7 @@ Source files read in full for this guide:
 - `src/bodyprog/world/effects.c`  (lines 1-919 — the whole env engine)
 - `src/bodyprog/gfx/bodyprog_80055028.c`  (fog ramp, 2D effects, env state)
 - `include/game.h`  (s_MapEffectsInfo, s_StructUnk3, s_SysWork_2388, enums)
-- `include/bodyprog/map/terrain.h`  (CHUNK_SIZE)
+- `include/bodyprog/formats/ipd.h`  (CHUNK_SIZE)
 - 52 `Gfx_MapEnvSet` / `Gfx_MapEnvUpdate` call sites across `src/maps/**`
 
 --------------------------------------------------------------------------------
@@ -572,10 +572,10 @@ v9 with byte-level proofs:
 
 1. **CHUNK_SIZE mis-read.** v8 defined fogDistance 32768 = Q12(8.0) for
    the twelve flashlight presets whose decomp value is
-   `Q12(CHUNK_SIZE)`. The decomp's `include/bodyprog/map/terrain.h:7`
-   defines `#define CHUNK_SIZE 40.0f` (the terrain streaming chunk size
-   — cross-confirmed by 15+ Q8(CHUNK_SIZE) grid computations in
-   `src/bodyprog/world/world_map.c`). Correct value: 163840 = 40 m.
+   `Q12(CHUNK_SIZE)`. The decomp's `include/bodyprog/formats/ipd.h:19`
+   defines `#define CHUNK_SIZE 40.0f` (the 40x40 m IPD chunk size —
+   cross-confirmed by the Q8(CHUNK_SIZE) grid computations in
+   `src/bodyprog/world/map.c`:515-733). Correct value: 163840 = 40 m.
    Affected presets: 3, 4, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20.
    Visual effect of the fix: those presets' fog was already OFF
    (field_E=0), so steady-state renders are unchanged; the FLASHLIGHT
