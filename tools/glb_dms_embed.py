@@ -827,6 +827,15 @@ def semantics_fields(name, sem):
         # the same law as sfxCalls) so the suppression sees the ids and
         # the walk becomes the sole firer.
         "sfxPoses": [dict(s) for s in entry.get("sfxPoses", [])],
+        # W231 (the sfx falloff-law audit): the per-tick
+        # Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 — the
+        # Sd_SfxAttributesUpdate OVERWRITE stream; AMUSE1's parasite-bed
+        # 1624 voice at steps 9/11/13). Embedded verbatim (dict rows,
+        # the same law as sfxPoses) so the walk's sem_falloff_tick arms
+        # on the GLB path; the compiled k_semCSfxFalloffs twin is the
+        # no-embed fallback.
+        "sfxFalloffLoops": [dict(s) for s in
+                             entry.get("sfxFalloffLoops", [])],
         # W122-A4: the player-walk gate fields — the timer rows with the
         # VERBATIM bools, the immediate fall-through markers, the fade /
         # crossfade gates and the END (stepReset) markers.
@@ -1408,7 +1417,7 @@ def family_census(driver_node):
     completeness check: a family the census does not name is a family
     the walk will not arm on the GLB path)."""
     FAMS = ["rows", "anims", "msgs", "charaStates", "spawns", "waits",
-            "sfxCalls", "sfxPoses", "timerSteps", "fades", "stepInc", "stepReset",
+            "sfxCalls", "sfxPoses", "sfxFalloffLoops", "timerSteps", "fades", "stepInc", "stepReset",
             "crossfades", "jumps", "agates", "dmsReads", "charaClears",
             "awaitAnims", "timerC6s", "timerSets", "timerMaxes",
             "lightIntensities", "lensFlares", "worldEnvPairs",

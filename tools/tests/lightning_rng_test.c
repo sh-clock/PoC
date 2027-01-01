@@ -33,6 +33,18 @@ void sh1_vcam_change_projection_value(int v) { (void)v; }
 
 #include "../src/sh1_raster.c"
 #include "../src/sh1_lens_flare.c"
+/* W231 harness repair: sh1_lightning_tick_sim's inst/bone feeds
+ * (sh1_chara_inst_list / sh1_anm_player_bone_world, landed with the
+ * LAST5 epilogue render-freeze laws, 3865e10) outgrew this test's
+ * stub set — the two inert stubs restore the link (0 = no instances /
+ * no bone: the tick runs with godPos/dahliaPos NULL and heroBones
+ * zeroed, the pre-feed law the sim's own NULL guards already model). */
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
+    (void)maxOut; (void)posQ12; (void)charaIds; return 0;
+}
+int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]) {
+    (void)boneIdx; (void)outR; (void)outT; return 0;
+}
 #include "../src/sh1_lightning.c"
 
 int main(void) {

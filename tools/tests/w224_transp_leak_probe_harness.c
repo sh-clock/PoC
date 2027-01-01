@@ -44,6 +44,21 @@
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
 #include "sh1_ufo.c"
+/* W231 harness repair: the walk's consumer surface grew on main (the
+ * W227 boot-visibility law, b6389b2/#1234, added the first-tick
+ * sh1_anm_chara_spawn_pending_boot call) and this harness stopped
+ * linking — the stub restores it (return 0 = no instances to hold, the
+ * inert pre-pass law; the harness does not model the anm instance
+ * table, the same seam law as the stubs above). */
+int sh1_anm_chara_spawn_pending_boot(const char *const *keep, int nKeep) {
+    (void)keep; (void)nKeep; return 0;
+}
+/* W231 forward-compat: the LAST4 epilogue arm (#1257) adds the walk's
+ * sh1_lightning_epilogue_arm call (the k_semLnHooks dispatch) — this
+ * stub is inert until that lands (an unused non-static definition) and
+ * keeps the link whole after it does (the harnesses that DO include
+ * sh1_lightning.c resolve the real export natively). */
+void sh1_lightning_epilogue_arm(int on) { (void)on; }
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */

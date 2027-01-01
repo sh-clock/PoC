@@ -149,7 +149,7 @@ originally written; the W134/W135/W136 waves have since LANDED items 1-11 —
 each now carries its landing wave + its standing gate; the live tail is
 #12 (out of scope) and #14 (the live KDT interpreter). The W136-F0 corpus
 law: the chara corpus is built from the COMPLETE rip (all 108 ANM banks —
-HERO 749 animations incl. the 53 HB_* map/wep sets + 132 voiced payloads;
+HERO 786 animations (26 base + 587 map + 75 wep + 76 HBM6 + 22 HBM7) incl. the 53 HB_* map/wep sets + 132 voiced payloads — the W226 verdict SUPERSEDES the W136-era 749 count: the old count dropped 37 real decomp-backed rows (+19 W188 weapon reverse-play Anim_PlayOnce rows the old rate<=0 filter dropped, +18 W148 variable-duration rows incl. the 2 HBM6_S4B/S4C specials), and the 5 duplicate HB_WEP2_st28..32 names are BY DESIGN (Hammer/SteelPipe share HB_WEP2.ANM); the full row-by-row ledger: download/W226_hero786_verdict.md;
 SIBYL/KAU/BAR/MAR carry their *_LAST runtime-override folds) — the stale
 103-file-missing ANIM dir was the "DEFAULT animations everywhere" root
 cause; the room corpus is the 39-GLB glbs_all rebuild + the

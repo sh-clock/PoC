@@ -790,6 +790,28 @@ def emit_w2a(out, tab, files, anim):
                " int16_t intervalQ12, phaseQ12; int8_t posSource,"
                " npcSlot; }"
                " Sh1SemCSfxPos;")
+    # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS —
+    # Sfx_WithFalloffAndPitchPlay(sfxId, &NPC_CHARA(n).position, vol,
+    # falloff, pitch) (sfx.c:250-296), the per-tick Sd_SfxAttributes
+    # -Update OVERWRITE stream (sd_call.c:502-592 — the no-op-when-
+    # not-playing law :540-543): the case body re-runs EVERY tick the
+    # step holds and the engine overwrites the sfxPoses key-on volume
+    # with the falloff law (atten0 = (vol * dist) / falloff, dist =
+    # |PLAYER - pos| Q12 via Math_Vector3MagCalcSafe; the adjVol ladder
+    # with the u8 wrap: atten1 = (u8)(atten0 - (vol + 1))). volQ8/
+    # falloffQ12/pitch = the verbatim call literals; posSource 1 =
+    # npcSlot (the &NPC_CHARA(n).position live DMS sample — the
+    # dmsReads feed, sem_sfxpos_row_fire's own resolution law);
+    # timerGuardQ12/timerGuardOp = the case-13 `if (g_Cutscene_Timer <
+    # Q12(202.0f))` window (map6_s04_2.c:2559; op 1 '>=' / 2 '<' /
+    # 3 '>' / 4 '<='; 0/0 = unguarded) — the W159-F2 stop twin's else
+    # side. Corpus: AMUSE1 steps 9/11/13 (the parasite bed's 1624
+    # voice); the AQRM (:1082) / HSPTL6 (:361) post-switch
+    # expression-vol siblings are the loud-reject follow-ups.
+    out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
+               " int32_t volQ8, falloffQ12; int16_t pitch; int8_t"
+               " posSource, npcSlot; int32_t timerGuardQ12; int8_t"
+               " timerGuardOp; } Sh1SemCSfxFalloff;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -1418,6 +1440,27 @@ def emit_w2a(out, tab, files, anim):
                                    (1 if r.get("posSource") == "npcSlot"
                                     else 2 if r.get("posSource") == "adoor"
                                     else 0,))
+        # W231 (the sfx falloff-law audit): the per-tick
+        # Sfx_WithFalloffAndPitchPlay rows (sfx.c:250-296 — the
+        # Sd_SfxAttributesUpdate OVERWRITE stream; the key adds the
+        # falloff-law constants + the npcSlot source + the timer
+        # window, the extractor's own dedupe identity)
+        rows["sfxFalloffLoops"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "sfxId": r.get("sfxId") or 0,
+             "volQ8": r.get("volQ8", 0),
+             "falloffQ12": r.get("falloffQ12", 0),
+             "pitch": r.get("pitch", 0),
+             "posSource": 1 if r.get("posSource") == "npcSlot" else 0,
+             "npcSlot": r.get("npcSlot", 0) or 0,
+             "timerGuardQ12": r.get("timerGuardQ12", 0),
+             "timerGuardOp": r.get("timerGuardOp", 0)}
+            for r in _dedupe(e.get("sfxFalloffLoops") or [],
+                             lambda r: _rowkey(
+                                 r, ["fnGroup", "step", "sfxId",
+                                     "volQ8", "falloffQ12", "pitch",
+                                     "npcSlot", "timerGuardQ12",
+                                     "timerGuardOp"]))]
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -2281,6 +2324,18 @@ def emit_w2a(out, tab, files, anim):
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("set", 0) or 0,
                          r.get("target", "PLAYER")))
+    # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS
+    # (sfx.c:250-296 — AMUSE1's parasite-bed 1624 voice, steps 9/11/13)
+    emit_rows("Sh1SemCSfxFalloff", "k_semCSfxFalloffs",
+              [r for n in sem_rows for r in sem_rows[n]["sfxFalloffLoops"]],
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              lambda r: (r.get("step", 0), r.get("fnGroup", 0),
+                         r.get("sfxId") or 0,
+                         r.get("volQ8", 0), r.get("falloffQ12", 0),
+                         r.get("pitch", 0),
+                         r.get("posSource", 0), r.get("npcSlot", 0),
+                         r.get("timerGuardQ12", 0),
+                         r.get("timerGuardOp", 0)))
     emit_rows("Sh1SemCAwait", "k_semCAwaits",
               [r for n in sem_rows for r in sem_rows[n]["awaits"]],
               '{ %d, %d, %d, %d, "%s" }',
@@ -2763,6 +2818,36 @@ def emit_w2a(out, tab, files, anim):
         for b in (ch.get("branches") or []):
             br_pool.append(b)
         rowFirst = len(crow)
+        # W219 (the W218-A2 B item): the chain machines' own env-preset
+        # rows (chain.worldEnvPairs — swept since W172, collected since
+        # W219; before this they were dead data: no build_chain arm, no
+        # chain-row kind). The engine law: func_800E3390's case 0 runs
+        # WorldEnv_PresetsSet(18,18) at map7_s03_3.c:5274, the endings'
+        # boot env (one line before the LensFlareDisable at :5275 and
+        # before the LAST12.DMS read at :5305). Kind 20 rides the
+        # chain-boot case-0 pass; a packs idx0<<8 | idx1 (max preset
+        # index 20 — fits).
+        for r in (ch.get("worldEnvPairs") or []):
+            crow.append({"kind": 20, "step": r.get("step", 0),
+                         "a": (r.get("idx0", 0) << 8) | r.get("idx1", 0),
+                         "s": None, "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
+        # W219 (the W218-A2 A item): the chain machines' own flare-
+        # inhibit rows (chain.lensFlares -- extracted since W171 but
+        # never compiled: no chain-row kind existed). The engine law:
+        # func_800E3390's case 0 runs WorldEnv_PresetsSet(18,18) at
+        # map7_s03_3.c:5274 THEN LensFlare_LensFlareDisable() at :5275,
+        # BEFORE the LAST12.DMS read (:5305) -- the endings' boot
+        # Disable, and the ONLY LensFlare site in the whole chain (no
+        # Enable exists: the epilogue :5513-5522 carries none, so the
+        # walk's END law stays as-is). Kind 19 rides the chain-boot
+        # case-0 pass (sh1_dms_chain_boot_rows) -- a = set (1 Disable /
+        # 0 Enable, the Sh1SemCLensFlare encoding).
+        for r in (ch.get("lensFlares") or []):
+            crow.append({"kind": 19, "step": r.get("step", 0),
+                         "a": 1 if r.get("set") else 0, "s": None,
+                         "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         for r in (ch.get("dmsLoads") or []):
             crow.append({"kind": 0, "step": r.get("step", 0),
                          "a": fs_buffer(r.get("buffer")),
@@ -2920,6 +3005,9 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCClear *clears; int nClears;")
     out.append("  const Sh1SemCAnimFlag *animFlags; int nAnimFlags;")
     out.append("  const Sh1SemCSfxPos *sfxPoses; int nSfxPoses;")
+    # W231 (the sfx falloff-law audit): the per-tick falloff rows
+    # (sfx.c:250-296 — the Sd_SfxAttributesUpdate OVERWRITE stream)
+    out.append("  const Sh1SemCSfxFalloff *sfxFalloffs; int nSfxFalloffs;")
     out.append("  const Sh1SemCAwait *awaits; int nAwaits;")
     out.append("  const Sh1SemCTimerC6 *timerC6s; int nTimerC6s;")
     out.append("  const Sh1SemCTimerSet *timerSets; int nTimerSets;")
@@ -3000,6 +3088,7 @@ def emit_w2a(out, tab, files, anim):
               "timers", "timerMaxes", "animTimers", "fades", "stepInc", "stepReset", "cross",
               "songChange", "rumble", "jumps",
               "agates", "dmsReads", "clears", "animFlags", "sfxPoses",
+              "sfxFalloffLoops",
               "awaits",
               "timerC6s",
               "timerSets",
@@ -3043,6 +3132,7 @@ def emit_w2a(out, tab, files, anim):
                    ' k_semCAGates + %d, %d, k_semCDmsReads + %d, %d,'
                    ' k_semCClears + %d, %d, k_semCAnimFlags + %d, %d,'
                    ' k_semCSfxPos + %d, %d,'
+                   ' k_semCSfxFalloffs + %d, %d,'
                    ' k_semCAwaits + %d, %d,'
                    ' k_semCTimerC6s + %d, %d,'
                    ' k_semCTimerSets + %d, %d, k_semCDmsLoads + %d, %d,'
@@ -3097,6 +3187,8 @@ def emit_w2a(out, tab, files, anim):
                       off[(name, "clears")], s.get("clears", 0),
                       off[(name, "animFlags")], s.get("animFlags", 0),
                       off[(name, "sfxPoses")], s.get("sfxPoses", 0),
+                      off[(name, "sfxFalloffLoops")],
+                      s.get("sfxFalloffLoops", 0),
                       off[(name, "awaits")], s.get("awaits", 0),
                       off[(name, "timerC6s")], s.get("timerC6s", 0),
                       off[(name, "timerSets")], s.get("timerSets", 0),
