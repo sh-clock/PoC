@@ -600,6 +600,27 @@ void sh1_env_live_bind(ShEnv *env) {
     s_envLive = env;
 }
 
+/* ---- W219 (the W218-A3 flashlight spec): the cutscene flashlight
+ * request — the same queue law as the pair request above. The walk's
+ * Game_TurnFlashlightOn rows drop the state write here; the live env
+ * sync (sh_env_sync_live, sh1_billboard.c) drains it BEFORE the
+ * frame's reads — the engine's own order (the case body writes
+ * isFlashlightOn, effects.c:270-274; WorldEnv_Update then seeds the
+ * frame's light/fog). -1 = no request pending. ----------------------- */
+static int s_cutFlashlightOn = -1;
+
+void sh1_env_cutscene_flashlight_request(int on) {
+    s_cutFlashlightOn = on;
+}
+
+/* drain (returns 1 and reports the state when a request is pending) */
+int sh1_env_cutscene_flashlight_take(int *on) {
+    if (s_cutFlashlightOn < 0) return 0;
+    *on = s_cutFlashlightOn;
+    s_cutFlashlightOn = -1;
+    return 1;
+}
+
 /* the preset column read — a DECOMP MAP_EFFECTS_INFOS index (0..20);
  * -1 = out of range */
 int sh1_env_preset_flashlight_allowed(int decompIdx) {

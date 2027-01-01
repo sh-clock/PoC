@@ -874,6 +874,33 @@ static void sh_env_sync_live(ShEnv *env, double t, v3 camPos, Quat camQ,
             sh_env_update(env, SHENV_DT30, camPos, camQ); /* effects.c:305 */
         }
     }
+    /* W219 (the W218-A3 flashlight spec): THE DRIVER'S FLASHLIGHT
+     * FORCE-ON — the same drop-then-drain law as the pair switch: the
+     * cutscene case body's Game_TurnFlashlightOn() (effects.c:270-274)
+     * flips the ramp direction of the off/on preset crossfade before
+     * this frame's tick. GATED by the inventory rule
+     * (!isFlashlightUnavailable, item_screens_2.c:1270 — the engine's
+     * own identical-pair auto-off makes the write a no-op there,
+     * effects.c:343-350). No request = nothing happens — the user
+     * toggle (the K_F surface, sh1_main.c:1799) stays the only writer
+     * outside cutscenes (the aim-#3 surface untouched). */
+    {
+        int fl = 0;
+        if (sh1_env_cutscene_flashlight_take(&fl)) {
+            if (sh_env_flashlight_allowed(env)) {
+                sh_flashlight_set(env, fl);
+                LOG_INFO("[env] the cutscene's Game_TurnFlashlight%s() — "
+                       "isFlashlightOn = %d (effects.c:270-274; the 0.25 s "
+                       "crossfade rides this frame's tick)\n",
+                       fl ? "On" : "Off", fl);
+            } else {
+                LOG_WARN("[env] the cutscene's Game_TurnFlashlight%s() — "
+                       "REFUSED (isFlashlightUnavailable: the identical "
+                       "pair's own auto-off makes the row a no-op, "
+                       "effects.c:343-350)\n", fl ? "On" : "Off");
+            }
+        }
+    }
     /* v19 FIX — THE ENGINE-EXACT 30 Hz TICK GRID (integer boundary counting).
      * The v18 code advanced a double accumulator (`lastTickT += 1.0/30.0`)
      * and compared it against the session clock `t` (itself accumulated by
