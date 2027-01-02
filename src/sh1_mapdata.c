@@ -3,7 +3,7 @@
 /*                                                                      */
 /* The data side is W76-W78: tools/gen_map_data.py ->                   */
 /* tools/map_data_table.json -> scenes[0].extras.SH1X.mapData on the   */
-/* 92 GLBs (ipd2gltf.py:_room_mapdata 8905, build_sh1x 8951).          */
+/* 92 GLBs (ipd2gltf.py:_room_mapdata 9103, build_sh1x 9149).          */
 /* The PLAYERS did not consume it — this component is the verbatim      */
 /* consumption path for the render engine (no player controller):      */
 /*                                                                      */
@@ -21,16 +21,25 @@
 /*      checks and the chase-camera speed hints.                       */
 /*  (c) the chara spawn exec — Game_NpcRoomInitSpawn's slot derivation  */
 /*      (npc_main.c:58-161) placing the ACTOR INSTANCES engine-fresh   */
-/*      (the 22 m player proximity npc_main.c:113-120 and the          */
-/*      difficulty gate :108 are gameplay-only — no player position /  */
-/*      savegame in a render engine; the floor height :149-150 needs   */
-/*      the IPD collision surface — the render mesh carries no floor   */
-/*      query; both documented in mapdatarun_findings.md).              */
+/*      (the gameplay-only skips, all engine-fresh by construction:   */
+/*      :91/:93-96/:99-101 the vblank + npcFlags + savegame gates,     */
+/*      :108 the difficulty gate, :113-120 the 22 m player proximity,  */
+/*      :122-125 the free-slot search, :149-150 the floor height via   */
+/*      Collision_SurfaceGet — the W188 render-mesh floor probe        */
+/*      stands in, sh1x_mapdata_floor_at below; ALSO the :79-85       */
+/*      cond==false arm's Game_RadioNoiseReset + the npcSpawnEvent     */
+/*      callback chain (gameplay callbacks — no radio/spawn-event     */
+/*      runtime in a render engine) and the :154-157 SET_FLAG         */
+/*      (npcFlags)/field_228C/AnimFlag_Visible write-backs (engine      */
+/*      bookkeeping for the spawned NPC's own update, which the       */
+/*      render engine does not run — the actor instances are drawn     */
+/*      from the exec'd slot state itself). The worklog's W80 record   */
+/*      carries the audit).                                            */
 /*                                                                      */
 /* COORDINATE FRAME: the mapData units are the decomp's own (q19_12     */
 /* meters in the decomp world frame). The GLB's vertices are the SAME   */
-/* world mapped (x,-y,-z) (ipd2gltf.py:_instance_marker_matrix 8161-    */
-/* 8175: R*local + t + MAP_CELL*chunk, then (x,-y,-z)*SCALE), so this   */
+/* world mapped (x,-y,-z) (ipd2gltf.py:_instance_marker_matrix 8359-    */
+/* 8373: R*local + t + MAP_CELL*chunk, then (x,-y,-z)*SCALE), so this   */
 /* component draws/queries at glTF (X, y, -Z).                          */
 /* ==================================================================== */
 
@@ -122,7 +131,7 @@ static int sh1x_activation_type(const char *tok) {
     if (!strcmp(tok, "EventActivationType_Item"))     return 3;
     return 0;
 }
-/* e_SysState (game.h:136-152) */
+/* e_SysState (game.h:135-152) */
 static int sh1x_sys_state(const char *tok) {
     if (!tok) return 0;
     if (!strcmp(tok, "SysState_OptionsMenu"))    return 1;
@@ -680,7 +689,7 @@ float g_mapdataPlaneY = -1e30f; /* the main room's own floor: set in
                                  * (pre-neighbor-merge) */
 
 /* world (GLB frame) -> fb pixel; 0 when behind the camera (the same
- * projection as the snow flake path, sh1_water.c:2892-2919) */
+ * projection as the snow flake path — sh_wspr_project, sh1_water.c:731-752) */
 static int sh1x_md_project(const mat4 *vp, float wx, float wy, float wz,
                            const Frame *fb, float *sx, float *sy) {
     float cx = vp->m[0] * wx + vp->m[4] * wy + vp->m[8] * wz + vp->m[12];
@@ -822,7 +831,7 @@ static const char *SH1X_SPEED_ZONE_NAMES[3] = { "Slow", "Normal", "Fast" };
  * spawn sits on Collision_SurfaceGet's floor npc_main.c:149-150, the
  * touch events fire at the player's walkable position; the render
  * mesh's up-facing opaque surface is the proxy — snow_gnd_at,
- * sh1_snow.c:182-196, the same probe the snow ground datum uses).
+ * sh1_snow.c:287, the same probe the snow ground datum uses).
  * The band is bmin.y-1 .. bmin.y+10 (the HIGHEST walkable surface in
  * it — a bridge wins over the pit below); a far-town shape (outside
  * the scene bounds + 40 m) or a NOHIT skips the probe and keeps the
@@ -866,7 +875,7 @@ static void sh1x_md_shape_floors(Sh1xMapData *md, const Scene *sc,
  * plane (the main room's own lowest geometry, g_mapdataPlaneY) when the
  * point is off-mesh / a NOHIT. This stands in for Collision_SurfaceGet's
  * floorHeight at the destination map point: Game_PlayerHeightUpdate
- * (player_pos_update.c:52-60) sets Harry's feet on it after the room load,
+ * (player_pos_update.c:45-56) sets Harry's feet on it after the room load,
  * and the through-door rail start is that feet height - 1.95
  * (vcSetTHROUGH_DOOR_CAM_PARAM_in_VC_WORK, vc_main.c:849).                   */
 /* W188: THE SPAWN-FLOOR PROBE SEAM -- sh1_anm.c's Chara_Spawn twin needs
@@ -1012,10 +1021,15 @@ static void sh1_mapdata_debug_draw(Frame *fb, const Renderer *R,
             }
             sh1x_md_poly(fb, vp, yk, cx, cz, 12, 0, 200, 120);
         } else {
-            /* the OBB family. Local frame (events_main.c:358-371): the
-             * q3_12 angle = -(triggerParam0 << 4) (Q12_ANGLE_FROM_Q8 —
-             * Event_CollideObbCheck's angle at :374, the negated form);
-             * the box's v half-extent = triggerParam1/16 m. */
+            /* the OBB family. Local frame: the two DISTINCT engine
+             * angle conversions — TouchObbFacing uses Q12_ANGLE_FROM_Q8
+             * (+(triggerParam0 << 4), events_main.c:284/:309, the
+             * non-negated form) while Event_CollideObbCheck uses its own
+             * odd negated form (-(param0 << 20) >> 16, :374 — the decomp's
+             * own TODO: "Q12_ANGLE_FROM_Q8 doesn't match here"); the
+             * overlay's boxes use only |cos|/|sin| so the drawn geometry
+             * is identical either way); the box's v half-extent =
+             * triggerParam1/16 m. */
             float ang = -((float)pr0 * 16.0f) * (3.14159265f * 2.0f / 4096.0f);
             float s = sinf(ang), c = cosf(ang);
             float len = (float)pr1 / 16.0f;
