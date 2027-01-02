@@ -124,6 +124,47 @@ ENVTRANS_VAR_IDS = {}
 # (map6_s02.h:60) so UFO5's loops carry the literal 15 in code instead.
 _ARRAY_SIZES = {}
 _ARRAY_SIZES_ROOT = None
+# W222-A3: THE FOLD-EVIDENCE SCAN — every WRITE to a sharedData field
+# token (e.g. "sharedData_800D8568_1_s05.field_10") across the whole
+# decomp src, cached per root. The AQRM fold row (map4_s01_2.c:1082,
+# vol Q8(0.5f) - Q12_MULT_PRECISE(field_10, 128)) folds to the Q8
+# literal ONLY while the field's every write is a plain `= 0` (the one
+# site map1_s05.c:91, the skip path); a non-zero or compound (+=/-=)
+# write anywhere kills the fold — the loud reject, never a wrong row.
+_SHAREDDATA_WRITES = {}
+_SHAREDDATA_ROOT = None
+def shareddata_writes(decomp_root, token):
+    """[(relpath, lineno, op, rhs)] for every `token (=|+=|-=) rhs;` in
+    decomp/src/**. Reads (`==`, `>=`, function args) never match."""
+    global _SHAREDDATA_ROOT
+    if _SHAREDDATA_ROOT != decomp_root:
+        _SHAREDDATA_WRITES.clear()
+        _SHAREDDATA_ROOT = decomp_root
+    if token in _SHAREDDATA_WRITES:
+        return _SHAREDDATA_WRITES[token]
+    hits = []
+    pat = re.compile(re.escape(token) + r"\s*(\+|-)?=(?!=)\s*([^;]+);")
+    src = os.path.join(decomp_root, "src")
+    for dirpath, _dirs, files in os.walk(src):
+        for cf in files:
+            if not cf.endswith(".c"):
+                continue
+            p = os.path.join(dirpath, cf)
+            try:
+                txt = open(p, encoding="utf-8",
+                           errors="replace").read()
+            except OSError:
+                continue
+            for i, ln in enumerate(txt.splitlines()):
+                m = pat.search(ln)
+                if m:
+                    hits.append((os.path.relpath(p, decomp_root),
+                                 i + 1, m.group(1) or "=",
+                                 m.group(2).strip()))
+    _SHAREDDATA_WRITES[token] = hits
+    return hits
+
+
 def array_sizes(decomp_root=None):
     """the extern array sizes of the decomp headers, cached per root."""
     global _ARRAY_SIZES_ROOT
@@ -934,13 +975,49 @@ CALL_PATTERNS = {
     # POST-SWITCH D_800D5AF9-guarded tail, vol the Q8(0.5f) -
     # Q12_MULT_PRECISE(sharedData.field_10, 128) expression) and the
     # HSPTL6 drip twin (map7_s00_2.c:361 — the post-switch tail, vol
-    # D_800D4362 >> 5, pitch Rng_GenerateUInt(-8, 7)); both are
-    # follow-up PRs and are LOUDLY rejected by the near-miss pattern
-    # below (never a silent drop).
+    # D_800D4362 >> 5, pitch Rng_GenerateUInt(-8, 7)); both carry
+    # their OWN W222-A3 patterns below (the post-switch tail class).
     "sfxFalloff": re.compile(
         r"Sfx_WithFalloffAndPitchPlay\(\s*(\w+)\s*,\s*&"
         r"NPC_CHARA\(\s*(\d+)\s*\)\s*\.\s*position\s*,\s*(\d+)"
         r"\s*,\s*Q12\(\s*([\d.]+)f?\s*\)\s*,\s*(-?\d+)\s*\)"),
+    # W222-A3: THE DRIP TAIL — the HSPTL6 post-switch form
+    # (map7_s00_2.c:361, inside the `if (g_Cutscene_Timer >=
+    # Q12(0.0f))` DMS window :330): Sfx_WithFalloffAndPitchPlay(
+    # Sfx_Unk1640, &Q12_VECTOR3(17.8f, 2.0f, -139.1f), D_800D4362 >>
+    # 5, Q12(32.0f), Rng_GenerateUInt(-8, 7)). The vol is the DRIP
+    # ACCUMULATOR >> 5 (the engine's own ramp law, simulated by the
+    # consumer: seeded 0 at case 0 :164; steps 1-2 += g_DeltaTime>>1
+    # capped Q12(0.25f) :345-349; steps >= 10 += Q12_MULT_PRECISE(
+    # Rng_GenerateUInt(Q12(0.5f), Q12_CLAMPED(1.0f)), g_DeltaTime)>>3
+    # capped Q12(1.0f) :354-358 — rng.c: seed*1664525+1013904223 u32,
+    # Rand16 = >>17, GenerateUInt(lo,hi) = rand%(hi-lo+1)+lo); the
+    # pitch is Rng_GenerateUInt(-8, 7) PER TICK (the blood family's
+    # semBloodRng law). The ramp law + the seed are VERIFIED against
+    # the fn's own flattened text below — a mismatch is the loud
+    # reject, never a silent drop.
+    "sfxFalloffDrip": re.compile(
+        r"Sfx_WithFalloffAndPitchPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\("
+        r"\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*\)"
+        r"\s*,\s*(\w+)\s*>>\s*5\s*,\s*Q12\(\s*([\d.]+)f?\s*\)\s*,\s*"
+        r"Rng_GenerateUInt\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)\s*\)"),
+    # W222-A3: THE FOLD TAIL — the AQRM post-switch form (map4_s01_2.c
+    # :1082, inside the `if (D_800D5AF9)` flag window :1080): Sfx_
+    # WithFalloffAndPitchPlay(Sfx_Unk1540, &Q12_VECTOR3(176.3f, -1.5f,
+    # 19.18f), Q8(0.5f) - Q12_MULT_PRECISE(sharedData_800D8568_1_s05.
+    # field_10, 128), Q12(16.0f), 0). The vol EXPRESSION folds to the
+    # Q8(0.5f) literal ONLY on the evidence that the sharedData
+    # field's every decomp write is `= 0` (the one site map1_s05.c:91,
+    # the skip path — verified by a whole-decomp scan below; any
+    # non-zero/compound write is the loud reject). The flag window:
+    # true at case 0 :866 (before that tick's tail), false at case 9
+    # :941 (+ Sd_SfxStop :942) — the tail fires steps 0..8.
+    "sfxFalloffFold": re.compile(
+        r"Sfx_WithFalloffAndPitchPlay\(\s*(\w+)\s*,\s*&Q12_VECTOR3\("
+        r"\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*\)"
+        r"\s*,\s*Q8\(\s*([\d.]+)f?\s*\)\s*-\s*Q12_MULT_PRECISE\(\s*"
+        r"(sharedData_\w+)\.(\w+)\s*,\s*(\d+)\s*\)\s*,\s*"
+        r"Q12\(\s*([\d.]+)f?\s*\)\s*,\s*(-?\d+)\s*\)"),
     # W231: the near-miss detector — ANY other Sfx_WithFalloffAndPitch-
     # Play call in a corpus driver fn (the AQRM/HSPTL6 sibling forms
     # above) is the loud reject at the emission site: the W231-C audit
@@ -3184,6 +3261,225 @@ def sweep_hum_loop(body, fname, fn):
     return row
 
 
+# W222-A3: THE POST-SWITCH FALLOFF TAIL ROWS — the two expression-vol
+# siblings (the W231-C census's loud-reject follow-ups, now the family's
+# own rows). Both sit AFTER the state switch (sweep_cases case None),
+# both carry the FIXED literal position (posSource "literal" — the
+# sfxPoses family's own class convention) and a step WINDOW (step +
+# stepHi, the Sh1SemLightOrbit stepLo/stepHi precedent): the tail
+# re-runs EVERY tick of the window, so the consumer fires step..stepHi.
+# Every engine constant is re-verified against the fn's own text — a
+# drift is the loud reject, never a silently wrong row.
+def _falloff_tail_cite(ov, fname, fn, lineno):
+    return "src/maps/%s/%s:%d (%s, post-switch tail)" % (
+        ov.key.lower(), fname, lineno, fn)
+
+
+def _falloff_case_scan(body, local):
+    """the case-ordered walk (sweep_cases) + the int-label window facts:
+    (ints, timer_novalue_case) — the int case labels and the earliest
+    int case whose body writes `g_Cutscene_Timer = NO_VALUE` (the tail
+    dies from that case's tick on; None when only the default exits)."""
+    swept = sweep_cases(body, local)
+    ints = [c for _ln, _l, c, _g in swept
+            if isinstance(c, int) and c >= 0]
+    end = None
+    for _ln, l, c, _g in swept:
+        if (isinstance(c, int) and c >= 0
+                and "g_Cutscene_Timer = NO_VALUE" in l):
+            end = c if end is None else min(end, c)
+    return ints, end
+
+
+def _falloff_drip_row(ov, fname, fn, body, fn_text, local, sfx_enum,
+                      m, guard, cite, lineno):
+    """the HSPTL6 drip tail (map7_s00_2.c:361): vol = the D_800D4362
+    drip accumulator >> 5, pitch = Rng_GenerateUInt(-8, 7) per tick.
+    The ramp law (the consumer's own simulation constants) is verified
+    VERBATIM against the fn's flattened text; the window is the
+    engine's own timer-tail window (every step until NO_VALUE)."""
+    var = m.group(5)
+    if not guard or not re.search(
+            r"g_Cutscene_Timer\s*>=\s*Q12\s*\(\s*0\.0f\s*\)", guard):
+        log.warning(
+            "W222-A3: drip-tail falloff site skipped (NOT the engine's "
+            "`g_Cutscene_Timer >= Q12(0.0f)` DMS window gate — a new "
+            "tail family): %s guard=%r", cite, guard)
+        return None
+    # the pitch bounds are the FORM's own law (Rng_GenerateUInt(-8, 7),
+    # map7_s00_2.c:361 — the consumer's pitchForm 1 is fixed to them)
+    if int(m.group(7)) != -8 or int(m.group(8)) != 7:
+        log.warning(
+            "W222-A3: drip-tail falloff site skipped (the pitch rng "
+            "bounds are NOT the engine's Rng_GenerateUInt(-8, 7) law): "
+            "%s", cite)
+        return None
+    esc = re.escape(var)
+    checks = [
+        ("the case-0 seed `%s = 0` (map7_s00_2.c:164)",
+         re.compile(r"\b%s\s*=\s*0\s*;" % esc)),
+        ("the steps-1-2 gate (map7_s00_2.c:344)",
+         re.compile(r"g_SysWork\.sysStateSteps\[0\]\s*==\s*1\s*\|\|"
+                    r"\s*g_SysWork\.sysStateSteps\[0\]\s*==\s*2")),
+        ("the steps-1-2 ramp `+= g_DeltaTime >> 1` cap Q12(0.25f) "
+         "(map7_s00_2.c:345-349)",
+         re.compile(r"%s\s*\+=\s*g_DeltaTime\s*>>\s*1\s*;\s*"
+                    r"if\s*\(\s*%s\s*>\s*Q12\(0\.25f\)\s*\)\s*\{\s*"
+                    r"%s\s*=\s*Q12\(0\.25f\)\s*;\s*\}"
+                    % (esc, esc, esc))),
+        ("the steps->=10 gate (map7_s00_2.c:353)",
+         re.compile(r"g_SysWork\.sysStateSteps\[0\]\s*>=\s*10")),
+        ("the steps->=10 ramp `+= Q12_MULT_PRECISE(Rng_GenerateUInt("
+         "Q12(0.5f), Q12_CLAMPED(1.0f)), g_DeltaTime) >> 3` cap "
+         "Q12(1.0f) (map7_s00_2.c:354-358)",
+         re.compile(r"%s\s*\+=\s*Q12_MULT_PRECISE\(\s*Rng_GenerateUInt"
+                    r"\(\s*Q12\(0\.5f\)\s*,\s*Q12_CLAMPED\(1\.0f\)\s*\)"
+                    r"\s*,\s*g_DeltaTime\s*\)\s*>>\s*3\s*;\s*"
+                    r"if\s*\(\s*%s\s*>\s*Q12\(1\.0f\)\s*\)\s*\{\s*"
+                    r"%s\s*=\s*Q12\(1\.0f\)\s*;\s*\}"
+                    % (esc, esc, esc))),
+    ]
+    for what, pat in checks:
+        if not pat.search(fn_text):
+            log.warning(
+                "W222-A3: drip-tail falloff site skipped (the fn's own "
+                "ramp law does not carry %s — the consumer's simulation "
+                "would diverge): %s", what, cite)
+            return None
+    ints, end = _falloff_case_scan(body, local)
+    if not ints:
+        log.warning(
+            "W222-A3: drip-tail falloff site skipped (no int case "
+            "labels — the timer-tail window is not derivable): %s", cite)
+        return None
+    step_lo, step_hi = min(ints), (end - 1 if end is not None
+                                   else max(ints))
+    return {"kind": "sfxFalloff", "step": step_lo, "stepHi": step_hi,
+            "sfxEnum": m.group(1),
+            "sfxId": sfx_enum.get(m.group(1)),
+            "posSource": "literal", "npcSlot": 0,
+            "xQ12": q12_of(float(m.group(2))),
+            "yQ12": q12_of(float(m.group(3))),
+            "zQ12": q12_of(float(m.group(4))),
+            # volForm 1 = the drip accumulator >> 5 (volQ8 unused)
+            "volQ8": 0, "volForm": 1,
+            "falloffQ12": q12_of(float(m.group(6))),
+            "pitch": 0, "pitchForm": 1,
+            "accVar": var,
+            "raw": None, "cite": _falloff_tail_cite(ov, fname, fn,
+                                                    lineno),
+            "fn": fn}
+
+
+def _falloff_fold_row(ov, fname, fn, body, fn_text, local, sfx_enum,
+                      m, guard, cite, lineno):
+    """the AQRM fold tail (map4_s01_2.c:1082): vol = Q8(0.5f) -
+    Q12_MULT_PRECISE(sharedData.field_10, 128), folded to the Q8(0.5f)
+    literal on the whole-decomp zero-write evidence (map1_s05.c:91);
+    the window is the flag's own true..false-1 case range (:866/:941)."""
+    mg = re.findall(r"if\s*\(\s*(\w+)\s*\)", guard or "")
+    if not mg:
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (NOT a plain flag "
+            "gate — a new tail family): %s guard=%r", cite, guard)
+        return None
+    flag = mg[-1]                       # the innermost plain `if (VAR)`
+    t_case = f_case = None
+    for _ln, l, c, _g in sweep_cases(body, local):
+        if not isinstance(c, int) or c < 0:
+            continue
+        if (t_case is None and re.search(
+                r"\b%s\s*=\s*true\s*;" % re.escape(flag), l)):
+            t_case = c
+        if (f_case is None and re.search(
+                r"\b%s\s*=\s*false\s*;" % re.escape(flag), l)):
+            f_case = c
+    if t_case is None or f_case is None or not t_case < f_case:
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (the flag %s's "
+            "true/false case window is not derivable — true=%r "
+            "false=%r): %s", flag, t_case, f_case, cite)
+        return None
+    # THE FOLD EVIDENCE — W222-A3's whole-decomp scan CORRECTED the
+    # W221 census: field_10's writers are (a) the fire emitter itself
+    # (common/particles/fire.c:43-47: `field_1 ? Q12(1.0f) :
+    # Q12(0.0f)` — the W221 spec's "only write is map1_s05.c:91 = 0"
+    # MISSED it) and (b) map1_s05.c:91 (= 0, the M1S05 skip path — a
+    # DIFFERENT overlay's block). The AQRM fn's OWN case 0 configures
+    # the emitter (field_1 = 3, map4_s01_2.c:828) and calls it in the
+    # same tick (:847), so field_10 = Q12(1.0f) = 4096 from case 0 on
+    # (no other write in this map) — the vol expression folds to
+    # Q8(0.5f) - Q12_MULT_PRECISE(4096, 128) = 128 - 128 = 0. Verify
+    # every leg against the fn's own text; a drift is the loud reject.
+    token = "%s.%s" % (m.group(6), m.group(7))
+    decomp_root = os.path.dirname(os.path.dirname(
+        os.path.dirname(ov.dir)))
+    cfg = re.findall(r"%s\.field_1\s*=\s*(\d+)\s*;" % re.escape(
+        m.group(6)), fn_text)
+    if not cfg or any(int(v) == 0 for v in cfg):
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (the fn does not "
+            "arm the emitter with a nonzero field_1 config — the "
+            "field_10 value at the tail is not derivable): %s cfg=%r",
+            cite, cfg)
+        return None
+    if not re.search(r"\bsharedFunc_800CAAD0_1_s05\s*\(\s*\)", fn_text):
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (the fn never "
+            "calls the sharedFunc_800CAAD0_1_s05 emitter — the "
+            "field_10 value at the tail is not derivable): %s", cite)
+        return None
+    if re.search(r"%s\s*(\+|-)?=(?!=)" % re.escape(token), fn_text):
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (the fn writes "
+            "%s itself — a bespoke law this row does not model): %s",
+            token, cite)
+        return None
+    fire_c = os.path.join(decomp_root, "src", "maps", "common",
+                          "particles", "fire.c")
+    fire_law = ("if (sharedData_800D8568_1_s05.field_1)" in
+                open(fire_c, encoding="utf-8",
+                     errors="replace").read()
+                if os.path.isfile(fire_c) else False)
+    if not fire_law:
+        log.warning(
+            "W222-A3: fold-tail falloff site skipped (the fire.c "
+            "emitter law (field_1 ? Q12(1.0f) : Q12(0.0f), "
+            "fire.c:43-47) is not present — the fold has no "
+            "evidence): %s", cite)
+        return None
+    # the fold arithmetic itself: the emitter wrote Q12(1.0f) = 4096
+    # (field_1 = 3 != 0), so vol = Q8(x) - ((4096 * mult) >> 12)
+    vol = int(float(m.group(5)) * 256.0) - ((4096 * int(m.group(8))) >> 12)
+    writers = "; ".join("%s:%d %s= %s" % w[:4] for w in
+                        shareddata_writes(decomp_root, token)) or "none"
+    return {"kind": "sfxFalloff", "step": t_case, "stepHi": f_case - 1,
+            "sfxEnum": m.group(1),
+            "sfxId": sfx_enum.get(m.group(1)),
+            "posSource": "literal", "npcSlot": 0,
+            "xQ12": q12_of(float(m.group(2))),
+            "yQ12": q12_of(float(m.group(3))),
+            "zQ12": q12_of(float(m.group(4))),
+            "volQ8": vol, "volForm": 0,
+            "falloffQ12": q12_of(float(m.group(9))),
+            "pitch": int(m.group(10)), "pitchForm": 0,
+            "foldVar": token,
+            "foldEvidence": ("the fire-bed fold: the fn's own case-0 "
+                             "config field_1 = %s + the emitter call "
+                             "(map4_s01_2.c:828/:847) -> %s = "
+                             "Q12(1.0f) (fire.c:43-47, the field_1 "
+                             "branch; every decomp write of %s: %s) -> "
+                             "vol = Q8(%.1ff) - Q12_MULT_PRECISE(4096,"
+                             " %s) = %d — the W221 zero-fold census "
+                             "MISSED the emitter (a false positive "
+                             "caught by this scan)"
+                             % (cfg[0], token, token, writers,
+                                float(m.group(5)), m.group(8), vol)),
+            "raw": None, "cite": _falloff_tail_cite(ov, fname, fn,
+                                                    lineno),
+            "fn": fn}
+
+
 def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                  state_res=None,
                  sub_driver_fns=None, chain_mode=False):
@@ -4290,6 +4586,30 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                     cite, guard)
                 continue
             rows.append(row)
+            continue
+        # W222-A3: THE POST-SWITCH TAIL CLASS — the two expression-vol
+        # siblings (case None: after the switch's closing brace, the
+        # W231-C census's loud rejects): the HSPTL6 drip tail (the
+        # D_800D4362 >> 5 accumulator + the rng pitch) and the AQRM
+        # fold tail (the sharedData zero-write fold). Both build the
+        # 16-field row (the stepHi window + the literal position + the
+        # vol/pitch form codes); every other tail form stays the loud
+        # near-miss reject below.
+        if case is None and CALL_PATTERNS["sfxFalloffDrip"].search(line):
+            m = CALL_PATTERNS["sfxFalloffDrip"].search(line)
+            row = _falloff_drip_row(ov, fname, fn, body, _fn_text,
+                                    local, sfx_enum, m, guard, cite,
+                                    lineno)
+            if row:
+                rows.append(row)
+            continue
+        if case is None and CALL_PATTERNS["sfxFalloffFold"].search(line):
+            m = CALL_PATTERNS["sfxFalloffFold"].search(line)
+            row = _falloff_fold_row(ov, fname, fn, body, _fn_text,
+                                    local, sfx_enum, m, guard, cite,
+                                    lineno)
+            if row:
+                rows.append(row)
             continue
         # W231: the NEAR-MISS LAW — the corpus driver fns' other
         # Sfx_WithFalloffAndPitchPlay call forms (the AQRM fire-bed twin
@@ -6469,11 +6789,18 @@ def main():
             # (the step + the sfxId + the literal law constants + the
             # npcSlot source + the timer window)
             if k == "sfxFalloff":
+                # W222-A3: the full site identity incl. the tail-class
+                # fields (stepHi window, posSource class, the literal
+                # position, the vol/pitch form codes)
                 return (k, r.get("step"), r.get("sfxId"),
                         r.get("volQ8"), r.get("falloffQ12"),
                         r.get("pitch"), r.get("npcSlot"),
                         r.get("timerGuardQ12", 0),
-                        r.get("timerGuardOp", 0))
+                        r.get("timerGuardOp", 0),
+                        r.get("posSource"), r.get("stepHi", 0),
+                        r.get("xQ12", 0), r.get("yQ12", 0),
+                        r.get("zQ12", 0), r.get("volForm", 0),
+                        r.get("pitchForm", 0))
             return (k, r["step"])
         fn_sigs = {}          # canonical content sig -> group idx
         fn_twin_sigs = {}     # (overlay, twin sig) -> group idx

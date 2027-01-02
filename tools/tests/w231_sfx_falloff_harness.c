@@ -364,3 +364,14 @@ int main(int argc, char **argv) {
                s_id[i]);
     return 0;
 }
+
+
+/* W222-A3: the post-W231 main link surface — no-op stubs
+ * (the storm family + the chara inst list landed after W231's
+ * harness; the walk references them, the harness never arms
+ * those rows) */
+void sh1_lightning_rng_seed(uint32_t seed) {}  /* stub: src/sh1_lightning.h */
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) { return 0; }  /* stub: src/sh1_anm.h */
+void sh1_lightning_storm_grid_init(const int32_t *posQ12) {}  /* stub: src/sh1_lightning.h */
+void sh1_lightning_storm_grid_clear() {}  /* stub: src/sh1_lightning.h */
+void sh1_lightning_storm(int on, int step, int32_t timerQ12) {}  /* stub: src/sh1_lightning.h */

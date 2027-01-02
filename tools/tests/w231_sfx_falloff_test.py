@@ -8,10 +8,14 @@ THE ENGINE LAW (decomp-verified, every cite live):
                  (Math_Vector3MagCalcSafe, math.h:215-216:
                  Q6_TO_Q12(SquareRoot0(SQUARE(Q12_TO_Q6(x)) + ...))).
   sfx.c:250-296  Sfx_WithFalloffAndPitchPlay: NEVER plays — the adjVol
-                 ladder (:268-293: vol clamped to Q8_CLAMPED(1.0)=256;
-                 unkVol = vol-256; the (atten0-unkVol)>=256 || >=0 gate;
-                 atten2 = atten0-unkVol; adjVol = 256 if atten2>=256 else
-                 atten1 = (u8)(atten0-(vol+1)) — THE u8 WRAP IS THE LAW)
+                 ladder (:268-293: vol clamped to Q8_CLAMPED(1.0)=255
+                 (CLAMP(Q8(x),0,Q8(1.0f)-1), fixed_point.h:295-305 — the
+                 W222-A3 correction of the W231 text's 256 misread);
+                 unkVol = vol-255; the (atten0-unkVol)>=255 || >=0 gate;
+                 atten2 = atten0-unkVol; adjVol = 255 if atten2>=255 else
+                 atten1 = (u8)(atten0-(vol+1)) — THE u8 WRAP IS THE LAW;
+                 255 = the FULL ATTENUATION (sd_call.c:551-552), 256
+                 would re-cast (u8)0 = FULL — the flipped far field)
                  then ONLY Sd_SfxAttributesUpdate(sfxId, balance, adjVol,
                  pitch) (:295).
   sd_call.c:502-592  Sd_SfxAttributesUpdate: the no-op-when-not-playing
@@ -98,15 +102,15 @@ def adjvol_law(vol, falloff, dist_q12):
     """the sfx.c:268-293 ladder, VERBATIM — returns the q0_8 value the
     Sd_SfxAttributesUpdate param carries (the u16 adjVol 256 truncates
     to 0 at the call, the engine's own q0_8 param law)."""
-    if vol > 256:
-        vol = 256                      # Q8_CLAMPED(1.0f)
+    if vol > 255:
+        vol = 255                      # Q8_CLAMPED(1.0f) = 255 (W222-A3)
     if vol < 0:
         return None                    # :273-276 — NO update at all
     atten0 = (vol * dist_q12) // falloff   # the s32 truncating division
-    unk_vol = vol - 256
-    if (atten0 - unk_vol) >= 256 or (atten0 - unk_vol) >= 0:
+    unk_vol = vol - 255
+    if (atten0 - unk_vol) >= 255 or (atten0 - unk_vol) >= 0:
         atten2 = atten0 - unk_vol
-        adj = 256 if atten2 >= 256 else ((atten0 - (vol + 1)) & 0xFF)
+        adj = 255 if atten2 >= 255 else ((atten0 - (vol + 1)) & 0xFF)
     else:
         adj = 0                        # Q8(0.0f)
     return adj & 0xFF                  # the q0_8 param truncation
@@ -174,17 +178,77 @@ def main():
     else:
         print("SKIP A7-A9: no decomp at %s" % DECOMP)
 
+    # W222-A3: the POST-SWITCH TAIL SIBLINGS (HSPTL6 drip + AQRM fold)
+    hrows = sem["drivers"]["HSPTL6"].get("sfxFalloffLoops", [])
+    arows = sem["drivers"]["AQRM"].get("sfxFalloffLoops", [])
+    ok("A10 HSPTL6 carries exactly 1 drip-tail row (the 16-field form: "
+       "step 0, stepHi 28, sfxId 1640, volForm 1, pitchForm 1, falloff "
+       "Q12(32.0f) = 131072, posSource literal)",
+       len(hrows) == 1 and hrows[0].get("step") == 0
+       and hrows[0].get("stepHi") == 28 and hrows[0].get("sfxId") == 1640
+       and hrows[0].get("volForm") == 1 and hrows[0].get("pitchForm") == 1
+       and hrows[0].get("falloffQ12") == 131072
+       and hrows[0].get("posSource") == "literal", str(hrows))
+    ok("A11 the HSPTL6 literal position is the truncating TO_FIXED law "
+       "(Q12(17.8f)=72908, Q12(2.0f)=8192, Q12(-139.1f)=-569753 — "
+       "fixed_point.h:30-31, toward zero)",
+       bool(hrows) and (hrows[0].get("xQ12"), hrows[0].get("yQ12"),
+                        hrows[0].get("zQ12")) == (72908, 8192, -569753),
+       str(hrows[:1]))
+    ok("A12 AQRM carries exactly 1 fold-tail row (step 0, stepHi 8, "
+       "sfxId 1540, vol 0 — the FIRE-BED fold, NOT the W221 spec's 128: "
+       "field_1 = 3 + the emitter -> field_10 = Q12(1.0f) -> 128-128 = 0)",
+       len(arows) == 1 and arows[0].get("step") == 0
+       and arows[0].get("stepHi") == 8 and arows[0].get("sfxId") == 1540
+       and arows[0].get("volQ8") == 0 and arows[0].get("volForm") == 0
+       and arows[0].get("pitchForm") == 0
+       and arows[0].get("falloffQ12") == 65536
+       and arows[0].get("posSource") == "literal", str(arows))
+    ok("A13 the fold evidence cites the emitter chain (field_1 = 3 + "
+       "sharedFunc_800CAAD0_1_s05 -> fire.c's Q12(1.0f) branch — the "
+       "whole-decomp scan that CORRECTED the W221 zero-fold census)",
+       bool(arows) and "fire.c" in arows[0].get("foldEvidence", "")
+       and "field_1 = 3" in arows[0].get("foldEvidence", "")
+       and arows[0].get("foldVar") ==
+           "sharedData_800D8568_1_s05.field_10",
+       str(arows[:1]))
+    for path, ln, frag in (
+            (os.path.join(DECOMP, "src/maps/map7_s00/map7_s00_2.c"), 361,
+             "Sfx_WithFalloffAndPitchPlay(Sfx_Unk1640, &Q12_VECTOR3("
+             "17.8f, 2.0f, -139.1f), D_800D4362 >> 5, Q12(32.0f), "
+             "Rng_GenerateUInt(-8, 7));"),
+            (os.path.join(DECOMP, "src/maps/map4_s01/map4_s01_2.c"),
+             1082,
+             "Sfx_WithFalloffAndPitchPlay(Sfx_Unk1540, &Q12_VECTOR3("
+             "176.3f, -1.5f, 19.18f), Q8(0.5f) - Q12_MULT_PRECISE("
+             "sharedData_800D8568_1_s05.field_10, 128), Q12(16.0f), "
+             "0);")):
+        if os.path.isfile(path):
+            l2 = open(path, encoding="utf-8",
+                      errors="replace").read().splitlines()
+            ok("A14 %s:%d carries the verbatim tail call"
+               % (os.path.basename(path), ln),
+               frag in l2[ln - 1], l2[ln - 1].strip())
+    fc = os.path.join(DECOMP, "src/maps/common/particles/fire.c")
+    if os.path.isfile(fc):
+        ft = open(fc, encoding="utf-8", errors="replace").read()
+        ok("A15 the fire.c emitter law is the field_1 conditional "
+           "(fire.c:43-47 — the fold's engine leg)",
+           "if (sharedData_800D8568_1_s05.field_1)" in ft
+           and "field_10 = Q12(1.0f);" in ft)
+
     # ================= B. the compiled table + the loader wiring ========
     drt = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"),
                encoding="utf-8", errors="ignore").read()
-    ok("B1 the Sh1SemCSfxFalloff struct carries the family fields "
-       "(step, fnGroup, sfxId, volQ8, falloffQ12, pitch, posSource, "
-       "npcSlot, timerGuardQ12, timerGuardOp)",
+    ok("B1 the Sh1SemCSfxFalloff struct carries the 16 family fields "
+       "(the 10 + volForm, pitchForm, stepHi, xQ12, yQ12, zQ12)",
        "Sh1SemCSfxFalloff" in drt
        and re.search(r"typedef struct \{ int16_t step, fnGroup; int32_t"
                      r" sfxId; int32_t volQ8, falloffQ12; int16_t pitch;"
                      r" int8_t posSource, npcSlot; int32_t"
-                     r" timerGuardQ12; int8_t timerGuardOp; \}"
+                     r" timerGuardQ12; int8_t timerGuardOp; int8_t"
+                     r" volForm, pitchForm; int16_t stepHi; int32_t"
+                     r" xQ12, yQ12, zQ12; \}"
                      r" Sh1SemCSfxFalloff;", drt) is not None)
     if "k_semCSfxFalloffs[]" not in drt:
         ok("B2 the compiled table carries the k_semCSfxFalloffs array",
@@ -197,19 +261,27 @@ def main():
                        m.group(1).replace(" ", "").split(","))
                  for m in re.finditer(r"\{([^{}]*)\}", seg)]
     want_c = {
-        (9, 0, 1624, 32, 65536, 0, 1, 1, 0, 0),
-        (11, 0, 1624, 32, 65536, 0, 1, 1, 0, 0),
-        (13, 0, 1624, 32, 65536, 0, 1, 1, 827392, 2),
+        (9, 0, 1624, 32, 65536, 0, 1, 1, 0, 0, 0, 0, 9, 0, 0, 0),
+        (11, 0, 1624, 32, 65536, 0, 1, 1, 0, 0, 0, 0, 11, 0, 0, 0),
+        (13, 0, 1624, 32, 65536, 0, 1, 1, 827392, 2, 0, 0, 13, 0, 0, 0),
+        (0, 1, 1540, 0, 65536, 0, 2, 0, 0, 0, 0, 0, 8,
+         722124, -6144, 78561),
+        (0, 0, 1640, 0, 131072, 0, 2, 0, 0, 0, 1, 1, 28,
+         72908, 8192, -569753),
     }
-    ok("B2 the compiled table carries EXACTLY the 3 rows with the "
-       "verbatim constants (posSource 1 = npcSlot, npcSlot 1, the "
-       "case-13 window 827392/op 2)",
-       len(crows) == 3 and set(crows) == want_c,
+    ok("B2 the compiled table carries EXACTLY the 5 rows with the "
+       "verbatim constants (3 AMUSE1 + the AQRM fold @ fnGroup 1 + the "
+       "HSPTL6 drip; posSource 2 = literal)",
+       len(crows) == 5 and set(crows) == want_c,
        str(crows))
-    ok("B3 the driver struct carries the family pair + AMUSE1's entry "
-       "points at 3 rows",
+    ok("B3 the driver struct carries the family pair + the per-driver "
+       "counts (AMUSE1 3, AQRM 1, HSPTL6 1)",
        "const Sh1SemCSfxFalloff *sfxFalloffs; int nSfxFalloffs;" in drt
        and re.search(r'\{ "AMUSE1".*k_semCSfxFalloffs \+ \d+, 3,',
+                     drt) is not None
+       and re.search(r'\{ "AQRM".*k_semCSfxFalloffs \+ 3, 1,',
+                     drt) is not None
+       and re.search(r'\{ "HSPTL6".*k_semCSfxFalloffs \+ 4, 1,',
                      drt) is not None)
     dms = open(os.path.join(REPO, "src", "sh1_dms.c"),
                encoding="utf-8", errors="ignore").read()
@@ -236,15 +308,16 @@ def main():
        "(uint8_t)(atten0 - (vol + 1))" in fn)
     ok("C2 the s32 truncating division (vol * dist / falloff)",
        re.search(r"atten0 = vol \* dist / r->falloffQ12", fn) is not None)
-    ok("C3 the clamp + the no-play return (vol > 256 -> 256; vol < 0 -> "
-       "return, sfx.c:268-276)",
-       "if (vol > 256) vol = 256;" in fn and "if (vol < 0) return;" in fn)
-    ok("C4 the unkVol + the (>= 256 || >= 0) gate verbatim (:279-280)",
-       "unkVol = vol - 256" in fn
-       and "(atten0 - unkVol) >= 256 || (atten0 - unkVol) >= 0" in fn)
-    ok("C5 the adjVol = 256 branch (atten2 >= 256) + the q0_8 param "
+    ok("C3 the clamp + the no-play return (vol > 255 -> 255; vol < 0 -> "
+       "return, sfx.c:268-276; Q8_CLAMPED(1.0f) = 255 — the W222-A3 "
+       "correction of the W231 text's 256)",
+       "if (vol > 255) vol = 255;" in fn and "if (vol < 0) return;" in fn)
+    ok("C4 the unkVol + the (>= 255 || >= 0) gate verbatim (:279-280)",
+       "unkVol = vol - 255" in fn
+       and "(atten0 - unkVol) >= 255 || (atten0 - unkVol) >= 0" in fn)
+    ok("C5 the adjVol = 255 branch (atten2 >= 255) + the q0_8 param "
        "truncation at the call ((uint8_t)adjVol)",
-       "adjVol = 256;" in fn and "(int)(uint8_t)adjVol" in fn)
+       "adjVol = 255;" in fn and "(int)(uint8_t)adjVol" in fn)
     ok("C6 balance 0 — the port's MONO mixer (the hum family's own law; "
        "Vc_StereoBalanceGet is the engine's stereo-config path)",
        "sh1_audio_sfx_attributes_update(r->sfxId, 0," in fn)
@@ -271,6 +344,23 @@ def main():
         dms.find("sem_sfxpos_tick(p, step, dt);") <
         dms.find("sem_falloff_tick(p, step, dt);") <
         dms.find("sem_smoke_tick(p, step);"))
+    ok("C11 the W222-A3 literal-position class (posSource 2: the tail "
+       "rows' fixed &Q12_VECTOR3 twin)",
+       "sp[0] = r->xQ12; sp[1] = r->yQ12; sp[2] = r->zQ12;" in fn)
+    ok("C12 the drip accumulator law (the seed + the steps-1-2 ramp cap "
+       "Q12(0.25f) + the steps->=10 rng ramp cap Q12(1.0f), "
+       "map7_s00_2.c:164/:345-358)",
+       "semFalloffAccQ12 = 0;" in fn
+       and "p->semFalloffAccQ12 += dtQ12 >> 1;" in fn
+       and "> 1024)" in fn and "% 2048u) + 2048" in fn
+       and "> 4096)" in fn and "vol = p->semFalloffAccQ12 >> 5;" in fn)
+    ok("C13 the rng pitch law (the LCG stand-in *1664525+1013904223, "
+       "Rand16 >> 17, GenerateUInt(-8, 7) = % 16 - 8 — rng.c:8-19)",
+       "1664525u + 1013904223u" in fn and "% 16u) - 8" in fn)
+    ok("C14 the tail window match (stepHi > 0 fires step..stepHi every "
+       "tick; 0 = the single-step form)",
+       "r->stepHi > 0 ? r->stepHi : r->step" in dms
+       and "s->stepHi > 0 ? s->stepHi : s->step" in dms)
 
     # ================= D. the pure-law pins =================
     # the task's own quantified pins: at dist 1.62 m adjVol = 226, at
@@ -288,9 +378,33 @@ def main():
        adjvol_law(32, 65536, d040) == 223,
        str(adjvol_law(32, 65536, d040)))
     ok("D3 the dist >= 16 m leg (atten0 >= 32 for vol 32/falloff 16): "
-       "atten2 >= 256 -> adjVol 256 -> the q0_8 param 0 (FULL, the "
-       "engine's own inverted-domain quirk)",
-       adjvol_law(32, 65536, 16 * 4096) == 0)
+       "atten2 >= 255 -> adjVol 255 = the FULL ATTENUATION (silent — "
+       "sd_call.c:551-552 convertedVol = volumeLeft - (volumeLeft*255)/"
+       "255 = 0; the W231 text's 256 -> (u8)0 = FULL was the misread)",
+       adjvol_law(32, 65536, 16 * 4096) == 255)
+    # W222-A3: the drip ramp pins (dt 1/30 = 136 Q12 = TWO engine ticks
+    # of g_DeltaTime 68 — the DMS_DT_Q12 ladder, sh1_dms.c:60-70)
+    acc = [min(68 * (i + 1), 1024) for i in range(17)]
+    ok("D5 the drip ramp at steps 1-2: += 68 per port tick (136>>1), "
+       "cap 1024 (Q12(0.25f)): 15 ticks -> acc 1020, vol 31; 16 -> "
+       "capped 1024, vol 32",
+       acc[14] == 1020 and (acc[14] >> 5) == 31
+       and acc[15] == 1024 and (acc[15] >> 5) == 32, str(acc[13:]))
+    ok("D6 the drip rng ramp at steps >= 10 draws Rng(Q12(0.5f), "
+       "Q12_CLAMPED(1.0f)) = rand16 % 2048 + 2048 (Q12_CLAMPED(1.0f) = "
+       "4095): the per-tick add ((rate*136)>>12)>>3 is 8..16, the cap "
+       "4096 (Q12(1.0f)) gives vol <= 128",
+       all(8 <= (((r * 136) >> 12) >> 3) <= 16 for r in (2048, 4095))
+       and (4096 >> 5) == 128)
+    s_lcg, draws = 1, []
+    for _ in range(100):
+        s_lcg = (s_lcg * 1664525 + 1013904223) & 0xFFFFFFFF
+        draws.append((s_lcg >> 17) % 16 - 8)
+    ok("D7 the rng pitch law (seed 1, *1664525+1013904223, Rand16 = "
+       ">>17, GenerateUInt(-8, 7) = % 16 - 8): every draw in [-8, 7] "
+       "and the spread is live",
+       all(-8 <= d <= 7 for d in draws) and len(set(draws)) > 8,
+       str(sorted(set(draws))[:6]))
     ok("D4 the drop ramp is 223..226 over the parasite's 0.4-1.6 m "
        "(the small approach ramp the BASE port lost)",
        [adjvol_law(32, 65536, int(d * 4096))

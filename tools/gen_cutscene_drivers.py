@@ -818,7 +818,9 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
                " int32_t volQ8, falloffQ12; int16_t pitch; int8_t"
                " posSource, npcSlot; int32_t timerGuardQ12; int8_t"
-               " timerGuardOp; } Sh1SemCSfxFalloff;")
+               " timerGuardOp; int8_t volForm, pitchForm; int16_t"
+               " stepHi; int32_t xQ12, yQ12, zQ12; }"
+               " Sh1SemCSfxFalloff;")
     out.append("typedef struct { int16_t step, fnGroup, state;"
                " int8_t form; char target[12]; } Sh1SemCAwait;")
     # W148: the timer_C6 ramp rows — the SubCharacter fade factor (the
@@ -1459,16 +1461,27 @@ def emit_w2a(out, tab, files, anim):
              "volQ8": r.get("volQ8", 0),
              "falloffQ12": r.get("falloffQ12", 0),
              "pitch": r.get("pitch", 0),
-             "posSource": 1 if r.get("posSource") == "npcSlot" else 0,
+             "posSource": (1 if r.get("posSource") == "npcSlot"
+                           else 2 if r.get("posSource") == "literal"
+                           else 0),
              "npcSlot": r.get("npcSlot", 0) or 0,
              "timerGuardQ12": r.get("timerGuardQ12", 0),
-             "timerGuardOp": r.get("timerGuardOp", 0)}
+             "timerGuardOp": r.get("timerGuardOp", 0),
+             # W222-A3: the 16-field tail-class extensions
+             "volForm": r.get("volForm", 0) or 0,
+             "pitchForm": r.get("pitchForm", 0) or 0,
+             "stepHi": r.get("stepHi", r.get("step", 0)) or 0,
+             "xQ12": r.get("xQ12", 0) or 0,
+             "yQ12": r.get("yQ12", 0) or 0,
+             "zQ12": r.get("zQ12", 0) or 0}
             for r in _dedupe(e.get("sfxFalloffLoops") or [],
                              lambda r: _rowkey(
                                  r, ["fnGroup", "step", "sfxId",
                                      "volQ8", "falloffQ12", "pitch",
                                      "npcSlot", "timerGuardQ12",
-                                     "timerGuardOp"]))]
+                                     "timerGuardOp", "posSource",
+                                     "stepHi", "xQ12", "yQ12", "zQ12",
+                                     "volForm", "pitchForm"]))]
         rows["clears"] = _dedupe(e.get("charaClears") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
                                                         "npc", "op"]))
@@ -2354,14 +2367,20 @@ def emit_w2a(out, tab, files, anim):
     # (sfx.c:250-296 — AMUSE1's parasite-bed 1624 voice, steps 9/11/13)
     emit_rows("Sh1SemCSfxFalloff", "k_semCSfxFalloffs",
               [r for n in sem_rows for r in sem_rows[n]["sfxFalloffLoops"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
                          r.get("volQ8", 0), r.get("falloffQ12", 0),
                          r.get("pitch", 0),
                          r.get("posSource", 0), r.get("npcSlot", 0),
                          r.get("timerGuardQ12", 0),
-                         r.get("timerGuardOp", 0)))
+                         r.get("timerGuardOp", 0),
+                         r.get("volForm", 0) or 0,
+                         r.get("pitchForm", 0) or 0,
+                         r.get("stepHi", r.get("step", 0)) or 0,
+                         r.get("xQ12", 0) or 0,
+                         r.get("yQ12", 0) or 0,
+                         r.get("zQ12", 0) or 0))
     emit_rows("Sh1SemCAwait", "k_semCAwaits",
               [r for n in sem_rows for r in sem_rows[n]["awaits"]],
               '{ %d, %d, %d, %d, "%s" }',
