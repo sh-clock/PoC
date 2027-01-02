@@ -824,7 +824,11 @@ typedef struct {
                                       * guard `g_Cutscene_Timer >= Q12(x)`
                                       * (map6_s04_2.c:2581)               */
     int32_t timerGeQ12;
-    char fn[16];                     /* W183-F4: the driver fn the row's
+    char fn[40];                     /* W237: widened with the compiled
+                                     * twin (the longest corpus fn is
+                                     * MapEvent_KaufmannBarFightCutscene,
+                                     * 33 chars — fn[16] truncated it) —
+                                     * W183-F4: the driver fn the row's
                                       * site lives in (the GLB embed's cite
                                       * source) — the same-fn branch-pair
                                       * law at sem_msg_at; "" = the compiled

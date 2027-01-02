@@ -652,14 +652,14 @@ def emit_w2a(out, tab, files, anim):
                " pagesFirst;")
     # W161-F3: the timer guard (msgs gated on g_Cutscene_Timer >= Q12(x)
     # — map6_s04_2.c:2581); hasTimerGe = 0 for every unguarded row
-    # W236: fn = the row's driver fn — the W183-F4 same-fn branch-pair
+    # W236: fn = the row's driver fn (char[40] — the longest corpus fn is MapEvent_KaufmannBarFightCutscene at 33; the original fn[16] truncated it and warned x23) — the W183-F4 same-fn branch-pair
     # law (sh1_dms.c sem_msg_at) must engage on the COMPILED-fallback
     # surface too (the census's vintage walk arms it): two msg rows at
     # one (fnGroup, step) in one fn are the case body's if/else sites
     # (GARAGE1 case 28, map5_s03_2.c:510-522 — flags-FALSE fires the
     # ELSE row 44; the fn-less first-row pick fired the if-side 38)
     out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe;"
-               " char fn[16]; } Sh1SemCMsg;")
+               " char fn[40]; } Sh1SemCMsg;")
     out.append("typedef struct { int16_t step, fnGroup, state;")
     out.append("  int8_t playbackGate;"   # W175: 1 = the
                # Player_AnimPlaybackStateGet() Active->End
