@@ -3316,8 +3316,15 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      * triple; 8 slots of headroom x the 16 lattice cells x 3 quads,
      * func_80062708:2008-2105). */
     int nBloodCap = 0;
-    if (R->blood && R->blood->enabled)
+    if (R->blood && R->blood->enabled) {
         nBloodCap += BLOOD_COUNT_MAX * 4 + BLOOD_SPLAT_COUNT * 3 + 8 * 48;
+        /* W233 (families 4-6): the weapon families ride the SAME blood
+         * buffer — the realistic worst case: 16 concurrent flash slots
+         * x 6 sub-flash quads (func_80063A50's k loop) + 16 smoke
+         * slots x the 2-quad lit pair (func_80064334 :2559-2589) + 8
+         * one-frame rings = 136. */
+        nBloodCap += 16 * 6 + 16 * 2 + 8;
+    }
     /* V45 B2-F1 (AUDIT_V45_B2.md F1; VERIFY_V45_V1.md finding 1): the
      * glass + TV headroom the W77/W89 accounting missed. Glass emits
      * ONE entry per live shard (the kind-7 collect below, loop bound
@@ -4747,6 +4754,397 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     fd->u3 = uvs[3][0]; fd->v3 = uvs[3][1];
                     post[nPost++] = pe; nBloodDraw++;
                 }
+            } else if (p->type >= 15 && p->type <= 19) {
+                /* ---- the MUZZLE FLASH (types 15-19, func_80063A50
+                 * :2292-2470) — 6 sub-flash quads per particle per
+                 * frame, one per phase k 0..5. W233 (family 5):
+                 * Math_RotMatrixZxyNegGte REPLACES the matrix's
+                 * rotation (libkmath.s:490-511: the ZxyNegGte tail
+                 * STORES t0..t8 straight over the a1 matrix — it does
+                 * NOT compose with the bone matrix the case head
+                 * computed; the bone matrix is consumed by the muzzle
+                 * point alone), so the quad orientation is the
+                 * spawn's rotY/rotX + the per-k jitter in WORLD axes.
+                 * The PoC's verbatim ZxyNeg twin (sh1_render.c,
+                 * v27.2's register-exact port). */
+                static const int wfxFlash[5][5] = {
+                    /* type, 1DC, 1E0, 1E4, 1E8 (func_80063A50 :2299-2351) */
+                    { 15, 0xCC, 0x333, 0xA3, 0x100 },
+                    { 16, 0xCC, 0x28F, 0xCC, 0x180 },
+                    { 17, 0xA3, 0x2E1, 0x51,  0xC0 },
+                    { 18, 0x7A, 0x333, 0xA3, 0x100 },
+                    { 19, 0xCC, 0x333, 0xA3, 0x100 },
+                };
+                int fr = -1;
+                for (int k = 0; k < 5; k++)
+                    if (wfxFlash[k][0] == (int)p->type) { fr = k; break; }
+                if (fr < 0) continue;
+                int abandoned = 0;
+                for (int k = 0; k < 6 && !abandoned && nPost < nPostCap;
+                     k++) {
+                    /* field_1D0 = field_10.field_0 (the s32 = the
+                     * Rng(0,1023) seed | 0<<16) + Q12(k)/6 (:2376) */
+                    int32_t phase = blood_f10_s32(p) +
+                                    (BLOOD_Q12(k) / 6);
+                    /* the jittered angles (:2378-2381): the yaw is read
+                     * UNSIGNED through the union ((u16)field_C.
+                     * s_0.field_0), the pitch signed;
+                     * Math_SetSVectorFastSum stores s16s (the wrap) */
+                    int32_t yaw = (int32_t)(uint32_t)(
+                        (uint32_t)p->c[0] | ((uint32_t)p->c[1] << 8));
+                    int32_t yawJ = yaw + BLOOD_Q12_MULT(wfxFlash[fr][4],
+                                sh_math_cos((int)phase)) - 1024;
+                    int32_t pitJ = (int32_t)blood_fC_u16_2(p) +
+                                BLOOD_Q12_MULT(wfxFlash[fr][4],
+                                sh_math_sin((int)phase));
+                    int rotIn[3] = {
+                        (int)(int16_t)(uint16_t)(int32_t)yawJ,
+                        (int)(int16_t)(uint16_t)(int32_t)pitJ,
+                        (int)phase,
+                    };
+                    int m9[9];
+                    sh1x_rot_matrix_zxy_neg(rotIn, m9);
+                    /* the 4 corners (:2389-2398): x = +1E4 odd / -1E4
+                     * even, y = 0, z = 1E0 for the first pair —
+                     * rotated through M (gte rt sf=1: the Q12-matrix
+                     * MACs >> 12, the s64 product discipline) */
+                    int32_t sxs[4], sys[4], szs[4];
+                    int ok = 1;
+                    for (int c = 0; c < 4; c++) {
+                        int32_t vx = (c & 1) ? wfxFlash[fr][3]
+                                             : -wfxFlash[fr][3];
+                        int32_t vz = (c < 2) ? wfxFlash[fr][2] : 0;
+                        int32_t cxr = (int32_t)(((int64_t)m9[0] * vx +
+                                                 (int64_t)m9[2] * vz) >> 12);
+                        int32_t cyr = (int32_t)(((int64_t)m9[3] * vx +
+                                                 (int64_t)m9[5] * vz) >> 12);
+                        int32_t czr = (int32_t)(((int64_t)m9[6] * vx +
+                                                 (int64_t)m9[8] * vz) >> 12);
+                        /* the world corner (the engine: Q8_TO_Q4(pos +
+                         * corner) - camQ4, the rtps/rtpt space — the
+                         * PoC projects from the real camera, the fire
+                         * family's documented deviation) */
+                        float gx = (float)((int32_t)p->wx + cxr) *
+                                   (1.0f / 256.0f);
+                        float gy = -(float)((int32_t)p->y + cyr) *
+                                   (1.0f / 256.0f);
+                        float gz = -(float)((int32_t)p->wz + czr) *
+                                   (1.0f / 256.0f);
+                        if (gteViewP) {
+                            gte_rtps_world(&sxs[c], &sys[c], &szs[c],
+                                           gteViewP, gx, gy, gz);
+                            continue;
+                        }
+                        float ccx = viewProj.m[0]*gx + viewProj.m[4]*gy +
+                                    viewProj.m[8]*gz + viewProj.m[12];
+                        float ccy = viewProj.m[1]*gx + viewProj.m[5]*gy +
+                                    viewProj.m[9]*gz + viewProj.m[13];
+                        float ccw = viewProj.m[3]*gx + viewProj.m[7]*gy +
+                                    viewProj.m[11]*gz + viewProj.m[15];
+                        if (ccw <= 1e-6f) { ok = 0; break; }
+                        float vvz = view.m[2]*gx + view.m[6]*gy +
+                                    view.m[10]*gz + view.m[14];
+                        float d = -vvz;
+                        if (d <= 0.05f) { ok = 0; break; }
+                        float fsx = (ccx / ccw + 1.0f) * 0.5f * (float)fb->w;
+                        float fsy = (1.0f - (ccy / ccw + 1.0f) * 0.5f) *
+                                    (float)fb->h;
+                        if (R->opts.ps1)
+                            gte_snap_screen(&fsx, &fsy, R->enginePixScale,
+                                            R->enginePixScaleY);
+                        sxs[c] = (int32_t)floorf(fsx / scaleX) - 160;
+                        sys[c] = (int32_t)floorf(fsy / scaleY) - 112;
+                        szs[c] = (int32_t)floorf(d * 256.0f);
+                    }
+                    if (!ok) continue;
+                    /* the merged SZ (:2416) + the corner-4 cull
+                     * (:2418-2423 — reads ONLY the 4th corner's sxy;
+                     * a RETURN abandons the whole particle's remaining
+                     * sub-flashes, the engine's own mid-loop exit) */
+                    int32_t szAvg = (szs[0] + szs[1] + szs[2] + szs[3]) >> 2;
+                    if (szAvg <= 0 || (szAvg >> 3) >= BLOOD_OT_SIZE ||
+                        sxs[3] > 200 || sxs[3] < -200 ||
+                        sys[3] > 160 || sys[3] < -160) {
+                        abandoned = 1;
+                        break;
+                    }
+                    /* the color (:2445-2452) VERBATIM inverted-looking:
+                     * !dark && !flashlightAllowed -> the DIM pair, else
+                     * the BRIGHT pair (the code byte 0x2E = FT4 +
+                     * SEMI_TRANS rides the r0 word) */
+                    int pr, pg, pb;
+                    if (!(R->env->cur.effectsInfo.flags[0] &
+                          SHENV_FLAG_DARKENV) &&
+                        !(R->env->cur.effectsInfo.flags[0] &
+                          SHENV_FLAG_FLASHLIGHT)) {
+                        pr = 0x30; pg = 0x30; pb = 0x10;
+                    } else {
+                        pr = 0x60; pg = 0x60; pb = 0x40;
+                    }
+                    /* the UV (:2457-2463) — the decoded packed words:
+                     * field_B != 0 -> u 255/254/255/224; == 0 -> u
+                     * 224/255/224/225; v 128/128/159/159 both — the
+                     * 32x32 cell at u 224..255 v 128..159, LOCAL to
+                     * the muzzle sheet (BLOOD_TIM_MUZZLE_U/_V_BASE) */
+                    int uc[4], vc[4];
+                    if (p->flags) {
+                        uc[0] = 255; uc[1] = 254; uc[2] = 255; uc[3] = 224;
+                    } else {
+                        uc[0] = 224; uc[1] = 255; uc[2] = 224; uc[3] = 225;
+                    }
+                    vc[0] = 128; vc[1] = 128; vc[2] = 159; vc[3] = 159;
+                    PostEnt pe;
+                    memset(&pe, 0, sizeof(pe));
+                    pe.bucket = (int)(szAvg >> 3); pe.seq = seq++;
+                    pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                    FireDraw *fd = &pe.fdraw;
+                    fd->sheet = 10;             /* the BLD muzzle cell */
+                    fd->clutRow = 3;            /* clut 0x00D3 = (304,3) */
+                    fd->ablend = 1;             /* tpage 43 ABR-1 */
+                    fd->primR = pr; fd->primG = pg; fd->primB = pb;
+                    fd->depth = (float)szAvg * (1.0f / 256.0f);
+                    fd->x0 = (int)floorf((float)(160 + sxs[0]) * scaleX);
+                    fd->y0 = (int)floorf((float)(112 + sys[0]) * scaleY);
+                    fd->x1 = (int)floorf((float)(160 + sxs[1]) * scaleX);
+                    fd->y1 = (int)floorf((float)(112 + sys[1]) * scaleY);
+                    fd->x2 = (int)floorf((float)(160 + sxs[2]) * scaleX);
+                    fd->y2 = (int)floorf((float)(112 + sys[2]) * scaleY);
+                    fd->x3 = (int)floorf((float)(160 + sxs[3]) * scaleX);
+                    fd->y3 = (int)floorf((float)(112 + sys[3]) * scaleY);
+                    fd->u0 = uc[0] - BLOOD_TIM_MUZZLE_U;
+                    fd->v0 = vc[0] - BLOOD_TIM_MUZZLE_V_BASE;
+                    fd->u1 = uc[1] - BLOOD_TIM_MUZZLE_U;
+                    fd->v1 = vc[1] - BLOOD_TIM_MUZZLE_V_BASE;
+                    fd->u2 = uc[2] - BLOOD_TIM_MUZZLE_U;
+                    fd->v2 = vc[2] - BLOOD_TIM_MUZZLE_V_BASE;
+                    fd->u3 = uc[3] - BLOOD_TIM_MUZZLE_U;
+                    fd->v3 = vc[3] - BLOOD_TIM_MUZZLE_V_BASE;
+                    if (nPost < nPostCap) { post[nPost++] = pe; nBloodDraw++; }
+                }
+            } else if (p->type >= 20 && p->type <= 22) {
+                /* ---- the SMOKE PUFF (types 20-22, func_80064334
+                 * :2472-2627) — the center projection is the preamble
+                 * above (the engine's rtps of the Q12_TO_Q8(pos) -
+                 * cam triple, :2512-2527) */
+                int rise, death;
+                if (p->type == 22) { rise = BLOOD_Q12F(0.04f);
+                                      death = BLOOD_Q12F(0.35f); }
+                else               { rise = BLOOD_Q12F(0.05f);
+                                      death = BLOOD_Q12F(0.4f); }
+                if (SZ <= 0 || (SZ >> 3) >= BLOOD_OT_SIZE ||
+                    rx > 200 || rx < -200 || ry > 160 || ry < -160) {
+                    nBloodCull++;
+                    continue;
+                }
+                /* the half-size (:2529): ((field_158 >> 6) + 16) * the
+                 * projection distance 224 / SZ — field_158 = the
+                 * PRE-advance AGE (the tick's fxAgePre record) */
+                int half = ((int)(p->fxAgePre >> 6) + 16) *
+                           BLOOD_GEOM_SCREEN / (int)SZ;
+                /* the brightness (:2550-2557): field_15A = the
+                 * PRE-advance RISE (the tick's agePre record) */
+                int bright;
+                if ((int)p->agePre < (death >> 3)) {
+                    bright = (((int)p->agePre << 9) / death) + 48;
+                    if (bright > 128) bright = 128;
+                } else {
+                    bright = 120 - ((int)p->agePre * 120) / death;
+                    if (bright < 0) bright = 0;
+                }
+                /* the UV (:2539-2546) — the engine words: u 224/255/
+                 * 224/255, v 160+s*32 / 191+s*32 (s = field_B 0..2),
+                 * clut 0x0113 = (304,4), tpage 43 ABR-1 — LOCAL to the
+                 * smoke sheet (the region's v base 160:
+                 * g_smokeTexIdx's own 3-sprite stack) */
+                int sRow = (int)p->flags;
+                int uvs[4][2] = {
+                    { 0,  sRow * 32 }, { 31, sRow * 32 },
+                    { 0,  sRow * 32 + 31 }, { 31, sRow * 32 + 31 },
+                };
+                int xe[4] = { 160 + rx - half, 160 + rx + half,
+                              160 + rx - half, 160 + rx + half };
+                int ye[4] = { 112 + ry - half, 112 + ry - half,
+                              112 + ry + half, 112 + ry + half };
+                int bucket = (int)(SZ >> 3);
+                if (!(R->env->cur.effectsInfo.flags[0] &
+                      SHENV_FLAG_DARKENV) &&
+                    !(R->env->cur.effectsInfo.flags[0] &
+                      SHENV_FLAG_FLASHLIGHT)) {
+                    /* the LIT pair (:2559-2589): func_80055A90's TWO
+                     * outputs — poly[0] takes the SECOND (field_130,
+                     * the DPCL pass2) with clut (304,4); poly[1] = the
+                     * copy with clut OVERRIDDEN to 0x93 = (304,2) —
+                     * the BLOOD row — taking the FIRST (field_134, the
+                     * DPCS pass1). The addPrim order poly[0], prio[0],
+                     * poly[1], prio[1] -> the OT LIFO paints poly[1]
+                     * below (the seq-ascending emission reproduces
+                     * it). The two DR_PRIO SetPriority packets are
+                     * draw-priority control prims with no software-
+                     * framebuffer twin (documented, not emitted). */
+                    int p1[3], p2[3];
+                    blood_80055A90_colors(R, bright, SZ, p1, p2);
+                    struct { int sheet; int clut; const int *cc; } passes[2] = {
+                        { 3,  4, p2 },   /* clut (304,4): sheet 3's own */
+                        { 12, 2, p1 },   /* clut (304,2): the BLD smoke
+                                          * region through the blood
+                                          * clut rows — sheet 12 */
+                    };
+                    for (int q = 0; q < 2 && nPost < nPostCap; q++) {
+                        PostEnt pe;
+                        memset(&pe, 0, sizeof(pe));
+                        pe.bucket = bucket; pe.seq = seq++;
+                        pe.kind = 7; pe.item = -1; pe.tri0 = -1;
+                        pe.ntri = 0;
+                        FireDraw *fd = &pe.fdraw;
+                        fd->sheet = passes[q].sheet;
+                        fd->clutRow = passes[q].clut;
+                        fd->ablend = 1;         /* tpage 43 ABR-1 */
+                        fd->primR = passes[q].cc[0];
+                        fd->primG = passes[q].cc[1];
+                        fd->primB = passes[q].cc[2];
+                        fd->depth = (float)SZ * (1.0f / 256.0f);
+                        fd->x0 = (int)floorf((float)xe[0] * scaleX);
+                        fd->y0 = (int)floorf((float)ye[0] * scaleY);
+                        fd->x1 = (int)floorf((float)xe[1] * scaleX);
+                        fd->y1 = (int)floorf((float)ye[1] * scaleY);
+                        fd->x2 = (int)floorf((float)xe[2] * scaleX);
+                        fd->y2 = (int)floorf((float)ye[2] * scaleY);
+                        fd->x3 = (int)floorf((float)xe[3] * scaleX);
+                        fd->y3 = (int)floorf((float)ye[3] * scaleY);
+                        fd->u0 = uvs[0][0]; fd->v0 = uvs[0][1];
+                        fd->u1 = uvs[1][0]; fd->v1 = uvs[1][1];
+                        fd->u2 = uvs[2][0]; fd->v2 = uvs[2][1];
+                        fd->u3 = uvs[3][0]; fd->v3 = uvs[3][1];
+                        post[nPost++] = pe; nBloodDraw++;
+                    }
+                } else {
+                    /* the UNLIT single quad (:2590-2598):
+                     * func_80055E90 — the DPCS of the world tint at
+                     * alpha = Q12(1) - fade*32 (bodyprog_80055028.c
+                     * :112-128) */
+                    int alpha = 4096 - bright * 32;
+                    int c0 = R->env ? gte_dpcs_fc0(
+                                 R->env->worldTintColor[0], alpha) : 128;
+                    int c1 = R->env ? gte_dpcs_fc0(
+                                 R->env->worldTintColor[1], alpha) : 128;
+                    int c2 = R->env ? gte_dpcs_fc0(
+                                 R->env->worldTintColor[2], alpha) : 128;
+                    PostEnt pe;
+                    memset(&pe, 0, sizeof(pe));
+                    pe.bucket = bucket; pe.seq = seq++;
+                    pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                    FireDraw *fd = &pe.fdraw;
+                    fd->sheet = 3;      /* clut (304,4): sheet 3's own */
+                    fd->clutRow = 4;
+                    fd->ablend = 1;     /* tpage 43 ABR-1 */
+                    fd->primR = c0; fd->primG = c1; fd->primB = c2;
+                    fd->depth = (float)SZ * (1.0f / 256.0f);
+                    fd->x0 = (int)floorf((float)xe[0] * scaleX);
+                    fd->y0 = (int)floorf((float)ye[0] * scaleY);
+                    fd->x1 = (int)floorf((float)xe[1] * scaleX);
+                    fd->y1 = (int)floorf((float)ye[1] * scaleY);
+                    fd->x2 = (int)floorf((float)xe[2] * scaleX);
+                    fd->y2 = (int)floorf((float)ye[2] * scaleY);
+                    fd->x3 = (int)floorf((float)xe[3] * scaleX);
+                    fd->y3 = (int)floorf((float)ye[3] * scaleY);
+                    fd->u0 = uvs[0][0]; fd->v0 = uvs[0][1];
+                    fd->u1 = uvs[1][0]; fd->v1 = uvs[1][1];
+                    fd->u2 = uvs[2][0]; fd->v2 = uvs[2][1];
+                    fd->u3 = uvs[3][0]; fd->v3 = uvs[3][1];
+                    if (nPost < nPostCap) { post[nPost++] = pe; nBloodDraw++; }
+                }
+                /* the DRIFT block (:2601-2623) — the engine mutates the
+                 * position AFTER the emission (the fused order's own
+                 * tail; the collect's drawer-side-mutation precedent,
+                 * W183's cullKill). The condition: the type's rise
+                 * constant < the PRE-advance age (field_158). */
+                if (rise < (int)p->fxAgePre) {
+                    int32_t h = (int32_t)blood_fC_s16_0(p);
+                    int32_t ts = BLOOD_Q12_MULT_PRECISE(p->fxS4,
+                                                        BLOOD_Q12F(0.1f));
+                    p->x += BLOOD_Q12_MULT(ts, sh_math_sin((int)h));
+                    p->z += BLOOD_Q12_MULT(ts, sh_math_cos((int)h));
+                    /* the wind drift (:2612-2623) VERBATIM: *data_190
+                     * -> >> 2; *data_18C -> >> 1; else (x*2)/3 —
+                     * TIMESTEP_SCALE_30_FPS(s4, wind) = (wind*s4)/136.
+                     * The corpus weapon rooms are INDOOR: the weather
+                     * winds read 0, so every branch adds 0 (the
+                     * structure is carried for the record; the module
+                     * wind getter + the data_18C stand-in). */
+                    int wx = 0, wz = 0;
+                    sh1_weaponfx_wind_get(&wx, &wz);
+                    int32_t dx = (int32_t)(((int64_t)wx * p->fxS4) /
+                                           WEAPONFX_TS30);
+                    int32_t dz = (int32_t)(((int64_t)wz * p->fxS4) /
+                                           WEAPONFX_TS30);
+                    if (sh1_blood_data190()) {
+                        p->x += dx >> 2;
+                        p->z += dz >> 2;
+                    } else if (sh1_weaponfx_data18c()) {
+                        p->x += dx >> 1;
+                        p->z += dz >> 1;
+                    } else {
+                        p->x += (dx * 2) / 3;
+                        p->z += (dz * 2) / 3;
+                    }
+                }
+            } else if (p->type == 31) {
+                /* ---- the FLARE RING (type 31, func_80064FC0
+                 * :2644-2692) — the ONE-FRAME particle: freed at the
+                 * draw head, BEFORE the projection (even a culled ring
+                 * frees — the engine's own law, :2648) */
+                p->type = 0;
+                /* the cull: |sx| > 200 / |sy| > 160 ONLY (NO SZ cull,
+                 * NO OT-range test — verbatim, :2657-2660) */
+                if (rx > 200 || rx < -200 || ry > 160 || ry < -160) {
+                    nBloodCull++;
+                    continue;
+                }
+                /* the half-size (:2662): ((angle * the projection
+                 * distance 224) / SZ) >> 4 — the DIV-BY-ZERO class:
+                 * SZ == 0 is the MIPS UNPREDICTABLE divide (the
+                 * worklog F1-adv precedent: guarded + documented, not
+                 * invented) */
+                if (SZ == 0) { nBloodCull++; continue; }
+                int32_t half = ((int32_t)blood_fC_u16_2(p) *
+                                BLOOD_GEOM_SCREEN / (int)SZ) >> 4;
+                /* the quad (:2664-2673): +half on the 0/1 Y, -half on
+                 * the 2/3 (the vertical mirror of the smoke's order) */
+                int xe[4] = { 160 + rx - (int)half, 160 + rx + (int)half,
+                              160 + rx - (int)half, 160 + rx + (int)half };
+                int ye[4] = { 112 + ry + (int)half, 112 + ry + (int)half,
+                              112 + ry - (int)half, 112 + ry - (int)half };
+                PostEnt pe;
+                memset(&pe, 0, sizeof(pe));
+                /* the bucket (SZ - 32) >> 3 (:2688) — NEGATIVE for
+                 * SZ < 32 (the engine's own org[] underflow class:
+                 * addPrim writes below the OT base; the PoC's bucket-0
+                 * clamp is the post sort's own floor) */
+                int bucket = ((int)SZ - 32) >> 3;
+                if (bucket < 0) bucket = 0;
+                pe.bucket = bucket; pe.seq = seq++;
+                pe.kind = 7; pe.item = -1; pe.tri0 = -1; pe.ntri = 0;
+                FireDraw *fd = &pe.fdraw;
+                fd->sheet = 11;         /* the FLARE CORE 64x64 sheet */
+                fd->clutRow = 0;        /* kFlareClutCore (192,6) — one row */
+                fd->ablend = 1;         /* tpage 0x2C = 44, ABR-1 */
+                fd->primR = 0x20; fd->primG = 0x10; fd->primB = 16;
+                fd->depth = (float)SZ * (1.0f / 256.0f);
+                fd->x0 = (int)floorf((float)xe[0] * scaleX);
+                fd->y0 = (int)floorf((float)ye[0] * scaleY);
+                fd->x1 = (int)floorf((float)xe[1] * scaleX);
+                fd->y1 = (int)floorf((float)ye[1] * scaleY);
+                fd->x2 = (int)floorf((float)xe[2] * scaleX);
+                fd->y2 = (int)floorf((float)ye[2] * scaleY);
+                fd->x3 = (int)floorf((float)xe[3] * scaleX);
+                fd->y3 = (int)floorf((float)ye[3] * scaleY);
+                /* the UV (:2680-2686): u 0/63/0/63, v 0/0/63/63 — the
+                 * flare core's own 64x64 window */
+                fd->u0 = 0;  fd->v0 = 0;
+                fd->u1 = 63; fd->v1 = 0;
+                fd->u2 = 0;  fd->v2 = 63;
+                fd->u3 = 63; fd->v3 = 63;
+                if (nPost < nPostCap) { post[nPost++] = pe; nBloodDraw++; }
             } else {
                 /* ---- the POOL (types 3/4 — the type-3 death-spray
                  * pools share the type-4 drawer with two deltas:
