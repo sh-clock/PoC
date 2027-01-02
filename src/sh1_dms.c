@@ -6522,6 +6522,15 @@ static void sem_envpair_apply(int idx0, int idx1, int step,
  * the chain row fire consumes it — the master's case-0 boot Disable). */
 static void sem_lensflare_apply(int set, int step, const char *src);
 
+/* W220: the feed-gate flag stems, the engine's own feed-block order
+ * (map7_s03_3.c:5191-5235 + Nu). The stems ARE the DMS entry names.
+ * (Defined here — before the chain row fire's case-21 trace and the
+ * sh1_dms_actor_feed_enabled consumer below — the family's one table.) */
+static const char *const k_dmsUpdateFlagStem[] = {
+    "HERO", "SIBY", "DARI", "ARSI", "KAU",  "MAR",
+    "BAR",  "LITL", "BOS",  "BIN",  "BABY", "NU",
+};
+
 /* W134-W2a/1: THE CHAIN ROW FIRE — one of the master's own one-shots
  * (Sh1SemCChainRow): 0 dmsLoad, 1 timerSet, 2 dmsIndexWrite, 3 machineSet,
  * 4 modelLoad, 5 slotSpawn, 6 slotDespawn, 7 anmRestore (the kinds the
@@ -8208,13 +8217,6 @@ static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
         }
     }
 }
-
-/* W220: the feed-gate flag stems, the engine's own feed-block order
- * (map7_s03_3.c:5191-5235 + Nu). The stems ARE the DMS entry names. */
-static const char *const k_dmsUpdateFlagStem[] = {
-    "HERO", "SIBY", "DARI", "ARSI", "KAU",  "MAR",
-    "BAR",  "LITL", "BOS",  "BIN",  "BABY", "NU",
-};
 
 /* W220: is this DMS entry's feed gate OPEN? The endings map's
  * Map_CutsceneObjectsUpdate gates each entry's Dms_CharacterTransformGet

@@ -59,7 +59,9 @@ GEN = os.path.join(REPO, "tools", "gen_cutscene_drivers.py")
 LAST12 = os.path.join(REPO, "input", "anim", "LAST12.DMS")
 STEMS = ["Hero", "Sibyl", "Daria", "Arsia", "Kau", "Mar",
          "Bar", "Litl", "Bos", "Bin", "Baby", "Nu"]
-UPPER = [s.upper() for s in STEMS]
+# the DMS entry names are the stems' first 4 chars uppercased (the
+# engine's 4-char chara naming: Sibyl->SIBY, Daria->DARI, Arsia->ARSI)
+UPPER = [s[:4].upper() for s in STEMS]
 fails = []
 
 
@@ -118,12 +120,12 @@ m = re.search(r"k_semCUpdateFlags\[\] = \{(.*?)\n\};", tab, re.S)
 cite_lines = {}
 for r in re.finditer(r'\{ "(\w+)", (-?\d+), (\d+), (\d+), (\d+) \},'
                      r'\s*/\* (\S+\.c):(\d+) \*/', m.group(1)):
-    cite_lines[int(r.group(6))] = r.group(5)
+    cite_lines[int(r.group(7))] = r.group(6)
 bad = []
 for r, r2 in zip(rows, re.finditer(
         r'\{ "(\w+)", (-?\d+), (\d+), (\d+), (\d+) \},\s*/\* (\S+\.c):'
         r'(\d+) \*/', m.group(1))):
-    path = r2.group(5)
+    path = r2.group(6)
     key = ("map7_s03_3" if "map7_s03_3" in path else
            "map4_s01_2" if "map4_s01_2" in path else
            "map6_s01_2" if "map6_s01_2" in path else None)
@@ -162,8 +164,8 @@ check("3d chain: the boot batch sets Nu=true (a = 11 | 1<<8 = 0x10B)",
       all(r["a"] == 0x10B for r in nu_boot) and len(nu_boot) == 9,
       "got %s" % sorted({r["a"] for r in nu_boot}))
 master_lines = {r["line"] for r in chain_rows}
-rest = {int(k.split(":")[1]) for k in own_sites
-        if k.startswith("map7_s03_3")}
+rest = {ln for ln, path in cite_lines.items()
+        if "map7_s03_3" in path}
 check("3e chain: 63 table sites + 34 chain sites = the 92 "
       "map7_s03_3.c sites", len(master_lines | rest) == 92,
       "union %d" % len(master_lines | rest))
@@ -196,7 +198,7 @@ else:
         cc = subprocess.run(["cc", "-O2", "-std=c99", "-w", "-Isrc", "-o",
                              exe, os.path.join(HERE,
                                                "w221_update_gates_"
-                                               "harness.c")],
+                                               "harness.c"), "-lm"],
                             cwd=REPO, capture_output=True, text=True)
         check("5a harness compiles (the real src/sh1_dms.c)",
               cc.returncode == 0, (cc.stderr or "").strip()[:200])
