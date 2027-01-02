@@ -4843,6 +4843,32 @@ static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     return NULL;
 }
 
+/* W234 (BUG 1, the persist-song disarm): THE END STOP-ROW CENSUS — does
+ * this cutscene's own compiled walk carry a BGM stop row (an SD_Call
+ * form-0 sfxId 18/22/23 — the stop/Speed1/Speed2 family, sd_call.c:216-
+ * 240) anywhere in its rows? The engine's cutscene-END law splits on
+ * exactly this census: a driver whose own rows stop the song (CAFE's
+ * default-clause SD_Call(23), map0_s01_events.c:459) stops it at the
+ * END; every other driver's song PERSISTS past the cutscene end (the
+ * unconditional Bgm_Update(false), game_sys_states.c:143, keeps it
+ * sounding — the stop is the NEXT room's Sd_BgmControl pass,
+ * song_control.c:46-89, or the map-event fn at the SysState_Gameplay
+ * return, e.g. OPEN's func_800DBE00 SD_Call(22), map0_s00_2.c:1179 —
+ * the port models that map-event class at the disarm itself). A name
+ * with NO compiled entry (OPEN — the generator's one skip) returns 0:
+ * NOT the persist family — the caller keeps the disarm stop for it. */
+int sh1_dms_sem_bgm_stop_rows(const char *base) {
+    const Sh1SemCDriver *d = sh1_dms_semc_find(base);
+    if (!d) return 0;
+    for (int i = 0; i < d->nSfx; i++) {
+        const Sh1SemCSfx *s = &d->sfx[i];
+        if (s->form == 0 &&
+            (s->sfxId == 18 || s->sfxId == 22 || s->sfxId == 23))
+            return 1;
+    }
+    return 0;
+}
+
 /* W135-A4: the compiled entry's FIRST row step — the min step over the
  * copied row kinds (the same kinds the walk's step-bound loop counts).
  * The AMUSE2B split's own first row is its case-45 stepInc (the engine's
