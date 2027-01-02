@@ -513,6 +513,30 @@
    "step": -1
   },
   {
+   "cite": "src/maps/map6_s02/map6_s02_2.c:166",
+   "fnGroup": 0,
+   "gate": 0,
+   "kind": 0,
+   "name": "MAP6_S02/func_800CF0B8",
+   "step": 0
+  },
+  {
+   "cite": "src/maps/map6_s02/map6_s02_2.c:353",
+   "fnGroup": 0,
+   "gate": 0,
+   "kind": 3,
+   "name": "MAP6_S02/func_800CF0B8",
+   "step": 21
+  },
+  {
+   "cite": "src/maps/map6_s02/map6_s02_2.c:360",
+   "fnGroup": 0,
+   "gate": 0,
+   "kind": 2,
+   "name": "MAP6_S02/func_800CF0B8",
+   "step": -1
+  },
+  {
    "cite": "src/maps/map7_s01/map7_s01_2.c:232",
    "fnGroup": 0,
    "gate": 0,
@@ -1975,6 +1999,46 @@
      "overlay": "MAP6_S04",
      "row": 32,
      "status": 140
+    }
+   }
+  },
+  "MAP6_S02/func_800CF0B8": {
+   "0": {
+    "111": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:1071, g_MapHeaderTable_38 row 17",
+     "form": "fb94",
+     "key": 387,
+     "overlay": "MAP6_S02",
+     "row": 17,
+     "status": 110
+    },
+    "51": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:230, g_MapHeaderTable_38 row 18",
+     "form": "fc48",
+     "key": 400,
+     "overlay": "MAP6_S02",
+     "row": 18,
+     "status": 113
+    },
+    "52": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:306",
+     "form": "direct",
+     "overlay": "MAP6_S02",
+     "status": 52
+    },
+    "53": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:355",
+     "form": "direct",
+     "overlay": "MAP6_S02",
+     "status": 4
+    },
+    "71": {
+     "cite": "include/maps/common/shared/sharedFunc_800CDAA8_0_s02.h:581, g_MapHeaderTable_38 row 16",
+     "form": "fc48",
+     "key": 343,
+     "overlay": "MAP6_S02",
+     "row": 16,
+     "status": 109
     }
    }
   },
