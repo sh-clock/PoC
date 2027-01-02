@@ -5523,6 +5523,13 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         m->step = sm->step; m->fnGroup = sm->fnGroup;
         m->msgIdx = sm->msgIdx; m->plain = sm->plain;
         m->hasTimerGe = sm->hasTimerGe; m->timerGeQ12 = sm->timerGeQ12;
+        /* W236: the row's driver fn — the W183-F4 same-fn branch-pair
+         * law (sem_msg_at) needs it on THIS compiled-fallback surface
+         * too (the census's vintage walk arms the fallback): the fn-less
+         * first-row pick fired GARAGE1 case-28's if-side msg 38 where
+         * the flags-FALSE engine shows the ELSE row 44
+         * (map5_s03_2.c:510-522) */
+        snprintf(m->fn, sizeof(m->fn), "%s", sm->fn);
         m->nAudio = sm->nAudio < SH1_DMS_SEM_CMDS ? sm->nAudio
                                                   : SH1_DMS_SEM_CMDS;
         for (int c = 0; c < m->nAudio; c++)

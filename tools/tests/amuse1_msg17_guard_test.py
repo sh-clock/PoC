@@ -47,9 +47,12 @@ def main():
 
     hdr = open(os.path.join(REPO, "src", "sh1_dms_dr_tab.h"), encoding="utf-8").read()
     # the struct carries the guard and the step-15 msg-17 row has it
-    if "int32_t timerGeQ12; int8_t hasTimerGe; } Sh1SemCMsg;" not in hdr:
+    # (W236: the rows also carry the fn field — the W183-F4 pair law)
+    if ("int32_t timerGeQ12; int8_t hasTimerGe;"
+            " char fn[16]; } Sh1SemCMsg;") not in hdr:
         fails.append("2 Sh1SemCMsg lacks timerGeQ12/hasTimerGe")
-    if not re.search(r"\{ 15, 0, 17, [\d, ]*, %d, 1 \}" % GUARD, hdr):
+    if not re.search(r'\{ 15, 0, 17, [\d, ]*, %d, 1, "func_800E3EF4" \}'
+                     % GUARD, hdr):
         fails.append("2 header row (step 15, msg 17) lacks guard %d" % GUARD)
 
     fog = os.path.join(REPO, "fog_poc")
