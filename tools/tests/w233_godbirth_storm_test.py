@@ -23,11 +23,16 @@ headless and proves the whole law landed:
      the seeder's thunder-ambient print fire in the storm window
      (FOGPOC_CUTTRACE).
   4. THE Cybil-ALIVE LEG (FOGPOC_FLAG449=1 — the W233 branch-scope
-     seam, the FOGPOC_CUTSKIP convention): rc=0, the walk takes the
-     TRUE leg (33 -> 34 -> ... -> 36 -> ... -> 41 -> END), the step-36
+     seam, the FOGPOC_CUTSKIP convention): the walk takes the TRUE leg
+     (33 -> 34 -> ... -> 36 -> ... -> 41 -> the END), the step-36
      SD_Call(Sfx_XaAudio657) = 4753 fires (the branch-scoped fire the
-     audio table carries @t=975) and the case-36 grid-clear hook
-     (func_800D7ED0, act 6) prints.
+     audio table carries @t=975), the case-36 grid-clear hook
+     (func_800D7ED0, act 6) prints, and the case-38 ENDAA loadBranch
+     queues its read. The leg runs under a kill clock and asserts on
+     its TRACE: past the LAST4 END the walk chains toward ENDAA, whose
+     standalone boot stalls on this room at origin/main already (the
+     nine-walk note below) — the non-termination is the base's, not a
+     regression.
 
   THE NINE-WALK MATRIX NOTE (the W227 blueprint's own list — LAST12
   LAST3 LAST4 LAST5 ENDAA ENDAB ENDBA ENDBB ENDC): only the LAST4
@@ -111,8 +116,9 @@ def main():
 
     steps = [int(m) for m in
              re.findall(r"\[steptrace\] step=(-?\d+) fn=", out)]
-    check("the walk reaches the storm window (steps 30-41 present)",
-          all(s in steps for s in (30, 33, 34, 39, 41)),
+    check("the walk reaches the storm window (the default leg's steps "
+          "30, 33, 38, 39, 41 present)",
+          all(s in steps for s in (30, 33, 38, 39, 41)),
           "max step seen: %s" % (max(steps) if steps else None))
     # the case-33 Cybil guard: the headless flags-FALSE default jumps
     # 33 -> 38 (func_800E62CC :6854, SysWork_StateStepSet(0, 38))
@@ -148,20 +154,51 @@ def main():
           "the storm seeder fires" in out)
 
     # ---- 4. the Cybil-alive leg (the FOGPOC_FLAG449 seam) --------------
-    rc449, out449, _ = run(BIN, 140, env_extra={"FOGPOC_FLAG449": "1"})
-    with open(os.path.join(tmp, "last4_flag449.log"), "w") as f:
-        f.write(out449)
+    # The alive leg walks the full LAST4 machine (33 -> 34 -> ... -> 41 ->
+    # the END) and then chains toward ENDAA (the case-38 loadBranch's
+    # queued FILE_ANIM_ENDAA_DMS read — "the other buffer; LAST4 keeps
+    # playing", the port's own law) — the ENDAA continuation is the
+    # standalone-boot stall this room already has at origin/main (the
+    # nine-walk note above), so this leg is walked under a hard kill
+    # clock and asserted on its TRACE, not on process exit.
+    aliveLog = os.path.join(tmp, "last4_flag449.log")
+    env449 = dict(os.environ)
+    env449["FOGPOC_VERBOSE"] = "1"
+    env449["FOGPOC_CUTTRACE"] = "1"
+    env449["FOGPOC_STEPTRACE"] = "1"
+    env449["FOGPOC_FLAG449"] = "1"
+    cmd449 = [BIN, "--glb", GLB, "--cutscene", "LAST4",
+              "--audio-seconds", "140"]
+    with open(aliveLog, "w") as f449:
+        p449 = subprocess.Popen(cmd449, cwd=REPO, env=env449,
+                                stdout=f449, stderr=subprocess.STDOUT)
+        try:
+            p449.wait(timeout=420)
+            alive_rc = p449.returncode
+        except subprocess.TimeoutExpired:
+            p449.kill()
+            p449.wait()
+            alive_rc = None
+    with open(aliveLog, "r", errors="replace") as f449:
+        out449 = f449.read()
     steps449 = [int(m) for m in
                 re.findall(r"\[steptrace\] step=(-?\d+) fn=", out449)]
-    alive_walk = all(s in steps449 for s in (34, 35, 36, 37, 39))
-    check("the FOGPOC_FLAG449 walk runs rc=0 and walks the Cybil-alive "
-          "leg (33 -> 34 -> 35 -> 36 -> 37 -> ... -> 39)",
-          rc449 == 0 and alive_walk)
+    alive_walk = all(s in steps449 for s in (34, 35, 36, 37, 39, 41))
+    check("the FOGPOC_FLAG449 walk walks the Cybil-alive leg "
+          "(33 -> 34 -> 35 -> 36 -> 37 -> ... -> 39 -> 41, the seam "
+          "flips the case-33 guard)", alive_walk,
+          "rc=%s (the ENDAA continuation stalls at the base — asserted "
+          "on the trace)" % alive_rc)
     check("the step-36 SD_Call(4753) fires on the alive leg "
           "(Sfx_XaAudio657, map7_s03_3.c:6878)",
           "[cutscene] step 36: SD_Call(4753)" in out449)
     check("the case-36 grid-clear hook prints (func_800D7ED0, act 6)",
           "step 36: the lightning hook (act 6" in out449)
+    check("the case-38 ENDAA loadBranch fires on the alive leg "
+          "(Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS) — the queued read, "
+          "map7_s03_3.c:6899)",
+          "Fs_QueueStartRead(FILE_ANIM_ENDAA_DMS, FS_BUFFER_18)"
+          in out449)
 
     print()
     print("logs + shots: %s" % tmp)
