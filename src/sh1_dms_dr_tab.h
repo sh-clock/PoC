@@ -1028,7 +1028,7 @@ static const struct { const char *file; int first; int count; } k_dmsNpcSetState
  * loose-file fallback + the A7-field source. */
 typedef struct { int16_t step, fnGroup; int32_t msgIdx;
   int16_t nAudio, cmdsFirst, nAdj, adjFirst, nPages, pagesFirst;
-  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe; char fn[16]; } Sh1SemCMsg;
+  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe; char fn[40]; } Sh1SemCMsg;
 typedef struct { int16_t step, fnGroup, state;
   int8_t playbackGate;
   char target[12]; } Sh1SemCState;

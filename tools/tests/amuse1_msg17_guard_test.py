@@ -49,7 +49,7 @@ def main():
     # the struct carries the guard and the step-15 msg-17 row has it
     # (W236: the rows also carry the fn field — the W183-F4 pair law)
     if ("int32_t timerGeQ12; int8_t hasTimerGe;"
-            " char fn[16]; } Sh1SemCMsg;") not in hdr:
+            " char fn[40]; } Sh1SemCMsg;") not in hdr:
         fails.append("2 Sh1SemCMsg lacks timerGeQ12/hasTimerGe")
     # W236 correction: the step-15 msg-17 site lives in func_800E3244
     # (map6_s04_2.c:2427 defines it; the guard site :2575-2582 is inside;
