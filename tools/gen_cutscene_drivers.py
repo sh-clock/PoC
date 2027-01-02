@@ -2860,6 +2860,15 @@ def emit_w2a(out, tab, files, anim):
                          "a": 1 if r.get("set") else 0, "s": None,
                          "cite": r.get("cite", ""),
                          "guard": guardcls(r.get("guard"))})
+        # W220: the chain master's own feed-gate writes -- the boot
+        # batch (all clear + Nu set, map7_s03_3.c:5277-5286) and the
+        # state-machine toggles. a packs flagIdx | set<<8.
+        for r in (ch.get("updateFlags") or []):
+            fi = DMS_UPDATE_FLAG_IDX.get(str(r.get("flag")), 11)
+            crow.append({"kind": 21, "step": r.get("step", 0),
+                         "a": fi | ((1 if r.get("set") else 0) << 8),
+                         "s": None, "cite": r.get("cite", ""),
+                         "guard": guardcls(r.get("guard"))})
         for r in (ch.get("dmsLoads") or []):
             crow.append({"kind": 0, "step": r.get("step", 0),
                          "a": fs_buffer(r.get("buffer")),
@@ -3318,6 +3327,31 @@ def emit_w2a(out, tab, files, anim):
                           r["cite"].split(" ")[0]))
     out.append("};")
     out.append("")
+
+    # W220 (the g_Cutscene_Update* sampling gates): the per-driver rows
+    # (the endings segment fns' toggles). The flag stems are the DMS
+    # entry names (UpdateHero gates the "HERO" entry's feed). The
+    # runtime consumer maps name -> bit (sh1_dms.c's k_dmsUpdateFlagIdx).
+    out.append("typedef struct { const char *cut; int16_t step, fnGroup; "
+               "int8_t flagIdx; int8_t set; } Sh1SemCUpdateFlag;")
+    out.append("static const Sh1SemCUpdateFlag k_semCUpdateFlags[] = {")
+    for name in sorted(sem_rows.keys()):
+        for r in sem_rows[name].get("updateFlags") or []:
+            out.append('    { "%s", %d, %d, %d, %d },   /* %s */'
+                       % (name, r["step"], r["fnGroup"],
+                          DMS_UPDATE_FLAG_IDX[r["flag"]],
+                          r["set"], r["cite"].split(" ")[0]))
+    out.append("};")
+    out.append("")
+
+# W220: the endings map's per-actor feed-gate flags, in the engine's own
+# feed-block order (map7_s03_3.c:5191-5235 + Nu). The stems are the DMS
+# entry names (UpdateHero -> the "HERO" entry).
+DMS_UPDATE_FLAG_IDX = {
+    "Hero": 0, "Sibyl": 1, "Daria": 2, "Arsia": 3, "Kau": 4, "Mar": 5,
+    "Bar": 6, "Litl": 7, "Bos": 8, "Bin": 9, "Baby": 10, "Nu": 11,
+}
+
 
 def fs_buffer(b):
     """"FS_BUFFER_18" -> 18 (a dmsLoads row's destination buffer)."""

@@ -7384,4 +7384,8 @@ static const Sh1SemCFlashlight k_semCFlashlights[] = {
     { "UFO5", 0, 3, 1 },   /* src/maps/map6_s02/map6_s02_2.c:458 */
 };
 
+typedef struct { const char *cut; int16_t step, fnGroup; int8_t flagIdx; int8_t set; } Sh1SemCUpdateFlag;
+static const Sh1SemCUpdateFlag k_semCUpdateFlags[] = {
+};
+
 #endif /* SH1_DMS_DR_TAB_H */

@@ -3536,6 +3536,10 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
             AnmCharaInst *pi = &g_anmInsts[i];
             if (!pi->c || !pi->c->isPlayer || pi->despawned) continue;
             if (pi->dmsIdx < 0) break;
+            /* W220: the endings map's per-actor feed gate — a clear
+             * g_Cutscene_Update* flag freezes the actor's TRS at its
+             * last sample (map7_s03_3.c:5191-5235) */
+            if (!sh1_dms_actor_feed_enabled(cut, pi->dmsIdx)) break;
             int32_t pos[3], rot[3];
             dms_character_transform_get_by_idx(pos, rot, pi->dmsIdx,
                                                cut->timerQ12, &cut->dms);
@@ -3590,7 +3594,11 @@ static void sh1_chara_tick(double dt, const Sh1DmsPlayer *cut) {
         if (inst->despawned) continue;
         /* 1. the actor TRS: the DMS timeline per tick (the drivers'
          * Dms_CharacterTransformGet, map0_s00_2.c:229) */
-        if (cut && inst->dmsIdx >= 0) {
+        if (cut && inst->dmsIdx >= 0 &&
+            sh1_dms_actor_feed_enabled(cut, inst->dmsIdx)) {
+            /* W220: the feed gate — a clear g_Cutscene_Update* flag
+             * freezes this actor's TRS (the engine's per-actor gate,
+             * map7_s03_3.c:5191-5235) */
             int32_t pos[3], rot[3];
             dms_character_transform_get_by_idx(pos, rot, inst->dmsIdx,
                                                cut->timerQ12, &cut->dms);

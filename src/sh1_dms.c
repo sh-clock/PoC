@@ -1740,6 +1740,14 @@ typedef struct Sh1DmsPlayer {
     int             semTimerMaxesN;   /* W217-F2: the standalone lifts */
     int             semAnimTimersN;   /* W187: KITCHEN1's anim clock */
     int             semStepIncN, semStepResetN, semCrossN, semRumbleN;
+    /* W220: the endings map's per-actor feed gates (the engine's
+     * g_Cutscene_Update* — map7_s03_3.c:5191-5235). Bit i = the flag
+     * for the i'th stem (Hero..Nu, the k_dmsUpdateFlagIdx order).
+     * semUpdateArmed: the family only gates on the endings chain (no
+     * rows anywhere else) — 0 keeps every actor's feed unconditional
+     * (the non-endings maps' per-fn feed blocks, all unconditional). */
+    uint16_t        semUpdateFlags;
+    int             semUpdateArmed;
     int             semSongChangeN;   /* W181: the sticky song rows */
     int             semVibPlayN;
     int             semJumpsN, semAGatesN;
@@ -1965,6 +1973,9 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semSeg = 0;
     p->semDmsOff = 1;   /* W214: the NO_VALUE boot — see the timerQ12 init
                          * above; the first timerSet >= 0 write clears it */
+    p->semUpdateFlags = 0xFFFFu;   /* W220: all gates OPEN (the non-endings
+                                    * law — no rows = no gating) */
+    p->semUpdateArmed = 0;
     p->semSwapDone = 0;
     /* W137: the idle DMS buffer (a chain segment's sem_reset must not touch
      * it — the finale preloads across segments) */
@@ -5166,6 +5177,8 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * but a stale count would ride the next segment's walk the same
      * way (the inhibit consumers iterate the live count, :8071) */
     p->semLensFlaresN = 0;
+    p->semUpdateFlags = 0xFFFFu;   /* W220: the feed gates re-open */
+    p->semUpdateArmed = 0;
     /* W224: the same append law for the W179 chara-transparent /
      * material-set rows — the embed loader APPENDS both
      * (`&p->semTransps[p->semTranspsN++]` :3431,
@@ -6638,6 +6651,18 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
                * drained by the live env sync sh1_billboard.c:835) */
         sem_envpair_apply((int)r->a >> 8, (int)r->a & 0xFF, r->step,
                           r->cite ? r->cite : "the chain row");
+        break;
+    case 21:  /* W220: the chain master's own feed-gate writes — the
+               * boot batch (all clear + Nu set, map7_s03_3.c:5277-5286)
+               * and the state-machine toggles. a packs flagIdx | set<<8.
+               * The batch ARMS the family (semUpdateArmed): only the
+               * endings chain carries rows, so every other map's feed
+               * stays unconditional. */
+        p->semUpdateArmed = 1;
+        if (r->a & 0x100)
+            p->semUpdateFlags |= (uint16_t)(1u << (r->a & 0xFF));
+        else
+            p->semUpdateFlags &= (uint16_t)~(1u << (r->a & 0xFF));
         break;
     case 19:  /* the chain machine's own LensFlare_LensFlareDisable/
                * Enable (W219 — func_800E3390's case-0 boot Disable,
@@ -8161,6 +8186,31 @@ static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
                        r->set ? "Set" : "Clear");
         }
     }
+}
+
+/* W220: the feed-gate flag stems, the engine's own feed-block order
+ * (map7_s03_3.c:5191-5235 + Nu). The stems ARE the DMS entry names. */
+static const char *const k_dmsUpdateFlagStem[] = {
+    "HERO", "SIBY", "DARI", "ARSI", "KAU",  "MAR",
+    "BAR",  "LITL", "BOS",  "BIN",  "BABY", "NU",
+};
+
+/* W220: is this DMS entry's feed gate OPEN? The endings map's
+ * Map_CutsceneObjectsUpdate gates each entry's Dms_CharacterTransformGet
+ * on its g_Cutscene_Update* flag (map7_s03_3.c:5191-5235); every other
+ * map's feed is unconditional. The law: armed (the endings chain, or a
+ * driver with update rows) -> the flag bit; else 1 (always feed). */
+int sh1_dms_actor_feed_enabled(const Sh1DmsPlayer *p, int dmsIdx) {
+    if (!p || !p->semUpdateArmed) return 1;
+    if (dmsIdx < 0 || dmsIdx >= p->dms.charaCount) return 1;
+    char name[5] = { 0 };
+    strncat(name, p->dms.charas[dmsIdx].name, 4);
+    for (int i = 0; i < (int)(sizeof(k_dmsUpdateFlagStem) /
+                             sizeof(k_dmsUpdateFlagStem[0])); i++) {
+        if (strcmp(k_dmsUpdateFlagStem[i], name) == 0)
+            return (p->semUpdateFlags >> i) & 1;
+    }
+    return 1;   /* an ungated entry (LIGH/L_INT/the world feeds) */
 }
 
 /* W155: THE POSITIONAL SFX — Sfx_WithFlagsPlay(sfxId, &pos, vol, flags)
@@ -10395,6 +10445,37 @@ static void sem_flashlight_fire(Sh1DmsPlayer *p, int step) {
     }
 }
 
+/* W220 (the g_Cutscene_Update* sampling gates): the endings map's
+ * per-actor feed toggles — Map_CutsceneObjectsUpdate wraps every
+ * Dms_CharacterTransformGet in `if (g_Cutscene_Update<Xxx>)`
+ * (map7_s03_3.c:5191-5235); a CLEAR flag freezes the actor's TRS at
+ * its last sample. The chain master's boot batch (all clear + Nu set,
+ * :5277-5286) rides the chain rows (kind 21, sem_chain_row_fire);
+ * the segment fns' toggles are these per-driver rows, fired at the
+ * step entry (the case body's own write order). The consumer is the
+ * anm layer's per-tick feed (sh1_anm.c's TRS sample, gated through
+ * sh1_dms_actor_feed_enabled). */
+static void sem_updateflag_fire(Sh1DmsPlayer *p, int step) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    for (int i = 0; i < (int)(sizeof(k_semCUpdateFlags) /
+                             sizeof(k_semCUpdateFlags[0])); i++) {
+        const Sh1SemCUpdateFlag *r = &k_semCUpdateFlags[i];
+        if (strcmp(r->cut, cd->name) != 0 || r->step != step) continue;
+        if (r->fnGroup != p->semFnIdx) continue;
+        p->semUpdateArmed = 1;
+        if (r->set)
+            p->semUpdateFlags |= (uint16_t)(1u << r->flagIdx);
+        else
+            p->semUpdateFlags &= (uint16_t)~(1u << r->flagIdx);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] step %d: g_Cutscene_Update%s = %s — "
+                   "the actor feed gate (map7_s03_3.c:5191+)\n",
+                   step, k_dmsUpdateFlagStem[r->flagIdx],
+                   r->set ? "true" : "false");
+    }
+}
+
 static void sem_enter_step(Sh1DmsPlayer *p) {
     int step = p->semStep;
     p->semAtStep = step;   /* W137: this case's body runs now */
@@ -10415,6 +10496,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
     /* W219: the case body's Game_TurnFlashlightOn force-on (the
      * flashlightOn rows — the user-OFF divergence fix, W218-A3) */
     sem_flashlight_fire(p, step);
+    sem_updateflag_fire(p, step);   /* W220: the feed gates */
     /* W179: the case body's WorldGfx_CharaModelTransparentSet /
      * CharaModelMaterialSet write (the whole-model semi-transparency
      * toggle + the one ABR switch) */
