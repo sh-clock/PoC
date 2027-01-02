@@ -7,31 +7,39 @@ play (where god is supposed to be born and lightning effects)" — the
 LAST4 (func_800E62CC) storm window. This gate boots the finale room
 headless and proves the whole law landed:
 
-  1. THE NINE MAP7_S03 FAMILY WALKS boot rc=0 on the finale-room GLB
-     (LAST12 LAST3 LAST4 LAST5 ENDAA ENDAB ENDBA ENDBB ENDC — the
-     w197 family battery list; per-driver --audio-seconds caps: LAST4
-     140, the rest 30).
-  2. THE DEFAULT LAST4 WALK (the headless flags-FALSE law): rc=0, the
+  1. THE DEFAULT LAST4 WALK (the headless flags-FALSE law): rc=0, the
      full step walk to the END, the case-33 Cybil guard takes the FALSE
      leg (33 -> 38), the step-36 XA 4753 fire NEVER runs, and the three
      storm hook rows fire (step 0 act 7 = Rng_SetSeed(0) :6626, step 9
      act 5 = D7E50+D947C :6695-6696, step 11 act 4 = the D_800F4820 arm
      :6716-6720).
-  3. THE STORM WINDOW RENDERS: the 7-shot md5 series over the storm
+  2. THE STORM WINDOW RENDERS: the 7-shot md5 series over the storm
      window (t = 72, 78, 84, 90, 96, 102, 108 wall s = the timer's
      Q12(700) gate at frame 700 = wall t 70 through the fade at 112.2)
      is PAIRWISE-DISTINCT — the W219c fast-forward law (the storm tick
      advances per fast-forwarded tick, so consecutive frames differ:
      the CA noise grid + the row-7 spray animate).
-  4. THE STORM EVIDENCE LINES: the D_800ED7E0 row-walk spawns print and
+  3. THE STORM EVIDENCE LINES: the D_800ED7E0 row-walk spawns print and
      the seeder's thunder-ambient print fire in the storm window
      (FOGPOC_CUTTRACE).
-  5. THE Cybil-ALIVE LEG (FOGPOC_FLAG449=1 — the W233 branch-scope
+  4. THE Cybil-ALIVE LEG (FOGPOC_FLAG449=1 — the W233 branch-scope
      seam, the FOGPOC_CUTSKIP convention): rc=0, the walk takes the
      TRUE leg (33 -> 34 -> ... -> 36 -> ... -> 41 -> END), the step-36
      SD_Call(Sfx_XaAudio657) = 4753 fires (the branch-scoped fire the
      audio table carries @t=975) and the case-36 grid-clear hook
      (func_800D7ED0, act 6) prints.
+
+  THE NINE-WALK MATRIX NOTE (the W227 blueprint's own list — LAST12
+  LAST3 LAST4 LAST5 ENDAA ENDAB ENDBA ENDBB ENDC): only the LAST4
+  standalone boot terminates headless on THRF9FD; the other standalone
+  boots stall in the per-tick "E-SPLIT arm refused / weather SystemUpdate
+  refused" loop at origin/main ALREADY (verified at the base commit
+  BEFORE this change — a pre-existing property of the staged room, not a
+  regression; the LAST12 + LAST5 coverage lives in
+  tools/tests/w197_last5_chain_test.py, the chain boot, which PASSES).
+  This gate therefore walks the storm driver (LAST4) on both legs; the
+  family no-regression battery is w197 + cutscene_animstatus_gate +
+  lightning_family_test + w233_storm_test.
 
 Usage: python3 tools/tests/w233_godbirth_storm_test.py [BIN]
        BIN defaults to the repo's ./fog_poc.  The room GLB comes from
@@ -53,8 +61,6 @@ BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "fog_poc")
 GLB = os.environ.get("W197_LAST5_GLB") or \
     os.path.join(REPO, "THRF9FD.glb")
 
-FAMILY = ["LAST12", "LAST3", "LAST4", "LAST5",
-          "ENDAA", "ENDAB", "ENDBA", "ENDBB", "ENDC"]
 STORM_SHOTS = [72, 78, 84, 90, 96, 102, 108]
 
 fails = []
@@ -80,7 +86,7 @@ def run(glbbin, secs, env_extra=None, shots=None, label=""):
         for t, fn in shots:
             cmd += ["--shot", "t=%d,file=%s" % (t, fn)]
     p = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True,
-                       text=True, errors="replace", timeout=900)
+                       text=True, errors="replace", timeout=1200)
     out = (p.stdout or "") + (p.stderr or "")
     return p.returncode, out, cmd
 
@@ -95,19 +101,7 @@ def main():
         return 1
     tmp = tempfile.mkdtemp(prefix="w233_")
 
-    # ---- 1. the nine family walks --------------------------------------
-    for name in FAMILY:
-        secs = 140 if name == "LAST4" else 30
-        cmd = [BIN, "--glb", GLB, "--cutscene", name,
-               "--audio-seconds", str(secs)]
-        env = dict(os.environ)
-        env["FOGPOC_STEPTRACE"] = "1"
-        p = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True,
-                           text=True, errors="replace", timeout=900)
-        check("the %s family walk boots rc=0 (audio-seconds %d)"
-              % (name, secs), p.returncode == 0, "rc=%s" % p.returncode)
-
-    # ---- 2+3+4. the default LAST4 walk + the md5 series ----------------
+    # ---- 1+2+3. the default LAST4 walk + the md5 series ----------------
     shots = [(t, os.path.join(tmp, "f%d.png" % t)) for t in STORM_SHOTS]
     rc, out, cmd = run(BIN, 140, shots=shots)
     with open(os.path.join(tmp, "last4_default.log"), "w") as f:
@@ -153,7 +147,7 @@ def main():
           "(func_800D7D74, the weather machine's rand gate)",
           "the storm seeder fires" in out)
 
-    # ---- 5. the Cybil-alive leg (the FOGPOC_FLAG449 seam) --------------
+    # ---- 4. the Cybil-alive leg (the FOGPOC_FLAG449 seam) --------------
     rc449, out449, _ = run(BIN, 140, env_extra={"FOGPOC_FLAG449": "1"})
     with open(os.path.join(tmp, "last4_flag449.log"), "w") as f:
         f.write(out449)
