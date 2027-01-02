@@ -22343,3 +22343,90 @@ DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
 FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
 PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W232 RECORD (2027-01-02, the AutomatedAuditAgent cron session, Job 578926) — THE RANDOMIZED 3-CHUNK WAVE: THE FLARE-FOLLOW HEADING Z-MIRROR (LATENT) + THE CAMDAT CITE WAVE + THE ADAPTER'S FIVE DISPLAY-LAW FIXES (8 PRs: PoC #1262-#1265, wallpaper #405-#408)
+
+THE START: the cron fire; the sandbox had been recycled (the workspace
+artifacts survived under /home/z/my-project, the decomp clone vanished
+mid-session and was recloned). origin/main at b3b486d; the open W231
+(#1255-#1260), W230 (#1249-#1254 + wallpaper #397-#404) and W229
+(#1242-#1248) PRs read for overlap BEFORE chunk selection; the W231
+record's honest-remains queue noted.
+
+THE RANDOMIZED ORDER (time-seed 1798826703475973091):
+wallpaper:EditorTrackAdapter.java -> PoC:src/sh1_vcam.c ->
+PoC:src/sh1_camdat.c — three parallel zero-trust audit agents (W232-A/B/C),
+every finding primary-verified line-by-line against the live decomp /
+camtrack.html / the Java twins before any fix.
+
+THE PRS:
+* #1262 the flare-follow heading store (W232-A-1, LATENT): px/pz are
+  ALREADY engine-frame, so ratan2(dx, -dz) stored the z-mirror 2048-h of
+  the true engine heading (the -dz form is the glTF-side map — the r2
+  twin and vcam_boot use it on glTF deltas). Sole consumer = the
+  ofs_ang_y fold — exhaustively mirror-invariant (f(h)==f(2048-h), all
+  4096 headings, both road axes; the W194 invariance). A/B renders
+  byte-identical (DRU0100 t=2/t=5 + THRF9FD t=3, md5s in the PR).
+* #1263 the vcam doc wave: 2 drifted vc_util anchors (33-59->33-56,
+  93-150->85-172 via vcExecCamera :149), the ratan2 note's
+  gimbal-equality caveat (vw_calc.c:247/:252), the angSpd comment's
+  engine-law claim corrected (the engine writer is input-derived,
+  player_control.c:685-695/:2524).
+* #1264 the camdat cite wave: 19 drifted anchors re-pinned (the 8xxx
+  block +63..65, the 17xxx block +163..1086, CamtrackDoc 1596-1598
+  ->1666-1668, the W89-f spec anchor 7444->5848-5849) — non-overlapping
+  with open #1253's 8.
+* #1265 the camdat header's verbatim-model claim scoped: the v13
+  per-track envDay/envNight pair is host-resolved (Sh1WallpaperService
+  v9.6 tier), never engine-carried.
+* #405 the adapter's duration laws: durText rides EVERY row
+  ('static'/'inf'), the one-decimal law at every magnitude
+  (camtrack.html:8316, :20564).
+* #406 the adapter's badge laws: the fixed yaw-bounds/pitch segment
+  (:20582-20583), the minimal-digit num()/r4() law (:7516 — the old
+  fmt0 %.0f rounded an authored 45.5 arc to 46), the line row's no-pts.
+* #407 the adapter's locale law: toUpperCase(Locale.ROOT) — the JS form
+  is locale-invariant; tr/az rendered 'FİXED'.
+* #408 the adapter's weather-chip badge law: 0 = 'no weather' (the
+  track list's own label, :20593 — not weatherName's props-panel
+  'none'), the inherited marker ' (default)' (:20594, not a glyph).
+
+THE GATE: tools/tests/w232_adapter_subline_gate.py (wallpaper) — the
+adapter's own subLine/weatherChip methods EXTRACTED verbatim at gate
+runtime, compiled against the real CamtrackDoc/CamtrackMath/CamtrackJson
+(host javac), with the node cross-check running the reference's own
+durText/r4/badge expressions on the same inputs; --set
+duration|badges|locale|weatherchip subsets per PR (GREEN on its branch,
+RED on main and on the sibling branches' sets).
+
+THE REFUTATIONS (the no-false-positives ledger):
+* W232-B-1 (the name cap 63-vs-60): already-ledgered (the V45 B-4/F-9
+  note + open #1253's chars->bytes correction).
+* W232-B-4 (the jd2f 2^128 demotion class): the file's own W195 BUG-2
+  accepted law — zero raw demotions found, convention holds.
+* W232-C-8 (the adapter's stale cites): open #399's own wave (its patch
+  re-pins exactly those comment lines) — deferred, not duplicated.
+* The vcam agent's BEHAVIORAL sweep: sections C/D matched
+  function-for-function (every quirk on the agent's verified-clean list,
+  incl. the Q8(6.4f) mix, the OresenHokan angle span, the dt==0 vz
+  retention, the bit-11 sign test, the warp/hysteresis thresholds, all
+  45 CHARA_FILE_INFOS camera rows, the 11 R2 noise constants).
+
+THE HONEST REMAINS: sh1_camera.c's camtrack_eval (the per-type playback
+math — spot-checked clean vs evalTrack, the deep term-by-term audit is
+its own chunk), the W231 queue stands (the #1259 class siblings, the
+W219c ash machine / held-item / E3B6C route, the W224 camtrack fire-path
+port).
+
+THE CLEANUP: zero stale merged-PR heads (all remote heads belong to open
+PRs or main). The mis-pushed first cut of w232-adapter-duration (the
+missing stash committed the full wave; NO PR ever referenced it) was
+deleted and re-pushed correctly — no force push, disclosed here.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE API
+RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT —
+ALWAYS RUN ONE; ENGLISH ONLY.**
