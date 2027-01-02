@@ -22724,3 +22724,126 @@ FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE API
 RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT —
 ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W204-2W RECORD (2027-01-02, the AutomatedAuditingAgent cron session, Job 583988) — THE SECOND WAVE RE-RUN (D1/D2/E1/E2/F, 5 PARALLEL ZERO-TRUST AGENTS): 7 PRs (#1308/#1310/#1311/#1312/#1314/#1317/#1318) + THE VERIFIED REMAINS QUEUE
+
+THE WAVE: the first wave's second-round reports (W204-D/E/F) were lost to a context compression
+(previous session record) — re-run against the CURRENT file state (sh1_dms.c had grown 12,218 ->
+15,841 lines under 104 commits since the first wave), split into four tighter scopes to avoid the
+first attempt's timeouts (D1 :4814-6600 loaders, D2 :6600-10113 chain/tab/fire helpers, E1
+:10113-12533 pre-walk handlers + sem_end, E2 :12534-15213 the walk switch) + the F carry (the NPC
+AnimLock/Unlock/Reset census). Randomized order (D -> F -> E). EVERY finding primary-verified
+line-by-line against decomp HEAD ae9ba34 BEFORE any fix — the verification REFUTED three
+agent-proposed fixes (proof the primary pass is mandatory): the CAFE2 MAX-lift cite :651 IS the MAX
+write; game_sys_states.c:119 IS the transitive map-event dispatch; and the W204-D1 agent's eight
+self-cite re-pin targets were ALL wrong (re-measured on the settled file instead).
+
+THE SHIPPED (7 PRs, one per issue, no force push, every PR cites decomp lines):
+1. #1308 THE FALLOFF FAR-FIELD 255 (W204-E1 F1, HIGH): Q8_CLAMPED(1.0f) = CLAMP(256, 0, 255) = 255
+   (fixed_point.h:303-304) — the W231 port read 256 at all five ladder sites (sfx.c:268-293), so at
+   dist >= falloff the engine's u16 adjVol carries 255 = MUTE (sd_call.c:551-552, the inverted
+   domain) while the port passed 256 -> u8 0 = FULL BLAST — the exact inversion. Near field
+   bit-identical (the u8 wrap 223-226 band unchanged). The gate's ladder + C3-C5 + D3 pins updated.
+2. #1310 THE W231 HARNESS STORM TIER: E0 had been RED on main since the W233 god-birth merge
+   (d6fbbb2) — five missing symbols (sh1_lightning_storm/_grid_init/_grid_clear/_rng_seed +
+   sh1_chara_inst_list, sh1_dms.c:11343); the #1258/#1281 stub-tier law. 50/50 with #1308 stacked.
+3. #1311 THE 25 CHAR-EXPLODED CITATIONS in room_cutscene_table.json (W204-F F6): the second
+   citation (the Dms_HeaderFixOffsets site) stored as ~70-84 single-char array entries in 25/52
+   rows (rode in with the post-#1201 regeneration, 40022ec); joined back, 25 insertions / 1815
+   single-char deletions, spot-checked at decomp map1_s03.c:1508 / map4_s04_2.c:462 /
+   map3_s06_2.c:147; driver_semantics gate 46 ok.
+4. #1312 W206_SEEDADV'S TWO STALE EXPECTATIONS (W204-F F2): the pre-W219-A1 REMAIN claim
+   (contradicting w219_park_gaps T4a/b since 8f412a3) inverted to pin the PARK pair's landing; the
+   pre-W214 4-field ANM_SPAWN_SEEDS pins updated to the 5-field alphaReset form. Both gates agree
+   for the first time since W219-A1.
+5. #1314 ENDBA'S USA ENV-TRANSITION SEED (W204-D2 F1): the engine seeds D_800F483C = Q12(70) at
+   map7_s03_3.c:7776 — 12 lines BEFORE the TransitionStart at :7788, inside the
+   #if VERSION_EQUAL_OR_NEWER(USA) branch; the extractor's seed window only scanned the 4 lines
+   AFTER the call (the AQRM/ENDAB/ENDAA form), so the row carried -1 and the blend ramped ~10 s
+   from 0 instead of ~3 s from 0.7. The fix: a backward case-bounded scan on a forward miss (the
+   W128-C idiom); regenerated (the ONLY row that moved); sh1_env.c's stale 'DWSTWY/ENDBA arm with
+   NO seed' corrected; the W219 gate's hand five-site table updated to the USA law.
+6. #1317 THE CITE SWEEP (20 anchors: W204-D1/D2/E1/E2/F doc-nits): the 8 drifted INTERNAL
+   self-cites in sh1_dms_sem_reset's W219/W224 comments re-measured and re-pinned (the agent's
+   targets were wrong — all re-verified); func_800E94C0's body :8102-8119; the AMUSE2 cursor reset
+   :2752; spawn.c stateStep :108 / despawn :141 / incubator None :60-61; LAST3 case-36 gate
+   :6359-6363; E16 :6062; AMUSE2 FadeTimestepReset :3150; HIDDEN1 gate :1801-1806; the NURSE1
+   default :378-384; the ENDBA rate typo :7790-7797; the 13->12-row header; the AQRM cybilChara
+   define :809; KITCHEN1's engine GameOver (map7_s02_2.c:1571) in the END trace; sh1_anm.c's stale
+   'not in the port corpus'. TWO AGENT NITS REFUTED AND DROPPED (kept as-is, correct).
+7. #1318 AMUSE1'S DEFAULT-CLAUSE NPC Chara_AnimReset (W204-F F1): map6_s04_2.c:2666 — the only
+   in-corpus NPC AnimReset site — had NO port counterpart. The portable half (flags |=
+   AnimFlag_Unlocked) rides the existing family: { "AMUSE1", -1, 0, 0 } + sem_npcanimlock_fire(p,
+   -1) from sem_end at the engine's :2663->:2666->:2667 order slot; the unmodeled controller
+   fields (field_F4/controlState/stateStep — chara_util.c:38-56) documented as the honest limit.
+   Observable effect none in either world (never locked inside AMUSE1; the clears take the model
+   ten lines later) — the row exists for census completeness. E2E 50/50 with the #1310 tier
+   stacked.
+
+THE VERIFIED REMAINS (audited AND primary-verified against decomp HEAD ae9ba34 — the next wave can
+fix without re-auditing; each needs its own PR):
+(a) CAFE2's step-21 END is ~20 ticks late (W204-E2 F1): the engine's case 21
+    (map0_s01_events.c:726-742) falls into default with NO advance — StateSetNext(Gameplay) kills
+    the driver after ONE tick (the border retract renders on in gameplay); the PoC's (d) fade poll
+    (the sole-gate Start-form class, sh1_dms.c ~:14090) holds the step until the border returns to
+    None, delaying the END rows. The fix: the sole-gate Start-form advances the SAME tick; the
+    border retract must continue past the cutscene end (check the end path's border state).
+(b) The Event_WaitPlayerStop class is unmodeled (W204-E2 F2): the rowless 1.0-s fallback holds ~1
+    s at 8 sites (UFO1-5/KITCHEN1/LOCKER step 1, CAFE2 step 2) where the engine resolves the step
+    the SAME tick — the control-frozen player passes playerMoveSpeedIsZero() (events_util.c:79-86)
+    — PROVEN by driver_cadence.json's 2-3 VB steps (a 1-s hold would show ~30). The fix: extract
+    the WaitPlayerStop rows + advance immediately for the frozen player (the 1.0 s is only the
+    moving-player timeout).
+(c) sem_end fires warp-form vcam_cutscene_end() unconditionally (W204-E1 F2): the engine defaults
+    vary — false-form at HSPTL5 (map4_s04_2.c:648) and UFO2 (map4_s05.c:207), NO vcam call at all
+    in ~16 corpus fns (KITCHEN1, AQRM fn1, NURSE1, LAST3/4/5-fn1, ENDAA-AB-BA-BB-C, HSPTL3/4,
+    CAFE2, LOOKAR...); sh1_vcam.c:3432-3443's 'the drivers' default-step form (true)' claim is
+    false. The fix needs a per-driver end-form table (warp/false/none).
+(d) PARK fn1's default Auto fade is a natural-path NO-OP (W204-E1 F3): the engine's Auto resolves
+    activeCmd = sysStateSteps[2] (events_util.c:228-233) — case 8 left the fade sub-machine at the
+    Wait leg, so the default's Auto(false,...) polls Screen_IsFadeNone() while BLACK — never
+    passes; no un-black on the natural path (only on skip, where StateStepReset zeroes steps[2]).
+    The PoC fires it as an un-black Start. The fix: resolve the -1 Auto row through the fade
+    sub-step.
+(e) DWSTWY's exit env stays at (2,2) (W204-D2 F2): the engine's carrier D_800D1FBC is a map static
+    — the boot event writes Q12(100) at map3_s02_2.c:147 and the Map_WorldObjectsUpdate floors
+    (:402/:410, MAX forms) never lower it — so the default's TransitionStart(7,7) completes
+    INSTANTLY at the exit; the PoC's cutscene-scoped varId-1 slot has no writer (weight 0, nothing
+    advances after the driver dies). The fix needs a per-site seed annotation (409600) with the
+    cross-fn evidence chain (:80/:147/:402/:410) — the extractor cannot derive it from the site.
+(f) The same-tick dual-gate double increment (W204-E2 F3, edge): two increment-owning calls in one
+    case body (CHRC 12/15 await+msg, map2_s01_2.c:311-315; CHRC 4/13, NURSE1 4, HSPTL2/3/6,
+    HP1F03, SIP) both call SysWork_StateStepIncrement on the passing tick (+2, SKIPPING a case);
+    every PoC gate writes semStep = step + 1. A walk-core semantics change — needs its own careful
+    wave with per-site reachability analysis.
+(g) The default-clause calls with NO port counterpart, beyond F-F1 (W204-E1 F4, mixed): the
+    ChannelingStone AddItem x5 (UFO1-5: map1_s03.c:1567, map4_s05.c:471, map5_s01.c:1030,
+    map6_s01_2.c:844, map6_s02_2.c:548 — inventory writes, possibly out of the player's scope),
+    AMUSE2's Player_ItemRemove(Flauros) :3157, AMUSE1's WorldGfx_PlayerPrevHeldItem :2662,
+    ~SysFlag_NoEnemySpawn :3168, LAST3's CharaLmBufferAssign(6) :6580, the END stack's
+    func_800E14DC :5518, and the instant CutsceneBorder_Reset defaults (AQSH1 :646, DWSTWY :365 —
+    the known W176 remainder; sh1_playback_selfview.c:741 misattributes :646 to 'AQRM'). Each
+    needs its own corpus-scope decision.
+(h) Uncertainties left open: the W197-1 comment's AMUSE2 msg47 timing numbers (D1-1 — the
+    conclusion and seed 13 are agreed-exact, the prose numbers disputed; needs the case-7 entry
+    timer trace); the W136-T2 banner's 'NO in-tick re-dispatch' vs the falls law (E2-5); the
+    never-stall fallbacks not resetting semWaitAcc (E2-4, latent, no corpus collision); the
+    crossfade hold flat 4 ticks vs the engine's 2 (E2-7, benign); the falloff source one-tick-ahead
+    sampling (E1-7); the generator's missing AnimLock extraction rule (F-F7 — the table is
+    hand-maintained and currently exact, w206's census is the guard); the ENDBA envPairs
+    version-union (D2-3 — both branches' rows in the table, last-wins, harmless but unqualified).
+
+THE PROCESS NOTES: 5 parallel zero-trust agents (D1/D2/E1/E2/F) after the first attempt's two
+timeouts — SPLIT THE SCOPES, the agents read every line and cited both sides; EVERY finding
+primary-verified before the fix (three refutations prove the law); the generated tables REGENERATED
+through the pipeline (gen_driver_semantics -> gen_cutscene_drivers) for #1314, never hand-edited;
+each PR re-based on a fresh origin/main fetch (the repo moved #1303 -> #1315 during the session);
+reports persisted to scripts/w204_{d1,d2,e1,e2,f}_report.md (the compression-proof record); gates
+run per PR; the branch-per-PR law held; NO force push.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR TO
+SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
+THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
+RUN ONE; ENGLISH ONLY.**
