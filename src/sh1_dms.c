@@ -11774,6 +11774,22 @@ static void sem_end(Sh1DmsPlayer *p) {
     sh1_anm_transparent_clear();
     if (p->ended) return;
     p->ended = 1;
+    /* W222-A4: THE WALK-TAIL CREDITS HANDOFF — the ending-family driver's
+     * walk END is the engine's map7_s03_3.c:8321 handoff fn's own gate
+     * (the fade-complete + fs-queue-empty wait collapses to the END the
+     * walk's own fade rows already ran): StfRollBinLoad + func_801E2E28
+     * + func_801E2ED8 -> func_801E2FC0 -> GameState_Credits.  The
+     * ending-family names are the CS-1a census set (the func_800E787C /
+     * func_800E86BC driver families + ENDC/LAST3/LAST4/LAST5); the
+     * ending index is the flags-FALSE law (Bad) unless --credits-ending
+     * overrode it (func_800E16FC, map7_s03_3.c:8182-8190). */
+    {
+        char crBase[64];
+        const char *crName = p->semSegDms[0] ? p->semSegDms : crBase;
+        if (!p->semSegDms[0])
+            dms_base_name(p->dms.path, crBase, sizeof crBase);
+        sh1_credits_walk_end_arm(crName);
+    }
     sem_animflag_fire(p, -1);   /* W155: the default-clause restore rows */
     sem_sfxpos_fire(p, -1);     /* W155: the default-clause SFX rows */
     /* W181 (S3, sub-bug 3): the default-clause BGM crossfade rows (the

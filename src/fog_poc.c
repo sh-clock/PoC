@@ -59,6 +59,14 @@
                             * (text_draw.c's 12x16 atlas port) — the
                             * sh1_mapmsg.c draw backend; standalone-safe
                             * (no Frame dependency) */
+#include "sh1_credits.c"  /* W222-A4 (credits): the STAFF ROLL — the
+                            * screens/stf_roll/credits.c port (the 3-phase
+                            * GameState_Credits machine, the func_801E3684
+                            * 3-pass scroller, the D_801E5558 per-ending
+                            * law, the walk-tail handoff) — after the audio
+                            * stack (the XA fire) + the glyph module (the
+                            * FONT16 fallback), before sh1_dms.c (the
+                            * ending walks' END hook calls into it) */
 #include "sh1_mapmsg.c"    /* W99 (mapmsg): the map-message state machine
                             * (map_msg.c's Gfx_MapMsg_Draw port — the ~J
                             * timer law + the rollout budget) — BEFORE
