@@ -21455,3 +21455,24 @@ the sfx harness only) -> MY PR #1270 [OPEN] (verified 24 PASS/0 FAIL ALL PASS).
 pair, the AMUSE1 smoke gap (the new VFX find). The W226 worktrees were wiped —
 re-implementation per the saved recipes. ELAST: G1 landed (W224/W231); G2-G7
 remain. Briefs + state: STATE-W234.md (download/ + branch w234-state).
+
+## W234 ADDENDUM — THE TWO FIX PRs SHIPPED
+1. **PR #1278 [OPEN] the LAST5 god-birth black window CLOSED** (w234-blackwindow,
+   02c0fb7): the master's :5510/:5511 default-clause fades now fire at the
+   chain-seg hand-off (the lost W226 call-site, restored; the non-chain concat
+   path was dead code under LAST5's chain walk). Auditor-verified renders:
+   t=160 mean 0->145/max 255, t=170 0->35/247, t=185 0->33/248; the remaining
+   black (t~150.4-151.7 + t>=188.63) is ENGINE-TRUE (the boundary fade pair +
+   the farewell fade). Gates PASS/PASS vs control; the skipgate/census FAILs
+   identical on control (pre-existing).
+2. **PR #1279 [OPEN] the BGM persist + Track29** (w234-bgm-persist-track29, 02aebf8):
+   BUG 1 — the disarm no longer stops the persist family (the walk's own END
+   stop-row census keys it; CAFE/OPEN keep their own stops); the room restore
+   rides the keep form (no re-parse/restart — the zero-master mechanism dead).
+   Measured: LAST5 260s dump, silent-from-t=188 -> NO silent window (rms 250-341
+   at t=200-260). BUG 4 — ipd2gltf.py's xtr==track skip dropped; the fresh
+   ER03FD embed carries the LAST3 step-1 Track29 payload (T.KDT, 2780 events).
+   The agent couldn't push (no creds); the auditor pushed from the durable repo.
+Also this session: PR #1270 (the w161 harness stub — w208_hallway ALL PASS).
+The remaining agents (chara-mean-cull, amuse1-smoke) still in flight at this
+record — check /tmp/w234-cull, /tmp/w234-smoke.
