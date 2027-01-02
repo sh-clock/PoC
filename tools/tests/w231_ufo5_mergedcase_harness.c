@@ -45,6 +45,19 @@
 #include "sh1_mapmsg.c"
 /* the W199 UFO family — part of the real walk (the w156 harness law) */
 #include "sh1_ufo.c"
+/* W233 tier repair: sh1_dms.c's W219-A1 keyframe gate (landed with
+ * #1239's 1e36d62) calls sh1_anm_player_keyframe (sh1_dms.c:7693); this
+ * harness does not include sh1_anm.c, so the stub stands in (return 0 =
+ * no playing anim — the gate never passes, the pre-gate walk behavior
+ * the harness's own expectations were built on; the harnesses that DO
+ * include sh1_anm.c resolve the real export natively — the #1258 law). */
+int sh1_anm_player_keyframe(void) { return 0; }
+/* W233 tier repair: #1257's LAST4 epilogue arm (landed) added the
+ * walk's sh1_lightning_epilogue_arm call (the k_semLnHooks dispatch);
+ * this harness does not include sh1_lightning.c, so the stub keeps the
+ * link whole (the w156 harness's own forward-compat form — inert for
+ * the UFO5 walk, which never arms the epilogue). */
+void sh1_lightning_epilogue_arm(int on) { (void)on; }
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
