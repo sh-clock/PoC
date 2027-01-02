@@ -22196,3 +22196,150 @@ ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
 THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
 RUN ONE; ENGLISH ONLY.**
+
+================================================================================
+W232 — THE BACKLOG LANDING + THE TWIN CARRY (2027-01-02, Job 587966, the 02:00 cron fire)
+================================================================================
+
+THE START: the sandbox recycled again (all four repos + the decomp +
+/tmp/.pat gone — the agents.md law: reclone, rebuild, read the worklog).
+origin/main stood at b3b486de (v33.417, the W228 record merged) with 24
+open PoC PRs + 8 open wallpaper PRs: the W229/W230/W231 sessions had
+each completed verified waves but ran out of context before the MERGE
+step, and the five W219 cutscene-feat drafts (#1235-#1239, orphaned
+since 2026-12-31 22:13-22:20) still stood. THE DECISION: land the
+backlog first — every fix PR re-verified against the live decomp
+(ae9ba34) before its merge, every conflict resolved by regenerating
+from the merged generators (the generated tables are ground truth, and
+the fresh extraction was byte-compared against every branch's committed
+JSON before adoption).
+
+THE LANDING (33 PRs):
+* W229 (#1242-#1248): the drool alias docs, the slerp r170 float64
+  boundaries (verified against the embedded three.js r170 blob — the
+  exact `0===e/1===e` guards, the float64 EPSILON-branch blend), the
+  math cite wave, the snow BOOT-seed law (snow_reset's fresh-session
+  stand-ins now use g_bootSnowSeed — the V45 W7 law's own extension),
+  the D0B18 case-2 data_190 write (particle.c:3915 + the four
+  env_effects.c read sites :1495/:1729/:1926/:2609 verified), the snow
+  cite wave, the record.
+* W230 (PoC #1249-#1254, wallpaper #397-#404): the env signed-div +
+  clamp-less u8 store hygiene (bodyprog_80055028.c:318-319 signed s32
+  division; bodyprog_80056D8C.c:428/:458 `*(var_t0-1)=var_a1` into
+  u8* with no negative clamp — both verified), the env doc wave, the
+  EXACT struct widths (game.h:272-303 read in full: q3_12 s16 fields,
+  CVECTOR 4-byte colors, flashlightLensFlareIntensity 0x2C BEFORE
+  brightnessIntensity 0x2E, sizeof 44/52), the env-pair DOUBLE-TICK
+  cadence (WorldEnv_PresetsSet = TransitionStart + an IMMEDIATE
+  WorldEnv_Update at effects.c:301-305; the driver fires inside
+  game_sys_states.c:139's updateWorldObjects and the loop's own :164
+  update runs a SECOND one the same iteration — all four sites
+  verified), the camdat cite wave; the wallpaper editor wave (the 24
+  authentic pairs rebuilt from camtrack.html:667-693 — {6,3}
+  map0_s01_events.c:979 and {7,4} map0_s02_events.c:118 both verified
+  in the decomp; the -1 weather row, the wrap law, Play-restart, the
+  dt cap, the doc cites, the randomizer stand-down, the pendgen).
+  THREE same-wave conflicts resolved by merging origin/main into the
+  PR branch (no force push): #1251 (the struct widths vs the doc
+  wave's comment — the branch's superset text taken), wallpaper #399
+  (a stale pre-#398 comment — main's side), #402 (the once-clamp
+  fragment vs #401's full wrap law — main's superset taken, the
+  branch's own E3a/E3b changes verified intact in the merged diff).
+* W231 (#1255-#1260): the UFO5 merged-case step guards (all three
+  sites verified verbatim — map6_s02_2.c:710-724/:734-748/:788-800,
+  the `steps[0]==10/14/20` guards own the WaitTimer rows, the NARROW
+  STEP_EQ_GUARD extractor pattern with the else-branch keeping the
+  last-label attribution), the double-fade multi-row law
+  (map6_s04_2.c:2331-2335/:3118-3121 verified — the walk now fires ALL
+  rows in table order with the W217-C2 timer guard per row), the LAST4
+  epilogue-static lifecycle (D_800F4820 armed on the E62CC path —
+  :6624/:6711-6722 + the per-frame hook :8233-8252 all verified), the
+  dead-gate tier repair, the Sfx_WithFalloffAndPitchPlay per-tick row
+  class (func_800E3244's case-8-falls-into-9 key-on + the three
+  per-tick sites :2533/:2548/:2561 + the 202-window stop :2565 all
+  verified verbatim), the record.
+* THE W219 DRAFTS (#1235-#1239, each primary-verified AGAIN before
+  its merge, the drafts marked ready via GraphQL after verification):
+  the chain-boot lensflare Disable (kind 19 — the overlay's ONLY
+  LensFlare site, :5275), the chain-boot env pair (18,18) (kind 20 —
+  the collector arm for the W172-swept rows; routes through the pair
+  request, so #1252's double-tick law covers it automatically), the
+  Game_TurnFlashlightOn rows (the 21-row census — effects.c:270-274
+  verified; the fresh extraction byte-compared; the #1239 fnGroup-4
+  row at map6_s04_2.c:2227 joins the census), the five eased WorldEnv
+  transitions (all five sites verified verbatim: map4_s01_2.c:854,
+  map3_s02_2.c:372, map7_s03_3.c:7452/:7557/:7788; the weight law
+  sh_progress_weight read line-by-line against func_8003F6F0
+  :615-651 — every constant exact), the PARK fnGroup 4
+  (func_800E2950's case-0 SetState 4/:2258, AnimLock/:2263,
+  AnimUnlock/:2268, AwaitAnimEnd/:2273 + the CybilDeath
+  keyframeIdx>1282 locks :2351/:2361 all verified). The two dirty
+  branches (#1238/#1239) were rebuilt by merging main and REGENERATING
+  (the fresh extraction == the committed JSON in every case; the
+  tables regenerated from the merged generators — the SfxFalloffs and
+  Flashlights columns ride the merged table).
+* #1261 (the post-merge harness tier): the sfx-falloff harness's
+  sh1_lightning_epilogue_arm stub (the #1258 forward-compat class —
+  the harness was a parallel branch when #1258 stubbed the other six)
+  + the last4 gate's Layer-B RED discriminator pinned to the last
+  pre-#1257 main (9c4d98fab — 'pristine origin/main' stopped being RED
+  the moment #1257 landed).
+
+THE MERGED-STATE GATE REPAIRS (in-branch, same class): the two W219
+chain gates' nRows 38->39 (both rows now in every span), the
+flashlight gate's census 22/20 -> 23/21 + the step-entry regex window
+(the #1238 transition arm rides between the pair group and the
+flashlight fire — the drain order's mirror: pair -> transition ->
+flashlight), the transition gate's decomp-path fallback (the W219
+session's sandbox path was baked in), the env-pair gate's
+/home/user/decom default, the animlock gate's forced SH1_DECOMP
+passthrough, the sfx harness's sh1_anm_player_keyframe stub (#1239's
+keyframe gate reads 0 — the locks never fire in the audio harness).
+
+THE TWIN CARRIES (both landed, the W228 record's declared follow-up):
+* lively #88 -> core-separation: 19 byte-copies + sh1_main.c
+  three-way grafted (the LIVELY_PLAYER 10-region seam, delta == 1840
+  lines exactly — the same 1840 as W228). PROOFS: the plain build
+  md5-IDENTICAL to the PoC HEAD build (869b03633a903f41f4a95a33d083ba17
+  both sides, 0 warnings); the seam build (-DLIVELY_PLAYER
+  -DLP_POSIX_STUB) rc=0; renders BYTE-IDENTICAL (THRF9FD t=2.0
+  cb63be6860a4202cbc987393b606f665, DRU0100 t=2.0
+  1e5538d702a9ee4ff9ef4f43492f3442 — both the PoC HEAD binary's own
+  hashes, the same cb63be68 the #1251 gate recorded).
+* wallpaper #409 -> main: 17 byte-copies + sh1_env.c and
+  sh1_billboard.c now PURE BYTE-COPIES (the v33.8-WP v10_7
+  env-transition graft RETIRED wholesale — the engine's own #1238
+  verbatim law replaces it) + sh1_main.c's 11-line __ANDROID__ seam
+  re-grafted. THE GLUE RE-POINT: the Auto-Mode/JNI env switch arms the
+  engine's sh1_env_cutscene_transition_apply with the eclipse event's
+  OWN var law (map2_s00.c:1429/:1438-1443 — D_800F1A24 starts
+  Q12(40.0f), the (1-cos(t/12))*Q12(60)+Q12(40) driver, full at the
+  3 s quarter turn; the old graft's min-0 conflation missed the
+  event's own 40..100 window), the per-frame advance before
+  live_advance (the case body writes, WorldEnv_Update reads). PROOFS:
+  android_host_compile ALL 4 GATES PASS; build_host_engine BUILD OK;
+  the plain build md5-IDENTICAL (869b0363... — the same hash as the
+  lively twin and the PoC HEAD); renders BYTE-IDENTICAL (both rooms,
+  both hashes).
+
+THE HOUSEKEEPING: the four stale merged-PR heads deleted (PoC
+w219-park-fn5 + w232-harness-tier2, wallpaper w232-twin-carry, lively
+w232-lively-carry — all four merge-base-verified first); zero
+remaining orphan heads; no force push anywhere; every PR number pinned
+from the API response; one branch per PR.
+
+THE REMAINS (the next waves' queue): the W229 record's deferred
+compile-variant queue (the MAP7_S03 endings-snow 8 m box family, the
+DD591 rest-handler + BoundaryClamp, the per-room weather gates), the
+W228 record's randomized remainder (wallpaper:Sh1Camdat.java ->
+sh1_fog.c -> camtrack.html's unaudited blocks -> sh1_fog.c's env
+siblings), the W231 remains (the #1259 class siblings AQRM flicker +
+HSPTL6 envelope/pitch, the W224 camtrack fire-path port), and a fresh
+randomized wave of the never-audited chunks.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; PIN THE PR NUMBER FROM THE API RESPONSE; ONE BRANCH PER PR; THE
+PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS RUN ONE; ENGLISH ONLY.**
