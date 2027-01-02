@@ -61,6 +61,9 @@ all: $(BIN)
 # sh1_player_state_map.h (sh1_dms.c's generated player state table —
 # the npc_state/enemy_state siblings were added, the player one was
 # not). Editing/regenerating either left the stale binary.
+# W236: src/sh1_reverb.h (sh1_audio.c's convolver transcription header —
+# included by the component AND the law-gate harness; the same E-7
+# stale-binary class: editing it must rebuild the binary).
 $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/flare_tim_data.h src/dr_wave_data.h src/water_tim_data.h \
     src/tv_tim_data.h src/fire_tim_data.h src/glass_tim_data.h src/sh_sine_table.h src/sh_font8.h \
@@ -72,10 +75,27 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h \
     src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h src/sh1_dms_cad_tab.h \
     src/sh1_anm.h src/sh1_player_state_map.h \
-    src/sh1_npc_anim_sfx.h src/sh1_log.h
+    src/sh1_npc_anim_sfx.h src/sh1_log.h \
+    src/sh1_reverb.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 
 clean:
 	rm -f $(BIN)
 
-.PHONY: all clean
+# W236: the SPU reverb CONVOLVER LAW GATE — the verbatim C transcription
+# (src/sh1_reverb.h, swanstation src/core/spu.c:806-951) against the
+# INDEPENDENT Python transcription (tools/rev_law_gate.py): the game's
+# ROOM preset + impulse + 95 fuzz cases x 2048 frames; per-frame
+# post-volume outputs AND the FNV-1a of the final 512K RAM must all
+# match (96/96). -Wno-unused-function: the harness drives
+# arm/set_volumes/process directly, the mix-attach helpers
+# (tick_mono/set_depth) are unused in it — the repo's harness precedent
+# is tools/tests/lightning_family_test.c. The vectors land in /tmp (the
+# gate writes vectors.bin/out.bin in its CWD), never in the tree.
+rev_law_gate: tools/rev_law_gate.c tools/rev_law_gate.py src/sh1_reverb.h
+	cc -O2 -std=c99 -Wall -Wextra -Wno-unused-function -Isrc \
+	   -o /tmp/rev_law_gate tools/rev_law_gate.c
+	cd /tmp && python3 -I $(CURDIR)/tools/rev_law_gate.py all \
+	    /tmp/rev_law_gate
+
+.PHONY: all clean rev_law_gate

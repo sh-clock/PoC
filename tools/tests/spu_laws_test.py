@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """spu_laws_test.py — W136-T3: the SPU voice-steal, 3D positional, and
-reverb (data-only) laws.
+reverb laws (W236: the registers + the WIRED convolver).
 
 THE PORTED ITEM (CUTSCENE_LOADER_DESIGN.md §6, NOT-PORTED #13):
   "Reverb (data only), 3D positional SFX, the SPU voice steal law."
+  (W236 closed the reverb half: the data is now CONSUMED — the verbatim
+  swanstation process_reverb convolver, src/sh1_reverb.h, attached at
+  mix_frame_at; this gate keeps proving the DATA laws verbatim.)
 
 THE LAWS (silent-hill-decomp, read LIVE below — never hardcoded):
 
@@ -44,8 +47,8 @@ THE LAWS (silent-hill-decomp, read LIVE below — never hardcoded):
                               (sfx.c:168 -> :202), where balance > 0 cuts
                               the LEFT channel (sd_call.c:441).
 
-3. THE REVERB DATA (data only — the port carries the registers; the
-   convolver is the renderer's law, cited at the site):
+3. THE REVERB DATA (the registers the game writes — W236: now consumed
+   by the verbatim convolver, src/sh1_reverb.h, cited at the site):
      SD_InitStruct      sd_call.c:322-345 — SdUtSetReverbType(1) (:327,
                         SPU_REV_MODE_ROOM, libspu.h:197), SpuClearReverb
                         WorkArea(1) (:328), SdUtReverbOn (:329), depth
@@ -559,11 +562,14 @@ def main():
         fails += gate("the boot dump: mode 1 = SPU_REV_MODE_ROOM "
                       "(SdUtSetReverbType(1), sd_call.c:327)",
                       "the boot law: mode 1 = SPU_REV_MODE_ROOM" in log)
-        fails += gate("the boot dump: mBASE 0x3ECA (the ROOM work area "
-                      "at byte 0xFB28, size 0x26C0 — _spu_rev_startaddr[1]"
-                      " / sd_reverb_area_size[1])",
-                      "mBASE 0x3ECA (the work area at byte 0xFB28, size "
-                      "0x26C0" in log)
+        fails += gate("the boot dump: mBASE 0xFB28 — the RAW startaddr "
+                      "the game writes to 0x1F801DA2; the ROOM work area "
+                      "at byte 0x7D940, size 0x26C0 (W236: the disasm-"
+                      "verified units law, startaddr*8 + size = 0x80000)",
+                      "mBASE 0xFB28 (the RAW _spu_rev_startaddr[1] the "
+                      "game writes to 0x1F801DA2" in log
+                      and "the work "
+                      "area at byte 0x7D940, size 0x26C0" in log)
         fails += gate("the boot dump: depth L/R 0x1400 (the 20/20 boot "
                       "law, sd_call.c:334)",
                       "depth L/R 0x1400" in log)
