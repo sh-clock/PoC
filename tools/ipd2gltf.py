@@ -4379,21 +4379,27 @@ def _cutscene_audio(room_name, resolver, report):
             out[name]["bgm"] = cs_bgm
         # W135-A6: THE CROSSFADE LAW ROWS (the ending family's Bgm_*
         # driver calls, tools/cutscene_audio_table.json's per-cutscene
-        # crossfades[] — the extractor's decomp-live census). A row whose
-        # target DIFFERS from the cutscene's own start track resolves its
-        # payload through the SAME _room_bgm KDT machinery (the full
-        # timed event stream + vags of the TARGET track — the runtime's
-        # pending-slot stash at the cutscene arm, sh1_bgm's pending
-        # parse); a row whose target IS the start track is the engine's
-        # own already-active no-op branch (bgm_utils.c:34-38) and rides
-        # data-only. The rumble rows (the pad vibration) are not audio —
-        # they ride the walk's compiled tables (gen_cutscene_drivers).
+        # crossfades[] — the extractor's decomp-live census). EVERY
+        # resolvable target resolves its payload through the SAME
+        # _room_bgm KDT machinery (the full timed event stream + vags of
+        # the TARGET track — the runtime's pending-slot stash at the
+        # cutscene arm, sh1_bgm's pending parse). W234 (BUG 4): the
+        # target==start-track class is NO LONGER skipped at the embed —
+        # the runtime's own fire-time already-active branch owns the
+        # engine's no-op semantics (Sd_ActiveBgmCheck false,
+        # bgm_utils.c:34-38 — sh1_audio.c's sh1_audio_bgm_track_switch),
+        # and the embed must carry the payload so the SAME row is a REAL
+        # switch whenever the ARMED song differs from the target (the
+        # chain class: LAST12's Track35 live -> LAST3's step-1
+        # Bgm_CrossfadeToTrack(Track29), map7_s03_3.c:6148 — the old
+        # skip left that row a data-only no-op in the embed). The rumble
+        # rows (the pad vibration) are not audio — they ride the walk's
+        # compiled tables (gen_cutscene_drivers).
         xf_rows = [dict(x) for x in (rec.get("crossfades") or [])]
         for xr in xf_rows:
             xtr = xr.get("track")
-            if (not xtr or str(xtr).startswith("BgmCmd_Update")
-                    or xtr == track):
-                continue      # the already-active branch: no payload
+            if (not xtr or str(xtr).startswith("BgmCmd_Update")):
+                continue      # the Update* family: no payload
             xbgm = _room_bgm(room_name, resolver, report, cutscene={
                 "bgmEvent": bgmf.get("bgmEvent") or "Map_RoomBgmInit",
                 "bgmCmd": xtr,
