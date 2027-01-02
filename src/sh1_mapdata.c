@@ -585,12 +585,26 @@ static int sh1x_collision_triggers_nearby(const Sh1xMapData *md,
 /* Map_SpeedZoneTypeGet (draw.c:146-175, 0x8003BF60) — zoneType starts
  * Slow (0) and the HIGHEST-type zone containing the position wins
  * (draw.c:163-167 `zoneType < curZone->type`). The MAP0_S00 hardcoded
- * Normal branch (draw.c:153-156) keys on the savegame mapIdx — a render
- * engine evaluates the table only (the intro alley has no zones, so it
- * lands Slow — documented in mapdatarun_findings.md §3). */
+ * Normal branch (draw.c:153-156) keys on the savegame mapIdx — the
+ * CURRENT OVERLAY — which the PoC's room-scoped mapData knows by name
+ * (md->overlay, the ripper's injected key, ipd2gltf.py _room_mapdata):
+ * the branch is ported VERBATIM (return Normal before the table walk).
+ * The intro alley's own table (SPEED_ZONES_THR, map_info.c:403-406:
+ * three zones — Fast over x[-320,280] z[-240,200], Fast over the
+ * z[200,240] bridge strip, Normal over x[-280,-80] z[200,400]) DOES
+ * cover the alley proper (the alley spawn at (-29.5, 128.7) sits
+ * inside the first Fast zone) — without the hardcoded branch the
+ * table-only verdict there is Fast, NOT the engine's Normal, so the
+ * branch is load-bearing for the alley, not cosmetic.) */
 static int sh1x_speed_zone_type_get(const Sh1xMapData *md,
                                     float posX, float posZ) {
     int zoneType = 0; /* SpeedZoneType_Slow */
+    /* draw.c:153-156: `if (g_SavegamePtr->mapIdx == MapIdx_MAP0_S00)
+     * return SpeedZoneType_Normal;` — the savegame mapIdx is the current
+     * overlay; the render engine's room-scoped stand-in is md->overlay */
+    if (!strcmp(md->overlay, "MAP0_S00")) {
+        return 1; /* SpeedZoneType_Normal (e_SpeedZoneType map.h:132-137) */
+    }
     for (int i = 0; i < md->nSpeedZones; i++) {
         const Sh1xSpeedZone *z = &md->speedZones[i];
         /* the decomp compares q19_12 vs Q4_TO_Q12 (v<<8) — the q11_4
