@@ -22548,3 +22548,98 @@ AFTER: 293x live=28 frames, 9313 particle draws, the plume in the renders
 ALL PASS on the auditor's own runs. The "MSB anchor" suspect REFUTED (the
 DMS track resolves x=15.0 m z=98.9 m, in-room). AMUSE1's missing smoke VFX is
 CLOSED.
+
+--- the W233 session record follows (merged after the W234 records for the
+WORKLOG tail-conflict resolution; the session itself ran 2027-01-02 08:58 +08:00,
+before the W234 session) ---
+
+## SESSION W233 RECORD (2027-01-02, the AutomatedAuditAgent cron session, Job 587968) — THE RANDOMIZED 3-CHUNK WAVE (2 CHUNKS SHIPPED): THE FIRE LIVE-GEOM-SCREEN LAW (THE MAJOR) + THE MAPDATA SPEED-ZONE/OBB-REGION LAWS + THE POST-W232-B HARNESS TIER REPAIR + THE TRUTH PASSES (9 PRs: #1275/#1281/#1282/#1283/#1284/#1291/#1292/#1293 + this record)
+
+THE RANDOMIZED ORDER (seeded fresh, per the law): sh1_fire.c -> sh1_mapdata.c -> sh1_fog.c (the
+third chunk NOT reached — context discipline, the order to continue stands).
+
+1. #1275 THE FIRE LIVE GEOM SCREEN (the major): the engine reads the GTE geom-screen register at
+func_8005E89C's head (env_effects.c:410, the s32 scratch field_2C, env_effects.h:64) — the SAME
+tick's border update (game_sys_states.c:142) + camera chain (:151 -> vc_main.c:314 SetGeomScreen)
+wrote it from vcWork.geom_screen_dist. 224 is only the PLAIN-ROOM value: the no-flag letterbox zoom
+224+153*shade = 377 (cutscene_border.c:181) owns the bordered MAP1_S05/MAP3_S05 fire cutscenes, the
+DMS projectionDistance owns the flag-set AQRM. The PoC hardcoded FIRE_GEOM_SCREEN 224 at all three
+size sites (sD8 fill + the collect's func_64 small path + func_68 path) — wrong by up to 1.68x on
+the bordered path, 21-26% on the AQRM DMS path (the instrumented walk observed the live carrier
+166-184 — never 224). The fix: the per-tick scratch s2C read from sh1_vcam_cutscene_projection
+(the W134-A6/D1 carrier getter) with the FIRE_GEOM_SCREEN fallback for the unbooted carrier
+(the engine's vcStartCameraSystem invariant, vc_main.c:99); the 5 component harnesses get the
+inert seam stub (#1258's law); the w179 module harness +T7 (the carrier read EVERY tick — the
+stub counts calls; the fallback's exact field_6*2*224). The plain-room SU00FF render is
+BYTE-IDENTICAL to main (the fallback); the sibling families' same-class hardcodes (SMOKE/ACID/
+DROOL_GEOM_SCREEN — each header already documents the engine's live law) are queued for their own
+chunk audits. THE DITHER FALSE POSITIVE (F-A F1, resolved): the fire prims dither under the
+swanstation law — the polygon tpage word contributes only bits 0-8+11 to the draw mode
+(GPU_DRAW_MODE_POLYGON_MASK 0x09FF, gpu.c:899: bit 9/DTE is NOT taken from per-poly words) and
+dithered = !raw && CAN_DITHER && (draw_mode & DTE) (gpu_sw_backend.c:810) — the engine ships dtd=1
+DR_MODEs around every family (bodyprog_80055028.c:130/:164 etc.), so the fire FT4s DO dither;
+the PoC's global-law reading was already right (W79/W186-J). NO PR.
+2. #1281 THE POST-W232-B HARNESS TIER (found in the chunk-1 gate runs): three landings grew the
+walk's consumer surface without the stub tier — #1239's W219-A1 keyframe gate (sh1_dms.c:7693)
+broke the 13 no-sh1_anm.c harnesses, #1257's epilogue arm left w231_ufo5 missing its stub, the
+W171 lens-flare fire left dms_dump missing the flare pair, and #1258's own frame-law re-pin left
+lightning_family_test UNLINKABLE since its own merge (sh1_lightning.c:821 calls sh1_gte_rtps but
+the test never grew sh1_gte.c — the real TU, not a stub, restores it). All 14 gates relinked and
+green (the CDN-staged assets where the sandbox gaps required: HSPTL2/UFO5/LAST3.DMS).
+3. #1282/#1283/#1284 THE FIRE TRUTH PASS: the 1-in-4 dormant claim scoped (map1's flags 0x09
+carry NO bit 4 — the map1 spawns never go dormant nor draw the +Rand(0,1023) term), the MAP3
+field_18/1A prose corrected (the emitter start KEEPS the pair — bit 0 clear takes the ELSE
+arm; the overwrite belongs to map1/map4), and the cite wave (fire.c ranges 78-155/156-318/
+320-436, game_sys_states :184/:186, map.h 181-257).
+4. #1291 THE MAPDATA SPEED ZONE: Map_SpeedZoneTypeGet's MAP0_S00 branch (draw.c:153-156 — the
+savegame mapIdx keys the CURRENT OVERLAY) was dropped with a doubly-false rationale ("no zones,
+lands Slow"): the alley's table is SPEED_ZONES_THR (map_info.c:403-406 — three zones) and the
+alley spawn (-29.5, 128.7) sits INSIDE the first Fast zone — the table-only verdict is Fast, not
+the engine's Normal. The fix keys md->overlay (the ripper-injected key) — THRF905 boots
+'MAP0_S00 [THR]' and the branch fires pre-table (verified with a temporary instrumentation,
+since reverted). The primary resolved the agents' CONFLICTING zone-cover claims (M-A right,
+M-B wrong) by reading map_info.c + the alley coordinates.
+5. #1292 THE TOUCHOBB OVERLAY REGION: Event_CollideObbCheck rejects on FOUR tests — the OBB slab
+(|v|<=len, :385-390), the one-sided u<=4 (:377-378), AND the world-axis pre-clip |dx|<=param1/8,
+|dz|<=param1/8 (:361-368, both thresholds param1*512 q12). The old overlay drew the symmetric ±4 m
+slab claiming "the engine's -u tail is unbounded" — FALSE (the pre-clip bounds it) and it also
+missed the +u box extent (the alley's point 12: the true region is dx[-4,13] x dz[-6.5,6.5] m —
+the old quad dropped a 9 m strip). The fix draws the EXACT intersection (the world box clipped
+by the three half-planes, Sutherland-Hodgman).
+6. #1293 THE MAPDATA TRUTH PASS + CITE WAVE: the three dead mapdatarun_findings.md references
+(sh1_mapdata :28, sh1_scene :187, sh1_main :4549's fleet_w80 form) resolved in-file — with the
+COMPLETE spawn-exclusion list (the previously-undocumented :79-85 radio/npcSpawnEvent chain +
+:154-157 write-backs added); the two-angle comment split (TouchObbFacing's Q12_ANGLE_FROM_Q8 is
+the NON-negated form; Event_CollideObbCheck's is the odd negated one — the decomp's own TODO);
+8 drifted anchors re-pinned (ipd2gltf 9103/9149/8359-8373, sh_wspr_project :731-752, snow_gnd_at
+:287, Game_PlayerHeightUpdate :45-56, game.h :135-152).
+
+THE HONEST REMAINS (the next waves' queue): (1) the sibling geom-screen hardcodes — SMOKE/
+ACID/DROOL_GEOM_SCREEN each pin field_2C at 224 with the engine's live law documented in the
+header (env_effects.c:410 via the same carrier) — their own chunk audits (the smoke's header
+already carries the 376/224 cite); (2) the latent fire mode-1 rate: the row schema re-applies
+the static config's field_2=8 where the engine's script writes 3 (map1_s05.c:246) / 4
+(map3_s05.c:561) at the mode-1 transitions — unreachable today (the corpus rows are map4's
+mode-3 + kills only), a schema decision for the map1/map3 driver wave; (3) the w152-class
+DECOMP_CANDIDATES fallback lists still carry the stale sandbox paths (repos/decomp, audit/decomp,
+z/repos) — the newer gates use /home/z/my-project/silent-hill-decomp; the 8 older gates
+(cutscene_clock, world_env pair, envfx_boot, w149/w151 pair, w152_acid, ...) need the same
+fallback-list repair as #1238's b9745f0; (4) the ledgered pre-existing failures stand: w198_leash
+discriminators (identical on pristine main), amuse1_msg17_guard, lightning_rng's asan tier;
+(5) the fire module has no dump-path twin (the W215 glass law — the dump loop never ticks the
+fire family; the live/shot paths do).
+
+THE PROCESS NOTES: every chunk audited by parallel zero-trust agents (3 for the fire, 2 for
+mapdata), then EVERY finding primary-verified line-by-line against the live decomp BEFORE any
+fix — the refutations prove the law: the dither false positive (resolved by reading swanstation's
+gpu.c:899 mask), the M-B zone-cover error (resolved by reading map_info.c), the field_2C chain
+(cutscene_border.c:181 -> game_sys_states.c:142/:151/:184 -> env_effects.c:410/:426 read directly).
+NO force push anywhere; every PR number pinned from the API response; the branches: one per PR;
+the record PR rides last.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
+THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
+RUN ONE; ENGLISH ONLY.**
