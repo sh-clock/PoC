@@ -9,11 +9,11 @@
 /*                 MAP3_S05 cutscene step 10 (map3_s05.c:520-536)         */
 /*                 MAP4_S01 cutscene step 0 (map4_s01_2.c:828-843)        */
 /*               then sharedFunc_800CAAD0_1_s05 primes the buffer.        */
-/*   spawn      sharedFunc_800CABF8_1_s05(idx, arg1) (fire.c:79-141)     */
+/*   spawn      sharedFunc_800CABF8_1_s05(idx, arg1) (fire.c:78-155)     */
 /*               = header.func_60                                       */
-/*   flame      sharedFunc_800CB040_1_s05(poly, idx) (fire.c:143-302)    */
+/*   flame      sharedFunc_800CB040_1_s05(poly, idx) (fire.c:156-318)    */
 /*               = header.func_64, states 8 (flame) / 10 (puff)          */
-/*   ember/smoke sharedFunc_800CB884_1_s05(poly, idx) (fire.c:304-436)   */
+/*   ember/smoke sharedFunc_800CB884_1_s05(poly, idx) (fire.c:320-436)   */
 /*               = header.func_68, states 9 (ember) / 11 (smoke)         */
 /*   per frame  func_8005E89C (env_effects.c:382-600): the D_800C4414 & 1 */
 /*               branch fills the scratch (field_C4 gravity, C6 spin,    */
@@ -23,7 +23,8 @@
 /*               the field_1 mode state machine, then dispatches every   */
 /*               particle: 8/10 -> func_64, 9/11 -> func_68 (env_eff-     */
 /*               ects.c:560-600). It runs from GameState_InGame_Update   */
-/*               BEFORE WorldGfx_Draw (game_sys_states.c:184-185) at the */
+/*               BEFORE WorldGfx_Draw (game_sys_states.c:184/:186 —       */
+/*               func_8005E89C() :184, WorldGfx_Draw(1) :186) at the      */
 /*               30 Hz logic rate (g_DeltaTime = TIMESTEP_30_FPS = 136), */
 /*               so the fire prims join the OT before the mesh quads.    */
 /*   buffer     g_Particle_Buffer[MAP_PARTICLE_COUNT_MAX]: 500 (map1_s05.h:9),
@@ -121,7 +122,8 @@
 #define FIRE_Q12_ANGLE(deg)      ((int32_t)((deg) / 360.0f * 4096.0f))  /* Q12_ANGLE */
 #define FIRE_MAX(a, b)           ((a) > (b) ? (a) : (b))
 
-/* the s_Particle fields fire.c touches (map.h:181-205) */
+/* the s_Particle fields fire.c touches (map.h:181-257 — through the    */
+/* field_10 union at :230-256) */
 typedef struct {
     int32_t  vx, vz;        /* field_0.vx_0 / field_4.vz_4 (q19_12)       */
     int16_t  vy;            /* vy_8 (q3_12, s16 store)                    */
