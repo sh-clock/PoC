@@ -280,9 +280,15 @@ need(re.search(r"\{ 1, 2, 0 \}, \{ 2, p?color, 1 \}, \{ 2, 2, 0 \}",
                water_c) is not None,
      "A32 the port's pool lit passes [0]/[2] ABR-1 clut row 2 "
      "(= (304,2) = clut 147) + [1] ABR-2 clut color")
-need(re.search(r"int bucket = \(int\)\(\(szAvg \+ 0x100\) >> 3\);",
+# W233 (family 3): the OT bucket's var_s7 is TYPE-DEPENDENT — 0x100 for
+# the type-4 pool, 0xC for the type-3 death-spray pool (func_80062708
+# :1898-1910's head, consumed at :2100/:2111) — the old assert pinned the
+# type-4 literal alone.
+need(re.search(r"int bucket = \(int\)\(\(szAvg \+\s*"
+               r"\(p->type == 3 \? 0xC : 0x100\)\) >> 3\);",
                water_c) is not None,
-     "A33 the pool's (SZ + 0x100) >> 3 OT bucket (the type-4 var_s7)")
+     "A33 the pool's (SZ + var_s7) >> 3 OT bucket — 0x100 type-4 / "
+     "0xC type-3 (the W233 var_s7 split)")
 # the spray's 4-pass stack — W183: the passes carry the clut column:
 # [0] tp43/ABR-1/clut 147 (row 2) / [1] tp75/ABR-2/clut color /
 # [2] tp75/ABR-2/clut 147 / [3] tp43/ABR-1/clut 147

@@ -22,8 +22,13 @@ Ground truth (silent-hill-decomp, read in full — env_effects.c):
           << 5) .. +0x1F (0..255), the SAME clut (304, color) / the tpage
           0x2B(ABR-1)+0x4B(ABR-2) pair (the 3-quad lit emission).
       pool (func_80062708, :2044-2063)  u = 224 + j*8 .. +7 (224..255),
-          v = field_B*32 + i*8 .. +7 (field_B = Rng(0,3) at the spawn ->
-          v 0..127), i/j = the 4x4 growing-grid walk; the lit 3-quad
+          v = field_B*32 + i*8 .. +7 (field_B = Rng(0,3) at the type-4
+          spawn -> v 0..127; the type-3 death spray (func_800622B8:1852)
+          writes Rng(4,7) — rows 4..7, v 128..255 — whose bit 2 is the
+          2.5 s shrink-timer flag consumed invisibly before the first
+          draw (:1912-1922), so the DRAWN rows are 0..3; the extracted
+          region carries all 256 rows), i/j = the 4x4 growing-grid walk;
+          the lit 3-quad
           emission clamps [0]/[2] to clut 147 = (304, 2) tpage 43 (ABR-1)
           and [1] to (color << 6) | 0x13 tpage 0x4B (ABR-2).
   - WHICH sheet lives there: BLD.TIM — the engine's COMMON effect sheet,
@@ -55,7 +60,7 @@ Modes:
      CLUT) into
         g_bloodSprayIdx[256][160]  (the spray region u 64..223, v 0..255)
         g_bloodSplatIdx[256][64]   (the splat region u 0..63, v 0..255)
-        g_bloodPoolIdx[128][32]    (the pool region u 224..255, v 0..127)
+        g_bloodPoolIdx[256][32]    (the pool region u 224..255, v 0..255)
         g_bloodBldClut[16][16]     (ALL the CLUT rows (304, 0..15) — the
                                      shared boot CLUT block: the
                                      spray/splat prims address the
@@ -102,7 +107,18 @@ SPRAY_U, SPRAY_W, SPRAY_H = 64, 160, 256    # u 64..223, v 0..255 (cells 2..6:
 # -> u 192..223, REAL content in the rip (verified: 8024 nonzero
 # texels in u 192..223), the drawer's u = ((field_0&7)+2)<<5 ..+0x1F)
 SPLAT_U, SPLAT_W, SPLAT_H = 0, 64, 256      # u 0..63,   v 0..255
-POOL_U,  POOL_W,  POOL_H = 224, 32, 128      # u 224..255, v 0..127
+# W233 (family 3, the death-spray correction): the pool region extends to
+# v 0..255. The type-3 spawn (func_800622B8:1852) writes field_B =
+# Rng_GenerateUInt(4, 7) — the sheet ROWS 4..7, v 128..255 — where bit 2
+# is the pool drawer's 2.5 s shrink-timer flag (func_80062708:1912-1922:
+# field_B & (1<<2) -> NO draw while the age ramps to Q12(2.5), then
+# field_B -= 4 -> rows 0..3 for the drawn life). The DRAW therefore never
+# reads v 128..255 (the decomp's own flow — the old "rows 4..7 are drawn"
+# reading was wrong); the region is carried to the full 256 anyway so the
+# extractor covers every row the spawn law ADDRESSES (the verbatim superset,
+# and the twin region the type-15..19 muzzle flash reads: u 224..255,
+# v 128..159 = these very rows, func_80063A50:2457-2463).
+POOL_U,  POOL_W,  POOL_H = 224, 32, 256      # u 224..255, v 0..255
 CLUT_ROWS = 16                               # (304, 0..15) — ALL 16
                                              # rows: the boot CLUT
                                              # block is shared whole.
@@ -187,8 +203,14 @@ def emit(spray, splat, pool, clut, verbatim, note, out_path):
     lines.append(" * SPLAT's u = (!(field_0 & 8)) << 5, v = (field_B == 3 ? 224 :")
     lines.append(" * MIN(age/408, 7)) << 5 (func_800611C0 :1595-1601). g_bloodPoolIdx")
     lines.append(" * [v][u] = the nibble at (224 + u, v) — the POOL's 8x8 grid cells")
-    lines.append(" * u = 224 + j*8, v = field_B*32 + i*8 (func_80062708 :2044-2063,")
-    lines.append(" * field_B = Rng(0,3) at the func_800625F4 spawn). Low nibble = even u")
+    lines.append(" * u = 224 + j*8, v = field_B*32 + i*8 (func_80062708 :2044-2063;")
+    lines.append(" * field_B = Rng(0,3) at the func_800625F4 spawn, Rng(4,7) at the")
+    lines.append(" * func_800622B8 death-spray spawn — the rows 4..7 are addressed")
+    lines.append(" * by the spawn but their bit 2 IS the 2.5 s shrink timer")
+    lines.append(" * (:1912-1922), consumed invisibly before the first draw, so the")
+    lines.append(" * drawn rows are 0..3; the 256-tall region carries the")
+    lines.append(" * spawn-addressed rows — and the twin u 224..255 v 128..159")
+    lines.append(" * muzzle region the type-15..19 flash reads). Low nibble = even u")
     lines.append(" * (TIM packing). g_bloodBldClut[row][k] = the raw 15-bit + STP entry")
     lines.append(" * of CLUT row (304, row), row 0..15 — the shared boot")
     lines.append(" * block whole. W183 (the corrected law): the clut")

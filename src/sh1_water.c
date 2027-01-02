@@ -4451,10 +4451,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
      *   160 - ((age - Q12(5)) >> 10) min 32 (:2065-2080), the THREE quads
      *   [0] tpage 43 ABR-1 clut 147/(304,2) pass1 / [1] tpage 0x4B ABR-2
      *   clut (color << 6)|0x13 pass2 / [2] tpage 75 ABR-2 clut 147 pass1
-     *   (:2082-2105), the bucket (SZ + 0x100) >> 3 (the type-4 OT shift,
-     *   :1909). The engine projects from the PLAYER's integer position;
-     *   the PoC projects from the real camera (the fire family's
-     *   documented deviation). */
+     *   (:2082-2105), the bucket (SZ + var_s7) >> 3 (the OT shift
+     *   0x100 for the type-4 pool, 0xC for the type-3 death spray,
+     *   :1898-1910/:2100/:2111). The engine projects from the PLAYER's
+     *   integer position; the PoC projects from the real camera (the
+     *   fire family's documented deviation). */
     int nBloodCand = 0, nBloodCull = 0, nBloodDraw = 0;
     int nDbgPoolSkip = 0, nDbgPoolPrinted = 0;
     if (R->blood && R->blood->enabled && R->dbgItem < 0) {
@@ -4747,7 +4748,11 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                     post[nPost++] = pe; nBloodDraw++;
                 }
             } else {
-                /* ---- the POOL (type 4) ---- */
+                /* ---- the POOL (types 3/4 — the type-3 death-spray
+                 * pools share the type-4 drawer with two deltas:
+                 * var_s7 = 0xC and the advance-head NPC free, both in
+                 * the tick; the collect's delta is the bucket bias
+                 * below) ---- */
                 /* W183 (the Q12(20) Manhattan camera cull,
                  * env_effects.c:1942-1948 — the pool draws nothing
                  * beyond 20 m; draw-only, no kill): the engine's own
@@ -4793,7 +4798,20 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 } else {
                     bright = 160;
                 }
-                int sheetRow = p->flags & 3;
+                /* W233 (family 3): the RAW field_B sheet row — the
+                 * engine's field_210 = (field_B << 13) + 224 packs the
+                 * RAW byte into v (func_80062708 :1995/:2042, v =
+                 * field_B*32 + i*8), NOT field_B & 3. The two coincide
+                 * on every reachable state (the type-4 spawn writes
+                 * Rng(0,3); the type-3 death spray writes Rng(4,7)
+                 * whose bit 2 is the 2.5 s shrink-timer flag — consumed
+                 * invisibly BEFORE the first draw, :1912-1922, so the
+                 * drawn rows are 0..3 — the decomp's own flow; the old
+                 * session-spec's "rows 4..7 are drawn" reading was
+                 * wrong), but the raw read is the verbatim law and the
+                 * 256-tall pool sheet (blood_bld_data.h) covers every
+                 * row the spawn law addresses. */
+                int sheetRow = p->flags;
                 /* the lattice is in the gte's OWN Q8 world space — the
                  * engine builds every corner as Q12_TO_Q8(pos) - camQ8
                  * - radius + (radius >> 1)*j (func_80062708 :1997-2006,
@@ -4862,7 +4880,13 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                         blood_80055A90_colors(R, bright, szAvg, p1, p2);
                         int u = (224 + jj * 8) - BLOOD_TIM_POOL_U;
                         int v = sheetRow * 32 + ii * 8;
-                        int bucket = (int)((szAvg + 0x100) >> 3);
+                        /* W233 (family 3): var_s7 — the OT bucket bias
+                         * is 0x100 for the type-4 pool but 0xC for the
+                         * type-3 death-spray pool (func_80062708
+                         * :1898-1910's head, consumed at :2100/:2111:
+                         * addPrim(OT[(field_20C + var_s7) >> 3])). */
+                        int bucket = (int)((szAvg +
+                                    (p->type == 3 ? 0xC : 0x100)) >> 3);
                         /* the POOL's own color row: c[1] (the spawn's
                          * field_C.s_1.field_1 = the func_8005F55C remap,
                          * func_800625F4 :1877) — NOT c[2], which for the

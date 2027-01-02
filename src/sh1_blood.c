@@ -107,6 +107,36 @@
 /*              2080), the 3-quad lit emission ([0]/[2] clut 147 =      */
 /*              (304,2) tpage 43 ABR-1, [1] clut (color << 6) | 0x13    */
 /*              tpage 0x4B ABR-2, :2082-2105).                          */
+/*   deathspray func_800622B8 (:1803-1859) — the DEATH-ANIMATION blood   */
+/*              spray: per animStatus tick the enemy driver fires        */
+/*              D_800AE5CC[animStatus+1]-D_800AE5CC[animStatus]          */
+/*              ParticleType_3 pool particles scattered around the       */
+/*              chara by the D_800AE5F0 row (Rand16 % f0[0] + f0[1]      */
+/*              along sin(rot.vy), Rand16 % f0[2] + f0[3] along cos),    */
+/*              the surface test ABS_DIFF(floor, chara.vy) > Q12(0.15)   */
+/*              frees the slot, the survivors take the radius            */
+/*              D_800AE700[animStatus] + Rand16 % (D_800AE700 >> 2),     */
+/*              the color remap, field_B = Rng(4,7), the owner npcIdx    */
+/*              and the age Rng(0,8191). field_B's bit 2 IS the pool     */
+/*              drawer's 2.5 s shrink-timer flag (func_80062708          */
+/*              :1912-1922): every death pool spends 0.5-2.5 s           */
+/*              invisible (the Rng(0,8191) age starts below Q12(2.5))    */
+/*              before materializing as a growing pool on the rows       */
+/*              0..3 (field_B -= 4). The 10 engine callers are all       */
+/*              combat (air_screamer.c:1799, hanged_scratcher.c:922,     */
+/*              romper.c:1069, creeper.c:644/648, stalker.c:1818,        */
+/*              puppet_nurse.c:458, larval_stalker.c:732/737,            */
+/*              groaner.c:1036) — out of the cutscene corpus; the        */
+/*              module law + the queue hand are the port's rows.         */
+/*   roomreset  func_8005E650 (:283-309) — the per-boot room reset       */
+/*              (GameBoot_InGameInit, game_boot.c:297): EVERY slot's     */
+/*              field_A = 0 (unlike the FILTERED func_8005E70C clear),   */
+/*              every bloodSplat = NO_VALUE, g_Particle_ActiveCount = 0, */
+/*              D_800C4414 = 0, then the overlay's initWorldObjects().   */
+/*   type-3     the func_80062708 draw deltas vs the type-4 pool:        */
+/*              var_s7 = 0xC (the +0xC OT bucket bias, :1900/:2100/      */
+/*              :2111) and the advance-head free when the owner's model  */
+/*              is Chara_None (:1898-1910).                              */
 /*   buffer     g_Particle_Buffer[MAP_PARTICLE_COUNT_MAX] (particle.c:  */
 /*              43) + g_Particle_BloodSplats[MAP_BLOOD_SPLAT_COUNT_MAX] */
 /*              (:44) — PER-MAP sizes (300/150 map6_s04.h:32-33, 200/150*/
@@ -626,6 +656,124 @@ static void blood_pool_spawn(Blood *B, int32_t px, int32_t py, int32_t pz,
     B->emFloorY = py;                           /* the flat-floor stand-in */
 }
 
+/* ---- func_800622B8 — the DEATH-BLOOD spray, 1:1 (env_effects.c:1803-1859)
+ * The engine signature is (s32 unused, s_SubCharacter* chara, s32
+ * animStatus, s32 arg3); the PoC feeds the chara position/rotation/npcIdx
+ * directly (the DMS-track stand-in, the splash family's own precedent —
+ * no chara layer at module level). RNG STREAM (the verbatim order): per
+ * particle — the slot claim, then TWO raw Rng_Rand16 draws (the s3/s2
+ * scatter), then on the SURVIVING slots only — one more Rand16 (the
+ * radius jitter), Rng_GenerateUInt(4,7) (the sheet row + the shrink bit),
+ * Rng_GenerateUInt(0,8191) (the age); a floor-fail slot consumes ONLY
+ * the two scatter draws (the else branch never runs, :1844-1847). */
+
+/* D_800AE5CC[18] s16 (env_effects.c:42-49) — hex-verbatim. The per-
+ * animStatus count = CC[animStatus+1] - CC[animStatus]; the scatter row
+ * base = CC[animStatus] (+ i - 1 into the F0 table, :1820/:1829). */
+static const int16_t k_bloodDeathCC[18] = {
+    0x0,  0x1,  0x4,  0x7,
+    0x09, 0xB,  0xD,  0xF,
+    0x11, 0x14, 0x17, 0x18,
+    0x19, 0x1C, 0x1E, 0x20,
+    0x22, 0x0
+};
+/* D_800AE5F0[136] s16 (env_effects.c:53-88) — hex-verbatim: 34 rows of
+ * (mod1, off1, mod2, off2), the s3/s2 scatter around the chara. */
+static const int16_t k_bloodDeathF0[136] = {
+    0x0001, 0x0000, 0x0001, 0x0000, 0x0360, 0x00C0, 0x03E0, 0xFD90,
+    0x03E0, 0xFC20, 0x0320, 0xFE50, 0x09C0, 0xF950, 0x0100, 0xFFE0,
+    0x0160, 0x05E0, 0x01C0, 0xFE30, 0x0360, 0x00F0, 0x02C0, 0xFDB0,
+    0x0360, 0xFD70, 0x02C0, 0xFE40, 0x0640, 0x0130, 0x0220, 0xFF40,
+    0x04E0, 0xFFA0, 0x02A0, 0xFEC0, 0x04E0, 0xFAC0, 0x0280, 0xFE70,
+    0x05DC, 0xFCAE, 0x00C8, 0xFF9C, 0x0300, 0xFCB0, 0x02C0, 0x00C0,
+    0x06E0, 0xFFC0, 0x01E0, 0xFF70, 0x0340, 0x00A0, 0x0360, 0xFF70,
+    0x06E0, 0xFAA0, 0x0160, 0xFFC0, 0x03A0, 0x0070, 0x0320, 0xFD10,
+    0x07A0, 0xF9F0, 0x0160, 0xFEF0, 0x0CC0, 0xFD90, 0x0100, 0xFFF0,
+    0x04C0, 0x0080, 0x01C0, 0xFF00, 0x0400, 0xFD40, 0x0260, 0xFEA0,
+    0x01C0, 0x0D40, 0x0180, 0x0070, 0x05A0, 0x01F0, 0x0B32, 0xFAD0,
+    0x0AA0, 0xFAB0, 0x0200, 0xFF10, 0x05A0, 0xFE90, 0x0160, 0xFF20,
+    0x0620, 0xFC80, 0x0140, 0xFF30, 0x0620, 0x0120, 0x0240, 0xFE70,
+    0x0A20, 0x0090, 0x00E0, 0xFF70, 0x0140, 0x0920, 0x00E0, 0xFF70,
+    0x0580, 0x0180, 0x0220, 0xFDF0, 0x0580, 0xFD80, 0x0220, 0xFE20,
+    0x0300, 0x12E0, 0x02E0, 0x00F0, 0x0AE0, 0x0B60, 0x02E0, 0x0210,
+    0x08A0, 0xEDF0, 0x02A0, 0x0220, 0x0300, 0xEDA0, 0x02E0, 0xFD70
+};
+/* D_800AE700[16] u8 (env_effects.c:90-95) — hex-verbatim: the base pool
+ * radius per animStatus (the jitter's modulus is the base >> 2, :1850). */
+static const uint8_t k_bloodDeath700[16] = {
+    0x64, 0x48, 0x48, 0x3C, 0x3C, 0x6E, 0x6E, 0x6E,
+    0x3A, 0x50, 0x3C, 0x3C, 0x48, 0x5E, 0x64, 0x64
+};
+
+static void blood_deathspray_spawn(Blood *B, int32_t cx, int32_t cy,
+                                   int32_t cz, int32_t rotY, int animStatus,
+                                   int32_t colorArg, int npcIdx) {
+    int32_t i;
+    if (g_bloodExtraColor == 14) {
+        return;                                 /* :1812 */
+    }
+    colorArg = blood_color_remap(colorArg);     /* :1818 func_8005F55C */
+    B->emFloorY = cy;   /* the flat-floor stand-in: Collision_SurfaceGet
+                         * answers the chara's own floor y (the combat
+                         * sites die standing on it), so the ABS_DIFF
+                         * test below measures 0 — the corpus stand-in's
+                         * own documented floor law (the splat twin) */
+    i = (int32_t)k_bloodDeathCC[animStatus + 1] -
+        (int32_t)k_bloodDeathCC[animStatus];    /* :1820 */
+    while (i > 0) {
+        int partIdx = blood_free_slot(B, 3);    /* ParticleType_3, :1823 */
+        int32_t temp_s0, temp_s3, temp_s2, f0;
+        if (partIdx == BLOOD_NO_VALUE) break;
+        BloodPart *p = &B->p[partIdx];
+        temp_s0 = ((int32_t)k_bloodDeathCC[animStatus] + i) - 1;  /* :1829 */
+        f0 = temp_s0 * 4;
+        temp_s3 = blood_rand16(B) % (int)k_bloodDeathF0[f0] +
+                  (int)k_bloodDeathF0[f0 + 1];                    /* :1831 */
+        temp_s2 = blood_rand16(B) % (int)k_bloodDeathF0[f0 + 2] +
+                  (int)k_bloodDeathF0[f0 + 3];                    /* :1832 */
+        p->x = cx + BLOOD_Q12_MULT(temp_s3, sh_math_sin(rotY)) -
+                   BLOOD_Q12_MULT(temp_s2, sh_math_cos(rotY));    /* :1834 */
+        p->y = blood_s16(cy);                                     /* :1837 */
+        p->z = cz + BLOOD_Q12_MULT(temp_s3, sh_math_cos(rotY)) +
+                   BLOOD_Q12_MULT(temp_s2, sh_math_sin(rotY));    /* :1838 */
+        /* Collision_SurfaceGet (:1842) + ABS_DIFF(floor, chara.vy) >
+         * Q12(0.15) -> the freed slot (:1844-1847) — the flat-floor
+         * stand-in's test (floor == emFloorY == cy, diff 0: every slot
+         * survives; the engine frees the slot whose scatter point
+         * stands over a surface > 15 cm from the chara's feet). */
+        {
+            int32_t floorHeight = blood_floor_height(B, p->x, p->z);
+            if (BLOOD_ABS(floorHeight - cy) > BLOOD_Q12F(0.15f)) {
+                p->type = 0;                     /* field_A = 0, the free */
+            } else {
+                blood_fC_set_u16_2(p, (uint16_t)(
+                    (int)k_bloodDeath700[animStatus] +
+                    (blood_rand16(B) %
+                     ((int)k_bloodDeath700[animStatus] >> 2)))); /* :1850 */
+                p->c[1] = (uint8_t)colorArg;      /* field_C.s_1.field_1 */
+                p->flags = (uint8_t)blood_gen(B, 4, 7);          /* :1852 */
+                p->c[0] = (uint8_t)npcIdx;        /* Chara_NpcIdxGet, :1853 */
+                blood_f10_set_s32(p, blood_gen(B, 0, 8191));     /* :1854 */
+            }
+        }
+        i--;
+    }
+}
+
+/* The type-3 advance-head NPC check (func_80062708:1898-1910): the pool
+ * frees the frame its owner's model reads Chara_None (the dead/recycled
+ * chara slot). The PoC has no NPC table — the registry stand-in is fed
+ * by the walk/chara layer (sh1_blood_type3_npc_gone_set), default ALIVE
+ * for every idx (all 10 engine callers are combat sites, out of corpus;
+ * the queue-fed deathspray rows own their npcIdx). */
+static uint8_t g_bloodNpcGone[64];
+void sh1_blood_type3_npc_gone_set(int npcIdx, int gone) {
+    if (npcIdx >= 0 && npcIdx < 64) g_bloodNpcGone[npcIdx] = gone ? 1 : 0;
+}
+static int blood_type3_npc_gone(int npcIdx) {
+    return (npcIdx >= 0 && npcIdx < 64) ? (int)g_bloodNpcGone[npcIdx] : 0;
+}
+
 /* ---- func_8005E70C — the clear, 1:1 (env_effects.c:311-344) ------------ */
 static void blood_clear(Blood *B) {
     for (int i = 0; i < BLOOD_COUNT_MAX; i++) {
@@ -651,6 +799,32 @@ static void blood_clear_spray(Blood *B) {
     for (int i = 0; i < BLOOD_COUNT_MAX; i++) {
         if (B->p[i].type == 1) B->p[i].type = 0;
     }
+}
+
+/* ---- func_8005E650 — the ROOM-RESET boot clear, 1:1 (env_effects.c:
+ * 283-309; the caller GameBoot_InGameInit, game_boot.c:297 — the
+ * per-boot in-game init). DIFFERENT from func_8005E70C (the walk's
+ * bloodClear rows, the type-FILTERED clear): this one frees EVERY slot
+ * regardless of type, clears every bloodSplat, resets
+ * g_Particle_ActiveCount and D_800C4414, then calls the overlay's
+ * initWorldObjects. PoC stand-ins: the ONE global buffer at the corpus
+ * max (the module header's own law); D_800C4414 — the blood family sets
+ * no bit of its own (the blood_clear note); initWorldObjects — the
+ * room-only rip carries no map-overlay world-object callbacks (the
+ * documented no-op; the map1_s00 EventFlag_72 world object — the type-31
+ * flare ring's own site — is armed by the walk, not the boot). */
+void sh1_blood_boot_reset(Blood *B) {
+    int i;
+    for (i = 0; i < BLOOD_COUNT_MAX; i++) {
+        B->p[i].type = 0;                    /* field_A = 0, ALL slots */
+    }
+    for (i = 0; i < B->splatCount; i++) {
+        B->splats[i] = BLOOD_NO_VALUE;       /* bloodSplats[i].field_0 */
+    }
+    B->activeCount = 0;                      /* g_Particle_ActiveCount */
+    /* D_800C4414 = 0 — the module's documented stand-in (no bit of the
+     * flag byte belongs to the blood family). */
+    /* g_MapOverlayHdr.initWorldObjects() — the documented no-op. */
 }
 
 /* ---- func_80060044's ADVANCE half — the spray (env_effects.c:1107-1140) */
@@ -766,6 +940,15 @@ static int blood_splat_advance(Blood *B, int idx) {
 static int blood_pool_advance(Blood *B, int idx) {
     BloodPart *p = &B->p[idx];
     p->agePre = blood_f10_s32(p);
+
+    /* W233 (family 3): the type-3 head law (func_80062708:1898-1910) —
+     * the death-spray pool frees the frame its owner's model reads
+     * Chara_None (the registry stand-in, default alive). Runs BEFORE
+     * the shrink branch, the engine's own head order. */
+    if (p->type == 3 && blood_type3_npc_gone((int)p->c[0])) {
+        p->type = 0;
+        return 0;
+    }
 
     if (p->flags & (1 << 2)) {
         /* the 2.5 s shrink timer — no draw this frame */
@@ -951,12 +1134,20 @@ typedef struct {
 typedef struct {
     int32_t x, y, z, radius, colorArg, growthArg;
 } BloodReqPool;
+typedef struct {
+    int32_t cx, cy, cz;    /* the chara position Q12 (position.vx/vy/vz) */
+    int32_t rotY;          /* chara->rotation.vy (the Q12 angle) */
+    int32_t animStatus, colorArg, npcIdx;
+} BloodReqDeath;
 #define BLOOD_REQ_SPLASH 16
 #define BLOOD_REQ_POOL   8
+#define BLOOD_REQ_DEATH  8
 static BloodReqSplash g_bloodReqSplash[BLOOD_REQ_SPLASH];
 static int            g_bloodReqSplashN;
 static BloodReqPool   g_bloodReqPool[BLOOD_REQ_POOL];
 static int            g_bloodReqPoolN;
+static BloodReqDeath  g_bloodReqDeath[BLOOD_REQ_DEATH];
+static int            g_bloodReqDeathN;
 static int            g_bloodReqClear;      /* 1 = the full clear, 2 = the
                                               * POOL1 case-46 filtered one */
 
@@ -979,6 +1170,20 @@ void sh1_blood_cutscene_pool(int32_t px, int32_t py, int32_t pz,
     BloodReqPool *r = &g_bloodReqPool[g_bloodReqPoolN++];
     r->x = px; r->y = py; r->z = pz;
     r->radius = radius; r->colorArg = colorArg; r->growthArg = growthArg;
+}
+
+/* W233 (family 3): the death-spray queue hand — the engine's combat
+ * drivers call func_800622B8(chara, animStatus, color) straight from the
+ * death-animation tick; the PoC's walk/tests feed the chara sample
+ * (position + rotation.vy) and the owner npcIdx (Chara_NpcIdxGet's
+ * stand-in) through the same pending-request discipline. */
+void sh1_blood_cutscene_deathspray(int32_t cx, int32_t cy, int32_t cz,
+                                   int32_t rotY, int animStatus,
+                                   int colorArg, int npcIdx) {
+    if (g_bloodReqDeathN >= BLOOD_REQ_DEATH) return;
+    BloodReqDeath *r = &g_bloodReqDeath[g_bloodReqDeathN++];
+    r->cx = cx; r->cy = cy; r->cz = cz; r->rotY = rotY;
+    r->animStatus = animStatus; r->colorArg = colorArg; r->npcIdx = npcIdx;
 }
 
 void sh1_blood_cutscene_clear(int filtered) {
@@ -1017,6 +1222,13 @@ static void blood_consume(Blood *B) {
                          r->colorArg, r->growthArg);
     }
     g_bloodReqPoolN = 0;
+    for (int i = 0; i < g_bloodReqDeathN; i++) {
+        const BloodReqDeath *r = &g_bloodReqDeath[i];
+        blood_deathspray_spawn(B, r->cx, r->cy, r->cz, r->rotY,
+                               (int)r->animStatus, r->colorArg,
+                               (int)r->npcIdx);
+    }
+    g_bloodReqDeathN = 0;
     if (g_bloodReqClear == 1) blood_clear(B);
     else if (g_bloodReqClear == 2) blood_clear_spray(B);
     g_bloodReqClear = 0;
