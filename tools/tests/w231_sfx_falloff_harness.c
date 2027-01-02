@@ -297,6 +297,22 @@ void sh1_lightning_ground_static(int on) { (void)on; }
  * sh1_lightning_epilogue_arm — the harness does not model the lightning
  * family's pools, the arm is a no-op here) */
 void sh1_lightning_epilogue_arm(int on) { (void)on; }
+/* the W233 forward-compat stubs (the god-birth storm family — the
+ * E62CC arm + the k_semLnHooks case-3 ground rows now reach these
+ * from sh1_dms.c; the harness does not model the storm grid, the
+ * calls are no-ops here — the #1258 tier law keeps pace with the
+ * merged W233 storm) */
+void sh1_lightning_storm(int on, int step, int32_t timerQ12) {
+    (void)on; (void)step; (void)timerQ12;
+}
+void sh1_lightning_storm_grid_init(const int32_t *posQ12) { (void)posQ12; }
+void sh1_lightning_storm_grid_clear(void) {}
+void sh1_lightning_rng_seed(uint32_t seed) { (void)seed; }
+/* sh1_dms.c:11343's own E62CC census (the storm's incubus grid) — the
+ * harness owns no chara instances, the census returns none */
+int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
+    (void)maxOut; (void)posQ12; (void)charaIds; return 0;
+}
 void sh1_glass_cutscene_hold(int overlay) { (void)overlay; }
 void sh1_glass_cutscene_break(int overlay, int breakIdx) {
     (void)overlay; (void)breakIdx;
