@@ -28,7 +28,7 @@ THE LAW (verbatim, live decomp):
       DWSTWY func_800D0608 map3_s02_2.c:372  default  (7,7)  carry
       ENDAA  func_800E787C map7_s03_3.c:7452 case 20  (17,17) seed 40
       ENDAA  func_800E787C map7_s03_3.c:7557 case 31  (17,17) seed 80
-      ENDBA  func_800E86BC map7_s03_3.c:7788 case 8   (17,17) carry
+      ENDBA  func_800E86BC map7_s03_3.c:7788 case 8   (17,17) seed 70 (USA :7776)
     the carrier advance rows (VAR += Q12_MULT_FLOAT_PRECISE(
     g_DeltaTime, N), fixed_point.h:116-117):
       AQRM cases 2/3/7 rate 12 (Q12(12) = 49152)
@@ -106,13 +106,17 @@ arms = [(n, r) for n, e in sem["drivers"].items()
 rates = [(n, r) for n, e in sem["drivers"].items()
          for r in (e.get("worldEnvTransitionRates") or [])]
 
-# the exact five-site table (driver, step, idx0, idx1, seedQ12)
+# the exact five-site table (driver, step, idx0, idx1, seedQ12) — the
+# USA SLUS-007.07 law: ENDBA's case-8 head writes D_800F483C = Q12(70)
+# inside the #if VERSION_EQUAL_OR_NEWER(USA) branch (map7_s03_3.c:7776,
+# 12 lines BEFORE the TransitionStart at :7788; the #else JAP form has
+# no seed — the W204-D2 fix, the extractor's backward case-bounded scan)
 WANT_ARMS = {
     ("AQRM", 0, 11, 11): 0,
     ("DWSTWY", -1, 7, 7): None,
     ("ENDAA", 20, 17, 17): 40 * 4096,
     ("ENDAA", 31, 17, 17): 80 * 4096,
-    ("ENDBA", 8, 17, 17): None,
+    ("ENDBA", 8, 17, 17): 70 * 4096,
 }
 # the exact advance table (driver, step, rateQ12, clampMaxQ12)
 WANT_RATES = {

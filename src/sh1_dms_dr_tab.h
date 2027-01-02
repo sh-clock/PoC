@@ -6430,7 +6430,7 @@ static const Sh1SemCEnvTransition k_semCEnvTransitions[] = {
     { -1, 0, 7, 7, 1, 0, 409600, -1 },
     { 20, 0, 17, 17, 2, 0, 409600, 163840 },
     { 31, 0, 17, 17, 2, 0, 409600, 327680 },
-    { 8, 0, 17, 17, 2, 0, 409600, -1 },
+    { 8, 0, 17, 17, 2, 0, 409600, 286720 },
 };
 
 static const Sh1SemCEnvTransRate k_semCEnvTransRates[] = {
