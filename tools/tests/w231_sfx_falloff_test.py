@@ -8,9 +8,11 @@ THE ENGINE LAW (decomp-verified, every cite live):
                  (Math_Vector3MagCalcSafe, math.h:215-216:
                  Q6_TO_Q12(SquareRoot0(SQUARE(Q12_TO_Q6(x)) + ...))).
   sfx.c:250-296  Sfx_WithFalloffAndPitchPlay: NEVER plays — the adjVol
-                 ladder (:268-293: vol clamped to Q8_CLAMPED(1.0)=256;
-                 unkVol = vol-256; the (atten0-unkVol)>=256 || >=0 gate;
-                 atten2 = atten0-unkVol; adjVol = 256 if atten2>=256 else
+                 ladder (:268-293: vol clamped to Q8_CLAMPED(1.0f) = 255
+                 (fixed_point.h:303-304 — CLAMP's Q8(1.0f)-1 bound);
+                 unkVol = vol-255; the (atten0-unkVol)>=255 || >=0 gate;
+                 atten2 = atten0-unkVol; adjVol = 255 if atten2>=255 (the
+                 far-field MUTE) else
                  atten1 = (u8)(atten0-(vol+1)) — THE u8 WRAP IS THE LAW)
                  then ONLY Sd_SfxAttributesUpdate(sfxId, balance, adjVol,
                  pitch) (:295).
@@ -96,17 +98,18 @@ def mag3_safe(x, y, z):
 
 def adjvol_law(vol, falloff, dist_q12):
     """the sfx.c:268-293 ladder, VERBATIM — returns the q0_8 value the
-    Sd_SfxAttributesUpdate param carries (the u16 adjVol 256 truncates
-    to 0 at the call, the engine's own q0_8 param law)."""
-    if vol > 256:
-        vol = 256                      # Q8_CLAMPED(1.0f)
+    Sd_SfxAttributesUpdate param carries (Q8_CLAMPED(1.0f) = 255 per
+    fixed_point.h:303-304; the far field passes 255 = MUTE in Sd's
+    inverted domain, sd_call.c:551-552)."""
+    if vol > 255:
+        vol = 255                      # Q8_CLAMPED(1.0f) = CLAMP(256,0,255)
     if vol < 0:
         return None                    # :273-276 — NO update at all
     atten0 = (vol * dist_q12) // falloff   # the s32 truncating division
-    unk_vol = vol - 256
-    if (atten0 - unk_vol) >= 256 or (atten0 - unk_vol) >= 0:
+    unk_vol = vol - 255
+    if (atten0 - unk_vol) >= 255 or (atten0 - unk_vol) >= 0:
         atten2 = atten0 - unk_vol
-        adj = 256 if atten2 >= 256 else ((atten0 - (vol + 1)) & 0xFF)
+        adj = 255 if atten2 >= 255 else ((atten0 - (vol + 1)) & 0xFF)
     else:
         adj = 0                        # Q8(0.0f)
     return adj & 0xFF                  # the q0_8 param truncation
@@ -236,15 +239,17 @@ def main():
        "(uint8_t)(atten0 - (vol + 1))" in fn)
     ok("C2 the s32 truncating division (vol * dist / falloff)",
        re.search(r"atten0 = vol \* dist / r->falloffQ12", fn) is not None)
-    ok("C3 the clamp + the no-play return (vol > 256 -> 256; vol < 0 -> "
+    ok("C3 the clamp + the no-play return (vol > 255 -> 255 = "
+       "Q8_CLAMPED(1.0f), fixed_point.h:303-304; vol < 0 -> "
        "return, sfx.c:268-276)",
-       "if (vol > 256) vol = 256;" in fn and "if (vol < 0) return;" in fn)
-    ok("C4 the unkVol + the (>= 256 || >= 0) gate verbatim (:279-280)",
-       "unkVol = vol - 256" in fn
-       and "(atten0 - unkVol) >= 256 || (atten0 - unkVol) >= 0" in fn)
-    ok("C5 the adjVol = 256 branch (atten2 >= 256) + the q0_8 param "
-       "truncation at the call ((uint8_t)adjVol)",
-       "adjVol = 256;" in fn and "(int)(uint8_t)adjVol" in fn)
+       "if (vol > 255) vol = 255;" in fn and "if (vol < 0) return;" in fn)
+    ok("C4 the unkVol + the (>= 255 || >= 0) gate verbatim (:279-280)",
+       "unkVol = vol - 255" in fn
+       and "(atten0 - unkVol) >= 255 || (atten0 - unkVol) >= 0" in fn)
+    ok("C5 the adjVol = 255 branch (atten2 >= 255 — the far-field "
+       "MUTE) + the q0_8 param truncation at the call "
+       "((uint8_t)adjVol)",
+       "adjVol = 255;" in fn and "(int)(uint8_t)adjVol" in fn)
     ok("C6 balance 0 — the port's MONO mixer (the hum family's own law; "
        "Vc_StereoBalanceGet is the engine's stereo-config path)",
        "sh1_audio_sfx_attributes_update(r->sfxId, 0," in fn)
@@ -288,9 +293,9 @@ def main():
        adjvol_law(32, 65536, d040) == 223,
        str(adjvol_law(32, 65536, d040)))
     ok("D3 the dist >= 16 m leg (atten0 >= 32 for vol 32/falloff 16): "
-       "atten2 >= 256 -> adjVol 256 -> the q0_8 param 0 (FULL, the "
-       "engine's own inverted-domain quirk)",
-       adjvol_law(32, 65536, 16 * 4096) == 0)
+       "atten2 >= 255 -> adjVol 255 -> the q0_8 param 255 (MUTE, the "
+       "engine's own inverted-domain law, sd_call.c:551-552)",
+       adjvol_law(32, 65536, 16 * 4096) == 255)
     ok("D4 the drop ramp is 223..226 over the parasite's 0.4-1.6 m "
        "(the small approach ramp the BASE port lost)",
        [adjvol_law(32, 65536, int(d * 4096))
