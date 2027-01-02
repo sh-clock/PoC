@@ -475,6 +475,33 @@ def emit_w2a(out, tab, files, anim):
                          "W2a tables need the driver-semantics JSON" %
                          (SEM, e))
     drivers = sem.get("drivers") or {}
+    # W221 (the event-fn walk pilot): THE EVENT-FNS MERGE — the
+    # collector's non-driver fns (the map event fns the W220-A3 census's
+    # ABSENT-AND-MATTERS family; keyed "<OVERLAY>/<fnName>", the mapData
+    # eventFunc join) compile as ADDITIONAL k_semCDrivers entries through
+    # the SAME per-family code below. Every downstream pass (sem_rows,
+    # the spans, the offset walk, the disp pool, k_semCDrivers,
+    # k_semCExits, the flashlights) keys by NAME, and the composite key
+    # carries '/' — it can never collide with a DMS base (the stems
+    # never do). The entries carry the SAME row kinds the drivers do
+    # (the pier pilot's 60: msgs/charaStates/spawns/camSets/flagWrites/
+    # falls/stepInc/waits/timerC6s/skipGates/charaTransparents/
+    # charaClears/awaitAnims/stepSet/stepReset), so no new family code
+    # runs — the same collection, the same emission. The runtime arm is
+    # the FOGPOC_EVENTFN knob (sh1_dms_eventfn_arm + the sh1_dms.c
+    # no-DMS attach gate, W221).
+    for k, v in (sem.get("eventFns") or {}).items():
+        if "/" not in k:
+            raise SystemExit(
+                "gen_cutscene_drivers: eventFns key %r carries no '/' "
+                "(the <OVERLAY>/<fnName> form is the family's own "
+                "identity — the mapData eventFunc join)" % (k,))
+        if k in drivers:
+            raise SystemExit(
+                "gen_cutscene_drivers: eventFns key %r collides with a "
+                "DMS base (impossible by construction — the stems carry "
+                "no '/')" % (k,))
+        drivers[k] = v
 
     # ---------- 1. THE TIMER BOOLS (k_dmsTabLaws) ----------------------
     # per generated rate row (the collapsed (from,rate,cap) triple), the
