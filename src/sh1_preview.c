@@ -208,8 +208,11 @@ static CamPose playback_current_pose(const Playback *P, const CamTrack *tr,
         cp.q = P->turn.hasQ ? P->turn.q
                             : cam_ev_target_quat(&ev, ev.pos);
     }
-    /* W82: --vcam holds the last game-tick camera between ticks          */
-    if (vcam_held(vcam_global(), &cp)) return cp;
+    /* W82: --vcam holds the last game-tick camera between ticks.
+     * W237 (the R1 defer): a cutscene's held frame is the DMS pose —
+     * the road camera never ticks while ovr->cut stands (the live_advance
+     * gate), so its stale pose must not clobber the cutscene view. */
+    if (!(ovr && ovr->cut) && vcam_held(vcam_global(), &cp)) return cp;
     v3 X, Y, Z;
     quat_axes(cp.q, &X, &Y, &Z);
     cp.forward = v3_scale(Z, -1.0f);
@@ -377,13 +380,27 @@ static CamPose live_advance(LiveApp *A, double dt) {
          * the env light + snow then anchor to the game camera exactly
          * like the engine (WorldEnv_Update reads the active view). The
          * off path is untouched — bit-identical to the pre-W82 engine. */
-        if (A->vcam) {
+        /* W237 (the R1 defer gate): a DMS cutscene owns the camera — the
+         * engine's VC_USER_CAM_F law (vcExecCamera skips the auto renewals
+         * while the drivers' user targets stand, vc_main.c:337-347; the
+         * release at the cutscene end is vcReturnPreAutoCamWork :259-270,
+         * ported as vcam_cutscene_end — the Z-key disarm runs it, so the
+         * road camera resumes with the engine's own warp snap). No
+         * vcam_tick while the cutscene stands. */
+        if (A->vcam && !A->ovr.cut) {
             /* W103-C: stepT is THIS tick's step — the nominal whole tick or
              * the 2-tick stall frame — feeding the engine's own g_DeltaTime
              * law (vcam_set_step_dt): the stall frame's camera runs dt 273
              * exactly like the particle path (the v43 E-09-4 discipline)  */
             cp = vcam_tick(A->vcam, A->track, A->play.t, stepT);
             if (A->vcamFlareFollow) A->env.lensFlareType = vcam_lens_flare(A->vcam);
+        } else if (A->vcam && A->ovr.cut && A->vcamFlareFollow) {
+            /* W237: the deferred session still reads the zone under the
+             * active (DMS) camera every tick — the engine's WorldEnv_
+             * Update resolve (effects.c:477) never stops for a cutscene;
+             * the pre-W237 default armed exactly this tier. */
+            A->env.lensFlareType =
+                vcam_zone_flare_follow(A->sc->sh1x.camZones, cp.pos);
         } else if (A->zoneFlareFollow) {
             /* W94-E: the zone-driven default — the verbatim zone resolve
              * at this tick's authored camera (the game reads the zone at

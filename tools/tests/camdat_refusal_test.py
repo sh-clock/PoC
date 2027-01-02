@@ -26,15 +26,23 @@ CHECKS (all must pass; a check whose fixture GLB is absent is SKIPPED):
                  camera is active, and the shot is NOT a void.
   2. MATCHED   — THRF9FD.glb plain (the camdat's own authored model): NO
                  refusal anywhere; the camdat track flies (unchanged).
-  3. FALLBACK  — ER04FD.glb plain (0 room cameras): the REFUSED WARNING +
-                 the "fallback view: the room's map center" message with
+                 (W237: the track still DRIVES HARRY; the DEFAULT camera
+                 is the road runtime — the check's law is the no-refusal/
+                 no-trap/no-WARNING contract, unchanged by the flip.)
+  3. FALLBACK  — ER04FD.glb --no-vcam (0 room cameras): the REFUSED WARNING
+                 + the "fallback view: the room's map center" message with
                  the printed eye/watch, the room renders (not a void), and
                  the fallback frame is EXACTLY the explicit --cam boot at
                  the printed pose (the identity proof: the fallback camera
                  is a real camera pose in THIS room — never the wrong
-                 world's track).
-  4. ROOMCAM   — DR01FE.glb plain (has room cameras): the REFUSED WARNING +
-                 "auto-fixcam: booting the room's own camera 0" (tier b).
+                 world's track). W237: the static tier-(b)/(c) fallbacks
+                 are the --no-vcam opt-out law now; a SECOND plain-boot
+                 leg asserts the W237 default (the road camera, or the
+                 loud fixed fallback on a zone-less GLB — never a hard
+                 exit, never a void).
+  4. ROOMCAM   — DR01FE.glb --no-vcam (has room cameras): the REFUSED
+                 WARNING + "auto-fixcam: booting the room's own camera 0"
+                 (tier b, the opt-out leg).
   5. EXPLICIT — ER04FD.glb --camdat camdat.json (the user's EXPLICIT
                  intent): NO refusal — the explicit camdat flies untouched.
   6. VCAM     — ER04FD.glb --vcam: the REFUSED WARNING names the user's
@@ -204,8 +212,15 @@ def main():
             skip("MATCHED", "THRF9FD.glb not in the layout")
 
         # -- 3. FALLBACK: the map-center static view (tier c) -------------
+        # W237 (the --vcam default flip): the tier-(b)/(c) static fallbacks
+        # are the --no-vcam law now — the plain boot renders the DEFAULT
+        # road camera when the GLB has a zones table (and the loud
+        # fixed-angle fallback when it has not), so the tier assertions
+        # run on the OPT-OUT leg (the pre-W237 surface, restored verbatim),
+        # and the plain leg asserts the new default: never a hard exit,
+        # never the wrong world's track, never a void.
         if have("ER04FD.glb"):
-            rc, png, log = run("ER04FD.glb", [], tmp, "q9v_fallback")
+            rc, png, log = run("ER04FD.glb", ["--no-vcam"], tmp, "q9v_fallback")
             ok = (rc == 0 and os.path.isfile(png)
                   and TRAP_LINE_A not in log and TRAP_LINE_B not in log
                   and "REFUSED" in log
@@ -239,13 +254,33 @@ def main():
                     check("FALLBACK IDENTITY: the printed pose parsed", False,
                           "no 'fallback view: ... (eye ...)' line")
             check("FALLBACK: ER04FD (0 room cameras) boots the map-center "
-                  "static view with the loud actionable message", ok, detail)
+                  "static view with the loud actionable message (--no-vcam "
+                  "opt-out leg)", ok, detail)
+            # W237: the plain DEFAULT boot — the road camera owns the view
+            # when the zones table is healthy; a zone-less GLB falls back
+            # to the same fixed-angle law with the loud W237 warning. The
+            # invariant either way: rc 0, the refusal named, no trap lines,
+            # a rendered (non-void) frame.
+            rc, png, log = run("ER04FD.glb", [], tmp, "q9v_fallback_def")
+            ok = (rc == 0 and os.path.isfile(png)
+                  and TRAP_LINE_A not in log and TRAP_LINE_B not in log
+                  and "REFUSED" in log
+                  and ("vcam: " in log
+                       or "falling back to the room's own fixed camera law" in log))
+            detail = f"rc={rc}"
+            if ok and os.path.isfile(png):
+                mx, mean = stats(png)
+                ok = mx >= 100 and mean >= 10      # not a void
+                detail += f" shot max={mx} mean={mean:.1f}"
+            check("FALLBACK (W237 DEFAULT): the plain boot renders the road "
+                  "camera (or the loud fixed fallback), never a hard exit, "
+                  "never a void", ok, detail)
         else:
             skip("FALLBACK", "ER04FD.glb not in the layout")
 
         # -- 4. ROOMCAM: the GLB's own camera 0 (tier b) -----------------
         if have("DR01FE.glb"):
-            rc, png, log = run("DR01FE.glb", [], tmp, "q9v_roomcam")
+            rc, png, log = run("DR01FE.glb", ["--no-vcam"], tmp, "q9v_roomcam")
             ok = (rc == 0 and os.path.isfile(png)
                   and "REFUSED" in log
                   and "auto-fixcam: booting the room's own camera 0" in log
@@ -254,7 +289,8 @@ def main():
                 mx, mean = stats(png)
                 ok = mx >= 100 and mean >= 10
             check("ROOMCAM: DR01FE (has room cameras) boots the room's own "
-                  "camera 0 after the refusal (tier b)", ok, f"rc={rc}")
+                  "camera 0 after the refusal (tier b, --no-vcam opt-out "
+                  "leg)", ok, f"rc={rc}")
         else:
             skip("ROOMCAM", "DR01FE.glb not in the layout")
 

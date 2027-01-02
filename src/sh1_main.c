@@ -3437,9 +3437,20 @@ int main(int argc, char **argv) {
      * (src/sh1_vcam.c, the verbatim vcExecCamera port) instead of the
      * camdat track camera. Harry walks the active camdat track's path (or
      * the static --vcam-harry X Y Z spot, facing --vcam-face X Z); the
-     * booted GLB's SH1X.cameras.zones is the road table. Opt-in: the
-     * default camera paths are untouched.                              */
-    int vcamOn = 0, vcamHarrySet = 0, vcamFaceSet = 0;
+     * booted GLB's SH1X.cameras.zones is the road table.
+     * W237 (the default flip): the road runtime is now the DEFAULT for
+     * the gameplay-cam scope — the engine's own camera (vcExecCamera runs
+     * every unpaused tick, game_sys_states.c:151) is what a plain boot
+     * renders; the camdat track keeps driving Harry (the subject), it
+     * just stops being the camera. The explicit authored-camera intents
+     * (--cam/--fixcam/--camdat: the user-flag-law analogs) turn the
+     * default OFF for that boot; --vcam re-arms it explicitly; --no-vcam
+     * is the opt-out restoring the pre-W237 authored/fixed path.        */
+    int vcamOn = 1, vcamHarrySet = 0, vcamFaceSet = 0;
+    int vcamExplicit = 0;   /* W237: an EXPLICIT --vcam ask (or the
+                             * --far-watch/--door-rail implied form) — the
+                             * zone-less hard error is only for this     */
+    int noVcam = 0;         /* W237: --no-vcam — the opt-out flag        */
     v3 vcamHarry = {0, 0, 0}, vcamFace = {0, 0, 0};
     /* W84: --far-watch N (the look button: N >= 0.5 = held; Pad_ButtonHeldBind
      * (view) -> VC_PRS_F_VIEW_F -> vcRetFarWatchRate), --far-watch-t T (the
@@ -3558,7 +3569,14 @@ int main(int argc, char **argv) {
              * pre-W155 behavior (every staged .glb) on demand. */
             sh1_audio_scan_all_set(1);
         }
-        else if (!strcmp(a, "--camdat") && i + 1 < argc) camdatPath = argv[++i];
+        else if (!strcmp(a, "--camdat") && i + 1 < argc) {
+            camdatPath = argv[++i];
+            /* W237: an EXPLICIT --camdat is the authored-camera intent
+             * (the user-flag-law analog, the W237 flip's authority rule)
+             * — its track keeps the camera; the default road runtime
+             * stands down for this boot. */
+            vcamOn = 0;
+        }
         else if (!strcmp(a, "--no-camdat-env")) camdatEnvOff = 1;
         else if (!strcmp(a, "--input") && i + 1 < argc) inputDir = argv[++i];
         else if (!strcmp(a, "--out") && i + 1 < argc) outdir = argv[++i];
@@ -4446,6 +4464,7 @@ int main(int argc, char **argv) {
                     return 1;
                 }
                 ovr.useFixed = 1;
+                vcamOn = 0;   /* W237: --cam is the authored override */
                 ovr.eye.x = cv[0]; ovr.eye.y = cv[1]; ovr.eye.z = cv[2];
                 ovr.target.x = cv[3]; ovr.target.y = cv[4]; ovr.target.z = cv[5];
                 if (n == 7) ovr.fovDeg = cv[6];
@@ -4464,6 +4483,7 @@ int main(int argc, char **argv) {
                  * before (backward compat: the guard above still requires
                  * i + 6 < argc on this path) */
                 ovr.useFixed = 1;
+                vcamOn = 0;   /* W237: --cam is the authored override */
                 ovr.eye.x = (float)atof(argv[++i]); ovr.eye.y = (float)atof(argv[++i]);
                 ovr.eye.z = (float)atof(argv[++i]);
                 ovr.target.x = (float)atof(argv[++i]); ovr.target.y = (float)atof(argv[++i]);
@@ -4584,11 +4604,32 @@ int main(int argc, char **argv) {
                 return 1;
             }
             fixCamIdx = (int)v;
+            /* W237: --fixcam is the authored override — the booted game
+             * camera keeps the view; the default road runtime stands down
+             * (an explicit --vcam AFTER it re-arms, last ask wins). */
+            vcamOn = 0;
         }
         else if (!strcmp(a, "--vcam")) {
             /* W82 (camsys): the per-tick camera runtime (sh1_vcam.c) —
-             * docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)".   */
+             * docs/CAMERA_SYSTEM.md "The per-tick runtime (--vcam)".
+             * W237: the runtime is the DEFAULT now; the flag stays as the
+             * EXPLICIT re-arm (it outranks a --cam/--fixcam/--camdat that
+             * parsed EARLIER on the command line — the last ask wins,
+             * the pre-W237 documented precedence when both are given). */
             vcamOn = 1;
+            vcamExplicit = 1;
+        }
+        else if (!strcmp(a, "--no-vcam")) {
+            /* W237 (the default flip's opt-out): restore the pre-W237
+             * camera path — the camdat track / the fixed override / the
+             * auto-fixcam fallback, never the road runtime. Also the
+             * stronger leg of an explicit pair (--vcam ... --no-vcam =
+             * off), and it silences the --far-watch/--door-rail implied
+             * arm below (the look button needs the runtime; opted out it
+             * is a no-op). */
+            vcamOn = 0;
+            vcamExplicit = 0;
+            noVcam = 1;
         }
         else if (!strcmp(a, "--vcam-harry") && i + 3 < argc) {
             /* Harry's FEET position in GLB metres (the camera_roads.py
@@ -5217,12 +5258,22 @@ int main(int argc, char **argv) {
                    "                     fixed angles (a note prints when the booted entry\n"
                    "                     is one; e.g. DR01FE/APU00FF have 0 true fixed\n"
                    "                     angles, so --fixcam 0 there boots a preview)\n"
-                   "  --vcam             W82: run the game's PER-TICK camera system (the\n"
+                   "  --vcam             W82: the game's PER-TICK camera system (the\n"
                    "                     vcExecCamera port, src/sh1_vcam.c) on the GLB's\n"
                    "                     SH1X.cameras.zones road table; Harry walks the\n"
                    "                     camdat track path (or --vcam-harry X Y Z [GLB feet]\n"
                    "                     facing --vcam-face X Z). One line per --shot:\n"
                    "                     'vcam: ticks=.. smooth=.. road=.. cam_mv=.. flare=..'\n"
+                   "                     W237: this runtime is the DEFAULT for the gameplay\n"
+                   "                     camera (a plain boot renders it; the camdat track\n"
+                   "                     keeps driving Harry); the flag is the EXPLICIT\n"
+                   "                     re-arm over an earlier --cam/--fixcam/--camdat.\n"
+                   "                     A DMS cutscene always keeps the camera (the\n"
+                   "                     engine's VC_USER_CAM_F law — the runtime defers\n"
+                   "                     and resumes at the cutscene's end).\n"
+                   "  --no-vcam         W237: the opt-out — restore the pre-W237 camera\n"
+                   "                     (the camdat track / the --cam/--fixcam override /\n"
+                   "                     the auto-fixcam fallback), never the road runtime.\n"
                    "  --far-watch N [T]  W84: the look button (Pad_ButtonHeldBind(view)): N is\n"
                    "                     the held state 0..1 (>= 0.5 = held), T the game\n"
                    "                     time it goes down (default 0; also --far-watch-t\n"
@@ -5400,10 +5451,17 @@ int main(int argc, char **argv) {
         else { LOG_ERR("unknown arg: %s (try --help)\n", a); return 1; }
     }
     /* W84: the look button and the through-door rail are --vcam inputs —
-     * given without --vcam they switch it on (said once, here)              */
-    if ((farWatchOn || doorRailOn) && !vcamOn) {
+     * given without --vcam they switch it on (said once, here).
+     * W237: the implied arm is an EXPLICIT ask (the zone-less hard error
+     * applies to it), and --no-vcam outranks it — the opt-out means the
+     * look button/rail is a documented no-op, never a silent camera swap. */
+    if ((farWatchOn || doorRailOn) && !vcamOn && !noVcam) {
         vcamOn = 1;
+        vcamExplicit = 1;
         LOG_INFO("note: --far-watch/--door-rail run the per-tick camera (--vcam implied)\n");
+    } else if ((farWatchOn || doorRailOn) && !vcamOn && noVcam) {
+        LOG_WARN("note: --no-vcam holds — --far-watch/--door-rail are no-ops "
+                 "without the per-tick camera runtime\n");
     }
 
     /* ---- W78/W80/W89: resolve the presentation flags ----
@@ -6348,6 +6406,13 @@ int main(int argc, char **argv) {
      *     vcAutoRenewalCamTgtPos(...)`) — the cutscene's user target owns
      *     the camera for the whole cutscene.                                */
     int camdatRefused = 0;    /* W114-AU1: the wrong-world refusal armed */
+    /* W237 (the default flip): the zones-table health, evaluated ONCE —
+     * the same verdict the --vcam boot block below applies. The static
+     * refusal tiers and the boot block share it so a zone-less GLB under
+     * the DEFAULT road runtime falls back to the fixed-angle law at ONE
+     * of the two sites, never a hard exit. */
+    const int vcamZonesOk = (sc.sh1x.hasCameras && sc.sh1x.camZones &&
+                             sc.sh1x.camZoneParsed > 1);
     if (camdatAuto) {
         const char *mb = strrchr(cd.modelFile, '/');
         #ifdef _WIN32
@@ -6403,8 +6468,14 @@ int main(int argc, char **argv) {
                 if (g_verbose)
                 LOG_DBG("  (the driver's Dms_CameraTargetsGet -> vcUserCamTarget form, map5_s03_2.c:594-595; "
                        "VC_USER_CAM_F: vcExecCamera skips the auto renewal, vc_main.c:337-340)\n");
-            } else if (sx->camFixCount > 0 && fixCamIdx < 0 && !vcamOn &&
-                       !ovr.useFixed) {
+            } else if (sx->camFixCount > 0 && fixCamIdx < 0 &&
+                       (!vcamOn || !vcamZonesOk) && !ovr.useFixed) {
+                /* W237: the road runtime (now the DEFAULT) owns the view
+                 * when it CAN run — vcamOn + a healthy zones table skips
+                 * BOTH static tiers. A zone-less GLB falls back HERE
+                 * first (the same fixed-angle law the boot block's loud
+                 * fallback uses), so the default never bricks a pre-v50
+                 * rip. */
                 /* (b) the GLB's own SH1X.cameras: boot fixcam 0 — the
                  * room's own first camera (the game boots a camera from the
                  * BOOTED room's own table, never another room's data). */
@@ -6426,7 +6497,7 @@ int main(int argc, char **argv) {
                        fc->eye[0], fc->eye[1], fc->eye[2],
                        fc->watch[0], fc->watch[1], fc->watch[2], fc->fovDeg,
                        fc->isolated ? " [isolated zone]" : "");
-            } else if (!vcamOn && !ovr.useFixed) {
+            } else if ((!vcamOn || !vcamZonesOk) && !ovr.useFixed) {
                 /* (c) neither: a LOUD actionable message + the best-effort
                  * static view (the room from its map center). */
                 ovr.useFixed = 1;
@@ -6441,9 +6512,17 @@ int main(int argc, char **argv) {
             } else {
                 /* the user's own camera intent stands (--vcam: the game
                  * road-camera runtime; --cam/--fixcam: the fixed override
-                 * booted above) — the refusal is the whole story. */
-                LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your %s camera owns the view\n", mb, gb,
-                       vcamOn ? "--vcam" : "--cam/--fixcam");
+                 * booted above) — the refusal is the whole story.
+                 * W237: under the DEFAULT the road runtime is "the user's
+                 * own camera" too — name it honestly (the opt-out hint),
+                 * but keep the exact pre-W237 string for an explicit
+                 * --vcam (the standing camdat_refusal_test law). */
+                if (vcamExplicit)
+                    LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your --vcam camera owns the view\n", mb, gb);
+                else if (vcamOn)
+                    LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; the default road camera owns the view (--no-vcam opts out)\n", mb, gb);
+                else
+                    LOG_WARN("WARNING: camdat authored for %s, not %s — REFUSED: the camera track is NOT flown; your --cam/--fixcam camera owns the view\n", mb, gb);
             }
         }
     }
@@ -6478,14 +6557,71 @@ int main(int argc, char **argv) {
                                          * per-tick zone read owns it      */
     if (vcamOn) {
         Sh1Vcam *V = vcam_global();
-        if (!sc.sh1x.hasCameras || !sc.sh1x.camZones || sc.sh1x.camZoneParsed <= 1) {
-            LOG_ERR("--vcam: this GLB has no SH1X.cameras.zones table "
-                    "(pre-v50 GLB? re-rip or refresh with tools/glbs_extras_refresh.py "
-                    "--w70-cams)\n");
-            scene_free(&sc);
-            camdat_free(&cd);
-            return 1;
-        }
+        if (!vcamZonesOk) {
+            if (vcamExplicit) {
+                /* the pre-W237 hard error — an EXPLICIT --vcam (or the
+                 * --far-watch/--door-rail implied arm) deserves the
+                 * explicit refusal, unchanged */
+                LOG_ERR("--vcam: this GLB has no SH1X.cameras.zones table "
+                        "(pre-v50 GLB? re-rip or refresh with tools/glbs_extras_refresh.py "
+                        "--w70-cams)\n");
+                scene_free(&sc);
+                camdat_free(&cd);
+                return 1;
+            }
+            /* W237 (the R2 gate): the LOUD auto-fixcam fallback — as a
+             * DEFAULT the missing zone table must never brick the boot
+             * (a pre-v50 GLB still renders, on the fixed-angle law). The
+             * engine has no such path (a room without cameraPaths data
+             * has no camera to boot); the guarantee is the PoC's own —
+             * the room visible, never an exit(1). The refusal block above
+             * already booted tier (b)/(c) on the auto-camdat path; this
+             * arm covers every other boot (explicit --no-vcamless runs,
+             * matched camdats, cutscene sessions keep their own camera).
+             */
+            LOG_WARN("WARNING: the DEFAULT game road-camera needs this GLB's "
+                     "SH1X.cameras.zones table — none found (pre-v50 GLB? re-rip "
+                     "or refresh with tools/glbs_extras_refresh.py --w70-cams); "
+                     "falling back to the room's own fixed camera law (--no-vcam "
+                     "opts out of the default silently)\n");
+            vcamOn = 0;
+            if (!ovr.useFixed && !ovr.cut) {
+                const Sh1x *sx = &sc.sh1x;
+                if (sx->camFixCount > 0 && fixCamIdx < 0) {
+                    /* tier (b), the same law the refusal block runs */
+                    const Sh1xCam *fc = &sx->camFixed[0];
+                    ovr.useFixed = 1;
+                    ovr.eye.x = fc->eye[0];   ovr.eye.y = fc->eye[1];
+                    ovr.eye.z = fc->eye[2];
+                    ovr.target.x = fc->watch[0]; ovr.target.y = fc->watch[1];
+                    ovr.target.z = fc->watch[2];
+                    ovr.fovDeg = fc->fovDeg;
+                    fixcamLensFlare = fc->lensFlareIdx; /* W76: the zone's flare */
+                    LOG_INFO("auto-fixcam: booting the room's own camera 0 "
+                           "(eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov %.4f)%s"
+                           " — pass --camdat FILE to fly a proper track, or "
+                           "--fixcam N to pick another room camera\n",
+                           fc->eye[0], fc->eye[1], fc->eye[2],
+                           fc->watch[0], fc->watch[1], fc->watch[2], fc->fovDeg,
+                           fc->isolated ? " [isolated zone]" : "");
+                } else {
+                    /* tier (c), the map-center best-effort view */
+                    v3 ctr = v3_scale(v3_add(sc.bounds.bmin, sc.bounds.bmax), 0.5f);
+                    float spanX = sc.bounds.bmax.x - sc.bounds.bmin.x;
+                    float spanZ = sc.bounds.bmax.z - sc.bounds.bmin.z;
+                    v3 eye = { ctr.x, sc.bounds.bmin.y + 1.7f, ctr.z };
+                    v3 tgt = (spanX >= spanZ)
+                        ? (v3){ sc.bounds.bmax.x, sc.bounds.bmin.y + 1.2f, ctr.z }
+                        : (v3){ ctr.x, sc.bounds.bmin.y + 1.2f, sc.bounds.bmax.z };
+                    ovr.useFixed = 1;
+                    ovr.eye = eye;
+                    ovr.target = tgt;
+                    ovr.fovDeg = 53.1301f;
+                    LOG_INFO("fallback view: the room's map center (eye %.3f,%.3f,%.3f watch %.3f,%.3f,%.3f fov 53.1301) — pass --camdat FILE, --fixcam N or --input DIR for a real camera\n",
+                           eye.x, eye.y, eye.z, tgt.x, tgt.y, tgt.z);
+                }
+            }
+        } else {
         v3 harry, fwd;
         int useRail = 0;
         if (doorRailOn) {
@@ -6603,11 +6739,30 @@ int main(int argc, char **argv) {
          * forced one is the no-chara-GLB proof path                          */
         if (farCharaSet)
             vcam_set_far_chara((float)farCharaX, (float)farCharaY, (float)farCharaZ);
-        if (ovr.useFixed || ovr.cut)
-            LOG_INFO("note: --vcam overrides --cam/--fixcam/--cutscene (the per-tick "
+        /* W237 (the R1 defer gate): a DMS cutscene KEEPS the camera — the
+         * engine's own authority law: the drivers' feed sets the user
+         * targets (vcUserCamTarget/vcUserWatchTarget, vc_main.c:200-220/
+         * :178-198 -> VC_USER_CAM_F/VC_USER_WATCH_F) and vcExecCamera then
+         * SKIPS the auto renewals (vc_main.c:337-340 `if (!(vcWork.flags &
+         * VC_USER_CAM_F)) vcAutoRenewalCamTgtPos(...)`; :344-347 the watch
+         * twin; :325-328 the mode-flag re-set), releasing only at the
+         * cutscene end (vcReturnPreAutoCamWork, vc_main.c:259-270 — the
+         * warp re-arm snaps the auto camera back on the first post-
+         * cutscene tick). The port's defer: the per-tick branches below
+         * skip vcam_tick while ovr.cut stands (the deterministic loop's
+         * gate + the live path's gate), and the boot NEVER disarms the
+         * cutscene. The pre-W237 form NULLed ovr.cut here — the exact
+         * inversion of the engine law the flip would have made the
+         * DEFAULT state. */
+        if (ovr.cut) {
+            LOG_INFO("note: the CUTSCENE camera owns the view while it plays — the "
+                   "road camera defers (the engine's VC_USER_CAM_F law, "
+                   "vc_main.c:337-347) and resumes at the cutscene's end\n");
+        } else if (ovr.useFixed) {
+            LOG_INFO("note: --vcam overrides --cam/--fixcam (the per-tick "
                    "game camera renders)\n");
-        ovr.useFixed = 0;
-        ovr.cut = NULL;
+            ovr.useFixed = 0;
+        }
         LOG_INFO("vcam: %d camera zones (%s), Harry %s (%.3f,%.3f,%.3f) facing (%.3f,%.3f)%s%s%s%s\n",
                V->roadCount, sc.sh1x.hasCameras ? "SH1X.cameras.zones" : "-",
                vcamHarrySet ? "static" : "on the camdat track",
@@ -6617,12 +6772,22 @@ int main(int argc, char **argv) {
                                          ", the look button released") : "",
                farCharaSet ? ", a forced far chara in the enemy scan" : "",
                doorRailWalkMps ? ", walking on from the door" : "");
+        }   /* W237: closes the zones-ok else — the boot body above */
     }
     /* v13: report the v2 env object when present.
      * W114-AU1: a REFUSED camdat reports the refusal instead — the wrong
      * world's model/flags/env never print as if they were live (the refusal
      * note above already said what was refused and why; the track report
-     * below then names the placeholder honestly). */
+     * below then names the placeholder honestly).
+     * W237: the lens-flare tiers below key on vcamActive — the session
+     * actually runs road-camera ticks: the DEFAULT runtime armed and not
+     * deferred by a cutscene (the R1 gate — the flare follows the same
+     * authority as the camera) and not an --r2shot walk (the self-view
+     * path runs no vcam ticks; its zone resolve keeps the pre-W237
+     * tier). A deferred session falls back to the W94-E zone read —
+     * exactly the pre-W237 default the cutscene byte-goldens were
+     * captured under. */
+    const int vcamActive = (vcamOn && !ovr.cut && !r2ShotSet);
     if (camdatRefused) {
         LOG_WARN("camdat %s: REFUSED (model %s is not this GLB) — the refusal "
                "placeholder track holds the fallback view\n",
@@ -6779,7 +6944,7 @@ int main(int argc, char **argv) {
      * precedence: the CLI --lensflare, the W89-f per-track lensFlare fold
      * (:3499-3501) and the camdat env lensFlare all land ABOVE this
      * (lensFlareType >= 0 blocks it).                      */
-    if (fixcamLensFlare < 0 && !vcamOn && track->fixCam >= 0 &&
+    if (fixcamLensFlare < 0 && !vcamActive && track->fixCam >= 0 &&
         track->fixCam < sc.sh1x.camFixCount)
         fixcamLensFlare = sc.sh1x.camFixed[track->fixCam].lensFlareIdx;
     /* W76: the --fixcam camera's own per-zone flare (the game reads it
@@ -6792,7 +6957,7 @@ int main(int argc, char **argv) {
     /* W82 (camsys): with --vcam the game's own per-frame road read
      * (Vc_LensFlareTypeGet) owns the flare when nothing authored one —
      * the same tier as the --fixcam boot flare, re-read every tick.     */
-    if (lensFlareType < 0 && vcamOn) {
+    if (lensFlareType < 0 && vcamActive) {
         lensFlareFollowRoad = 1;
         lensFlareType = 0;             /* the boot value until the first tick */
     }
@@ -6812,7 +6977,7 @@ int main(int argc, char **argv) {
      * behavior the static boot tiers can't express. Zones with
      * LensFlareType_Default resolve 0 == the old default, so rooms whose
      * zones carry no flare render byte-identical.                       */
-    if (lensFlareType < 0 && !vcamOn &&
+    if (lensFlareType < 0 && !vcamActive &&
         sc.sh1x.hasCameras && sc.sh1x.camZones && sc.sh1x.camZoneParsed > 1) {
         lensFlareFollowZone = 1;
         lensFlareType = 0;             /* the boot value until the first tick */
@@ -8017,7 +8182,11 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
              * below, W94-E) on the r2shot walk too: the old loop painted
              * the boot flare type for the whole walk while --shot resolved
              * the zone. */
-            if (!vcamOn && lensFlareFollowZone)
+            /* W237: the r2shot zone resolve keys on the armed tier only —
+             * the DEFAULT road runtime excludes --r2shot sessions from
+             * vcamActive (no vcam ticks run on this walk), so the armed
+             * zone tier must still fire (the pre-W237 behavior). */
+            if (lensFlareFollowZone)
                 Es.lensFlareType = vcam_zone_flare_follow(sc.sh1x.camZones, cp.pos);
             if (Ss.enabled) {
                 if (ovr.useFixed)
@@ -8348,8 +8517,20 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
             cp = playback_step(&P, track, tickDt, sc.bounds.diag,
                                ovr.useFixed ? &ovr : NULL);
             /* W82: --vcam — the per-tick game camera on the same whole-tick
-             * grid (vcExecCamera once per game tick, exactly live_advance) */
-            if (vcamOn) {
+             * grid (vcExecCamera once per game tick, exactly live_advance).
+             * W237 (the R1 defer gate): a DMS cutscene owns the camera —
+             * the engine runs the walk's auto renewals ONLY when the DMS
+             * feed has not set the user flags (`if (!(vcWork.flags &
+             * VC_USER_CAM_F)) vcAutoRenewalCamTgtPos(...)`, vc_main.c:
+             * 337-340; the watch twin :344-347; the release is
+             * vcReturnPreAutoCamWork :259-270). The compose path (the
+             * default --cutscene/--cutscene-mode) and the dynamics path
+             * (--cutscene-dynamics, vcam_cutscene_tick — the user-target
+             * law INSIDE the walk, sh1_vcam.c:3332) BOTH stand behind
+             * ovr.cut, so ONE gate defers every DMS form: no vcam_tick
+             * while the cutscene stands, byte-identical cutscene frames
+             * to the pre-W237 default. */
+            if (vcamOn && !ovr.cut) {
                 /* W103-C: tickDt is this tick's step (W181: the per-step
                  * cadence rung on a cutscene session, the nominal whole
                  * 1/30 tick on a map session — the deterministic paths
@@ -8404,8 +8585,9 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
             cp = playback_current_pose(&P, track,
                                        ovr.useFixed ? &ovr : NULL);
         /* W82: --vcam holds the last game-tick camera (the engine renders
-         * nothing between ticks)                                          */
-        if (vcamOn) vcam_held(vcam_global(), &cp);
+         * nothing between ticks). W237: the R1 defer — a cutscene's held
+         * frame is the DMS pose, never the (never-ticked) road camera. */
+        if (vcamOn && !ovr.cut) vcam_held(vcam_global(), &cp);
         /* the held tick pose (bit-identical to the last playback_step) —
          * also covers the phase wrap/edge cases where the pose should be
          * re-read from the current phase rather than the stepped one      */
@@ -8450,7 +8632,10 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
                    (g_presentW > 0 ? ", presented 4:3 (480i fields+weave)" :
                                     ", 480i fields+weave") :
                    (g_presentW > 0 ? ", presented 4:3 (320x224 raster)" : ""));
-        if (vcamOn) vcam_report(vcam_global(), stdout);   /* W82 audit line */
+        /* W237: the audit line only reports a ticked runtime — a deferred
+         * cutscene session never ticked it (no misleading ticks=0 line) */
+        if (vcamOn && !ovr.cut)
+            vcam_report(vcam_global(), stdout);   /* W82 audit line */
     }
     if (fpDump) fclose(fpDump);
     if (snowDump) fclose(snowDump);

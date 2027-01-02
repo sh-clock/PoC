@@ -2486,6 +2486,15 @@ struct Sh1Vcam {
     /* the last tick's audit values (GLB space, metres)                  */
     float    camGlb[3], watchGlb[3];
     char     camMvName[24];
+    /* W237: the boot's road table — the map overlay's cameraPaths STAY
+     * loaded for the whole session (vcInitCamera -> vcInitVCSystem(
+     * map_overlay_ptr->cameraPaths), vc_util.c:25 — nothing un-loads them
+     * at a cutscene start/end). vcam_cutscene_boot (the --cutscene-
+     * dynamics workspace) re-inits the global vc_work with a NULL road
+     * list; vcam_cutscene_end restores this pointer so the post-cutscene
+     * auto camera (the W237 default, live Z-key disarm) re-arms on the
+     * real table, exactly the engine's post-vcReturnPreAutoCamWork tick. */
+    const VcRoadData *roads;
 };
 
 static Sh1Vcam g_vcam;
@@ -2645,6 +2654,7 @@ void vcam_boot(Sh1Vcam *V, const VcRoadData *roads, const v3 *harryGlb, const v3
     cam_pos[1] = py - VC_Q12F(1.7f);
     cam_pos[2] = pz - vc_q12_mult(vc_cos(yaw), VC_Q12F(1.5f));
     vc_set_first_cam_work(cam_pos, yaw, use_through_door_cam_f);
+    V->roads = roads;   /* W237: kept for vcam_cutscene_end's re-arm */
     V->doorRail = use_through_door_cam_f;
     V->doorFwd = *fwdGlb;
     V->prevPosQ12[0] = px; V->prevPosQ12[1] = py; V->prevPosQ12[2] = pz;
@@ -3442,4 +3452,9 @@ void vcam_cutscene_end(void)
 {
     vcam_return_pre_auto_cam_work(1);   /* the drivers' warp form */
     g_cutDynBooted = 0;
+    /* W237: restore the session's road table (see the Sh1Vcam.roads field
+     * above — the engine's map-overlay cameraPaths stay loaded across the
+     * cutscene; the dynamics boot's vc_init_system(NULL) cleared them) */
+    if (g_vcam.on && g_vcam.roads)
+        vc_work.vc_road_ary_list = g_vcam.roads;
 }
