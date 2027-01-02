@@ -1365,9 +1365,12 @@ typedef struct { int step, fnGroup, sfxId, initAtt, rampUpRateQ12,
  * truncating division), dist = |PLAYER - pos| Q12 (Math_Vector3Mag-
  * CalcSafe: Q6_TO_Q12(SquareRoot0(SQUARE(Q12_TO_Q6(x)) + ...)),
  * math.h:215-216); the adjVol ladder (sfx.c:268-293): vol clamped to
- * 256, unkVol = vol - 256, the (atten0 - unkVol) >= 256 || >= 0
- * branch, atten2 = atten0 - unkVol, adjVol = 256 when atten2 >= 256
- * else atten1 = (uint8_t)(atten0 - (vol + 1)) — THE u8 WRAP IS THE
+ * Q8_CLAMPED(1.0f) = 255 (fixed_point.h:303-304 — the CLAMP's own
+ * Q8(1.0f)-1 upper bound), unkVol = vol - 255, the (atten0 - unkVol)
+ * >= 255 || >= 0 branch, atten2 = atten0 - unkVol, adjVol = 255 when
+ * atten2 >= 255 (the FAR FIELD: the u16 adjVol carries 255 = MUTE in
+ * Sd's inverted domain, sd_call.c:551-552) else atten1 =
+ * (uint8_t)(atten0 - (vol + 1)) — THE u8 WRAP IS THE
  * LAW (the PS1 quirk, accuracy over modernity; AMUSE1's vol 32:
  * atten0 = 2*dist_m, atten1 = 223 + 2*dist_m for dist < 16 m).
  * posSource: 1 = npcSlot (the &NPC_CHARA(n).position live DMS
@@ -10404,21 +10407,23 @@ static void sem_hum_tick(Sh1DmsPlayer *p, int step, double dt) {
  * gate, W203-B).
  *
  * The adjVol ladder, field by field (sfx.c:268-293):
- *   vol      clamped to Q8_CLAMPED(1.0f) = 256 (a vol < 0 returns
+ *   vol      clamped to Q8_CLAMPED(1.0f) = 255 (fixed_point.h:303-304:
+ *            CLAMP(Q8(x), Q8(0.0f), Q8(1.0f) - 1) — a vol < 0 returns
  *            WITHOUT any update, :273-276);
  *   atten0   AttenuationCalc(vol, pos, falloff) = (vol * dist) /
  *            falloff — the s32 TRUNCATING division (C semantics);
- *   unkVol   vol - 256;
- *   the gate (atten0 - unkVol) >= 256 || (…same…) >= 0;
- *   atten2   atten0 - unkVol; adjVol = 256 when atten2 >= 256 (the
- *            u16 adjVol KEEPS 256 — the q0_8 PARAM truncates it to 0 =
- *            FULL volume in Sd's inverted domain), else
+ *   unkVol   vol - 255;
+ *   the gate (atten0 - unkVol) >= 255 || (…same…) >= 0;
+ *   atten2   atten0 - unkVol; adjVol = 255 when atten2 >= 255 (the
+ *            FAR-FIELD law: the u16 adjVol carries 255 = MUTE in Sd's
+ *            inverted domain, sd_call.c:551-552 — convertedVol =
+ *            volumeLeft - (volumeLeft*vol)/255), else
  *   atten1   (u8)(atten0 - (vol + 1)) — THE u8 WRAP IS THE LAW (the
  *            PS1 quirk: AMUSE1's vol 32 at dist 1.62 m gives atten0 3
  *            and adjVol (u8)(3 - 33) = 226; at 0.40 m atten0 0 and
  *            adjVol 223 — the trace's own key-on contrast is 191,
  *            evidence/w182s1/eng_out/AMUSE1.0.txt.gz T 312);
- *   else     adjVol = Q8(0.0f) = 0 (unreachable for vol <= 256 — the
+ *   else     adjVol = Q8(0.0f) = 0 (unreachable for vol <= 255 — the
  *            honest verbatim branch).
  * dist = |PLAYER_CHARA().position - pos| in Q12 — Math_Vector3Mag-
  * CalcSafe VERBATIM (math.h:215-216: Q6_TO_Q12(SquareRoot0(SQUARE(
@@ -10485,15 +10490,17 @@ static void sem_falloff_row_fire(Sh1DmsPlayer *p,
                                                pp[2] - sp[2]);
     /* THE ENGINE LADDER (sfx.c:268-293) — VERBATIM */
     int32_t vol = r->volQ8;
-    if (vol > 256) vol = 256;                 /* Q8_CLAMPED(1.0f) */
+    if (vol > 255) vol = 255;                 /* Q8_CLAMPED(1.0f) =
+                                              * CLAMP(256, 0, 255) */
     if (vol < 0) return;                      /* :273-276 — no update */
     const int32_t atten0 = vol * dist / r->falloffQ12;  /* s32 / trunc */
-    const int32_t unkVol = vol - 256;
+    const int32_t unkVol = vol - 255;
     int32_t adjVol;
-    if ((atten0 - unkVol) >= 256 || (atten0 - unkVol) >= 0) {
+    if ((atten0 - unkVol) >= 255 || (atten0 - unkVol) >= 0) {
         const int32_t atten2 = atten0 - unkVol;
-        adjVol = 256;                         /* Q8_CLAMPED(1.0f) */
-        if (atten2 < 256)
+        adjVol = 255;                         /* Q8_CLAMPED(1.0f) — the
+                                              * FAR FIELD: 255 = MUTE */
+        if (atten2 < 255)
             adjVol = (int32_t)(uint8_t)(atten0 - (vol + 1)); /* THE u8
                                                   * WRAP — the PS1 law */
     } else {
@@ -10502,7 +10509,8 @@ static void sem_falloff_row_fire(Sh1DmsPlayer *p,
     /* balance 0: the port's MONO mixer (the hum family's own law —
      * Vc_StereoBalanceGet is the engine's stereo-config path only);
      * the (uint8_t) re-cast spells the q0_8 param's own truncation
-     * (adjVol 256 -> 0 = FULL in Sd's inverted domain) */
+     * (the u16 adjVol carries at most 255 — the far-field MUTE in
+     * Sd's inverted domain, sd_call.c:551-552) */
     sh1_audio_sfx_attributes_update(r->sfxId, 0,
                                     (int)(uint8_t)adjVol, r->pitch);
     if (sh1_dms_step_trace())
