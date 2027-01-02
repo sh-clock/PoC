@@ -64,6 +64,21 @@ void sh1_lightning_epilogue_arm(int on) { (void)on; }
  * the harness's own expectations were built on; the harnesses that DO
  * include sh1_anm.c resolve the real export natively — the #1258 law). */
 int sh1_anm_player_keyframe(void) { return 0; }
+
+/* W234 tier repair: #1274's KITCHEN1 synth clock (sh1_dms.c:13270's
+ * sh1_anm_player_clock_synth_q12 call — the instanced clock's no-player
+ * stand-in) re-broke this tier the same way #1239's keyframe gate did:
+ * this harness does not include sh1_anm.c, so the stub stands in
+ * (return 0 = no armed map row for the seeded status — the walk's own
+ * documented never-stall hold, the pre-#1274 behavior this harness's
+ * expectations were built on; the harnesses that DO include sh1_anm.c
+ * resolve the real export natively — the #1258 seam law). */
+int sh1_anm_player_clock_synth_q12(int status, double dt,
+                                    int32_t *outClockQ12,
+                                    int *outActiveBit) {
+    (void)status; (void)dt; (void)outClockQ12; (void)outActiveBit;
+    return 0;
+}
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
