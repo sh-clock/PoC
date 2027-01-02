@@ -172,6 +172,13 @@ int sh1_anm_chara_anim_file_swap(const char *a, const char *b) {
  * w206_lightcon_test.py / w207_arrows_test.py) — this branch only swaps
  * the (a) UFO family from stubs to the REAL sh1_ufo.c include above. */
 void sh1_anm_player_set_visible(int set) { (void)set; }
+/* the #1239 forward-compat stub (the same law the W231 sfx-falloff harness
+ * got in 1e36d62): sh1_dms.c's keyframe-gated player lock rows call
+ * sh1_anm_player_keyframe() (the keyframeIdx > 1282 gate, map6_s04_2.c:
+ * 2350/:2360) — this harness models no animation playback, so the read
+ * stays 0 (the gate never crosses; the locks never fire — this harness
+ * tests the UFO animflag family only) */
+int sh1_anm_player_keyframe(void) { return 0; }
 void sh1_anm_npc_set_visible(const char *charaName, int set) {
     (void)charaName; (void)set;
 }
