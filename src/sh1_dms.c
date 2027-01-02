@@ -10696,6 +10696,55 @@ static const Sh1SemLnHook k_semLnHooks[] = {
     { "LAST4", 0, 9, 5, 0 },
     { "LAST4", 0, 36, 6, 0 },
     { "LAST5", 1, 5, 3, 1 },
+    /* W237: THE GOD-BIRTH ENDING EMITTERS — the three ending-continuation
+     * drivers' OWN D_800F4820 family writes (the W234 verdict's #1
+     * remain, "the ELAST G2-G7 ln-hook rows are stubbed"). Each row is
+     * ONE engine case body's write, cited at the sh1_lightning.c
+     * surfaces (acts 8/9/10 below; the arg = the SH1_LN_EMIT_* enum):
+     *   ENDAA (func_800E787C, fn 0): the case-1 arm (:7296-7302 — the
+     *     player-anchored grid init + the pool clear + D_800F4824 = 0 +
+     *     D_800F4820 = 1 + D_800F4834 = 0 + D_800F4838 = 1); the
+     *     case-12 freeze arm (:7356-7358); the case-17/20/23/31 grid
+     *     re-centers + gate writes (:7420-7427/:7455-7458/:7497/
+     *     :7539-7541); the case-27 thaw (:7513-7519); the default's
+     *     D_800F4820 = 0 (:7592 — the -1 row, fired at the walk END
+     *     where the engine's own default runs; the W220 survive law is
+     *     LAST4/LAST5's own, these three drivers' defaults DO clear)
+     *   ENDBA (func_800E86BC, fn 0): the case-1 arm (:7699-7703), the
+     *     case-4 D_800F4838 = 0 (:7741), the USA case-8 clear (:7770),
+     *     the default clear (:7819)
+     *   ENDC (func_800E8D20, fn 0): the case-0 arm (:7904-7908 — the
+     *     same pair + D_800F4824 = 0 + D_800F4820 = 1, no 4838/4834
+     *     writes), the case-3 grid clear func_800D7ED0 (:7924), the
+     *     default clear (:7979)
+     * The per-tick row walks (the D_800ED8EC/984/9BC tails) ride the
+     * W237 feeds below (the storm feed's mirror — pure state stores the
+     * module's own tails consume). */
+    { "ENDAA", 0, 1, 8, SH1_LN_EMIT_ENDAA },
+    { "ENDAA", 0, 12, 10, SH1_LN_EMIT_CASE_ENDAA_12 },
+    { "ENDAA", 0, 20, 10, SH1_LN_EMIT_CASE_ENDAA_20 },
+    { "ENDAA", 0, 31, 10, SH1_LN_EMIT_CASE_ENDAA_31 },
+    { "ENDAA", 0, -1, 9, SH1_LN_EMIT_ENDAA },
+    /* the ENDAB half (the W137 interleaved split — ONE func_800E787C
+     * machine over TWO resident files, ENDAB.DMS sampled at cases
+     * 17-19/23-30 by the D_800F4806 = 0 writes :7396/:7483): the walk
+     * carries semSegDms = "ENDAB" there, and the extractor files those
+     * cases' rows under ENDAB (its own compiled entry's fn 0 IS
+     * func_800E787C) — the driver's family writes are the SAME cases */
+    { "ENDAB", 0, 17, 10, SH1_LN_EMIT_CASE_ENDAA_17 },
+    { "ENDAB", 0, 23, 10, SH1_LN_EMIT_CASE_ENDAA_23 },
+    { "ENDAB", 0, 27, 10, SH1_LN_EMIT_CASE_ENDAA_27 },
+    { "ENDAB", 0, -1, 9, SH1_LN_EMIT_ENDAA },
+    { "ENDBA", 0, 1, 8, SH1_LN_EMIT_ENDBA },
+    { "ENDBA", 0, 8, 9, SH1_LN_EMIT_ENDBA },
+    { "ENDBA", 0, -1, 9, SH1_LN_EMIT_ENDBA },
+    /* the ENDBB half (cases 4-7, the D_800F4806 = 0 write :7721): the
+     * case-4 D_800F4838 = 0 (:7741) fires under the ENDBB key */
+    { "ENDBB", 0, 4, 10, SH1_LN_EMIT_CASE_ENDBA_4 },
+    { "ENDBB", 0, -1, 9, SH1_LN_EMIT_ENDBA },
+    { "ENDC", 0, 0, 8, SH1_LN_EMIT_ENDC },
+    { "ENDC", 0, 3, 10, SH1_LN_EMIT_CASE_ENDC_3 },
+    { "ENDC", 0, -1, 9, SH1_LN_EMIT_ENDC },
 };
 
 /* W183-E1b (the E-SPLIT surface): THE STEP'S OWN FLAG WRITES — the
@@ -11379,6 +11428,16 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         }
         case 6: sh1_lightning_storm_grid_clear(); break;
         case 7: sh1_lightning_rng_seed((uint32_t)h->arg); break;
+        /* W237: the ending-emitter surfaces — act 8 the case-level ARM
+         * (arg = the SH1_LN_EMIT_* driver), act 9 the plain
+         * D_800F4820 = 0 clear (the case-8/default rows; the -1 rows
+         * fire through sem_end's own pass below), act 10 the one-shot
+         * case-body hook (arg = the SH1_LN_EMIT_CASE_* enum; the
+         * module's implementation block carries each value's verbatim
+         * decomp cite) */
+        case 8: sh1_lightning_emitters_arm(1, h->arg); break;
+        case 9: sh1_lightning_emitters_arm(0, h->arg); break;
+        case 10: sh1_lightning_emitters_case(h->arg); break;
         default: break;
         }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: the lightning hook (act %d, arg %d — "
@@ -11915,6 +11974,26 @@ static void sem_end(Sh1DmsPlayer *p) {
             if (r->fnGroup != p->semFnIdx || r->step != -1) continue;
             sem_charaarm_fire(p, -1, r);
         }
+    }
+    /* W237: THE LIGHTNING HOOKS' -1 ROWS — the ending-emitter drivers'
+     * OWN default-clause clears (the W220 survive law's documented
+     * exception: func_800E787C/E86BC/E8D20's defaults write
+     * D_800F4820 = 0 at map7_s03_3.c:7592/:7819/:7979 — unlike the
+     * E62CC/E7380 walks, whose clears live in LATER fns' case bodies
+     * and whose families survive the END). The k_semLnHooks -1 rows
+     * fire HERE, at the walk END where the engine's own default runs
+     * (the same -1 law the charaArms pass above rides). */
+    for (int i = 0; i < (int)(sizeof(k_semLnHooks) /
+                             sizeof(k_semLnHooks[0])); i++) {
+        const Sh1SemLnHook *h = &k_semLnHooks[i];
+        if (h->step != -1) continue;
+        if (h->fn != p->semFnIdx) continue;
+        if (strcmp(p->semSegDms, h->dms) != 0) continue;
+        if (h->act == 9) sh1_lightning_emitters_arm(0, h->arg);
+        if (sh1_dms_step_trace())
+            printf("[cutscene] the END: the lightning hook's default-"
+                   "clause clear (act %d, arg %d — the emitter family's "
+                   "own D_800F4820 = 0)\n", h->act, h->arg);
     }
     /* W175 (the W163-B re-audit): THE DRIVER'S OWN -1 ROWS carry the
      * whole player-write law of the END — nothing else writes. The old
@@ -14538,6 +14617,40 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         if (!strcmp(p->semSegDms, "LAST4") && p->semFnIdx == 0 &&
                 p->semStep >= 11) {
             sh1_lightning_storm(1, p->semStep, p->timerQ12);
+        }
+        /* W237: THE ENDING-EMITTER TAIL FEEDS — the storm feed's mirror
+         * for the three ending-continuation drivers (each tail is the
+         * driver's OWN D_800F4820 block, map7_s03_3.c:7605-7649 (ENDAA)
+         * / :7825-7867 (ENDBA) / :7989-8030 (ENDC), running every tick
+         * after the case body while D_800F4820 != 0): the walk hands the
+         * CURRENT step + the driver id to the module's tail as a pure
+         * state store — the module's own gates (the D_800F4820 family
+         * gate at the tick, the tables' NULL rows, the per-driver
+         * latches) do the engine's own gating. The feed starts at the
+         * arm case (ENDAA/ENDBA case 1, ENDC case 0); the arm rows are
+         * the act-8 hooks above. The one-tick arm skew (the feed sits
+         * before the stepInc block — the storm's own documented law)
+         * stores the arm case's step on the arm tick; ENDAA/ENDBA's
+         * row[1] is NULL and ENDC's row[0] is NULL, so the arm ticks
+         * walk nothing either way. Past the walk END the -1 clear rows
+         * (sem_end's pass) stand the family down — the ENGINE's own
+         * default-clause clears, the W220 survive law's exception for
+         * these three drivers. */
+        if ((!strcmp(p->semSegDms, "ENDAA") ||
+             !strcmp(p->semSegDms, "ENDAB")) && p->semFnIdx == 0 &&
+                p->semStep >= 1) {
+            sh1_lightning_emitters(1, SH1_LN_EMIT_ENDAA, p->semStep,
+                                   p->timerQ12);
+        }
+        if ((!strcmp(p->semSegDms, "ENDBA") ||
+             !strcmp(p->semSegDms, "ENDBB")) && p->semFnIdx == 0 &&
+                p->semStep >= 1) {
+            sh1_lightning_emitters(1, SH1_LN_EMIT_ENDBA, p->semStep,
+                                   p->timerQ12);
+        }
+        if (!strcmp(p->semSegDms, "ENDC") && p->semFnIdx == 0) {
+            sh1_lightning_emitters(1, SH1_LN_EMIT_ENDC, p->semStep,
+                                   p->timerQ12);
         }
         /* W152-stepInc-move: the immediate fall-through
          * (SysWork_StateStepIncrement(0)) — the TRAILING statement of

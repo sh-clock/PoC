@@ -80,6 +80,11 @@ int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
 int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]) {
     (void)boneIdx; (void)outR; (void)outT; return 0;
 }
+int sh1_anm_player_pos(int32_t outPosQ12[3], int32_t outRotQ312[3]) {
+    (void)outPosQ12; (void)outRotQ312; return 0;   /* W237: the emitter
+                                   arm's player-anchor fallback -> the
+                                   module's D_800ED244 anchor */
+}
 /* W233 tier repair: #1258's W219 frame-law re-pin gave sh1_lightning.c
  * the real per-vertex projection (ln_project -> sh1_gte_rtps,
  * sh1_lightning.c:821 — the committed W80-b TU) but this test's include
