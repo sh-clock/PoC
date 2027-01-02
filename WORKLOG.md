@@ -22531,3 +22531,20 @@ corners + the distance gates remain — NOT truly accurate playback yet.
 6. Save state to the GitHub remote before step limits (this record). The
    sandbox is unreliable; /tmp worktrees are wiped between prompts.
 7. Be honest about the distance to true accuracy (the verdict above).
+
+### W234 POSTSCRIPT (the amuse1-smoke harvest, same session)
+
+The smoke agent landed after the record above was written: **PR #1297 (MERGED
+fc852cd)** — `src/sh1_smoke.c`'s W197 carrier is a same-tick FIFO QUEUE (the
+9-slot ring, drained whole at the sync head in fire order). THE BREAK: the
+engine fires TWO func_800E7944 calls in ONE driver tick — AMUSE1's case 6 (the
+stage-0 START, the 28-slot arm) ends in SysWork_StateStepIncrement and falls
+INTO case 7 (the stage-2 re-anchor), map6_s04_2.c:2507-2522 — the port's
+one-slot pending let the stage-2 push OVERWRITE the stage-0 START before any
+sync consumed it: live=0 puffs=0 quads=0 on every frame of the 60 s walk.
+AFTER: 293x live=28 frames, 9313 particle draws, the plume in the renders
+(t=14: 1507 differing px, mean 49.3 -> 70.3 — auditor re-computed). Gates
+(w197_vfxwire / cutscene_mode / w181 blood+cadence / w151 glass 9/9+12/12):
+ALL PASS on the auditor's own runs. The "MSB anchor" suspect REFUTED (the
+DMS track resolves x=15.0 m z=98.9 m, in-room). AMUSE1's missing smoke VFX is
+CLOSED.
