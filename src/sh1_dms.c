@@ -6664,16 +6664,61 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
  * LAST12.DMS re-arm switches the container — the embed below then loads
  * for the chain's OWN boot file). The no-flags default branch (the
  * headless replay: every savegame flag FALSE — the Bad-ending path the
- * A6 §4.1 storyboard walks). */
+ * A6 §4.1 storyboard walks).
+ * W220-A1: THE LABEL-PRESERVATION LAW — bootDms is the boot's OWN
+ * requested DMS base (the --cutscene-mode NAME / the --cutscene file).
+ * The case-0 container swap (Fs_QueueStartRead(FILE_ANIM_LAST12_DMS,
+ * FS_BUFFER_20) + D_800F4806=0, map7_s03_3.c:5307/:5311) belongs to the
+ * chain's FIRST segment; a boot that requests a LATER segment's file
+ * (LAST5 — the no-vial leg the engine serves sampled in FS_BUFFER_18,
+ * :5435/:5441, the headless flags-FALSE default; func_800E70F0's own
+ * case 0 re-writes the same pair, :7014-7017) already holds that file
+ * in p->dms, and firing the swap would re-label the container LAST12 —
+ * the embed lookup and the segment-0 walk below would then arm the
+ * WRONG driver (the W219-A4 §3 byte-identity: a LAST5 boot walked
+ * LAST12's rows wholesale and LAST5's own 6-stepInc/9-msg row set never
+ * ran). The swap rows stand down for such a boot, and the boot's file
+ * sits in the buffer the chain's OWN row for it names (18 for LAST5). */
 static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
-                                    const Sh1SemCChain *ch) {
+                                    const Sh1SemCChain *ch,
+                                    const char *bootDms) {
     p->semChain = ch;
     p->semSeg = 0;
+    /* W220-A1: does the case-0 swap name the boot's own file? (the one
+     * unguarded step-0 dmsLoad row — LAST12 for every finale chain) */
+    int swapIsBoot = 1;
+    for (int i = 0; i < ch->nRows; i++) {
+        const Sh1SemCChainRow *r = &ch->rows[i];
+        if (r->kind == 0 && r->step == 0 && r->guard == 0 && r->s) {
+            swapIsBoot = !bootDms || !strcmp(r->s, bootDms);
+            break;
+        }
+    }
+    /* W220-A1: the boot's file rides the buffer the chain's own row for
+     * it names (the case-8 no-vial leg: LAST5 -> FS_BUFFER_18) — the
+     * engine's own two-buffer state at that segment's walk */
+    if (!swapIsBoot && bootDms)
+        for (int i = 0; i < ch->nRows; i++) {
+            const Sh1SemCChainRow *r = &ch->rows[i];
+            if (r->kind == 0 && r->s && !strcmp(r->s, bootDms)) {
+                p->semDmsBuf = (int)r->a;
+                break;
+            }
+        }
     /* the master's case-0 one-shots (the unconditional rows only) */
     for (int i = 0; i < ch->nRows; i++) {
         const Sh1SemCChainRow *r = &ch->rows[i];
-        if (r->step == 0 && r->guard == 0)
-            sem_chain_row_fire(p, r);
+        if (r->step != 0 || r->guard != 0)
+            continue;
+        if (!swapIsBoot && (r->kind == 0 || r->kind == 2)) {
+            if (sh1_dms_step_trace())
+                printf("[cutscene] chain row (kind %d @ state 0): the case-0 "
+                       "container swap stands down — the boot's own DMS %s "
+                       "stays sampled (the W220-A1 label-preservation law)\n",
+                       r->kind, bootDms ? bootDms : "?");
+            continue;
+        }
+        sem_chain_row_fire(p, r);
     }
 }
 
@@ -6684,8 +6729,20 @@ static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
  * LAST5 fg1, the master's case-29 LAST5.DMS re-arm riding INSIDE the
  * LAST12 walk at its own dmsLoads row). */
 static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
-                                   const Sh1SemCChain *ch) {
-    const Sh1SemCChainSeg *seg = &ch->segs[0];
+                                   const Sh1SemCChain *ch,
+                                   const char *bootDms) {
+    /* W220-A1: THE ENTRY SEGMENT — the chain's first segment whose DMS
+     * IS the boot's requested file. A LAST12 boot enters at segs[0]
+     * (func_800E4714, the master's own case-0 boot); a LAST5 boot enters
+     * at the LAST5 pair's primary (func_800E70F0, the master's case-8
+     * no-vial launch, map7_s03_3.c:5435/:5441 — its fg0), skipping the
+     * LAST12 head the boot never requested. Later segments still hand
+     * off in the compiled order (fg0 -> fg1). */
+    int seg0 = 0;
+    if (bootDms && strcmp(ch->segs[0].dms, bootDms) != 0)
+        for (int i = 1; i < ch->nSegs; i++)
+            if (!strcmp(ch->segs[i].dms, bootDms)) { seg0 = i; break; }
+    const Sh1SemCChainSeg *seg = &ch->segs[seg0];
     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
     if (!segd) {
         LOG_WARN("[cutscene] the chain's segment %s has no compiled "
@@ -6696,7 +6753,7 @@ static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
     }
     sh1_dms_sem_load_compiled(p, segd);
     p->semChain = ch;   /* the loader's reset clears it — the chain stays */
-    p->semSeg = 0;
+    p->semSeg = seg0;
     p->semSegDrv = segd;
     p->semFnIdx = seg->fnGroup;
     p->semStep = 0;
@@ -6830,8 +6887,10 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
             }
     }
     if (chain) {
-        sh1_dms_chain_boot_rows(p, chain);
-        /* the container may have re-armed — re-derive the base */
+        sh1_dms_chain_boot_rows(p, chain, base);
+        /* the container may have re-armed — re-derive the base (W220-A1:
+         * a boot of a LATER segment keeps its own container — the base
+         * is the boot's requested name, unchanged) */
         dms_base_name(p->dms.path, base, sizeof(base));
     } else if (semc) {
         p->semC = semc;
@@ -6857,7 +6916,7 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
              * (a loose file / an embed-less GLB): the compiled tables arm
              * the semantics walk directly. */
             if (chain)
-                sh1_dms_chain_segment0(p, chain);
+                sh1_dms_chain_segment0(p, chain, base);
             else if (semc &&
                      !(p->semMsgsN > 0 || p->semTimersN > 0 ||
                        p->semStatesN > 0))
@@ -6920,14 +6979,14 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
              * walk then owns the timer + the ended flag; the tabRow walk
              * stands down — the same law as the embed path) */
             if (chain)
-                sh1_dms_chain_segment0(p, chain);
+                sh1_dms_chain_segment0(p, chain, base);
             else if (semc)
                 sh1_dms_sem_load_compiled(p, semc);
             return;
         }
     /* no table entry at all: the single-rate fallback (the pre-W101 law) */
     if (chain)
-        sh1_dms_chain_segment0(p, chain);
+        sh1_dms_chain_segment0(p, chain, base);
     else if (semc)
         sh1_dms_sem_load_compiled(p, semc);
 }
