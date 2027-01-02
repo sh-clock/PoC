@@ -251,6 +251,13 @@ typedef struct {
     int32_t  agePre;      /* the PRE-advance age snapshot (the drawers'
                             * field_148/field_168 read, env_effects.c:1107/
                             * 1506 — the size + the color ramps)          */
+    /* W233 (families 4-6, the weaponfx module's records): the smoke
+     * drawer's own PRE reads — field_158 (the PRE-advance AGE, the
+     * half-size ramp's input) and the per-frame temp_s4 (the ONE RNG
+     * draw the fused head consumes, needed again by the POST-draw
+     * drift block, func_80064334 :2482/:2500-2510/:2601-2623). */
+    int32_t  fxAgePre;    /* the smoke's field_158 (the s32 PRE age)      */
+    int32_t  fxS4;        /* the smoke's temp_s4 (the fused head's draw)  */
 } BloodPart;
 
 static inline int16_t blood_f10_s16_0(const BloodPart *p) {
@@ -278,6 +285,15 @@ static inline void blood_f10_add_s16_0(BloodPart *p, int32_t d) {
     uint32_t u = (uint32_t)(int16_t)(uint16_t)v;   /* the s16 store wrap */
     p->t[0] = (uint8_t)(u & 0xFF);
     p->t[1] = (uint8_t)((u >> 8) & 0xFF);
+}
+static inline void blood_f10_add_s16_2(BloodPart *p, int32_t d) {
+    int32_t v = (int32_t)blood_f10_s16_2(p) + d;   /* the s16 union member add */
+    uint32_t u = (uint32_t)(int16_t)(uint16_t)v;   /* the s16 store wrap */
+    p->t[2] = (uint8_t)(u & 0xFF);
+    p->t[3] = (uint8_t)((u >> 8) & 0xFF);
+}
+static inline int16_t blood_fC_s16_0(const BloodPart *p) {  /* s_0.field_0 */
+    return (int16_t)(uint16_t)((uint32_t)p->c[0] | ((uint32_t)p->c[1] << 8));
 }
 static inline uint16_t blood_fC_u16_2(const BloodPart *p) {  /* s_0.field_2 */
     return (uint16_t)((uint32_t)p->c[2] | ((uint32_t)p->c[3] << 8));
@@ -1013,6 +1029,19 @@ static void blood_follow_apply(Blood *B) {
     }
 }
 
+/* W233 (families 4-6): the WEAPONFX advances — defined in
+ * src/sh1_weaponfx.c (included after this file in the unity TU; the
+ * sh1_glass.c sh1x_rot_matrix_zxy_neg forward-declaration precedent).
+ * The engine dispatches the flash/smoke/ring slots from the SAME
+ * func_8005E89C loop (env_effects.c:559-624: case 15-19 ->
+ * func_80063A50, 20-22 -> func_80064334, 31 -> func_80064FC0) — the
+ * ONE-loop slot order keeps the global RNG stream exact (the smoke's
+ * per-frame draw interleaves with the pools' regrow draws by slot
+ * index), so the advances are called from THIS tick, not a second
+ * pass. */
+static void weaponfx_flash_advance(Blood *B, int idx);
+static void weaponfx_smoke_advance(Blood *B, int idx);
+
 /* one 30 Hz engine frame: the emitter follow (func_8005E89C :517-553),
  * the slot dispatch (:564-586), the bloodSplats tail (:657-666) */
 static void blood_tick(Blood *B, int32_t dt, int32_t gravity) {
@@ -1057,6 +1086,16 @@ static void blood_tick(Blood *B, int32_t dt, int32_t gravity) {
             case 2: blood_splat_advance(B, i); break;
             case 3:
             case 4: blood_pool_advance(B, i); break;
+            /* W233 (families 4-6): the weapon particle slots — the same
+             * func_8005E89C dispatch loop (env_effects.c:559-624). The
+             * type-31 ring has NO advance: its func_80064FC0 twin frees
+             * the slot at the DRAW head (the one-frame self-free, the
+             * collect's own law). */
+            case 15: case 16: case 17: case 18: case 19:
+                weaponfx_flash_advance(B, i); break;
+            case 20: case 21: case 22:
+                weaponfx_smoke_advance(B, i); break;
+            case 31: break;
         }
         if (p->type != 0) {
             p->wx = p->x;
@@ -1071,6 +1110,19 @@ static void blood_tick(Blood *B, int32_t dt, int32_t gravity) {
                 p->draw = 1;
             } else if (p->type == 2) {
                 p->draw = (p->flags & 3) != 0;
+            } else if (p->type >= 15 && p->type <= 19) {
+                /* the muzzle flash: draws every live frame (the lifetime
+                 * free lives in the advance, func_80063A50 :2354-2364) */
+                p->draw = 1;
+            } else if (p->type >= 20 && p->type <= 22) {
+                /* the smoke puff: the death free lives in the advance
+                 * (func_80064334 :2500-2507); the drift is the collect's
+                 * own POST-draw mutation (the engine's fused order) */
+                p->draw = 1;
+            } else if (p->type == 31) {
+                /* the one-frame ring: draws its single frame (the collect
+                 * frees it at the draw head, func_80064FC0 :2648) */
+                p->draw = 1;
             } else {
                 p->poolAgeQ12 = blood_f10_s32(p);
                 p->poolRadius = (int32_t)blood_fC_u16_2(p);

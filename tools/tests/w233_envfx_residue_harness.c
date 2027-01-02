@@ -36,6 +36,10 @@
  * own _POSIX_C_SOURCE must lead before any glibc header is pulled in) */
 #include "sh1_platform.c"
 #include "sh1_blood.c"
+#include "sh1_weaponfx.c"   /* W233 (PR-B): the blood tick dispatches
+                             * the weapon advances (the ONE shared
+                             * buffer's slot loop) — the link needs the
+                             * definitions. */
 
 #include <stdio.h>
 #include <stdlib.h>
