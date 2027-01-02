@@ -2385,6 +2385,23 @@ static inline float sh_particle_pos_q8_snap(float pos_q12) {
  * the cvt.w.s model for the remaining HOSTILE far-vertex class (positive
  * overflow) and the NaN case, and every depth conversion keeps it so the
  * verdicts remain defined on any input. */
+/* W234 (the chara mean-cull fix): is this Scene item a CHARA skin item —
+ * does [it->vbase, +vcount) overlap any live anm instance's render slice
+ * [sceneVertBase, +c->vertCount)? The same overlap test the QD diag
+ * (:5340-5344), sh1_cutscene_npc_cleared (:2828-2834) and
+ * sh1_anm_item_transparent (sh1_anm.c:5478-5488) use. The unity build
+ * gives this TU sh1_anm.c's statics (g_anmInsts/g_anmInstCount). */
+static int sh1_anm_item_is_chara(int vbase, int vcount) {
+    if (vcount <= 0) return 0;
+    for (int ci = 0; ci < g_anmInstCount; ci++) {
+        if (!g_anmInsts[ci].c) continue;
+        int lo = g_anmInsts[ci].sceneVertBase;
+        int hi = lo + g_anmInsts[ci].c->vertCount;
+        if (vbase < hi && vbase + vcount > lo) return 1;
+    }
+    return 0;
+}
+
 static int sh_f2i_sat(float v) {
     if (v != v) return INT_MAX;              /* NaN -> 0x7FFFFFFF (MIPS FPU) */
     if (v >= 2147483648.0f) return INT_MAX;  /* cvt.w.s saturates, no UB */
@@ -3807,7 +3824,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 /* ---- func_64 (states 8 / 10): the centered square ---- */
                 int var_s1 = (p->kind == 0 && !p->smallSize)
                            ? (int)(F->sD8 / SZ)               /* field_D8 / SZ   */
-                           : (int)((FIRE_GEOM_SCREEN * 4) / SZ); /* field_2C*4 / SZ */
+                           : (int)((F->s2C * 4) / SZ);        /* field_2C*4 / SZ — the W233 live
+                                                          * per-tick scratch (fire.c:292-295
+                                                          * reads ptr->field_0.field_2C, the
+                                                          * env_effects.c:410 geom screen) */
                 if (var_s1 < 2) var_s1 = 2;                   /* MAX(var_s1, 2)  */
                 int hc = (var_s1 + 1) >> 1;                  /* halfSizeCeil    */
                 int hf = -(var_s1 >> 1);                      /* halfSizeFloor   */
@@ -3852,7 +3872,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             } else {
                 /* ---- func_68 (states 9 / 11): the 2*var_s1 square or 1x1 ---- */
-                int var_s1 = (int)((int64_t)p->sizeNum * FIRE_GEOM_SCREEN / SZ);
+                /* fire.c:419: (field_144 * field_2C) / field_13C — the W233 live
+                 * per-tick scratch (env_effects.c:410's gte_ReadGeomScreen),
+                 * not the 224 constant */
+                int var_s1 = (int)((int64_t)p->sizeNum * F->s2C / SZ);
                 int ax = 160 + rx, ay = 112 + ry;
                 int c0x, c0y, c1x, c1y, c2x, c2y, c3x, c3y;
                 if (var_s1 != 0) {
@@ -5582,6 +5605,38 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                         bucket = cq6 >> 1;
                         slabQ8 = cq8;   /* W128-D (D3-F2): the flat slab = the
                                           anchor SZ the bucket came from */
+                    }
+                } else if (sh1_anm_item_is_chara(it->vbase, it->vcount)) {
+                    /* W234 (BUG 1 of evidence/w220-cutscene-audit/culling.md):
+                     * THE CHARA PER-QUAD DEPTH LAW — the engine's chara draw
+                     * path (func_80057090 :155-163 -> func_8005A21C ->
+                     * func_8005AC50) computes the MEAN-of-4 vertex SZ, with a
+                     * STRICT far cull and NO 32-clamp:
+                     *   GT3  temp_t4 = (Z[f0]+Z[f1]+Z[f2]+Z[f2]) >> 2   (:1935-1936 — the f2 term DOUBLED)
+                     *   GT4  temp_t4 = (Z[f0]+Z[f1]+Z[f2]+Z[f3]) >> 2   (:1981-1982)
+                     *   cull if (temp_t4 <= 0 || var_t9 < temp_t4)      (:1938-1941/:1984-1987 — STRICT '<')
+                     *   var_t9 = MIN(0x79C<<(otShift+2), fog.far)       (:1925-1926; otShift=1 at every chara caller)
+                     *   bucket ot[(temp_t4 >> otShift) >> 2]             (:1976/:2036 — NO 32-clamp anywhere)
+                     * Chara identity = the item's [vbase, +vcount) overlapping any
+                     * anm instance's sceneVertBase slice (the same test as
+                     * sh1_anm_item_transparent / :2828-2834). The v11 emission
+                     * order vi=(v0,v2,v1,v3) maps engine f1 -> vi[1] (the GT3
+                     * doubled term is the MIDDLE index here). */
+                    int zq[4];
+                    for (int q = 0; q < nv; q++) {
+                        zq[q] = sh_f2i_sat(floorf(xv[it->vbase + vi[q]].z * 256.0f));
+                    }
+                    int cq8 = (nv == 4)
+                        ? ((zq[0] + zq[1] + zq[2] + zq[3]) >> 2)      /* GT4 mean-of-4      */
+                        : ((zq[0] + zq[2] + 2 * zq[1]) >> 2);         /* GT3 (z0+z1+2*z2)>>2 */
+                    dbgMz = cq8;
+                    if (cq8 > 0 && farCullQ8 >= cq8) {   /* engine :1938/:1984 — keep iff cq8>0 && far>=cq8 (STRICT) */
+                        slabQ8 = cq8;   /* W128-D (D3-F2): the flat slab = the mean OTZ (no 32-clamp — func_8005AC50 has none) */
+                        if (sc->mat[it->matIdx].waterLive) {
+                            bucket = 640;
+                        } else {
+                            bucket = it->otBase + (cq8 >> 3);/* base + (Q8>>1)>>2, otShift 1 (:1976/:2036) */
+                        }
                     }
                 } else {
                     /* OPAQUE + BLEND: engine Gfx_MeshDraw — OTZ = MAX vertex

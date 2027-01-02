@@ -2748,8 +2748,9 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCChainSeg *segs; int nSegs;")
     out.append("  const Sh1SemCChainRow *rows; int nRows;")
     out.append("  const Sh1SemCChainBranch *branches; int nBranches;")
-    out.append("  const Sh1SemCChainFade *fades; int nFades; }"
-               " Sh1SemCChain;")
+    out.append("  const Sh1SemCChainFade *fades; int nFades;")
+    out.append("  const Sh1SemCChainSeg *segsAlt; int nSegsAlt;")
+    out.append("  int16_t branchFlagIdx; } Sh1SemCChain;")
     chains = []
     seg_pool, br_pool, crow, cfade_pool = [], [], [], []
     for name in sorted(drivers.keys()):
@@ -2800,32 +2801,93 @@ def emit_w2a(out, tab, files, anim):
         # and segs stay empty: armed 0, the standalone walk).
         own_first = None
         kept_calls = []
+        # W233: THE FLAG-SCOPED ALTERNATE CALL LIST — the chain's PRIMARY
+        # branch flag (the first branch row's own flag: LAST12's
+        # EventFlag_449, map7_s03_3.c:5327 — func_800E3390 case 1's own
+        # `if (Savegame_EventFlagGet(EventFlag_449)) { func_800E3F30(); }
+        # else { D_800F4805++; func_800E4714(); }`, then case 2's
+        # unconditional func_800E4714() at :5336-5338). The default list
+        # walks the FALSE side (every savegame flag FALSE — the headless
+        # Bad-ending path); the ALTERNATE list walks the TRUE side of
+        # THAT branch only (the else of the same if drops, the TRUE
+        # callee keeps), every other branch (the vial branch :5343, the
+        # sub-masters) keeping its FALSE side on both. The walk selects
+        # between the two compiled lists at arm/hand-off time by
+        # sh1x_event_flag_get — verbatim the master's own case-1 test
+        # (sh1_dms.c sem_chain_segs); the FOGPOC_EVENTFLAGS knob stages
+        # the flag (the FOGPOC_CUTSKIP env-seam class).
+        alt_flag = ""
+        for b in (ch.get("branches") or []):
+            fl = b.get("flag") or ""
+            if fl:
+                alt_flag = fl
+                break
+        kept_alt = []
         for c in sorted(calls, key=lambda c: c.get("state", 0)):
             guard = c.get("guard") or ""
-            if "Savegame_EventFlagGet" in guard and "else (of" not in guard:
-                continue   # the TRUE branch — no savegame flags in default
             seg = fn2seg.get(fnshort(c.get("callee")))
-            if not seg:
+            is_true = ("Savegame_EventFlagGet" in guard and
+                       "else (of" not in guard)
+            is_else = "else (of" in guard
+            if alt_flag and is_true and alt_flag in guard:
+                # the PRIMARY branch's TRUE callee: default drops (the
+                # flags-FALSE path never runs it); the alternate keeps
+                if seg:
+                    kept_alt.append(seg)
                 continue
-            kept_calls.append(seg)
-            if own_first is None and fnshort(seg[2]) in ownfns:
-                own_first = len(kept_calls) - 1
+            if alt_flag and is_else and alt_flag in guard:
+                # the PRIMARY branch's else callee: default keeps; the
+                # alternate drops (the TRUE side replaced it)
+                if seg:
+                    kept_calls.append(seg)
+                continue
+            if is_true:
+                continue   # the TRUE branch — no savegame flags in default
+            if seg:
+                kept_calls.append(seg)
+                kept_alt.append(seg)
+
+        def derive_segs(call_list):
+            segs_l = []
+            own_first_l = None
+            for idx, seg in enumerate(call_list):
+                if own_first_l is None and fnshort(seg[2]) in ownfns:
+                    own_first_l = idx
+            for idx, seg in enumerate(call_list):
+                if own_first_l is None or idx > own_first_l:
+                    if fnshort(seg[2]) not in ownfns:
+                        continue   # W153: another DMS's sub-driver
+                if segs_l and (segs_l[-1][0], segs_l[-1][1]) == (seg[0],
+                                                                 seg[1]):
+                    continue   # the same fn re-called from the next state
+                segs_l.append(seg)
+            if segs_l:
+                fdn, fgi, _ = segs_l[-1]
+                fgroups = (drivers.get(fdn) or {}).get("fnGroups") or []
+                for gi in range(fgi + 1, len(fgroups)):
+                    if fgroups[gi].get("dispatch") == "sequential":
+                        segs_l.append((fdn, gi, fgroups[gi].get("fn", "")))
+            return segs_l
+
         for idx, seg in enumerate(kept_calls):
-            if own_first is None or idx > own_first:
-                if fnshort(seg[2]) not in ownfns:
-                    continue   # W153: another DMS's sub-driver — not this boot
-            if segs and (segs[-1][0], segs[-1][1]) == (seg[0], seg[1]):
-                continue   # the same fn re-called from the next state
-            segs.append(seg)
-        if segs:
-            fdn, fgi, _ = segs[-1]
-            fgroups = (drivers.get(fdn) or {}).get("fnGroups") or []
-            for gi in range(fgi + 1, len(fgroups)):
-                if fgroups[gi].get("dispatch") == "sequential":
-                    segs.append((fdn, gi, fgroups[gi].get("fn", "")))
+            if own_first is None and fnshort(seg[2]) in ownfns:
+                own_first = idx
+        segs = derive_segs(kept_calls)
+        segs_alt = (derive_segs(kept_alt)
+                    if (alt_flag and kept_alt and kept_alt != kept_calls)
+                    else [])
         segFirst = len(seg_pool)
         for (dn, gi, fnn) in segs:
             seg_pool.append({"dms": dn, "fnGroup": gi, "fn": fnn})
+        segAltFirst = len(seg_pool)
+        for (dn, gi, fnn) in segs_alt:
+            seg_pool.append({"dms": dn, "fnGroup": gi, "fn": fnn})
+        branch_flag_idx = -1
+        if alt_flag.startswith("EventFlag_"):
+            try:
+                branch_flag_idx = int(alt_flag.split("_")[-1])
+            except ValueError:
+                branch_flag_idx = -1
         brFirst = len(br_pool)
         for b in (ch.get("branches") or []):
             br_pool.append(b)
@@ -2949,6 +3011,8 @@ def emit_w2a(out, tab, files, anim):
                        "masterCite": ch.get("masterCite") or "",
                        "armed": armed,
                        "segFirst": segFirst, "nSegs": len(segs),
+                       "segAltFirst": segAltFirst, "nSegsAlt": len(segs_alt),
+                       "branchFlagIdx": branch_flag_idx,
                        "rowFirst": rowFirst,
                        "nRows": len(crow) - rowFirst,
                        "brFirst": brFirst,
@@ -2977,22 +3041,30 @@ def emit_w2a(out, tab, files, anim):
     for c in chains:
         out.append('    { "%s", "%s", "%s", %d, k_semCChainSegs + %d, %d,'
                    ' k_semCChainRows + %d, %d, k_semCChainBranches + %d,'
-                   ' %d, k_semCChainFades + %d, %d },'
+                   ' %d, k_semCChainFades + %d, %d,'
+                   ' k_semCChainSegs + %d, %d, %d },'
                    % (c["name"], c["master"],
                       (c["masterCite"] or "")[:110],
                       c["armed"],
                       c["segFirst"], c["nSegs"],
                       c["rowFirst"], c["nRows"],
                       c["brFirst"], c["nBr"],
-                      c["cfadeFirst"], c["nCFades"]))
+                      c["cfadeFirst"], c["nCFades"],
+                      c.get("segAltFirst", 0), c.get("nSegsAlt", 0),
+                      c.get("branchFlagIdx", -1)))
     out.append("    { NULL, NULL, NULL, 0, NULL, 0, NULL, 0, NULL, 0,"
-               " NULL, 0 }")
+               " NULL, 0, NULL, 0, -1 }")
     out.append("};")
     out.append("")
 
     # ---------- 5. THE DRIVER INDEX (k_semCDrivers) --------------------
     out.append("/* the per-driver index: the row spans + the fn-group")
-    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */")
+    out.append(" * dispatch classes (0 sequential, 1 event — A1 §6 D-2a;")
+    out.append(" * 2 event-chain — W195R: the chainLink's Tick-event")
+    out.append(" * hand-off is GATED ON A SAVEGAME FLAG the headless")
+    out.append(" * replay holds FALSE, so the walk NEVER auto-follows it")
+    out.append(" * either — the same END as the event class, with the")
+    out.append(" * flag-gate reason on the trace). */")
     out.append("typedef struct { const char *name;")
     out.append("  const int8_t *disp; int nGroups;")
     out.append("  const Sh1SemCMsg *msgs; int nMsgs;")
@@ -3072,13 +3144,37 @@ def emit_w2a(out, tab, files, anim):
     out.append("  const Sh1SemCLightOrbit *lightOrbits; int nLightOrbits; }"
                " Sh1SemCDriver;")
     # the dispatch pools + the row offsets — one flat pass
+    # W195R (THE EVENT-CHAIN LAW): the W181 compile mapped
+    # "event-chain" onto disp 0 (sequential — the walk chained fn0 ->
+    # fn1 -> fn2 unconditionally; the measured flags-false walk ran 2810
+    # ticks vs the engine's own 624, driver_cadence.json UFO5.0). The
+    # engine's hand-off is NOT unconditional: the chainLink's toFn boots
+    # through the MAP_EVENTS Tick scan GATED ON ITS SAVEGAME FLAG (UFO5's
+    # EventFlag_469 — set at map6_s02_2.c:415-421 ONLY under the four
+    # UFO-sighting flags 456-459, consumed by MAP_EVENTS[10] requiredFlag
+    # EventFlag_469, map_events.c:93-101 -> func_800D0500; that fn's own
+    # :954 EventFlag_588 -> MAP_EVENTS[8] -> func_800D32D0). The headless
+    # replay holds every savegame flag FALSE (the W127 standing law —
+    # the same law that keeps UFO5's case-10 10->12 jump [guard 6] dead:
+    # the engine's own else branch walks 10 -> 11, map6_s02_2.c:512-519),
+    # so the chain NEVER fires and the walk ends at fn0's own default
+    # clause — exactly the engine's own measured reference (UFO5.0: 624
+    # ticks, steps {2..11, -1}, no 12/13). disp 2 = the event-class END
+    # (never auto-follow) + the flag-gate reason on the trace; the
+    # flag-TRUE branch stays reachable through the walk's own chain gate
+    # (the next group's eventArms requiredFlag read through the
+    # in-session event-flag state — the same law the worldobj scanner
+    # enforces at events_main.c:80-83 — plus the FOGPOC_SEMCHAIN_FOLLOW
+    # test seam; see sh1_dms_sem_walk's fn-group terminal).
     disp_pool = []
     out.append("static const int8_t k_semCDisp[] = {")
     line = []
     for name in sorted(sem_rows.keys()):
         gs = sem_rows[name]["fnGroups"]
         for g in gs:
-            line.append("%d," % (1 if g.get("dispatch") == "event" else 0))
+            d = g.get("dispatch")
+            line.append("%d," % (1 if d == "event"
+                                 else 2 if d == "event-chain" else 0))
         line.append("-1,")   # the group-list terminator
         if len(line) >= 30:
             out.append("    " + "".join(line)); line = []

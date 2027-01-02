@@ -1747,6 +1747,23 @@ typedef struct Sh1DmsPlayer {
     /* W127/F3: the fn groups + the walk's current group + the per-group
      * step cursor (the sequential sub-driver hand-off state) */
     int             semFnGroups, semFnIdx;
+    /* W195R: the per-fn-group dispatch class (the fn-group terminal
+     * hand-off's own law) — 0 sequential (the walk hands off to the
+     * next group), 1 event (the groups are separate g_MapEventFuncs
+     * rows — never auto-follow; A1 §6 D-2a), 2 event-chain (the
+     * hand-off rides the MAP_EVENTS Tick scan GATED ON ITS SAVEGAME
+     * FLAG — UFO5's EventFlag_469, map_events.c:93-101 — which the
+     * headless replay holds FALSE, so the walk never auto-follows it
+     * either: the same END as the event class + the flag-gate reason
+     * on the trace; the flag-TRUE branch stays reachable through the
+     * chain gate at the terminal — the next group's eventArms
+     * requiredFlag read through the in-session event-flag state, the
+     * same law the worldobj scanner enforces at events_main.c:80-83,
+     * plus the FOGPOC_SEMCHAIN_FOLLOW test seam). The compiled loader
+     * copies k_semCDrivers' disp[]; the EMBED loader reads the embed
+     * fnGroups' own "dispatch" field (an OLD embed without the field
+     * defaults 0 — the pre-W195 sequential behavior, documented). */
+    int8_t          semFnDisp[SH1_DMS_SEM_FNS];
     /* W127/F5: the NPC slot table (the live slot -> chara map; the
      * spawn timeline + the dmsReads seeds) */
     char            semSlots[SH1_DMS_SEM_SLOTS][24];
@@ -1778,6 +1795,29 @@ typedef struct Sh1DmsPlayer {
      * screen through E70F0 and the farewell until its own 9490) */
     int             semVisBootDone;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    /* W195R: the W103-A input-gate's own TICK counter. The reference's
+     * hold law is tick-COUNT-keyed, NOT dt-integrated: the emulator's
+     * pads() counts one `hold++` per emulated MainLoop tick while
+     * (isMsgStringSet && g_MapMsg_AudioType == None) and asserts the X
+     * click (raw pad 0x4000 = the NTSC default config's `enter`,
+     * settings_reset.c:44) on every `hold && hold % 30 == 0` tick
+     * (cutscene-emulator scene.inc:42 — "a text without voice waits
+     * for the player: confirm it after a second"; all.py sets E_YES=1
+     * so the click drives the Enter path with selectedEntryIdx 0 ->
+     * SelectEntry0). ONE walk tick = ONE MainLoop iteration (the W181
+     * cadence walk), so the law here is 30 TICKS — a 1.0-second
+     * accumulator equals 30 ticks ONLY on the 2.0-vb ladder rungs: 61
+     * ticks on the 1-vb rungs (GARAGE1 steps 5/6/8 — the old form held
+     * msg 24's pages 2x the reference), ~20 on the 3-4-vb rungs. The
+     * counter counts the page's DISPLAY ticks: the emulator's hold
+     * starts on the page's first display tick (the INIT tick's pads
+     * read isMsgStringSet still false) and carries through a voiceless
+     * chain (the successor's own 30th display tick is the next
+     * hold%30 click — the chain tick itself is consumed by the click
+     * that chained; the counter resets at the message INIT, the
+     * emulator's `else hold = 0` on the isMsgStringSet-false gap
+     * between two messages). */
+    int             semMsgHoldTicks;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
      * the (step, fn) pair re-arms it (a self-resetting law: the engine's
@@ -1930,6 +1970,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semAudioSeedDone = 0;   /* W197-1: the boot seed runs at the first walk tick */
     p->semVisBootDone = 0;     /* W227: the boot-visibility pass runs at the first walk tick */
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
+    p->semMsgHoldTicks = 0;   /* W195R: the W103-A tick counter */
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
     p->semPlGateOn = 0;   /* W175: the deferred row dies with the arm */
@@ -1955,6 +1996,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     sh1_anm_incubator_twin_set(0);
     p->semSkipClick = 0;
     p->semFnGroups = p->semFnIdx = 0;
+    memset(p->semFnDisp, 0, sizeof(p->semFnDisp));   /* W195R */
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
     /* W134-W2a: the chain + the compiled-source state */
@@ -2633,15 +2675,32 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 memset(p->semMaxStep, 0, sizeof(p->semMaxStep));
                 p->semFnGroups = 0;
                 p->semFnIdx = 0;
+                memset(p->semFnDisp, 0, sizeof(p->semFnDisp)); /* W195R */
                 memset(p->semSlots, 0, sizeof(p->semSlots));
                 memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
                 /* W127/F3: the fn groups (the embed's ordered list; the
-                 * pre-W127 embeds carry none — fnGroup 0 everywhere) */
+                 * pre-W127 embeds carry none — fnGroup 0 everywhere).
+                 * W195R: the per-group dispatch class rides each
+                 * entry's own "dispatch" field ("event" -> 1,
+                 * "event-chain" -> 2 — glb_dms_embed.py emits it from
+                 * tools/driver_semantics.json's fnGroups; an OLD embed
+                 * without the field stays 0 = sequential, the
+                 * pre-W195 behavior, documented) */
                 {
                     const JValue *fgJ = jarr(drv, "fnGroups");
                     int ng = jcount(fgJ);
                     if (ng > SH1_DMS_SEM_FNS) ng = SH1_DMS_SEM_FNS;
                     p->semFnGroups = ng;
+                    for (int i = 0; i < ng; i++) {
+                        const JValue *fgv = jat(fgJ, i);
+                        const char *ds = (fgv && fgv->type == JV_OBJ)
+                                         ? jstr(fgv, "dispatch", NULL)
+                                         : NULL;
+                        p->semFnDisp[i] =
+                            !ds ? 0 :
+                            !strcmp(ds, "event") ? 1 :
+                            !strcmp(ds, "event-chain") ? 2 : 0;
+                    }
                 }
                 const JValue *msgsJ = msgsJ0;
                 int nMsgs = jcount(msgsJ);
@@ -4784,6 +4843,32 @@ static const Sh1SemCDriver *sh1_dms_semc_find(const char *base) {
     return NULL;
 }
 
+/* W234 (BUG 1, the persist-song disarm): THE END STOP-ROW CENSUS — does
+ * this cutscene's own compiled walk carry a BGM stop row (an SD_Call
+ * form-0 sfxId 18/22/23 — the stop/Speed1/Speed2 family, sd_call.c:216-
+ * 240) anywhere in its rows? The engine's cutscene-END law splits on
+ * exactly this census: a driver whose own rows stop the song (CAFE's
+ * default-clause SD_Call(23), map0_s01_events.c:459) stops it at the
+ * END; every other driver's song PERSISTS past the cutscene end (the
+ * unconditional Bgm_Update(false), game_sys_states.c:143, keeps it
+ * sounding — the stop is the NEXT room's Sd_BgmControl pass,
+ * song_control.c:46-89, or the map-event fn at the SysState_Gameplay
+ * return, e.g. OPEN's func_800DBE00 SD_Call(22), map0_s00_2.c:1179 —
+ * the port models that map-event class at the disarm itself). A name
+ * with NO compiled entry (OPEN — the generator's one skip) returns 0:
+ * NOT the persist family — the caller keeps the disarm stop for it. */
+int sh1_dms_sem_bgm_stop_rows(const char *base) {
+    const Sh1SemCDriver *d = sh1_dms_semc_find(base);
+    if (!d) return 0;
+    for (int i = 0; i < d->nSfx; i++) {
+        const Sh1SemCSfx *s = &d->sfx[i];
+        if (s->form == 0 &&
+            (s->sfxId == 18 || s->sfxId == 22 || s->sfxId == 23))
+            return 1;
+    }
+    return 0;
+}
+
 /* W135-A4: the compiled entry's FIRST row step — the min step over the
  * copied row kinds (the same kinds the walk's step-bound loop counts).
  * The AMUSE2B split's own first row is its case-45 stepInc (the engine's
@@ -4958,6 +5043,53 @@ static int sem_entry_msg_fires(const Sh1SemCDriver *d) {
 static void sem_boot_audio_seed(Sh1DmsPlayer *p) {
     const Sh1SemCDriver *succ = sem_cdrv(p);
     if (!succ || p->semChain) return;
+    /* W233: THE FN-GROUP BOOT KNOB — FOGPOC_CUTFNGROUP=<n> (the
+     * FOGPOC_EVENT_SUBJECT/BUTTON harness-seam class): the E2E/census
+     * stand-in for the MAP-EVENT ARM of an event-dispatched fn group.
+     * THE ENGINE LAW: the follow-up fn group of an event-dispatched
+     * driver arms ONLY through its map-event row — AQRM's machine 2
+     * (func_800D3420, eventParam 5) arms when row [17]
+     * (map_events.c:153-162: TouchObbFacing + Button, mapPointIdx 4,
+     * completeFlag EventFlag_306) fires on the scanner walk
+     * (events_main.c:14-213 -> SysState_EventCallback ->
+     * g_MapEventFuncs[5], game_sys_states.c:805-813) — the port's own
+     * E-SPLIT surface (sh1_dms_esplit_arm via sh1_worldobj.c:559). The
+     * headless --input boot carries NO map data for the driver's own
+     * room (the default room GLB is another map), so the scanner can
+     * never fire there; the knob arms the fn group DIRECTLY at the
+     * walk's first tick — the sh1_dms_esplit_arm re-arm law's own
+     * template (the fn-group switch + the fresh walk state, which the
+     * boot already carries). With the room GLB staged the REAL surface
+     * stays the path (tools/tests/w183_esplit_walk_test.py chain A:
+     * the subject seam at mapPoint 4 + the button latch); the knob is
+     * the no-map-data boot's documented stand-in (DISCLOSED). */
+    {
+        static int s_knobParsed = -1;
+        static int s_knobGroup = -1;
+        if (s_knobParsed < 0) {
+            s_knobParsed = 1;
+            const char *e = getenv("FOGPOC_CUTFNGROUP");
+            if (e && e[0]) {
+                int g = atoi(e);
+                if (g >= 0) s_knobGroup = g;
+            }
+            if (s_knobGroup >= 0)
+                LOG_INFO("[cutscene] the FN-GROUP BOOT KNOB armed: "
+                       "FOGPOC_CUTFNGROUP=%d (the map-event arm's "
+                       "harness stand-in — the event-dispatched fn "
+                       "group arms directly; the engine's own arm is "
+                       "the map-event row fire, events_main.c:14-213 "
+                       "+ game_sys_states.c:805-813)\n", s_knobGroup);
+        }
+        if (s_knobGroup > 0 && s_knobGroup < p->semFnGroups &&
+            p->semFnIdx == 0) {
+            p->semFnIdx = s_knobGroup;
+            if (getenv("FOGPOC_CUTTRACE"))
+                fprintf(stderr, "[cuttrace] the FN-GROUP BOOT KNOB: "
+                        "the walk arms at fn group %d (the E-SPLIT "
+                        "re-arm law's boot twin)\n", s_knobGroup);
+        }
+    }
     if (sh1_dms_sem_min_step(succ) <= 0) return;   /* not a split 2nd half */
     for (int k = 0; k_semCDrivers[k].name; k++) {
         const Sh1SemCDriver *pre = &k_semCDrivers[k];
@@ -5189,6 +5321,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
     p->semFnGroups = p->semFnIdx = 0;
+    memset(p->semFnDisp, 0, sizeof(p->semFnDisp));   /* W195R */
     p->semC = NULL;
     p->semChain = NULL;
     p->semSegDrv = NULL;
@@ -5367,6 +5500,12 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
     p->semC = d;
     p->semFnGroups = d->nGroups < SH1_DMS_SEM_FNS ?
                      d->nGroups : SH1_DMS_SEM_FNS;
+    /* W195R: the per-group dispatch classes (the fn-group terminal
+     * hand-off's own law — see the semFnDisp field note; 2 = the
+     * event-chain class, the flag-gated Tick hand-off that never fires
+     * under the headless flags-FALSE law) */
+    for (int i = 0; i < p->semFnGroups; i++)
+        p->semFnDisp[i] = d->disp[i];
     for (int i = 0; i < d->nMsgs && p->semMsgsN < SH1_DMS_SEM_MSGS; i++) {
         const Sh1SemCMsg *sm = &d->msgs[i];
         Sh1DmsSemMsg *m = &p->semMsgs[p->semMsgsN++];
@@ -6669,12 +6808,82 @@ static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
                                     const Sh1SemCChain *ch) {
     p->semChain = ch;
     p->semSeg = 0;
+    /* W233: THE STAGED-FLAG KNOB — FOGPOC_EVENTFLAGS="N[,N..]" (the
+     * FOGPOC_CUTSKIP env-seam class, sh1_dms.c's skip-gate parse):
+     * parsed ONCE at the first chain arm, applied via
+     * sh1x_event_flag_set BEFORE the segment selection and the walk's
+     * first tick — both the chain's branch selector (sem_chain_segs
+     * below) and the guarded rows (sem_guard_pass class 1/2) then see
+     * the TRUE branches, exactly the engine's own savegame-flag state
+     * (the E2E gate's staged flags). SCOPE (documented): the knob is
+     * per-boot (the census sets it only for the forced-branch walk);
+     * forcing a flag globally flips EVERY guarded row that reads it —
+     * e.g. EventFlag_449 TRUE also takes LAST4 case 33's else OFF
+     * (map7_s03_3.c:6838-6856, the sh1_dms.c:12803 guard block's own
+     * cite) — which is the engine's own behavior under that
+     * savegame state. */
+    {
+        static int s_efParsed = -1;
+        if (s_efParsed < 0) {
+            s_efParsed = 1;
+            const char *e = getenv("FOGPOC_EVENTFLAGS");
+            if (e && e[0]) {
+                char buf[128];
+                int n = 0;
+                snprintf(buf, sizeof(buf), "%s", e);
+                for (char *tok = strtok(buf, ","); tok;
+                     tok = strtok(NULL, ",")) {
+                    int f = atoi(tok);
+                    if (f > 0) {
+                        sh1x_event_flag_set(f);
+                        n++;
+                    }
+                }
+                if (n)
+                    LOG_INFO("[cutscene] the STAGED-FLAG KNOB: "
+                           "FOGPOC_EVENTFLAGS set %d flag(s) BEFORE the "
+                           "chain arm (the savegame-flag stand-in — the "
+                           "branch selector and the guarded rows read "
+                           "the TRUE sides, the engine's own state under "
+                           "that savegame)\n", n);
+            }
+        }
+    }
     /* the master's case-0 one-shots (the unconditional rows only) */
     for (int i = 0; i < ch->nRows; i++) {
         const Sh1SemCChainRow *r = &ch->rows[i];
         if (r->step == 0 && r->guard == 0)
             sem_chain_row_fire(p, r);
     }
+}
+
+/* W233: THE FLAG-SCOPED SEGMENT LIST — the chain's branch selector.
+ * THE ENGINE LAW (func_800E3390 case 1, map7_s03_3.c:5324-5334 — the
+ * master's own dispatch, VERBATIM):
+ *     case 1:
+ *         if (Savegame_EventFlagGet(EventFlag_449)) { func_800E3F30(); }
+ *         else { D_800F4805++; func_800E4714(); }
+ *         break;
+ *     case 2: func_800E4714(); break;      // :5336-5338, unconditional
+ * The no-flags default (every savegame flag FALSE — the headless
+ * replay's Bad-ending path) walks the FALSE side; a FORCED TRUE branch
+ * walks the TRUE side's own callee (func_800E3F30, the LAST12 Good
+ * path) THEN the unconditional case-2 callee — the compiled
+ * k_semCChainSegs' segsAlt list (the generator's flag-scoped variant,
+ * tools/gen_cutscene_drivers.py's chain-branch emission). The selector
+ * applies the master's own test at EVERY read (the arm, the hand-off,
+ * the fade concat, the vis-keep pass) so a mid-walk flag write (a
+ * flagWrites row) re-routes the NEXT segment boundary exactly as the
+ * engine's own per-tick case-1 test would. */
+static const Sh1SemCChainSeg *sem_chain_segs(const Sh1SemCChain *ch,
+                                             int *nSegsOut) {
+    if (ch->branchFlagIdx > 0 && ch->nSegsAlt > 0 &&
+        sh1x_event_flag_get(ch->branchFlagIdx)) {
+        *nSegsOut = ch->nSegsAlt;
+        return ch->segsAlt;
+    }
+    *nSegsOut = ch->nSegs;
+    return ch->segs;
 }
 
 /* W134-W2a/1: THE CHAIN ARM, phase 2 — the FIRST segment's compiled
@@ -6685,7 +6894,9 @@ static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
  * LAST12 walk at its own dmsLoads row). */
 static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
                                    const Sh1SemCChain *ch) {
-    const Sh1SemCChainSeg *seg = &ch->segs[0];
+    int nSegs = 0;
+    const Sh1SemCChainSeg *segs = sem_chain_segs(ch, &nSegs);
+    const Sh1SemCChainSeg *seg = &segs[0];
     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
     if (!segd) {
         LOG_WARN("[cutscene] the chain's segment %s has no compiled "
@@ -11263,18 +11474,21 @@ static void sem_chain_default_fades(Sh1DmsPlayer *p) {
      * lifecycle (the measured dead tail). */
     const char *cur = p->semC ? p->semC->name : NULL;
     if (!cur) return;
+    int nSegsSel = 0;
+    const Sh1SemCChainSeg *segsSel = sem_chain_segs(p->semChain,
+                                                    &nSegsSel);
     int at = -1;
-    for (int i = 0; i < p->semChain->nSegs; i++) {
-        const Sh1SemCChainSeg *sg = &p->semChain->segs[i];
+    for (int i = 0; i < nSegsSel; i++) {
+        const Sh1SemCChainSeg *sg = &segsSel[i];
         if (strcmp(sg->dms, cur) == 0 && sg->fnGroup == p->semFnIdx) {
             at = i;
             break;
         }
     }
     if (at < 0) return;                 /* the current fn is not a chain seg */
-    if (at + 1 >= p->semChain->nSegs) return;  /* no following seg */
+    if (at + 1 >= nSegsSel) return;  /* no following seg */
     {
-        const Sh1SemCChainSeg *nx = &p->semChain->segs[at + 1];
+        const Sh1SemCChainSeg *nx = &segsSel[at + 1];
         if (strcmp(nx->dms, cur) != 0 || nx->fnGroup != p->semFnIdx + 1)
             return;                      /* the concat is not the seg crossing */
     }
@@ -11415,9 +11629,12 @@ static void sem_spawn_pending_boot_pass(Sh1DmsPlayer *p) {
         for (int i = 0; i < p->semChain->nRows; i++)
             if (p->semChain->rows[i].kind == 5)
                 sem_vis_keep_add(keep, &nKeep, p->semChain->rows[i].s);
-        for (int s = 0; s < p->semChain->nSegs; s++) {
+        int nSegsSel = 0;
+        const Sh1SemCChainSeg *segsSel = sem_chain_segs(p->semChain,
+                                                        &nSegsSel);
+        for (int s = 0; s < nSegsSel; s++) {
             const Sh1SemCDriver *sd =
-                sh1_dms_semc_find(p->semChain->segs[s].dms);
+                sh1_dms_semc_find(segsSel[s].dms);
             if (!sd) continue;
             for (int i = 0; i < sd->nSpawns; i++)
                 if (sd->spawns[i].kind == 0 && !sd->spawns[i].rosterShared)
@@ -12490,7 +12707,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * does NOT fire here — its own default rows ride sem_end
                  * below (the master's restore stack + the cutscene END),
                  * exactly like sem_default_sfx_rows' single fire. */
-                if (p->semSeg + 1 < p->semChain->nSegs)
+                int nSegsSel = 0;
+                sem_chain_segs(p->semChain, &nSegsSel);
+                if (p->semSeg + 1 < nSegsSel)
                     sem_default_fade_rows(p);
                 /* W212 (ARROWS-B2): the law-2 master-default controller-
                  * arm rows fire at the SEGMENT BOUNDARY too — the engine
@@ -12506,7 +12725,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * fold); the LAST segment's rows stay with the sem_end
                  * fold below (the vial leg's single-fn LAST3 walk — its
                  * walk END *is* its primary's default). */
-                if (p->semSeg + 1 < p->semChain->nSegs) {
+                if (p->semSeg + 1 < nSegsSel) {
                     const Sh1SemCDriver *cdb = sem_cdrv(p);
                     for (int i = 0; cdb && i < cdb->nCharaArms; i++) {
                         const Sh1SemCCharaArm *r = &cdb->charaArms[i];
@@ -12515,10 +12734,34 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         sem_charaarm_fire(p, -1, r);
                     }
                 }
+                /* W234 (the W226 call-site restore): THE MASTER'S OWN
+                 * DEFAULT-CLAUSE FADES fire at the CHAIN-SEGMENT hand-off
+                 * too — the fn's own `default:` bumps D_800F4805 (fn0's
+                 * `D_800F4805++` at map7_s03_3.c:7066) onto the MASTER's
+                 * state (3->4), whose switch has NO case 4 (map7_s03_3.c:
+                 * 5268) — the tick falls straight into the MASTER's own
+                 * `default:` clause, whose :5510 Event_ScreenFadeCmd(
+                 * ScreenFadeCmd_Start, false, 0, Q12(0.0f), false) is the
+                 * BLACK FADE-IN that clears the ending fn's own fade-OUT
+                 * (its case-7 Auto, :7059) before the next segment arms
+                 * (the LAST5 fg0->fg1 boundary — the measured ~38 s
+                 * black over the god-birth storm this restores). The
+                 * call sat ONLY on the NON-chain fn-group concat path
+                 * (the fn-group hand-off at the sem_chain_default_fades
+                 * call site below, :12655-class) — dead code under
+                 * LAST5's chain walk (the fg0->fg1 boundary routes
+                 * through THIS hand-off), so the fade-IN never fired.
+                 * sem_chain_default_fades' OWN master-state gate (the
+                 * current fn is a chain seg AND the next fn group is
+                 * the FOLLOWING seg of the SAME driver) restricts the
+                 * fire to exactly this boundary class: the LAST segment
+                 * (at+1 >= nSegs) and the LAST12 fn1->fn0 master-case
+                 * hops (no master default between) never fire it. */
+                sem_chain_default_fades(p);
                 p->semSeg++;
-                if (p->semSeg < p->semChain->nSegs) {
+                if (p->semSeg < nSegsSel) {
                     const Sh1SemCChainSeg *seg =
-                        &p->semChain->segs[p->semSeg];
+                        &sem_chain_segs(p->semChain, &nSegsSel)[p->semSeg];
                     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
                     if (segd) {
                         const Sh1SemCChain *ch = p->semChain;
@@ -12616,17 +12859,86 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * -1 sentinel class as the sfx rows above */
             sem_weather_default_rows(p);
             /* W134-W2a/3: the event-dispatched groups are NOT
-             * concatenated — the loud print + the END here */
-            if (p->semC && p->semFnIdx < p->semC->nGroups &&
-                    p->semC->disp[p->semFnIdx] == 1 &&
+             * concatenated — the loud print + the END here.
+             * W195R: the check keys on the walk's OWN per-group
+             * dispatch class (semFnDisp — the compiled loader copies
+             * k_semCDrivers' disp[], the embed loader reads the embed
+             * fnGroups' "dispatch" field; an OLD embed without the
+             * field stays 0 = sequential, the pre-W195 behavior) so
+             * BOTH arm paths carry the law. disp 2 = THE EVENT-CHAIN
+             * CLASS: the chainLink's hand-off rides the MAP_EVENTS
+             * Tick scan GATED ON ITS SAVEGAME FLAG (UFO5's
+             * EventFlag_469 — set at map6_s02_2.c:415-421 only under
+             * the four UFO-sighting flags 456-459; MAP_EVENTS[10]
+             * requiredFlag 469, map_events.c:93-101 -> func_800D0500,
+             * whose :954 EventFlag_588 -> MAP_EVENTS[8] ->
+             * func_800D32D0). The headless replay holds every savegame
+             * flag FALSE (the W127 standing law — the same law that
+             * keeps the case-10 10->12 jump guard-6 dead and walks the
+             * engine's own else branch 10 -> 11, map6_s02_2.c:512-519),
+             * so the chain hand-off NEVER fires and the walk ends at
+             * THIS group's own default clause — the engine's own
+             * measured reference (driver_cadence.json UFO5.0: 624
+             * ticks, steps {2..11, -1} — no 12/13). The flag-TRUE
+             * branch stays reachable: the gate reads the NEXT group's
+             * eventArms requiredFlag through the in-session event-flag
+             * state (the same law the worldobj scanner enforces at
+             * events_main.c:80-83 — a set flag walks the concat
+             * hand-off below, exactly the engine's Tick re-arm), and
+             * the FOGPOC_SEMCHAIN_FOLLOW=1 seam forces it for tests
+             * (the embed path carries no eventArms — the seam is its
+             * only gate). The W181 compile (disp 0 = sequential)
+             * chained the walk into the UFO-ending slideshow +
+             * aftermath — the measured 2810-tick over-walk vs the
+             * engine's 624 (fn1 carries NO timer rows, so the timer
+             * parks at fn0's step-6 cap 30.0 through the whole
+             * slideshow). */
+            if (p->semFnIdx < SH1_DMS_SEM_FNS &&
+                    p->semFnDisp[p->semFnIdx] != 0 &&
                     p->semFnIdx + 1 < p->semFnGroups) {
-                LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
-                       p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
-                if (sh1_log_verbose())
-                LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
-                       "the engine re-enters them as separate map events)\n");
-                sem_end(p);
-                return;
+                int follow = 0;
+                if (p->semFnDisp[p->semFnIdx] == 2) {
+                    if (p->semC) {
+                        for (int i = 0; i < p->semC->nEventArms; i++) {
+                            const Sh1SemCEventArm *ea =
+                                &p->semC->eventArms[i];
+                            if (ea->fnGroup == p->semFnIdx + 1 &&
+                                ea->requiredFlagIdx > 0 &&
+                                sh1x_event_flag_get(
+                                    ea->requiredFlagIdx)) {
+                                follow = 1;
+                                break;
+                            }
+                        }
+                    }
+                    const char *scf = getenv("FOGPOC_SEMCHAIN_FOLLOW");
+                    if (scf && atoi(scf))
+                        follow = 1;   /* the TEST seam: the flag-TRUE
+                                       * engine path, forced */
+                }
+                if (!follow) {
+                    if (p->semFnDisp[p->semFnIdx] == 2) {
+                        LOG_INFO("[cutscene] fn group %d END — the event-chain hand-off to groups %d..%d needs the chainLink's savegame flag "
+                             "(the headless flags-FALSE law — MAP_EVENTS' requiredFlag gate); the walk ends at fn group %d's own END\n",
+                               p->semFnIdx, p->semFnIdx + 1,
+                               p->semFnGroups - 1, p->semFnIdx);
+                        if (sh1_log_verbose())
+                        LOG_INFO("  (the Tick-event boot, map_events.c:93-101 — UFO5's EventFlag_469 is set at map6_s02_2.c:415-421 only "
+                               "under the four UFO-sighting flags; the engine's own flags-false run walks fn group 0 only: "
+                               "driver_cadence.json UFO5.0 = 624 ticks, steps {2..11, -1})\n");
+                    } else {
+                        LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
+                               p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
+                        if (sh1_log_verbose())
+                        LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
+                               "the engine re-enters them as separate map events)\n");
+                    }
+                    sem_end(p);
+                    return;
+                }
+                /* follow == 1: the flag gate PASSED — the hand-off runs
+                 * the sequential concat block below (the engine's own
+                 * Tick re-arm into the next fn) */
             }
             if (p->semFnIdx + 1 < p->semFnGroups) {
                 /* W195/W197 (RC-2): the ending fn's OWN default clause fires
@@ -12855,6 +13167,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 /* the INIT — Gfx_MapMsg_Draw's first call returns Finish
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
+                p->semMsgHoldTicks = 0;   /* W195R: the page window's own
+                                          * counter (the emulator's hold
+                                          * resets per message INIT,
+                                          * scene.inc:42's `else hold = 0`
+                                          * on the isMsgStringSet-false
+                                          * gap between two messages) */
                 sh1_mapmsg_start(&p->msg, m->pages[0]);
                 /* W181-S2: the WithAudio form's flag — the engine arms
                  * BgmStatusFlag_VoiceDialog at EVERY Event_DisplayMapMsg-
@@ -12954,20 +13272,27 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map_msg.c:163-184 `audioType != None && mapMsgTimer == 0`)
                  * can never fire: the page waits for the CONTROLLER (the
                  * skip/enter paths, map_msg.c:178-227). The headless replay
-                 * has no controller — the walk's own never-stall law (the
-                 * (b2)/(f) nominal-hold class): after 1.0 s of display
-                 * take the ENGINE'S SKIP INPUT (W200-F1: under the
-                 * engine's TWO-PHASE input law, map_msg.c:165-300 — a
-                 * pre-latch take only fast-forwards the rollout
-                 * (:286-292) and the unskippable flag gates the
-                 * transition (:178-179); see the take body): the '\0'
-                 * form chains — map_msg.c:229-236 — with the SD_Call(19)+
-                 * next-audioCmd the Finish return fires; the ~E form
-                 * finishes — :178-187 -> SelectEntry0. Without this,
-                 * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
-                 * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
-                 * at step 1 forever (the E2E: 30 s of steptrace stuck at
-                 * step 0..1, no END). */
+                 * has no controller — the walk replays the REFERENCE
+                 * BATTERY'S OWN INPUT LAW (cutscene-emulator scene.inc:42,
+                 * all.py's E_YES=1 run — the law the cadence tables were
+                 * measured under): a voiceless page is confirmed on its
+                 * 30th DISPLAY tick (the `hold && hold % 30 == 0` X click
+                 * — see semMsgHoldTicks' own banner; W195R replaced the
+                 * old 1.0-second accumulator, which was the 30-tick law
+                 * ONLY on the 2.0-vb cadence rungs — on the 1-vb rungs
+                 * (GARAGE1 steps 5/6/8) it held the pages 2x the
+                 * reference). The click takes the SAME transition the
+                 * engine's Enter path takes (W200-F1: under the engine's
+                 * TWO-PHASE input law, map_msg.c:165-300 — a pre-latch
+                 * take only fast-forwards the rollout (:286-292) and the
+                 * unskippable flag gates the transition (:178-179); see
+                 * the take body): the '\0' form chains — map_msg.c:229-
+                 * 236 — with the SD_Call(19)+ next-audioCmd the Finish
+                 * return fires; the ~E form finishes — :178-187 ->
+                 * SelectEntry0. Without this, GARAGE1's plain item texts
+                 * (msg 54 @step 1, msg 24 @6, msg 26 @7 — map5_s03_2.c:
+                 * 348/:374/:385) froze the walk at step 1 forever (the
+                 * E2E: 30 s of steptrace stuck at step 0..1, no END). */
                 /* W136-T2: displayLength > 0 — the W103-A take starts at
                  * the FIRST DISPLAY tick, never the INIT tick (a ~J page's
                  * walk arms timerQ12 on the first display tick, so the
@@ -12975,20 +13300,23 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * the pre-W136 behavior preserved exactly) */
                 if (p->msg.active && p->msg.timerQ12 < 0 &&
                     p->msg.displayLength > 0) {
-                    p->semHoldAcc += dt;
-                    if (p->semHoldAcc >= 1.0) {
-                        p->semHoldAcc = 0.0;
+                    p->semMsgHoldTicks++;   /* the emulator's hold — one
+                                            * tick of a voiceless page */
+                    if (p->semMsgHoldTicks >= 30) {
+                        p->semMsgHoldTicks = 0;
                         /* W200-F1: the engine's TWO-PHASE input law
                          * (map_msg.c:165-300) — the take IS the skip
                          * input: pre-latch (the rolloutState gate,
                          * :165-166) it only fast-forwards the rollout
                          * (:286-292 — return 2, the hold continues;
-                         * semHoldAcc was already reset so the next
-                         * 1.0 s window re-takes), and the unskippable
-                         * flag (map_msg.h:4 — ~J0/~J2) gates the
-                         * transition OFF (:178-179/:229-230 — return 2
-                         * again; only the timer's zero, the tick's
-                         * auto path above, ends those). */
+                         * the counter was already reset so the next
+                         * 30-tick window re-takes — msg 26's 65-glyph
+                         * page: the flood at tick 30, the take at 60),
+                         * and the unskippable flag (map_msg.h:4 —
+                         * ~J0/~J2) gates the transition OFF (:178-179/
+                         * :229-230 — return 2 again; only the timer's
+                         * zero, the tick's auto path above, ends
+                         * those). */
                         int r = sh1_mapmsg_input_advance(&p->msg);
                         if (r == 1) {
                             /* the chained form — the Finish return: stop the
@@ -13025,8 +13353,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         }
                         /* r == 2: NO action — the hold continues (phase 1
                          * fast-forwarded the rollout / phase 2's
-                         * unskippable flag); semHoldAcc was already reset,
-                         * so the next 1.0 s window re-takes */
+                         * unskippable flag); semMsgHoldTicks was already
+                         * reset, so the next 30-tick window re-takes */
                     }
                 }
             } /* else: the per-tick TRUE case */
@@ -13051,9 +13379,26 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         if (at) {
             int32_t clockQ12 = 0;
             int activeBit = 0;
-            if (!sh1_anm_player_anim_clock_q12(&clockQ12, &activeBit)) {
-                /* no staged player instance (the viewer's no-chara boot)
-                 * — the engine's player always exists; the documented
+            /* W233: the instanced clock first; when NO player instance
+             * is staged, the SYNTHESIZED clock from the walk's own
+             * seeded status (p->semPlStatus — the k_playerStateMap fc48
+             * write class) before falling to the never-stall hold. The
+             * engine's player always exists; the headless census walk's
+             * stand-in is the seeded status's own HARRY_BASE_ANIM_INFOS
+             * row (the anm seam's law block, sh1_anm.c
+             * sh1_anm_player_clock_synth_q12). */
+            extern int sh1_anm_player_clock_synth_q12(int status, double dt,
+                                                      int32_t *outClockQ12,
+                                                      int *outActiveBit);
+            int haveClock = sh1_anm_player_anim_clock_q12(&clockQ12,
+                                                          &activeBit);
+            int synthClock = 0;
+            if (!haveClock)
+                synthClock = sh1_anm_player_clock_synth_q12(
+                    p->semPlStatus, dt, &clockQ12, &activeBit);
+            if (!haveClock && !synthClock) {
+                /* no staged player instance AND no seeded map-status
+                 * row (the viewer's no-chara boot) — the documented
                  * never-stall hold (the nominal 1.0 s of the rowless
                  * class) keeps the walk alive */
                 p->semHoldAcc += dt;
