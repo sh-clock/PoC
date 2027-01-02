@@ -7333,6 +7333,187 @@ def main():
                 for c in sem[base]["charaStates"]
                 if str(c.get("target", "")).startswith("NPC")]
         npc_set_state[base] = {"count": len(rows), "rows": rows}
+    # ---- W221-A3: THE EVENT-FN FAMILY (the W220-A3 census Item 0) -------
+    # The NON-DMS scripted scene fns (the census's 172-fn excluded set, F3:
+    # "the trigger fires and logs; nothing visual follows"). The pilot
+    # member: the pier scene func_800CF0B8 (map6_s02_2.c:148-372, A1) --
+    # swept by the SAME sweep_driver + the SAME CALL_PATTERNS + the same
+    # msg/array/pages post-processing as the driver loop above: a NEW
+    # COLLECTOR for non-driver fns, no new patterns. Keyed
+    # "<OVERLAY>/<fnName>" (the mapData mapEvents eventFunc join; the '/'
+    # can never collide with a DMS base name). The compiler
+    # (gen_cutscene_drivers.py) emits each entry as an ADDITIONAL
+    # k_semCDrivers row under the same key; the runtime boots one through
+    # FOGPOC_EVENTFN=<overlay>/<fn> (sh1_dms.c sh1_dms_eventfn_arm -- the
+    # walk WITHOUT a DMS file: the pier scene loads none; the camera comes
+    # from its 4 Event_CameraPositionSet/LookAtSet warp pairs, the camSets
+    # row family -- FIXED sets, no tweens; the tween primitive the census
+    # names (map0_s00_2.c:446-470) is the A2-A5 alley-chase need, not this
+    # scene's).
+    EVENT_FNS = [
+        ("MAP6_S02", "map6_s02_2.c", "func_800CF0B8",
+         "the pier scene (W220-A3 A1, ABSENT-AND-MATTERS): Alessa loads "
+         "(case 1 Chara_Load) + spawns at the pier end (case 7, Q12(60), "
+         "Q12(-23), stateStep 3), 4 fixed camera sets, msgs 15 (plain) / "
+         "16 x2 / 17 (audioCmds D_800D3B40 = {4560, 4540}), the "
+         "materialize-in timer_C6 grow (0.25/tick, cap 1.0) + "
+         "TransparentSet, flags 405/407/410/412 + the LighthouseCheck "
+         "mapmark, the pad-skip window [2,19] -> step 20, END via case "
+         "19's stepReset -> the default clause. NO DMS (the UFO5 driver "
+         "func_800CFC34 is the NEXT fn)."),
+    ]
+    EFN_KINDS = {
+        "msg": "msgs", "msgPlain": "msgs", "sfxCall": "sfxCalls",
+        "charaState": "charaStates", "spawn": "spawns", "load": "spawns",
+        "fsimage": "spawns", "wait": "waits", "timer": "timerSteps",
+        "timerMax": "timerMaxes", "animTimer": "animTimers",
+        "stepInc": "stepInc", "stepReset": "stepReset", "fade": "fades",
+        "crossfade": "crossfades", "bgmNewSong": "newSongs",
+        "songChange": "songChanges", "rumble": "rumbles",
+        "vibPlay": "vibPlays", "stepSet": "stepSet",
+        "skipGate": "skipGates", "audioGate": "audioGates",
+        "dmsRead": "dmsReads", "charaClear": "charaClears",
+        "animFlag": "animFlags", "charaArm": "charaArms",
+        "sfxPos": "sfxPoses", "sfxFalloff": "sfxFalloffLoops",
+        "timerC6": "timerC6s", "awaitAnim": "awaitAnims",
+        "timerSet": "timerSets", "lightSet": "lightSets",
+        "lightOrbitParam": "lightOrbitParams",
+        "lightOrbit": "lightOrbits",
+        "lightIntensity": "lightIntensities", "lensFlare": "lensFlares",
+        "flashlightOn": "flashlightOns", "worldEnvPair": "worldEnvPairs",
+        "worldEnvTransition": "worldEnvTransitions",
+        "worldEnvTransitionRate": "worldEnvTransitionRates",
+        "charaTransparent": "charaTransparents",
+        "charaMaterialSet": "charaMaterialSets",
+        "fireStart": "fireStarts", "fireKill": "fireKills",
+        "glassBreak": "glassBreaks", "smokeStage": "smokeStages",
+        "weather": "weathers", "bloodSplash": "bloodSplashes",
+        "bloodPool": "bloodPools", "bloodClear": "bloodClears",
+        "ufoSpawn": "ufoSpawns", "humLoop": "humLoops",
+        "modelLoad": "spawns2", "slotSpawn": "spawns2",
+        "anmSwap": "spawns2", "anmRestore": "spawns2",
+        "slotDespawn": "spawns2", "dmsLoad": "dmsLoads",
+        "fxFlag": "fxFlags", "machineSet": "machineSets",
+        "flagWrite": "flagWrites", "dmsIndex": "dmsIndexWrites",
+        "camPosSet": "camSets", "camLookSet": "camSets",
+        "targetSet": "camSets", "watchSet": "camSets",
+        "boneCam": "boneCams", "camShift": "camShifts",
+        "heroRotY": "heroRotYs", "lookAtPointAlt": "lookAtPointAlts",
+        "ctrlTwin": "ctrlTwinSwaps",
+    }
+    event_fns = {}
+    for _okey, _fname, _fn, _note in EVENT_FNS:
+        _ov = overlays.get(_okey)
+        if _ov is None:
+            _ov = Overlay(_okey, args.decomp, args.rip_root)
+            overlays[_okey] = _ov
+        _text = _ov.src(_fname)
+        if _text is None:
+            errors.append("eventFn %s/%s: file %s missing"
+                          % (_okey, _fn, _fname))
+            continue
+        if _fname not in file_enums:
+            file_enums[_fname] = parse_enums(_text)
+        _ov.scan_inline_arrays(_fname)
+        _rows, _resets, _err = sweep_driver(
+            _ov, _fname, _fn, file_enums.get(_fname, {}), sfx_enum,
+            vib_enum)
+        if _rows is None:
+            errors.append("eventFn %s/%s: %s" % (_okey, _fn, _err))
+            continue
+        _key = "%s/%s" % (_okey, _fn)
+        _entry = {"overlays": [_okey], "driverFns": ["%s:%s" % (_fname,
+                                                               _fn)],
+                  "eventFn": True, "note": _note,
+                  "fnGroups": [{"fn": "%s:%s" % (_fname, _fn),
+                                "overlay": _okey,
+                                "dispatch": "event"}],
+                  "gaps": [], "arrays": {}, "texts": {}}
+        for _lk in sorted(set(list(EFN_KINDS.values()) + ["falls"])):
+            _entry[_lk] = []
+        for _r in _rows:
+            _r["overlay"] = _okey
+            _r["fnGroup"] = 0
+            _k = _r["kind"]
+            if _k in ("msg", "msgPlain"):
+                if _k == "msgPlain":
+                    _r["audioCmds"] = []
+                    _entry["msgs"].append(_r)
+                    continue
+                _arr = _r["audioArr"]
+                if _arr not in _entry["arrays"]:
+                    _va, _count, _how, _acite = _ov.array_len(_arr)
+                    if _va is None:
+                        _entry["gaps"].append(
+                            "%s: array %s has no VA" % (_fn, _arr))
+                        _vals = []
+                    else:
+                        _vals = _ov.read_u16s(_va, _count) or []
+                        if not _vals:
+                            _entry["gaps"].append(
+                                "%s: array %s unreadable in BIN"
+                                % (_fn, _arr))
+                    _adj = (_ov.read_u16s(_va + 2 * len(_vals), 16)
+                            if _va is not None and _vals else None)
+                    _entry["arrays"][_arr] = {
+                        "va": _va, "count": len(_vals), "how": _how,
+                        "overlay": _okey, "cite": _acite,
+                        "values": _vals, "adjacent": _adj or []}
+                _r["audioCmds"] = list(
+                    _entry["arrays"][_arr]["values"])
+                _r["audioAdjacent"] = list(
+                    _entry["arrays"][_arr]["adjacent"])
+                _iv = _r.get("audioIdxVar")
+                if _iv in _resets:
+                    _r["audioIdxReset"] = _resets[_iv]
+                _entry["msgs"].append(_r)
+            else:
+                _entry[EFN_KINDS[_k]].append(_r)
+        for _fr in compute_case_falls(
+                _ov, _fname, _fn, file_enums.get(_fname, {})):
+            _fr["fnGroup"] = 0
+            _fr["overlay"] = _okey
+            _entry["falls"].append(_fr)
+        # the message texts + page runs (the same laws as the driver loop:
+        # pages walk from msgIdx until the ~E page, inclusive)
+        _need = sorted({_r["msgIdx"] for _r in _entry["msgs"]
+                        if _r.get("msgIdx") is not None})
+        _mm = map_messages(_ov)
+        if _mm is None:
+            _entry["gaps"].append("%s: no MAP_MESSAGES sym" % _okey)
+        else:
+            _va, _ptrs, _mmcite = _mm
+            _entry["texts"]["%s|MAP_MESSAGES" % _okey] = {
+                "va": _va, "count": len(_ptrs), "cite": _mmcite}
+            for _i in _need:
+                if _i >= len(_ptrs):
+                    _entry["gaps"].append("%s: msgIdx %d >= table len %d"
+                                          % (_okey, _i, len(_ptrs)))
+                    continue
+                _entry["texts"]["%s|%d" % (_okey, _i)] = cstring(
+                    _ov, _ptrs[_i])
+            for _r in _entry["msgs"]:
+                _r["pages"] = []
+                _i = _r.get("msgIdx")
+                _n = 0
+                while (_i is not None and 0 <= _i < len(_ptrs)
+                       and _n < 64):
+                    _s = cstring(_ov, _ptrs[_i])
+                    if _s is None:
+                        break
+                    _r["pages"].append(_s)
+                    _n += 1
+                    if "~E" in _s:
+                        break
+                    _i += 1
+        event_fns[_key] = _entry
+        log.info("eventFn %s: %d rows (%d msgs, %d camSets, %d spawns, "
+                 "%d flagWrites, %d falls)",
+                 _key, sum(len(_entry[k]) for k in EFN_KINDS.values()),
+                 len(_entry["msgs"]), len(_entry["camSets"]),
+                 len(_entry["spawns"]), len(_entry["flagWrites"]),
+                 len(_entry["falls"]))
+
     doc = {
         "schema": "SH1X-DRIVERSEMANTICS",
         "version": 3,
@@ -7532,6 +7713,11 @@ def main():
         # with THIS file's camera_census() and pins the totals + the
         # spot-check constants.
         "cameraCensus": camera_census(args.decomp, corpus_fn_map),
+        # W221-A3: the non-DMS event-fn family (the W220-A3 census Item 0
+        # pilot) — same row classes/cites as drivers{}, keyed
+        # "<OVERLAY>/<fnName>" (the mapData eventFunc join; '/' never
+        # collides with a DMS base).
+        "eventFns": event_fns,
         "drivers": sem,
     }
     with open(args.out, "w") as f:
