@@ -80,6 +80,13 @@ int sh1_chara_inst_list(int maxOut, int32_t posQ12[][3], int *charaIds) {
 int sh1_anm_player_bone_world(int boneIdx, int32_t outR[9], int32_t outT[3]) {
     (void)boneIdx; (void)outR; (void)outT; return 0;
 }
+/* W233 tier repair: #1258's W219 frame-law re-pin gave sh1_lightning.c
+ * the real per-vertex projection (ln_project -> sh1_gte_rtps,
+ * sh1_lightning.c:821 — the committed W80-b TU) but this test's include
+ * set never grew sh1_gte.c, so the gate has been UNLINKABLE since that
+ * merge. The real TU restores the link (a stub would zero every
+ * projection and break the staged expectations the re-pin tuned). */
+#include "../../src/sh1_gte.c"
 #include "../../src/sh1_lightning.c"
 
 static int g_fail = 0;

@@ -59,6 +59,13 @@ int sh1_anm_chara_spawn_pending_boot(const char *const *keep, int nKeep) {
  * keeps the link whole after it does (the harnesses that DO include
  * sh1_lightning.c resolve the real export natively). */
 void sh1_lightning_epilogue_arm(int on) { (void)on; }
+/* W233 tier repair: sh1_dms.c's W219-A1 keyframe gate (landed with
+ * #1239's 1e36d62) calls sh1_anm_player_keyframe (sh1_dms.c:7693); this
+ * harness does not include sh1_anm.c, so the stub stands in (return 0 =
+ * no playing anim — the gate never passes, the pre-gate walk behavior
+ * the harness's own expectations were built on; the harnesses that DO
+ * include sh1_anm.c resolve the real export natively — the #1258 law). */
+int sh1_anm_player_keyframe(void) { return 0; }
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
