@@ -51,7 +51,12 @@ def main():
     if ("int32_t timerGeQ12; int8_t hasTimerGe;"
             " char fn[16]; } Sh1SemCMsg;") not in hdr:
         fails.append("2 Sh1SemCMsg lacks timerGeQ12/hasTimerGe")
-    if not re.search(r'\{ 15, 0, 17, [\d, ]*, %d, 1, "func_800E3EF4" \}'
+    # W236 correction: the step-15 msg-17 site lives in func_800E3244
+    # (map6_s04_2.c:2427 defines it; the guard site :2575-2582 is inside;
+    # func_800E3EF4 does not start until :2719 — it serves AMUSE2/AMUSE2B,
+    # the W197/W214 halves, NOT AMUSE1). The #1315 amendment asserted the
+    # wrong fn and false-failed against the correct regen.
+    if not re.search(r'\{ 15, 0, 17, [\d, ]*, %d, 1, "func_800E3244" \}'
                      % GUARD, hdr):
         fails.append("2 header row (step 15, msg 17) lacks guard %d" % GUARD)
 
@@ -59,12 +64,20 @@ def main():
     if not os.path.exists(fog):
         fails.append("3 fog_poc not built")
     else:
+        # W236: the GLB path is env-gated (W236_AMUSE1_GLB) — the hard-coded
+        # /home/user/glbs/APU0002.glb layout (a foreign box) false-FAILs
+        # check 3 everywhere else (the #1306 env-var precedent). Without a
+        # GLB the walk runs the no-embed fallback surface, which arms the
+        # guarded row identically (primary-verified: msg 17 start: step 15
+        # timer Q12 897656, in [GUARD 897024, TICK_MAX 897708]).
+        glb = os.environ.get("W236_AMUSE1_GLB")
+        cmd = [fog, "--input", os.path.join(REPO, "input")]
+        if glb:
+            cmd += ["--glb", glb]
+        cmd += ["--cutscene", os.path.join(REPO, "input", "anim", "AMUSE1.DMS"),
+                "--benchmark", "60000", "--fps", "60", "--verbose"]
         out = subprocess.run(
-            [fog, "--input", os.path.join(REPO, "input"),
-             "--glb", "/home/user/glbs/APU0002.glb",
-             "--cutscene", os.path.join(REPO, "input", "anim", "AMUSE1.DMS"),
-             "--benchmark", "60000", "--fps", "60", "--verbose"],
-            capture_output=True, text=True, errors="replace", timeout=900)
+            cmd, capture_output=True, text=True, errors="replace", timeout=900)
         log = out.stdout + out.stderr
         hits = re.findall(r"msg 17 start: step 15 timer Q12 (-?\d+)", log)
         if not hits:
