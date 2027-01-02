@@ -178,7 +178,12 @@ typedef struct {
  * for the Q12 literals: Q12(19.7f)=80691, Q12(-19.1f)=-78233, Q12(21.6f)=
  * 88473, Q12(-20.0f)=-81920, Q12(-0.2f)=-819, Q12(0.05f)=204, Q12(0.6f)=
  * 2457. field_18/1A for MAP3_S05 are set before the start (cutscene step
- * 10) and overwritten by it (flags & 1). */
+ * 10, both Q12(0.6)) and KEPT by it: map3's flags = 0x18 has bit 0
+ * CLEAR, so the emitter start takes the ELSE arm (fire.c:37-40) —
+ * field_1C = DIV_FAST(field_18 + field_1A, 2) = 2457, the pair itself
+ * untouched. The (flags & 1) overwrite (field_1A = field_1C*2,
+ * field_18 = field_1A, fire.c:31-36) belongs to MAP1_S05 (0x09) and
+ * MAP4_S01 (0x11), the rooms that DO set bit 0. */
 static const FireCfg kFireCfgMap1S05 = {
     (1 << 3) | (1 << 0), 2, 8, 0x40, 0x80, 0xC4, 0x3C, 0,
     0x200, 0x400, 0x12C, -0x1000, 0,
