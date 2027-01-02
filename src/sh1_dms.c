@@ -824,11 +824,14 @@ typedef struct {
                                       * guard `g_Cutscene_Timer >= Q12(x)`
                                       * (map6_s04_2.c:2581)               */
     int32_t timerGeQ12;
-    char fn[16];                     /* W183-F4: the driver fn the row's
+    char fn[36];                     /* W183-F4: the driver fn the row's
                                       * site lives in (the GLB embed's cite
                                       * source) — the same-fn branch-pair
                                       * law at sem_msg_at; "" = the compiled
-                                      * fallback (no fn carried there)     */
+                                      * fallback (no fn carried there).
+                                      * W223-A2: 16 -> 36 — main's #1315 fn
+                                      * names run to 33 chars and were
+                                      * silently TRUNCATED (23 warnings) */
 } Sh1DmsSemMsg;
 
 /* sh1_anm.c NPC twins (unity include order: sh1_dms.c precedes sh1_anm.c - hoisted

@@ -686,7 +686,10 @@ def emit_w2a(out, tab, files, anim):
     # (GARAGE1 case 28, map5_s03_2.c:510-522 — flags-FALSE fires the
     # ELSE row 44; the fn-less first-row pick fired the if-side 38)
     out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe;"
-               " char fn[16]; } Sh1SemCMsg;")
+               " char fn[36]; } Sh1SemCMsg;")   # W223-A2: fn[16] silently
+    # truncated main's #1315 msg-row fn names (the longest corpus fn is
+    # "MapEvent_KaufmannBarFightCutscene", 33 chars — 23 build warnings +
+    # wrong runtime strings); 36 = the 2-char headroom over the longest.
     out.append("typedef struct { int16_t step, fnGroup, state;")
     out.append("  int8_t playbackGate;"   # W175: 1 = the
                # Player_AnimPlaybackStateGet() Active->End
