@@ -138,6 +138,10 @@ def main():
     out.append("#ifndef SH1_DMS_DR_TAB_H")
     out.append("#define SH1_DMS_DR_TAB_H")
     out.append("")
+    # W223: the msg fn-field width — sized for the corpus's longest fn
+    # name (33 chars) + headroom; the guard below keeps any future
+    # longer name a LOUD failure instead of a silent truncation.
+    out.append("#define SH1_SEM_MSG_FN 40")
     out.append("typedef struct { int32_t fromQ12, rateQ12, capQ12; } Sh1DmsTabRow;")
     out.append("/* W102: the file's PLAYER anim-status rows — the SetState")
     out.append(" * schedule, timer-sorted (the LAST atQ12 <= timer wins —")
@@ -658,8 +662,15 @@ def emit_w2a(out, tab, files, anim):
     # one (fnGroup, step) in one fn are the case body's if/else sites
     # (GARAGE1 case 28, map5_s03_2.c:510-522 — flags-FALSE fires the
     # ELSE row 44; the fn-less first-row pick fired the if-side 38)
+    # W223: fn[40], not fn[16] — the corpus's own fn names run to 33
+    # chars (MapEvent_KaufmannBarFightCutscene, MapEvent_AirScreamer-
+    # IntroCutscene); [16] truncated 23 rows at compile time (the
+    # initializer-string warnings) and left WRONG data in the table.
+    # The runtime twin (Sh1DmsSemMsg.fn, sh1_dms.c) widens with it; the
+    # SH1_SEM_MSG_FN guard below fails LOUDLY on any future name that
+    # outgrows the field (the silent-truncation class must never return).
     out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe;"
-               " char fn[16]; } Sh1SemCMsg;")
+               " char fn[SH1_SEM_MSG_FN]; } Sh1SemCMsg;")
     out.append("typedef struct { int16_t step, fnGroup, state;")
     out.append("  int8_t playbackGate;"   # W175: 1 = the
                # Player_AnimPlaybackStateGet() Active->End
@@ -2096,6 +2107,14 @@ def emit_w2a(out, tab, files, anim):
         out.append("};")
         out.append("")
 
+    # W223: the loud guard — the fn field must never silently truncate
+    for _n in sem_rows:
+        for _r in sem_rows[_n]["msgs"]:
+            if len(_r.get("fn") or "") >= 40:
+                raise SystemExit(
+                    "gen_cutscene_drivers: msg row fn %r (%d chars) >= "
+                    "SH1_SEM_MSG_FN 40 — widen the field, never truncate"
+                    % (_r.get("fn"), len(_r.get("fn") or "")))
     emit_rows("Sh1SemCMsg", "k_semCMsgs", [r for n in sem_rows for r in sem_rows[n]["msgs"]],
               '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r["step"], r["fnGroup"], r["msgIdx"], r["nAudio"],
