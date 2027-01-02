@@ -7218,7 +7218,12 @@ static const Sh1SemCChain k_semCChains[] = {
 };
 
 /* the per-driver index: the row spans + the fn-group
- * dispatch classes (0 sequential, 1 event — A1 §6 D-2a). */
+ * dispatch classes (0 sequential, 1 event — A1 §6 D-2a;
+ * 2 event-chain — W195R: the chainLink's Tick-event
+ * hand-off is GATED ON A SAVEGAME FLAG the headless
+ * replay holds FALSE, so the walk NEVER auto-follows it
+ * either — the same END as the event class, with the
+ * flag-gate reason on the trace). */
 typedef struct { const char *name;
   const int8_t *disp; int nGroups;
   const Sh1SemCMsg *msgs; int nMsgs;
@@ -7286,7 +7291,7 @@ static const int8_t k_semCDisp[] = {
     1,-1,1,-1,1,-1,1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,-1,0,-1,0,-1,0,-1,0,-1,
     1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,0,0,-1,0,-1,0,-1,0,0,-1,
     1,-1,1,-1,1,-1,1,-1,1,1,1,1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,
-    0,0,0,-1,
+    2,2,2,-1,
 };
 
 static const Sh1SemCDriver k_semCDrivers[] = {

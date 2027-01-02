@@ -1747,6 +1747,23 @@ typedef struct Sh1DmsPlayer {
     /* W127/F3: the fn groups + the walk's current group + the per-group
      * step cursor (the sequential sub-driver hand-off state) */
     int             semFnGroups, semFnIdx;
+    /* W195R: the per-fn-group dispatch class (the fn-group terminal
+     * hand-off's own law) — 0 sequential (the walk hands off to the
+     * next group), 1 event (the groups are separate g_MapEventFuncs
+     * rows — never auto-follow; A1 §6 D-2a), 2 event-chain (the
+     * hand-off rides the MAP_EVENTS Tick scan GATED ON ITS SAVEGAME
+     * FLAG — UFO5's EventFlag_469, map_events.c:93-101 — which the
+     * headless replay holds FALSE, so the walk never auto-follows it
+     * either: the same END as the event class + the flag-gate reason
+     * on the trace; the flag-TRUE branch stays reachable through the
+     * chain gate at the terminal — the next group's eventArms
+     * requiredFlag read through the in-session event-flag state, the
+     * same law the worldobj scanner enforces at events_main.c:80-83,
+     * plus the FOGPOC_SEMCHAIN_FOLLOW test seam). The compiled loader
+     * copies k_semCDrivers' disp[]; the EMBED loader reads the embed
+     * fnGroups' own "dispatch" field (an OLD embed without the field
+     * defaults 0 — the pre-W195 sequential behavior, documented). */
+    int8_t          semFnDisp[SH1_DMS_SEM_FNS];
     /* W127/F5: the NPC slot table (the live slot -> chara map; the
      * spawn timeline + the dmsReads seeds) */
     char            semSlots[SH1_DMS_SEM_SLOTS][24];
@@ -1955,6 +1972,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     sh1_anm_incubator_twin_set(0);
     p->semSkipClick = 0;
     p->semFnGroups = p->semFnIdx = 0;
+    memset(p->semFnDisp, 0, sizeof(p->semFnDisp));   /* W195R */
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
     /* W134-W2a: the chain + the compiled-source state */
@@ -2633,15 +2651,32 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 memset(p->semMaxStep, 0, sizeof(p->semMaxStep));
                 p->semFnGroups = 0;
                 p->semFnIdx = 0;
+                memset(p->semFnDisp, 0, sizeof(p->semFnDisp)); /* W195R */
                 memset(p->semSlots, 0, sizeof(p->semSlots));
                 memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
                 /* W127/F3: the fn groups (the embed's ordered list; the
-                 * pre-W127 embeds carry none — fnGroup 0 everywhere) */
+                 * pre-W127 embeds carry none — fnGroup 0 everywhere).
+                 * W195R: the per-group dispatch class rides each
+                 * entry's own "dispatch" field ("event" -> 1,
+                 * "event-chain" -> 2 — glb_dms_embed.py emits it from
+                 * tools/driver_semantics.json's fnGroups; an OLD embed
+                 * without the field stays 0 = sequential, the
+                 * pre-W195 behavior, documented) */
                 {
                     const JValue *fgJ = jarr(drv, "fnGroups");
                     int ng = jcount(fgJ);
                     if (ng > SH1_DMS_SEM_FNS) ng = SH1_DMS_SEM_FNS;
                     p->semFnGroups = ng;
+                    for (int i = 0; i < ng; i++) {
+                        const JValue *fgv = jat(fgJ, i);
+                        const char *ds = (fgv && fgv->type == JV_OBJ)
+                                         ? jstr(fgv, "dispatch", NULL)
+                                         : NULL;
+                        p->semFnDisp[i] =
+                            !ds ? 0 :
+                            !strcmp(ds, "event") ? 1 :
+                            !strcmp(ds, "event-chain") ? 2 : 0;
+                    }
                 }
                 const JValue *msgsJ = msgsJ0;
                 int nMsgs = jcount(msgsJ);
@@ -5189,6 +5224,7 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     memset(p->semSlots, 0, sizeof(p->semSlots));
     memset(p->semSlotSeeded, 0, sizeof(p->semSlotSeeded));
     p->semFnGroups = p->semFnIdx = 0;
+    memset(p->semFnDisp, 0, sizeof(p->semFnDisp));   /* W195R */
     p->semC = NULL;
     p->semChain = NULL;
     p->semSegDrv = NULL;
@@ -5367,6 +5403,12 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
     p->semC = d;
     p->semFnGroups = d->nGroups < SH1_DMS_SEM_FNS ?
                      d->nGroups : SH1_DMS_SEM_FNS;
+    /* W195R: the per-group dispatch classes (the fn-group terminal
+     * hand-off's own law — see the semFnDisp field note; 2 = the
+     * event-chain class, the flag-gated Tick hand-off that never fires
+     * under the headless flags-FALSE law) */
+    for (int i = 0; i < p->semFnGroups; i++)
+        p->semFnDisp[i] = d->disp[i];
     for (int i = 0; i < d->nMsgs && p->semMsgsN < SH1_DMS_SEM_MSGS; i++) {
         const Sh1SemCMsg *sm = &d->msgs[i];
         Sh1DmsSemMsg *m = &p->semMsgs[p->semMsgsN++];
@@ -12616,17 +12658,86 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * -1 sentinel class as the sfx rows above */
             sem_weather_default_rows(p);
             /* W134-W2a/3: the event-dispatched groups are NOT
-             * concatenated — the loud print + the END here */
-            if (p->semC && p->semFnIdx < p->semC->nGroups &&
-                    p->semC->disp[p->semFnIdx] == 1 &&
+             * concatenated — the loud print + the END here.
+             * W195R: the check keys on the walk's OWN per-group
+             * dispatch class (semFnDisp — the compiled loader copies
+             * k_semCDrivers' disp[], the embed loader reads the embed
+             * fnGroups' "dispatch" field; an OLD embed without the
+             * field stays 0 = sequential, the pre-W195 behavior) so
+             * BOTH arm paths carry the law. disp 2 = THE EVENT-CHAIN
+             * CLASS: the chainLink's hand-off rides the MAP_EVENTS
+             * Tick scan GATED ON ITS SAVEGAME FLAG (UFO5's
+             * EventFlag_469 — set at map6_s02_2.c:415-421 only under
+             * the four UFO-sighting flags 456-459; MAP_EVENTS[10]
+             * requiredFlag 469, map_events.c:93-101 -> func_800D0500,
+             * whose :954 EventFlag_588 -> MAP_EVENTS[8] ->
+             * func_800D32D0). The headless replay holds every savegame
+             * flag FALSE (the W127 standing law — the same law that
+             * keeps the case-10 10->12 jump guard-6 dead and walks the
+             * engine's own else branch 10 -> 11, map6_s02_2.c:512-519),
+             * so the chain hand-off NEVER fires and the walk ends at
+             * THIS group's own default clause — the engine's own
+             * measured reference (driver_cadence.json UFO5.0: 624
+             * ticks, steps {2..11, -1} — no 12/13). The flag-TRUE
+             * branch stays reachable: the gate reads the NEXT group's
+             * eventArms requiredFlag through the in-session event-flag
+             * state (the same law the worldobj scanner enforces at
+             * events_main.c:80-83 — a set flag walks the concat
+             * hand-off below, exactly the engine's Tick re-arm), and
+             * the FOGPOC_SEMCHAIN_FOLLOW=1 seam forces it for tests
+             * (the embed path carries no eventArms — the seam is its
+             * only gate). The W181 compile (disp 0 = sequential)
+             * chained the walk into the UFO-ending slideshow +
+             * aftermath — the measured 2810-tick over-walk vs the
+             * engine's 624 (fn1 carries NO timer rows, so the timer
+             * parks at fn0's step-6 cap 30.0 through the whole
+             * slideshow). */
+            if (p->semFnIdx < SH1_DMS_SEM_FNS &&
+                    p->semFnDisp[p->semFnIdx] != 0 &&
                     p->semFnIdx + 1 < p->semFnGroups) {
-                LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
-                       p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
-                if (sh1_log_verbose())
-                LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
-                       "the engine re-enters them as separate map events)\n");
-                sem_end(p);
-                return;
+                int follow = 0;
+                if (p->semFnDisp[p->semFnIdx] == 2) {
+                    if (p->semC) {
+                        for (int i = 0; i < p->semC->nEventArms; i++) {
+                            const Sh1SemCEventArm *ea =
+                                &p->semC->eventArms[i];
+                            if (ea->fnGroup == p->semFnIdx + 1 &&
+                                ea->requiredFlagIdx > 0 &&
+                                sh1x_event_flag_get(
+                                    ea->requiredFlagIdx)) {
+                                follow = 1;
+                                break;
+                            }
+                        }
+                    }
+                    const char *scf = getenv("FOGPOC_SEMCHAIN_FOLLOW");
+                    if (scf && atoi(scf))
+                        follow = 1;   /* the TEST seam: the flag-TRUE
+                                       * engine path, forced */
+                }
+                if (!follow) {
+                    if (p->semFnDisp[p->semFnIdx] == 2) {
+                        LOG_INFO("[cutscene] fn group %d END — the event-chain hand-off to groups %d..%d needs the chainLink's savegame flag "
+                             "(the headless flags-FALSE law — MAP_EVENTS' requiredFlag gate); the walk ends at fn group %d's own END\n",
+                               p->semFnIdx, p->semFnIdx + 1,
+                               p->semFnGroups - 1, p->semFnIdx);
+                        if (sh1_log_verbose())
+                        LOG_INFO("  (the Tick-event boot, map_events.c:93-101 — UFO5's EventFlag_469 is set at map6_s02_2.c:415-421 only "
+                               "under the four UFO-sighting flags; the engine's own flags-false run walks fn group 0 only: "
+                               "driver_cadence.json UFO5.0 = 624 ticks, steps {2..11, -1})\n");
+                    } else {
+                        LOG_INFO("[cutscene] fn group %d END — event-dispatched groups %d..%d never auto-follow; the walk ends at fn group 0's own END\n",
+                               p->semFnIdx, p->semFnIdx + 1, p->semFnGroups - 1);
+                        if (sh1_log_verbose())
+                        LOG_INFO("  (the g_MapEventFuncs row, A1 §6 D-2a — their own trigger/complete flag pairs; "
+                               "the engine re-enters them as separate map events)\n");
+                    }
+                    sem_end(p);
+                    return;
+                }
+                /* follow == 1: the flag gate PASSED — the hand-off runs
+                 * the sequential concat block below (the engine's own
+                 * Tick re-arm into the next fn) */
             }
             if (p->semFnIdx + 1 < p->semFnGroups) {
                 /* W195/W197 (RC-2): the ending fn's OWN default clause fires
