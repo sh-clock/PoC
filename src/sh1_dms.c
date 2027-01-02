@@ -8129,7 +8129,7 @@ static int npc_state_map_seed_from(const char *charaName, int state) {
     return -1;
 }
 
-/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 10 NPC-targeted
+/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 13 NPC-targeted
  * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
  * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
  * W219-A1: the func_800E2950 pair (PARK's fnGroup 4 — the fn plays NO
@@ -8163,6 +8163,22 @@ static const Sh1SemCNpcAnimLock k_semCNpcAnimLocks[] = {
      * the case-3 AwaitAnimEnd. */
     { "PARK",    1, 4, 1 },  /* map6_s04_2.c:2263 (Cybil, NPC0, fn4) */
     { "PARK",    2, 4, 0 },  /* map6_s04_2.c:2268 */
+    /* W204-F1: AMUSE1's default clause — Chara_AnimReset(&NPC_CHARA(0),
+     * false) (map6_s04_2.c:2666, the ONLY in-corpus NPC AnimReset site;
+     * chara_util.c:38-56). The engine writes field_F4 = 1, then the
+     * cond=false arm controlState = 0 + model.stateStep = 0, then always
+     * flags |= AnimFlag_Unlocked. The port's DMS-sample NPC model carries
+     * NONE of the controller fields (field_F4/controlState/stateStep —
+     * the honest limit: the writes land on the engine's NPC state
+     * machine, which the cutscene player does not run); the portable
+     * half IS the Unlocked flag write — this row (lock 0 at step -1,
+     * fired from sem_end between the unfreeze and the vcam return, the
+     * engine's own :2663->:2666->:2667 order). Observable effect: none
+     * in either world — the Parasite is never locked inside AMUSE1 and
+     * Chara_ModelCharaIdClear (the clears family's own -1 rows,
+     * map6_s04_2.c:2676-:2677) takes the model ten lines later. */
+    { "AMUSE1", -1, 0, 0 },  /* map6_s04_2.c:2666 (the Parasite, NPC0 —
+                              * Chara_AnimReset's Unlocked half) */
 };
 
 static void sem_npcanimlock_fire(Sh1DmsPlayer *p, int step) {
@@ -11947,6 +11963,13 @@ static void sem_end(Sh1DmsPlayer *p) {
            "Player_ExtraStateSet(None), the driver's own default-clause "
            "row"
            : "the engine's own default clause");
+    /* 1b. W204-F1: the default clause's Chara_AnimReset rows — the
+     *     engine fires them between the unfreeze and the vcam return
+     *     (AMUSE1's Chara_AnimReset(&NPC_CHARA(0), false),
+     *     map6_s04_2.c:2663->:2666->:2667); the -1 rows ride the SAME
+     *     sem_npcanimlock_fire (the Unlocked-flag half — the table's
+     *     own W204-F1 note documents the unmodeled controller fields). */
+    sem_npcanimlock_fire(p, -1);
     /* 2. vcReturnPreAutoCamWork(true) — :5496: the user flags clear, the
      *     warp flags re-arm, the projection resets (W134-A6's stack, now
      *     at the natural END — the Z-key disarm keeps its own fire) */

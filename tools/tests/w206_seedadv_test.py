@@ -199,6 +199,16 @@ check("port: k_semCNpcAnimLocks — HSPTL5 2/3 + LAST12 2/4 + AQRM "
                 r'"HP1F03",\s*3,\s*0,\s*0', dms, re.S) is not None)
 check("port: sem_npcanimlock_fire wired into sem_enter_step",
       "sem_npcanimlock_fire(p, step);" in dms)
+# W204-F1: AMUSE1's default-clause Chara_AnimReset(&NPC_CHARA(0), false)
+# (map6_s04_2.c:2666, the only in-corpus NPC AnimReset site) — the row
+# carries the portable Unlocked-flag half; sem_end fires the -1 rows
+# between the unfreeze and the vcam return (the engine's own
+# :2663->:2666->:2667 order).
+check("port: the AMUSE1 -1 AnimReset row + the sem_end fire (W204-F1)",
+      '{ "AMUSE1", -1, 0, 0 }' in dms and
+      "sem_npcanimlock_fire(p, -1);" in dms and
+      re.search(r'Chara_AnimReset.*?chara_util\.c:38-56', dms,
+                re.S) is not None)
 check("port: the walk passes the row's seedFrom (both SetState sites)",
       dms.count("npc_state_map_seed_from(") >= 3)
 # W219-A1 landed the func_800E2950 pair (PARK fn4): the old pre-W219
