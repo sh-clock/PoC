@@ -4982,6 +4982,53 @@ static int sem_entry_msg_fires(const Sh1SemCDriver *d) {
 static void sem_boot_audio_seed(Sh1DmsPlayer *p) {
     const Sh1SemCDriver *succ = sem_cdrv(p);
     if (!succ || p->semChain) return;
+    /* W233: THE FN-GROUP BOOT KNOB — FOGPOC_CUTFNGROUP=<n> (the
+     * FOGPOC_EVENT_SUBJECT/BUTTON harness-seam class): the E2E/census
+     * stand-in for the MAP-EVENT ARM of an event-dispatched fn group.
+     * THE ENGINE LAW: the follow-up fn group of an event-dispatched
+     * driver arms ONLY through its map-event row — AQRM's machine 2
+     * (func_800D3420, eventParam 5) arms when row [17]
+     * (map_events.c:153-162: TouchObbFacing + Button, mapPointIdx 4,
+     * completeFlag EventFlag_306) fires on the scanner walk
+     * (events_main.c:14-213 -> SysState_EventCallback ->
+     * g_MapEventFuncs[5], game_sys_states.c:805-813) — the port's own
+     * E-SPLIT surface (sh1_dms_esplit_arm via sh1_worldobj.c:559). The
+     * headless --input boot carries NO map data for the driver's own
+     * room (the default room GLB is another map), so the scanner can
+     * never fire there; the knob arms the fn group DIRECTLY at the
+     * walk's first tick — the sh1_dms_esplit_arm re-arm law's own
+     * template (the fn-group switch + the fresh walk state, which the
+     * boot already carries). With the room GLB staged the REAL surface
+     * stays the path (tools/tests/w183_esplit_walk_test.py chain A:
+     * the subject seam at mapPoint 4 + the button latch); the knob is
+     * the no-map-data boot's documented stand-in (DISCLOSED). */
+    {
+        static int s_knobParsed = -1;
+        static int s_knobGroup = -1;
+        if (s_knobParsed < 0) {
+            s_knobParsed = 1;
+            const char *e = getenv("FOGPOC_CUTFNGROUP");
+            if (e && e[0]) {
+                int g = atoi(e);
+                if (g >= 0) s_knobGroup = g;
+            }
+            if (s_knobGroup >= 0)
+                LOG_INFO("[cutscene] the FN-GROUP BOOT KNOB armed: "
+                       "FOGPOC_CUTFNGROUP=%d (the map-event arm's "
+                       "harness stand-in — the event-dispatched fn "
+                       "group arms directly; the engine's own arm is "
+                       "the map-event row fire, events_main.c:14-213 "
+                       "+ game_sys_states.c:805-813)\n", s_knobGroup);
+        }
+        if (s_knobGroup > 0 && s_knobGroup < p->semFnGroups &&
+            p->semFnIdx == 0) {
+            p->semFnIdx = s_knobGroup;
+            if (getenv("FOGPOC_CUTTRACE"))
+                fprintf(stderr, "[cuttrace] the FN-GROUP BOOT KNOB: "
+                        "the walk arms at fn group %d (the E-SPLIT "
+                        "re-arm law's boot twin)\n", s_knobGroup);
+        }
+    }
     if (sh1_dms_sem_min_step(succ) <= 0) return;   /* not a split 2nd half */
     for (int k = 0; k_semCDrivers[k].name; k++) {
         const Sh1SemCDriver *pre = &k_semCDrivers[k];
