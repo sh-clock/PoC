@@ -316,6 +316,172 @@ bin_anchors = [list(struct.unpack("<3i", rd(0x800EC018 + 16 * i, 12)))
 check("D_800EC018[3] bolt anchors (the 16-byte VECTOR stride)",
       anchor_c, bin_anchors)
 
+# ------------------------------------------- W237: the ending-emitter tables
+# THE THREE ROW BLOCKS — the decomp's own const dumps (D_800CC63C[27]
+# map7_s03_3.c:7223-7251, D_800CCD20[5] :7652-7658, D_800CCE80[10]
+# :7869-7879) are the ground truth; the C rows must match the BIN words
+# byte-for-byte (the same law the storm rows ride above).
+for cname, va, n in [("g_lnEmitRowA", 0x800CC63C, 27),
+                     ("g_lnEmitRowB", 0x800CCD20, 5),
+                     ("g_lnEmitRowC", 0x800CCE80, 10)]:
+    rows_c = re.search(r"static const LnDollyRow %s\[%d\] = \{(.*?)\n\};"
+                       % (cname, n), src, re.S).group(1)
+    rows_c = re.sub(r"/\*.*?\*/", "", rows_c, flags=re.S)
+    c_rows = re.findall(r"\{ \{ (-?\d+), (-?\d+), (-?\d+) \}, (.+?) \},",
+                        rows_c)
+    assert len(c_rows) == n, "%s: parsed %d rows" % (cname, len(c_rows))
+    c_words = [[int(a), int(b), int(c2)] + list(map(int, rest.split(",")))
+               for a, b, c2, rest in c_rows]
+    for row in c_words:
+        assert len(row) == 15, (cname, row)
+    ok = True
+    for r in range(n):
+        bin_row = list(struct.unpack(
+            "<15i", rd(va, 60 * n)[r * 60:(r + 1) * 60]))
+        if c_words[r] != bin_row:
+            print("FAIL %s row %d:\n  bin=%r\n   c =%r"
+                  % (cname, r, bin_row, c_words[r]))
+            fail += 1
+            ok = False
+    if ok:
+        print("ok   %s[%d] (15 words/row) byte-exact" % (cname, n))
+
+# THE THREE ROW-POINTER TABLES — D_800ED8EC[37] (BIN 0x24374),
+# D_800ED984[12] (BIN 0x2440C), D_800ED9BC[14] (BIN 0x24444). Every
+# non-NULL entry is a row VA; the deltas must be exact 60-byte multiples
+# into one of the four row blocks (the emitter blocks + the storm block).
+blocks = {0x800CC63C: ("g_lnEmitRowA", 27), 0x800CCD20: ("g_lnEmitRowB", 5),
+          0x800CCE80: ("g_lnEmitRowC", 10), 0x800CC320: ("g_lnStormRow", 8)}
+def decode_rowptr(p):
+    if p == 0:
+        return "NULL"
+    for bva, (bn, bnum) in blocks.items():
+        if bva <= p < bva + bnum * 60 and (p - bva) % 60 == 0:
+            return "&%s[%d]" % (bn, (p - bva) // 60)
+    return None
+
+for cname, va, n in [("g_lnEmitPtrA", 0x800ED8EC, 37),
+                     ("g_lnEmitPtrB", 0x800ED984, 12),
+                     ("g_lnEmitPtrC", 0x800ED9BC, 14)]:
+    ptr_c = re.search(r"static const LnDollyRow \*const %s\[%d\] = \{"
+                      r"(.*?)\n\};" % (cname, n), src, re.S).group(1)
+    ptr_c = re.sub(r"/\*.*?\*/", "", ptr_c, flags=re.S)
+    c_entries = re.findall(r"(NULL|&g_ln\w+\[\d+\])", ptr_c)
+    assert len(c_entries) == n, "%s: parsed %d" % (cname, len(c_entries))
+    bin_entries = [decode_rowptr(u32(va, i)) for i in range(n)]
+    if c_entries != bin_entries:
+        bad = [i for i in range(n) if c_entries[i] != bin_entries[i]]
+        print("FAIL %s[%d]: %d entries differ (first %d: bin %r c %r)"
+              % (cname, n, len(bad), bad[0], bin_entries[bad[0]],
+                 c_entries[bad[0]]))
+        fail += 1
+    else:
+        print("ok   %s[%d] byte-exact (every entry NULL or a 60-aligned "
+              "row VA)" % (cname, n))
+# the pointer-table neighborhood guards: the words after each table are
+# NOT table entries (D_800ED9B4's u16 ENDC msg idx + D_800EDA00 data)
+check("D_800ED984's [12] neighbor = D_800ED9B4 (0x12CF12CE — the u16 "
+      "ENDC msg-audio idx + pad, NOT a pointer)",
+      u32(0x800ED9B4), 0x12CF12CE)
+check("D_800ED9BC's [14] neighbor = D_800EDA00-region data (0x6E696C79, "
+      "NOT a pointer)", u32(0x800ED9BC + 14 * 4), 0x6E696C79)
+
+# ---------------------------------- W237: the static-emitter chains + sheets
+# THE FOUR DESCRIPTOR CHAINS the EF1/ELAST3 sheets serve (the
+# func_800DA9F8/func_800DAB18 static-emitter family, map7_s03_3.c:3535/
+# :2660): D_800CAE30[3] = {&D_800EC224, &D_800EC26C, &D_800EC2B4} (the
+# EF1 chains — tpage 0x36, 5 nodes + the mode-2 loop each) +
+# D_800EC1B8 (the ELAST3 chain — tpage 0x39, 9 nodes + the loop). The
+# chains' LIVE cutscene fire count is ZERO (the DBD94 damage branch's
+# D_800F48A8.field_44 == 0 gate never holds in the endings — every grid
+# arm sets 1; the DD32C/DD464 tip emitters are incubus-fight-only) —
+# the data is extracted + byte-verified so the sheets' consumer law is
+# preserved verbatim (the honest form; see the PR body).
+cae30 = [u32(0x800CAE30, i) for i in range(3)]
+check("D_800CAE30[3] -> the three EF1 chain heads",
+      cae30, [0x800EC224, 0x800EC26C, 0x800EC2B4])
+
+def chain_from_bin(head, nmax):
+    out, va = [], head
+    for _ in range(nmax):
+        w0, nxt, mode = struct.unpack("<IIi", rd(va, 12))
+        d = list(s16s(nxt, 8)) if 0x800C0000 <= nxt <= 0x80100000 else None
+        out.append((w0, nxt, mode, d))
+        if mode == 2:
+            break
+        va += 12
+    return out
+
+for name, head, nnodes, tp, cl, w, h, uE, vE, v0, holds in [
+        ("D_800EC1B8 (ELAST3)", 0x800EC1B8, 9, 57, 7, 64, 64, 32, 32, 0,
+         [0] * 8),
+        ("D_800EC224 (EF1 a)", 0x800EC224, 6, 54, 4, 48, 64, 24, 44, 0,
+         [1, 1, 1, 1, 4]),
+        ("D_800EC26C (EF1 b)", 0x800EC26C, 6, 54, 4, 48, 64, 24, 44, 64,
+         [1, 1, 1, 1, 4]),
+        ("D_800EC2B4 (EF1 c)", 0x800EC2B4, 6, 54, 4, 48, 64, 24, 44, 128,
+         [1, 1, 1, 1, 4])]:
+    ch = chain_from_bin(head, nnodes)
+    ok = True
+    if len(ch) != nnodes:
+        print("FAIL %s: %d nodes (want %d)" % (name, len(ch), nnodes))
+        fail += 1
+        continue
+    # the loop tail: the LAST node is the mode-2 kill pointing at the head
+    if ch[-1][2] != 2 or ch[-1][1] != head:
+        print("FAIL %s: the loop tail is (mode %d, next 0x%X)"
+              % (name, ch[-1][2], ch[-1][1]))
+        fail += 1
+        continue
+    if [c[0] for c in ch[:-1]] != holds:
+        print("FAIL %s: holds %r (want %r)" % (name, [c[0] for c in ch[:-1]],
+                                               holds))
+        fail += 1
+        continue
+    for k, (w0, nxt, mode, d) in enumerate(ch[:-1]):
+        u = k * w
+        v = v0 + (u // 256) * h
+        u = u % 256
+        wc = w if u + w < 256 else w - 1   # the 255-last-texel edge clamp
+                                           # (192+64 -> 63, the A-set law)
+        want = [u, v, wc, h, tp, cl, uE, vE]
+        if d != want:
+            print("FAIL %s desc %d: %r want %r" % (name, k, d, want))
+            fail += 1
+            ok = False
+    if ok:
+        print("ok   %s: %d nodes + the loop tail byte-exact (tpage %d, "
+              "clut %d, %dx%d cells at v=%d)" % (name, nnodes - 1, tp, cl,
+                                                 w, h, v0))
+
+# THE TWO NEW SHEETS' CLUT-ROW LAW — EF1/ELAST3 carry TWO clut rows each
+# (the D8954 clut register = desc.clut + (field_E = arg<<6) — 64 register
+# units = +1 clut ROW per arg, map7_s03_3.c:1692/:2635); the emitted
+# headers must carry both rows verbatim.
+hdr = open(os.path.join(REPO, "src", "elast_tim_data.h")).read()
+for low, rows in [("g_ef1Clut", 2), ("g_elast3Clut", 2)]:
+    found = re.findall(r"static const unsigned short %s(\d)\[16\] = \{"
+                       r"\s*([0-9xA-Fa-f, ]+?),\s*\};" % low, hdr)
+    ok = len(found) == rows
+    for r, body in found:
+        words = [int(x, 16) & 0xFFFF for x in re.findall(r"0x[0-9A-Fa-f]{4}",
+                                                         body)]
+        if len(words) != 16:
+            ok = False
+    if ok:
+        print("ok   %s rows 0..%d present (16 entries each, VERBATIM)"
+              % (low, rows - 1))
+    else:
+        print("FAIL %s: %d rows emitted (want %d)" % (low, len(found), rows))
+        fail += 1
+check("EF1 clut row 1's second entry = 0x0800 (the STP-set red ramp)",
+      int(re.search(r"g_ef1Clut1\[16\] = \{\s*0x0000,\s*(0x[0-9A-Fa-f]{4})",
+                    hdr).group(1), 16), 0x0800)
+check("ELAST3 clut row 0's first entry = 0x8000 (STP set — the additive "
+      "blend law)", int(re.search(r"g_elast3Clut0\[16\] = \{\s*"
+                                  r"(0x[0-9A-Fa-f]{4})",
+                                  hdr).group(1), 16), 0x8000)
+
 print()
 if fail:
     print("LIGHTNING TABLE CHECK: %d FAILURES" % fail)

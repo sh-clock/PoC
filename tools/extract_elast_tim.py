@@ -3,13 +3,16 @@
 the map7_s03 ritual-room static/lightning sprite sheets, into
 src/elast_tim_data.h (the raw VRAM byte image + CLUT rows — the same
 byte-faithful emission form tools/extract_tv_tim.py established in W87).
+W237: EF1.TIM + ELAST3.TIM join the emission — the two remaining sheets
+of the same func_800D9394 boot load (the ending emitter family's assets,
+the W234 verdict's unextracted inventory).
 
 Ground truth (decomp, src/maps/map7_s03/map7_s03_3.c:1948-1963 —
 func_800D9394, the map7_s03 FX boot load):
     ELAST.TIM  -> tPage[1]=55 (0x37), u=0, v=0, clutX=80,  clutY=0
     ELAST2.TIM -> tPage[1]=56 (0x38), u=0, v=0, clutX=96,  clutY=0
-    EF1.TIM    -> tPage[1]=54      (not consumed by the W134-A5 family)
-    ELAST3.TIM -> tPage[1]=57      (not consumed by the W134-A5 family)
+    EF1.TIM    -> tPage[1]=54 (0x36), u=0, v=0, clutX=64,  clutY=0 (W237)
+    ELAST3.TIM -> tPage[1]=57 (0x39), u=0, v=0, clutX=112, clutY=0 (W237)
 Fs_QueuePostLoadTim relocates the pixel rect to (u + (tPage&0xF)<<6,
 v + ((tPage<<4)&0x100)) and the CLUT to (clutX, clutY).
 
@@ -98,7 +101,14 @@ def emit():
     out.append(' * (2 per halfword — the 4bpp texel quads, low nibble first)')
     out.append(' * + CLUT rows. Upload (engine): func_800D9394')
     out.append(' * (map7_s03_3.c:1948-1963) — ELAST -> tpage 55, clut (80,0);')
-    out.append(' * ELAST2 -> tpage 56, clut (96,0). Consumed through the')
+    out.append(' * ELAST2 -> tpage 56, clut (96,0). W237: EF1 -> tpage 54,')
+    out.append(' * clut (64,0) + ELAST3 -> tpage 57, clut (112,0) — the two')
+    out.append(' * remaining sheets of the same boot load (the ending emitter')
+    out.append(' * family: the D_800CAE30[3]/D_800EC1B8 static-emitter chains,')
+    out.append(' * map7_s03_3.c:3535/:2660 — each sheet carries TWO clut rows;')
+    out.append(' * the D8954 clut register = desc.clut + (field_E = arg<<6),')
+    out.append(' * i.e. +64 register units = +1 clut ROW per arg, :1692).')
+    out.append(' * Consumed through the')
     out.append(' * D_800EC680/D_800EC6EC node->descriptor walk (the static-')
     out.append(' * on-Harry sprites + the epilogue dolly-row static — see')
     out.append(' * src/sh1_lightning.c). Regenerate:')
@@ -106,7 +116,7 @@ def emit():
     out.append(' * Do not edit by hand. */')
     out.append('#ifndef FOG_POC_ELAST_TIM_DATA_H')
     out.append('#define FOG_POC_ELAST_TIM_DATA_H')
-    for sheet in ('ELAST', 'ELAST2'):
+    for sheet in ('ELAST', 'ELAST2', 'EF1', 'ELAST3'):
         t = parse_tim(sheet)
         low = sheet.lower()
         out.append('')

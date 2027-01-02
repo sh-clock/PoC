@@ -605,6 +605,30 @@ static int32_t g_lnStaticOn;         /* the DB288 arm (the driver's call) */
  * the reset, the clear). */
 static int32_t g_lnDollyFeedOn;      /* the E7380 tail-feed live gate */
 
+/* W237: THE ENDING-EMITTER GATES + STATE — the ENDAA/ENDBA/ENDC drivers'
+ * own writes to the ONE D_800F4820 family. The E9874 sub-gate
+ * D_800F4838 (the noise-grid + interference draw gate, :8239) is LIVE
+ * on these walks — the W231 "ungated" determination was the E62CC/E7380
+ * window's own (both never write it); the emitter drivers DO:
+ *   func_800E787C: :7302 = 1, :7420/:7518 = 0
+ *   func_800E86BC: :7703 = 1, :7741 = 0
+ *   func_800E8D20: never (stays 0 throughout ENDC)
+ * D_800F4834 (the ENDAA seeder gate, :7301/:7358/:7519) gates the
+ * weather machine's case-1 seeder draw; D_800F3D8C (func_800D88D8 = 1 /
+ * func_800D88CC = 0, :1573/:1568 — the ENDAA case-12/case-27 pair) swaps
+ * D917C's update/draw form (the frozen-cycle law); D_800F2434
+ * (func_800D7CF8/func_800D7CEC, :1240/:1235 — the same case pair) is
+ * the existing g_lnNoisePause speck-move gate. */
+static int32_t g_lnGridDrawGate;     /* D_800F4838 — .bss 0; the E9874 sub-gate */
+static int32_t g_lnEmitSeederGate;   /* D_800F4834 — .bss 0 (ENDAA only) */
+static int32_t g_lnWorldPause;       /* D_800F3D8C — .bss 0 (ENDAA 12..26) */
+static int32_t g_lnEmitFeedOn;       /* the emitter tail-feed live gate */
+static int32_t g_lnEmitDriver;       /* 0 = ENDAA, 1 = ENDBA, 2 = ENDC */
+static int32_t g_lnEmitStep;         /* the fed g_SysWork.sysStateSteps[0] */
+static int32_t g_lnEmitPrevA;        /* D_800ED8E8 — the ENDAA walk's latch */
+static int32_t g_lnEmitPrevB;        /* D_800ED980 — the ENDBA walk's latch */
+static int32_t g_lnEmitPrevC;        /* D_800ED9B8 — the ENDC walk's latch */
+
 /* the 6-slot interference timers (D_800F2418[6] + D_800EB008/D_800EB00C —
  * func_800D5D48/D5E78's state, VERBATIM) */
 static int32_t g_lnInterference[6];
@@ -673,16 +697,48 @@ static void ln_blit_g4(int x0, int y0, const int c0[3], int x1, int y1,
  * sh1_lens_flare.c:379-390). The coverage test is the port's own
  * fx_tri_covers_px (sh1_raster.c:320-339, the W94-A top-left rule); the
  * UV window: setUV4's (u,v)..(u+w, v+h); the sheet is 256x256 texels
- * (128 bytes/row, 4bpp). */
+ * (128 bytes/row, 4bpp).
+ * W237: THE 4-SHEET LAW — the engine's own tpage-driven resolution
+ * (the GPU samples the sheet the POLY_FT4's tpage register names,
+ * func_800D9394's four boot uploads, map7_s03_3.c:1948-1979):
+ *   tpage 0x37 (55) = ELAST  (g_elastIdx,  2 clut rows)
+ *   tpage 0x38 (56) = ELAST2 (g_elast2Idx, 3 clut rows)
+ *   tpage 0x36 (54) = EF1    (g_ef1Idx,    2 clut rows — W237)
+ *   tpage 0x39 (57) = ELAST3 (g_elast3Idx, 2 clut rows — W237)
+ * The clut ROW is the D8954 register law `poly->clut = desc->clut +
+ * field_E` (:1692): the desc's clut field names the X bank (5/6/4/7 =
+ * clutX 80/96/64/112, all row 0) and field_E (func_800DA9F8's
+ * `arg2 << 6`, :2635 — 64 register units per arg) steps the ROW; the
+ * A/B dolly instances never write field_E (the D905C alloc zero — row
+ * 0, the pre-W237 behavior unchanged). */
+static const unsigned char (*ln_sheet_idx(int tpage))[128] {
+    switch (tpage) {
+        case 0x38: return g_elast2Idx;
+        case 0x36: return g_ef1Idx;      /* W237: EF1 (tpage 54) */
+        case 0x39: return g_elast3Idx;   /* W237: ELAST3 (tpage 57) */
+        default:   return g_elastIdx;    /* tpage 0x37 (55) */
+    }
+}
+static const unsigned short *ln_sheet_clut(int tpage, int row) {
+    switch (tpage) {
+        case 0x38:
+            return row <= 0 ? g_elast2Clut0 :
+                   row == 1 ? g_elast2Clut1 : g_elast2Clut2;
+        case 0x36:                       /* W237: EF1's 2 rows */
+            return row <= 0 ? g_ef1Clut0 : g_ef1Clut1;
+        case 0x39:                       /* W237: ELAST3's 2 rows */
+            return row <= 0 ? g_elast3Clut0 : g_elast3Clut1;
+        default:                         /* ELAST's 2 rows */
+            return row <= 0 ? g_elastClut0 : g_elastClut1;
+    }
+}
 static void ln_blit_sprite(int x0, int y0, int x1, int y1, int x2, int y2,
                            int x3, int y3, const LnTexDesc *desc,
-                           int primGrey, int sheet) {
+                           int primGrey, int clutRow) {
     Sh1LightningCtx *fb = g_lnCtx;
     if (!fb || !fb->rgb) return;
-    const unsigned char (*idxPlane)[128] =
-        (const unsigned char (*)[128])(sheet == 0 ? (const void *)g_elastIdx
-                                                   : (const void *)g_elast2Idx);
-    const unsigned short *clut = (sheet == 0) ? g_elastClut0 : g_elast2Clut0;
+    const unsigned char (*idxPlane)[128] = ln_sheet_idx(desc->tpage);
+    const unsigned short *clut = ln_sheet_clut(desc->tpage, clutRow);
     int X[4], Y[4];
     int xs[4] = { x0, x1, x2, x3 }, ys[4] = { y0, y1, y2, y3 };
     for (int i = 0; i < 4; i++) { X[i] = LN_TO_PX(xs[i]); Y[i] = LN_TO_PY(ys[i]); }
@@ -1866,8 +1922,8 @@ static void ln_static_draw_slot(LnStatic *p) {
     }
 
     ln_blit_sprite(x0, y0, x0 + offsetX, y0, x0, y0 + offsetY,
-                   x0 + offsetX, y0 + offsetY, desc, p->grey,
-                   desc->tpage == 0x38 ? 1 : 0);
+                   x0 + offsetX, y0 + offsetY, desc, p->grey, 0);   /* W237: clut row 0 — the DB288 instances'
+                   * field_E is never written (the D905C alloc zero) */
 }
 
 /* func_800DB154 (:2828-2872) — the per-frame walk, VERBATIM law: the bone
@@ -2264,7 +2320,7 @@ static void ln_world_draw_rot(LnWorld *w) {
     int g = w->grey;
     ln_blit_sprite(corners[0][0], corners[0][1], corners[1][0], corners[1][1],
                    corners[2][0], corners[2][1], corners[3][0], corners[3][1],
-                   desc, g, desc->tpage == 0x38 ? 1 : 0);
+                   desc, g, 0);       /* W237: clut row 0 (the alloc's field_E zero) */
 }
 
 /* func_800D8954's corner law (:1613-1706 — DADE0's twin): the centered
@@ -2304,8 +2360,8 @@ static void ln_world_draw_flat(LnWorld *w) {
         return;
     }
     ln_blit_sprite(x0, y0, x0 + offsetX, y0, x0, y0 + offsetY,
-                   x0 + offsetX, y0 + offsetY, desc, w->grey,
-                   desc->tpage == 0x38 ? 1 : 0);
+                   x0 + offsetX, y0 + offsetY, desc, w->grey, 0);  /* W237: clut row 0
+                   * (the D905C alloc's field_E zero) */
 }
 
 /* func_800D917C (:1878-1943) + the D9DF8/D9C20 sub-walkers — the 80-slot
@@ -2327,6 +2383,25 @@ static void ln_world_draw_flat(LnWorld *w) {
  * (loop 1 only — the engine's promotion loop has no D9114 call), the
  * timer tail, the draw. Shared by D917C's two loops. */
 static void ln_world_one(LnWorld *w, int decay) {
+    /* W237: D917C's D_800F3D8C ARM (func_800D917C :1895-1908/:1925-1939 —
+     * the ENDAA case-12 frozen-cycle window, func_800D88D8's
+     * D_800F3D8C = 1 through func_800D88CC's clear at case 27): the
+     * update fn (field_44 — the movement/lifecycle) is SKIPPED; the
+     * D88E8 chain advance + the field_48 draw ALONE run — the god-fx
+     * sprites FREEZE in place, their texture frames keep cycling
+     * (each draw walks the node — the draw fns' own head), and the
+     * D9114 decay still applies (:1910 follows BOTH branches). The
+     * draw gate is field_48 != NULL (drawMode -1, the landed hold,
+     * draws nothing — the engine's paused arm never touches a
+     * field_48 == NULL slot). D_800F3D90 is .bss 0 — the second half
+     * of the engine's gate is constant-true, carried as the plain
+     * form. */
+    if (g_lnWorldPause) {
+        if (w->drawMode == 0)      ln_world_draw_rot(w);
+        else if (w->drawMode == 1) ln_world_draw_flat(w);
+        if (decay) ln_world_decay(w);   /* func_800D9114 (:1910) */
+        return;
+    }
     /* W167/F1: the update's return descriptor (D9DF8's ret) — NULL only
      * on the case-1 re-arm tick; D917C's draw gate (:1898) is
      * ptr1 != NULL && field_48 != NULL, never a field_4 re-check */
@@ -2557,6 +2632,144 @@ static const LnDollyRow *const g_lnStormPtr[43] = {
 
 /* THE SPECK SPHERE RADIUS — D_800EB810 (BIN 0x22298) = 4096 = Q12(1.0 m). */
 #define LN_SPECK_RADIUS 4096
+
+/* ========================================================================== */
+/* 16. THE ENDING EMITTER ROW TABLES (W237) — the ENDAA/ENDBA/ENDC rows       */
+/* ========================================================================== */
+/* THE GOD-BIRTH ENDING CHOREOGRAPHY'S SECOND HALF — the three ending-        */
+/* continuation drivers' OWN D_800F4820 tails (the W234 verdict's #1 remain,  */
+/* "the god-birth lightning choreography is missing wholesale"):              */
+/*   func_800E787C (ENDAA — the Cybil-alive continuation, walked by the       */
+/*                  master's flag-449 arm func_800E3C48 :5571) walks         */
+/*                  D_800ED8EC[step] (:7622-7638, latch D_800ED8E8)          */
+/*   func_800E86BC (ENDBA — the Kaufmann continuation, :5577) walks           */
+/*                  D_800ED984[step] (:7848-7864, latch D_800ED980)          */
+/*   func_800E8D20 (ENDC — the incubator-path Cybil continuation,            */
+/*                  func_800E3E84 :5654) walks D_800ED9BC[step]              */
+/*                  (:8012-8028, latch D_800ED9B8)                           */
+/* Every walk consumes rows through the SAME func_800DA774 the storm and the  */
+/* E7380 dolly family ride (ln_dolly_row — the count law, the >50 reseed,    */
+/* the type-99 reset). The row blocks are the decomp's own const dumps        */
+/* (map7_s03_3.c:7223-7251 D_800CC63C[27], :7652-7658 D_800CCD20[5],          */
+/* :7869-7879 D_800CCE80[10]) — BIN-extracted at the W120-A1 overlay law      */
+/* offset (VA - 0x800C9578) and byte-validated (tools/tests/                  */
+/* lightning_table_check.py's W237 block). The chain law is the storm's own:  */
+/* flags_38 bit0 = continue (ptr++), bit1 = first-frame-only (vs the walk's   */
+/* OWN prev latch), field_28 = 99 = the DA774 reset row. No type-2 (dolly     */
+/* mover) rows exist in any of the three chains (the W227 determination       */
+/* holds — func_800DA550's case 2 never fires).                              */
+/* THE CROSS-DRIVER ROW SHARING, verbatim: ENDBA's steps 2/3 point INTO the   */
+/* ENDAA block (D_800CC63C[26]/[25] — the same one-row emitters), and all     */
+/* three tables' late steps point at the STORM block D_800CC320[0] (the       */
+/* type-99 reset row: ENDAA step 35 / ENDBA step 8 / ENDC step 13 — rows the  */
+/* engine can never reach with D_800F4820 armed, each driver's own clear      */
+/* clause preceding them: ENDAA case 31 :7539, ENDBA case 8 :7770 (USA),      */
+/* ENDC's default :7979 — carried verbatim anyway, the tables are data).      */
+static const LnDollyRow g_lnEmitRowA[27] = {
+    /* D_800CC63C[27] @ BIN 0x30C4 — the ENDAA rows (chains at [0..1],       */
+    /* [3..6], [8..11], [13..15], [17..20], [22..26]; the type-99 resets at  */
+    /* [2]/[7]/[12]/[16]/[21] head the [3..6]/[8..11]/[13..15]/[17..19]/      */
+    /* [22..24] chains — the pointer table's mid-block entries)              */
+    { { 572211, -40960, -407961 }, 0, 32768, 0, 0, 2048, 6144, 0, 0, 0, 0, 409, 1 },
+    { { 572211, -40960, -407961 }, 0, 12288, 4096, 6144, 2048, 6144, 0, 0, 0, 0, 1228, 2 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 572211, 0, -407961 }, 4096, 32768, 0, 16384, 2048, 4096, 0, 1, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 4096, 32768, 0, 8192, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 0, 32768, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 1 },
+    { { 572211, -40960, -407961 }, 0, 12288, 6553, 8192, 2048, 6144, 0, 0, 0, 0, 1228, 2 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 410828, -40960, -571801 }, 8192, 40960, 0, 8192, 2048, 4096, 0, 0, -8192, 1, 122, 3 },
+    { { 410828, 0, -571801 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, -8192, 1, 122, 3 },
+    { { 410828, -40960, -563609 }, 8192, 40960, 0, 8192, 2048, 4096, 0, 0, -8192, 1, 122, 1 },
+    { { 410828, 0, -563609 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, -8192, 1, 122, 0 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 572211, 0, -403865 }, 3276, 32768, 0, 16384, 2048, 4096, 0, 1, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 2048, 32768, 0, 8192, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 0, 12288, 6553, 7782, 2048, 6144, 0, 0, 0, 0, 1228, 2 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 410828, 0, -571801 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, 0, 0, 40, 3 },
+    { { 410828, -40960, -571801 }, 2048, 32768, 0, 4096, 2048, 8192, 0, 0, 0, 0, 8192, 3 },
+    { { 410828, -40960, -571801 }, 0, 12288, 0, 6553, 2048, 8192, 0, 0, 0, 0, 1228, 2 },
+    { { 410828, -40960, -571801 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 409, 0 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 410828, 0, -571801 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, 0, 0, 122, 3 },
+    { { 410828, -40960, -571801 }, 8192, 40960, 0, 8192, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 410828, -40960, -571801 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 409, 0 },
+    { { 410828, -40960, -571801 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, -8192, 0, 122, 0 },
+    { { 410828, 0, -571801 }, 8192, 40960, 8192, 16384, 2048, 4096, 0, 1, -8192, 0, 122, 2 },
+};
+
+/* THE ROW-POINTER TABLES — the .data pointer arrays the three tails index
+ * by g_SysWork.sysStateSteps[0]. VERBATIM (BIN 0x24374 / 0x2440C / 0x24444;
+ * every entry NULL or a row VA — the deltas are exact 60-byte multiples):
+ *   D_800ED8EC[37] (ENDAA): the walk's last read is [35] (the default
+ *             clause exits past step 35; [36] = the end guard 0)
+ *   D_800ED984[12] (ENDBA): steps 0..11; the [12] word is D_800ED9B4
+ *             (the u16 ENDC msg-audio idx + pad — NOT a table entry)
+ *   D_800ED9BC[14] (ENDC): steps 0..13; the [14] word is D_800EDA00-region
+ *             data (NOT a table entry) */
+static const LnDollyRow *const g_lnEmitPtrA[37] = {
+    /* D_800ED8EC — steps 2..31 carry rows; 32..34 NULL; [35] the storm
+     * reset (unreachable past the case-31 clear, data verbatim) */
+    NULL, NULL, &g_lnEmitRowA[26], &g_lnEmitRowA[25],   /* [0..3]   */
+    &g_lnEmitRowA[25], &g_lnEmitRowA[25], &g_lnEmitRowA[25],
+    &g_lnEmitRowA[21],                                   /* [4..7]   */
+    &g_lnEmitRowA[20], &g_lnEmitRowA[20], NULL,
+    &g_lnEmitRowA[20],                                   /* [8..11]  */
+    NULL, NULL, NULL, NULL,                              /* [12..15] */
+    &g_lnEmitRowA[16], NULL, &g_lnEmitRowA[12], NULL,   /* [16..19] */
+    NULL, &g_lnEmitRowA[7], NULL, NULL,                 /* [20..23] */
+    &g_lnEmitRowA[2], NULL, NULL, &g_lnEmitRowA[0],    /* [24..27] */
+    &g_lnEmitRowA[0], &g_lnEmitRowA[0], &g_lnEmitRowA[0],
+    &g_lnEmitRowA[0],                                   /* [28..31] */
+    NULL, NULL, NULL, &g_lnStormRow[0],                 /* [32..35] */
+    NULL,                                               /* [36]     */
+};
+
+static const LnDollyRow g_lnEmitRowB[5] = {
+    /* D_800CCD20[5] @ BIN 0x37A8 — the ENDBA rows ([1] = the type-99
+     * reset heading the [2..4] chain the step-5 pointer walks) */
+    { { 572211, -40960, -407961 }, 0, 32768, 0, 0, 2048, 6144, 0, 0, 0, 0, 409, 0 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 572211, 0, -407961 }, 4096, 32768, 0, 16384, 2048, 4096, 0, 1, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 4096, 32768, 0, 8192, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 572211, -40960, -407961 }, 0, 32768, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 0 },
+};
+
+static const LnDollyRow *const g_lnEmitPtrB[12] = {
+    /* D_800ED984 — steps 2/3 share the ENDAA rows 26/25; 5/6 the ENDBA
+     * block; [8] the storm reset (unreachable past the USA case-8 clear) */
+    NULL, NULL, &g_lnEmitRowA[26], &g_lnEmitRowA[25],   /* [0..3]  */
+    NULL, &g_lnEmitRowB[1], &g_lnEmitRowB[0], NULL,    /* [4..7]  */
+    &g_lnStormRow[0], NULL, NULL, NULL,                /* [8..11] */
+};
+
+static const LnDollyRow g_lnEmitRowC[10] = {
+    /* D_800CCE80[10] @ BIN 0x3908 — the ENDC rows (the [5..6] pair at the
+     * second anchor (144.7, -10, -104.6) — the god's off-centre burst) */
+    { { 572211, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 0 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 572211, 0, -428441 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, 0, 0, 40, 3 },
+    { { 572211, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 572211, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 0 },
+    { { 592691, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 3 },
+    { { 592691, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 0 },
+    { { 0, 0, 0 }, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 3 },
+    { { 592691, -40960, -428441 }, 8192, 40960, 0, 0, 2048, 4096, 0, 0, 0, 0, 122, 0 },
+    { { 572211, 0, -428441 }, 8192, 40960, 0, 16384, 2048, 4096, 0, 1, 0, 0, 40, 2 },
+};
+
+static const LnDollyRow *const g_lnEmitPtrC[14] = {
+    /* D_800ED9BC — steps 1..12 carry rows; [13] the storm reset
+     * (unreachable past the default's clear, data verbatim) */
+    NULL, &g_lnEmitRowC[9], &g_lnEmitRowC[7],
+    &g_lnEmitRowC[5],                                    /* [0..3]  */
+    &g_lnEmitRowC[5], &g_lnEmitRowC[5], &g_lnEmitRowC[5],
+    &g_lnEmitRowC[1],                                    /* [4..7]  */
+    &g_lnEmitRowC[0], &g_lnEmitRowC[0], &g_lnEmitRowC[0],
+    &g_lnEmitRowC[0],                                    /* [8..11] */
+    &g_lnEmitRowC[0], &g_lnStormRow[0],                 /* [12..13] */
+};
 
 /* THE CA CELL -> POLY_G4 WORD LUT — D_800EB814[256] (BIN 0x2229C..0x2269C).
  * VERBATIM words: [0] = 0x3A000000 (the draw's skip sentinel == func_800D77E4's
@@ -3161,6 +3374,272 @@ void sh1_lightning_rng_seed(uint32_t seed) {
     g_lnRngSeed = seed;
 }
 
+/* ========================================================================== */
+/* 15.8 THE ENDING-EMITTER TAILS (W237) — the three drivers' OWN D_800F4820  */
+/* blocks, VERBATIM. Each runs per tick in the UPDATE phase (the same        */
+/* position ln_storm_tail holds for E62CC — the map-event fn body + its tail */
+/* before the draw phase's func_800E9874, game_sys_states.c:119/:153-156).   */
+/* The weather machine is the SHARED D_800F4824 (the storm's own var — the   */
+/* emitter arms' D_800F4824 = 0 writes reset it, each driver's case body     */
+/* owns its rewrites); the bolt gate is the SHARED D_800F4830 (g_lnBoltMode) */
+/* consumed by the tick's E9874 pass (ln_bolt_screen(mode-1)).               */
+/* ========================================================================== */
+
+/* func_800E787C's tail (:7605-7649, the ENDAA walk). The weather machine's
+ * case 0 has NO break (:7609-7610 — the engine falls INTO case 1 the same
+ * tick it arms, so the ARM TICK ITSELF draws the seeder's rand and may
+ * seed); case 1's seeder is gated by !D_800F4834 (the case-12/case-27
+ * pair's own gate, :7358/:7519 — the C short-circuit means NO rand draw
+ * happens while the gate is set, the verbatim form below). The row walk:
+ * D_800ED8EC[step] (:7622-7636, the func_800DA774 call at :7629) with the
+ * D_800ED8E8 first-frame latch (:7627) — the latch updates at :7638 on
+ * EVERY gated tick (NULL rows included). The bolt gate (:7642-7649):
+ * steps 1..6 -> D_800F4830 = 3 (the E9874 pass paints func_800D8858(2),
+ * anchor 2 = (6.25, -0.075, -6.25) m — the standing-bolt window at the
+ * walk's head), else 0. */
+static void ln_emit_tail_a(void) {
+    switch (g_lnStormWeather) {          /* D_800F4824 — the SHARED weather var */
+        case 0:
+            g_lnStormWeather = 1;
+            /* the engine's own missing break (:7609-7610) */
+            /* fallthrough */
+        case 1:
+            if (!g_lnEmitSeederGate && !(ln_rng16() & 0x70))
+                ln_speck_seed();         /* func_800D7D74(0) */
+            break;
+    }
+
+    if (g_lnEmitStep >= 0 && g_lnEmitStep < 37) {
+        const LnDollyRow *ptr = g_lnEmitPtrA[g_lnEmitStep];
+        if (ptr != NULL) {
+            int32_t flags;
+            do {
+                if (!(ptr->flags_38 & 2) || g_lnEmitStep != g_lnEmitPrevA) {
+                    ln_dolly_row(ptr, "D_800ED8EC", "7629");
+                }
+                flags = ptr->flags_38;
+                ptr++;
+            } while (flags & (1 << 0));
+        }
+    }
+    g_lnEmitPrevA = g_lnEmitStep;        /* D_800ED8E8 (:7638) */
+
+    if (g_lnEmitStep >= 1 && g_lnEmitStep < 7) {
+        g_lnBoltMode = 3;                /* D_800F4830 = 3 (:7644) */
+    } else {
+        g_lnBoltMode = 0;                /* D_800F4830 = 0 (:7648) */
+    }
+}
+
+/* func_800E86BC's tail (:7825-7867, the ENDBA walk) and func_800E8D20's
+ * (:7989-8030, the ENDC walk) — the SAME weather-machine form (case 0:
+ * the un-gated seeder, break; case 1: the seeder again, falling into the
+ * empty case 2, break — no advance, no timer gate, no thunder ramp), the
+ * same row-walk shape with each driver's OWN table + latch, and NO bolt
+ * gate (neither tail writes D_800F4830). ENDBA walks D_800ED984[step]
+ * (:7848-7862, the DA774 call at :7855, the latch D_800ED980 at :7864);
+ * ENDC walks D_800ED9BC[step] (:8012-8026, the call at :8019, the latch
+ * D_800ED9B8 at :8028). */
+static void ln_emit_tail_bandc(int driver) {
+    switch (g_lnStormWeather) {          /* D_800F4824 */
+        case 0:
+            if (!(ln_rng16() & 0x70)) ln_speck_seed();
+            break;
+        case 1:
+            if (!(ln_rng16() & 0x70)) ln_speck_seed();
+            /* the engine's case 1 has no break (:7836-7840 / :8000-
+             * 8008); case 2 is the empty terminator */
+            /* fallthrough */
+        case 2:
+            break;
+    }
+
+    if (driver == 1) {                   /* ENDBA — D_800ED984[step] */
+        if (g_lnEmitStep >= 0 && g_lnEmitStep < 12) {
+            const LnDollyRow *ptr = g_lnEmitPtrB[g_lnEmitStep];
+            if (ptr != NULL) {
+                int32_t flags;
+                do {
+                    if (!(ptr->flags_38 & 2) ||
+                        g_lnEmitStep != g_lnEmitPrevB) {
+                        ln_dolly_row(ptr, "D_800ED984", "7855");
+                    }
+                    flags = ptr->flags_38;
+                    ptr++;
+                } while (flags & (1 << 0));
+            }
+        }
+        g_lnEmitPrevB = g_lnEmitStep;    /* D_800ED980 (:7864) */
+    } else {                             /* ENDC — D_800ED9BC[step] */
+        if (g_lnEmitStep >= 0 && g_lnEmitStep < 14) {
+            const LnDollyRow *ptr = g_lnEmitPtrC[g_lnEmitStep];
+            if (ptr != NULL) {
+                int32_t flags;
+                do {
+                    if (!(ptr->flags_38 & 2) ||
+                        g_lnEmitStep != g_lnEmitPrevC) {
+                        ln_dolly_row(ptr, "D_800ED9BC", "8019");
+                    }
+                    flags = ptr->flags_38;
+                    ptr++;
+                } while (flags & (1 << 0));
+            }
+        }
+        g_lnEmitPrevC = g_lnEmitStep;    /* D_800ED9B8 (:8028) */
+    }
+}
+
+static void ln_emit_tail(void) {
+    if (g_lnEmitDriver == 0) ln_emit_tail_a();
+    else                     ln_emit_tail_bandc(g_lnEmitDriver);
+}
+
+/* ---- 15.9 THE ENDING-EMITTER PUBLIC API (the driver-facing surface) ----- */
+
+/* sh1_lightning_emitters — the walk's per-tick emitter feed (the
+ * sh1_lightning_storm mirror): the pure state store the tail consumes.
+ * The feed hands the CURRENT walk step + the driver id; the tail's own
+ * gates (the D_800F4820 family gate g_lnEpilogueStatic at the tick, the
+ * tables' NULL rows, the latches) do the engine's own gating. Double
+ * calls on falls-ticks are harmless (the tail runs once per lightning
+ * tick). KNOWN ONE-TICK SKEW (the storm's own documented law): the feed
+ * sits before the walk's stepInc block, so the arm tick stores the arm
+ * case's step — the engine's same-tick tail walks the NEXT step's row
+ * one tick later (ENDAA's arm tick walks row[1] = NULL either way). */
+void sh1_lightning_emitters(int on, int driver, int step,
+                            int32_t timerQ12) {
+    (void)timerQ12;   /* the emitter tails never read g_Cutscene_Timer
+                       * (the E62CC t>700 gate is the storm's own) */
+    g_lnEmitFeedOn = (on != 0);
+    g_lnEmitDriver = driver;
+    g_lnEmitStep = step;
+}
+
+/* sh1_lightning_emitters_arm — the case-level D_800F4820 arm/clear (the
+ * storm's epilogue_arm mirror):
+ *   ENDAA  case 1  (:7296-7302): func_800D7E50(&PLAYER_CHARA().position)
+ *           + func_800D947C() + D_800F4824 = 0 + D_800F4820 = 1 +
+ *           D_800F4834 = 0 + D_800F4838 = 1
+ *   ENDBA  case 1  (:7699-7703): the same pair + D_800F4824 = 0 +
+ *           D_800F4820 = 1 + D_800F4838 = 1 (no 4834 write — .bss 0)
+ *   ENDC   case 0  (:7904-7908): the same pair + D_800F4824 = 0 +
+ *           D_800F4820 = 1 (no 4838/4834 writes — .bss 0s)
+ * The clear (on = 0) is the case-31/default/case-8 family: the plain
+ * D_800F4820 = 0 (ENDAA :7539/:7592, ENDBA :7770 (USA)/:7819, ENDC
+ * :7979) — the pool/grid state SURVIVES (the engine's own law: no
+ * D947C/D7B78 rides any clear). The grid init anchors at the PLAYER:
+ * the engine reads PLAYER_CHARA().position — the port resolves the
+ * staged player's live world (sh1_anm_player_pos) with the documented
+ * fallback to the D_800ED244 altar anchor (Harry stands at the altar
+ * through these walks; the grid center feeds only the seeder's
+ * speck placement). The 0 -> 1 pool re-init is the func_800D947C law
+ * (the W167/F3 storm precedent). */
+void sh1_lightning_emitters_arm(int on, int driver) {
+    if (on) {
+        if (!g_lnEpilogueStatic) {
+            for (int i = 0; i < 80; i++) {   /* func_800D947C's pool clear */
+                g_lnWorld[i].active = 0;
+                g_lnWorld[i].pending = 0;
+            }
+        }
+        int32_t pos[3] = { 0, 0, 0 };
+        if (!sh1_anm_player_pos(pos, NULL)) {   /* &PLAYER_CHARA().position */
+            pos[0] = g_lnAnchors[LN_A_ED244][0];
+            pos[1] = g_lnAnchors[LN_A_ED244][1];
+            pos[2] = g_lnAnchors[LN_A_ED244][2];
+        }
+        ln_noise_init(pos);              /* func_800D7E50 */
+        g_lnStormWeather = 0;            /* D_800F4824 = 0 */
+        if (driver == 0) {               /* ENDAA's own gates (:7301-7302) */
+            g_lnEmitSeederGate = 0;      /* D_800F4834 = 0 */
+            g_lnGridDrawGate = 1;        /* D_800F4838 = 1 */
+        } else if (driver == 1) {        /* ENDBA's (:7703) */
+            g_lnGridDrawGate = 1;        /* D_800F4838 = 1 */
+        }
+        /* ENDC writes neither — the .bss 0s hold */
+        g_lnEmitDriver = driver;
+        g_lnEmitFeedOn = 1;              /* THIS driver's tail is the live one */
+        g_lnDollyFeedOn = 0;             /* the W231 law: never the E7380 feed */
+    }
+    g_lnEpilogueStatic = (on != 0) ? 1 : 0;   /* D_800F4820 */
+    if (!on) g_lnEmitFeedOn = 0;
+}
+
+/* sh1_lightning_emitters_case — the one-shot case-body hooks (each value
+ * = ONE engine case's family writes, verbatim):
+ *   ENDAA_12  (:7356-7358): func_800D88D8 + func_800D7CF8 +
+ *              D_800F4834 = 1 — the pool FREEZE arm (D_800F3D8C = 1,
+ *              the D917C frozen-cycle law) + the speck-move gate
+ *              (D_800F2434 = 1) + the seeder gate
+ *   ENDAA_17  (:7420-7427): D_800F4838 = 0 + D_800F4824 = 0 +
+ *              func_800D7E50(&PLAYER) + Rng_SetSeed(0)
+ *   ENDAA_20  (:7455-7458): D_800F4838 = 1 + D_800F4824 = 0 +
+ *              func_800D7E50(&PLAYER)
+ *   ENDAA_23  (:7497):      func_800D7E50(&PLAYER)
+ *   ENDAA_27  (:7513-7519): D_800F4824 = 0 + func_800D88CC +
+ *              func_800D7CEC + D_800F4838 = 0 + D_800F4834 = 0 —
+ *              the freeze/thaw pair's clear
+ *   ENDAA_31  (:7539-7541): D_800F4820 = 0 + func_800D7E50(&PLAYER)
+ *   ENDBA_4   (:7741):      D_800F4838 = 0
+ *   ENDC_3    (:7924):      func_800D7ED0 — the noise-grid clear
+ *              (func_800D7B78 alone: the CA cells + the specks + the
+ *              thunder vol 0xFF)
+ * (the enum constants live in sh1_lightning.h's W237 block) */
+static void ln_emitters_grid_recenter(void) {
+    int32_t pos[3] = { 0, 0, 0 };
+    if (!sh1_anm_player_pos(pos, NULL)) {
+        pos[0] = g_lnAnchors[LN_A_ED244][0];
+        pos[1] = g_lnAnchors[LN_A_ED244][1];
+        pos[2] = g_lnAnchors[LN_A_ED244][2];
+    }
+    ln_noise_init(pos);                  /* func_800D7E50 — the recenter
+                                          * (NO pool clear — the case bodies
+                                          * call D7E50 alone) */
+}
+void sh1_lightning_emitters_case(int which) {
+    switch (which) {
+        case SH1_LN_EMIT_CASE_ENDAA_12:
+            g_lnWorldPause = 1;          /* func_800D88D8 — D_800F3D8C = 1 */
+            g_lnNoisePause = 1;          /* func_800D7CF8 — D_800F2434 = 1 */
+            g_lnEmitSeederGate = 1;      /* D_800F4834 = 1 (:7358) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDAA_17:
+            g_lnGridDrawGate = 0;        /* D_800F4838 = 0 (:7420) */
+            g_lnStormWeather = 0;        /* D_800F4824 = 0 (:7421) */
+            ln_emitters_grid_recenter(); /* func_800D7E50 (:7424) */
+            g_lnRngSeed = 0;             /* Rng_SetSeed(0) (:7427) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDAA_20:
+            g_lnGridDrawGate = 1;        /* D_800F4838 = 1 (:7455) */
+            g_lnStormWeather = 0;        /* D_800F4824 = 0 (:7456) */
+            ln_emitters_grid_recenter(); /* func_800D7E50 (:7458) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDAA_23:
+            ln_emitters_grid_recenter(); /* func_800D7E50 (:7497) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDAA_27:
+            g_lnStormWeather = 0;        /* D_800F4824 = 0 (:7513) */
+            g_lnWorldPause = 0;          /* func_800D88CC — D_800F3D8C = 0 */
+            g_lnNoisePause = 0;          /* func_800D7CEC — D_800F2434 = 0 */
+            g_lnGridDrawGate = 0;        /* D_800F4838 = 0 (:7518) */
+            g_lnEmitSeederGate = 0;      /* D_800F4834 = 0 (:7519) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDAA_31:
+            g_lnEpilogueStatic = 0;      /* D_800F4820 = 0 (:7539) */
+            g_lnEmitFeedOn = 0;
+            ln_emitters_grid_recenter(); /* func_800D7E50 (:7541) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDBA_4:
+            g_lnGridDrawGate = 0;        /* D_800F4838 = 0 (:7741) */
+            break;
+        case SH1_LN_EMIT_CASE_ENDC_3:
+            ln_noise_clear();            /* func_800D7ED0 (:7924) =
+                                          * func_800D7B78 alone */
+            break;
+        default: break;
+    }
+}
+
 
 /* ========================================================================== */
 /* 14. THE PUBLIC API (the driver-facing surface; the mission contract)        */
@@ -3352,6 +3831,21 @@ void sh1_lightning_reset(void) {
     g_lnBoltSpin = 0;                  /* D_800EBC14 */
     g_lnThunderVol = 0;                /* D_800F2430 */
     g_lnNoisePause = 0;                /* D_800F2434 */
+    /* W237: the ending-emitter state — the same fresh-process .bss/.data
+     * image law (the boot values: D_800F4838/D_800F4834/D_800F3D8C all
+     * .bss 0 — Map_WorldObjectsInit's own D_800F4838 = 0 at :8177; the
+     * walk latches D_800ED8E8/D_800ED980/D_800ED9B8 .bss 0). The engine
+     * never clears these inside a walk (the W220 survive law); the reset
+     * is the port's scene-load/boot model. */
+    g_lnGridDrawGate = 0;              /* D_800F4838 */
+    g_lnEmitSeederGate = 0;            /* D_800F4834 */
+    g_lnWorldPause = 0;                /* D_800F3D8C */
+    g_lnEmitFeedOn = 0;
+    g_lnEmitDriver = 0;
+    g_lnEmitStep = 0;
+    g_lnEmitPrevA = 0;                 /* D_800ED8E8 */
+    g_lnEmitPrevB = 0;                 /* D_800ED980 */
+    g_lnEmitPrevC = 0;                 /* D_800ED9B8 */
     /* the FS_BUFFER_25 fresh-boot image: the cells + the specks zeroed.
      * NOT ln_noise_clear() — func_800D7B78's own D71A4(0xFF) thunder-vol
      * write is the CLEAR's law (the case-9/case-36 hooks), not the boot's;
@@ -3414,16 +3908,32 @@ void sh1_lightning_tick(float dt, void *renderctx) {
          * fn, then :153-156 func_800E9874). Gated on the fed storm gate
          * (the E7380 arm path never feeds it). */
         if (g_lnStormOn) ln_storm_tail();
-        ln_interference_tick();                   /* func_800D5E78 */
-        /* W233: func_800D7D08 — THE NOISE-GRID DRIVE, now ported (section
-         * 15). The E9874 law runs it for EVERY D_800F4820 arm behind the
-         * D_800F4838 == 0 sub-gate (:8239-8243 — 0 throughout both the
-         * LAST4 and LAST5 windows, the W231 determination); the E7380 arm
-         * inits the same grid (func_800D7E50, sh1_lightning_epilogue) but
-         * its seeder never runs, so the LAST5 grid stays empty and every
-         * quad skips on the LUT[0] sentinel — the engine's own law (the
-         * old "open item" comment lived here). */
-        ln_noise_drive();                         /* func_800D7D08 */
+        /* W237: THE ENDING-EMITTER TAILS — the ENDAA/ENDBA/ENDC drivers'
+         * own D_800F4820 tails (the weather machine + the row walks +
+         * the ENDAA bolt gate, map7_s03_3.c:7605-7649/:7825-7867/
+         * :7989-8030) run in the same UPDATE-phase position — the map-
+         * event fn's tail before the draw-phase families
+         * (game_sys_states.c:119 then :153-156). Gated on the fed
+         * emitter gate (the per-driver feed, sh1_dms.c's W237 rows). */
+        if (g_lnEmitFeedOn) ln_emit_tail();
+        /* W237: THE D_800F4838 SUB-GATE IS LIVE — the E9874 law
+         * (:8239-8243: `if (D_800F4838 == 0) { func_800D5E78();
+         * func_800D7D08(); }`) was carried UNGATED on the W231
+         * determination (0 throughout the LAST4/LAST5 windows — neither
+         * driver writes it); the emitter drivers DO write it (ENDAA
+         * :7302/:7420/:7455/:7518, ENDBA :7703/:7741), so the gate is
+         * now the stored g_lnGridDrawGate. During the gated windows the
+         * interference family + the noise grid do NOT run — the world
+         * pool (D917C) below still does (the E9874 law's own shape). */
+        if (g_lnGridDrawGate == 0) {
+            ln_interference_tick();               /* func_800D5E78 */
+            /* W233: func_800D7D08 — THE NOISE-GRID DRIVE, ported (section
+             * 15). The E7380 arm inits the same grid (func_800D7E50,
+             * sh1_lightning_epilogue) but its seeder never runs, so the
+             * LAST5 grid stays empty and every quad skips on the LUT[0]
+             * sentinel — the engine's own law. */
+            ln_noise_drive();                     /* func_800D7D08 */
+        }
         /* W198/F1 — the ENGINE FRAME ORDER: the E7380 dolly tail runs
          * BEFORE D917C, not after. The map-event state fn dispatch
          * (game_sys_states.c:119 -> SysState_EventCallback_Update:813
@@ -3440,10 +3950,10 @@ void sh1_lightning_tick(float dt, void *renderctx) {
         ln_world_walk();                          /* func_800D917C (:155) */
         /* W233: THE BOLT PAINT — func_800E9874's D_800F4830 gate
          * (:8248-8251: if (D_800F4830 > 0) func_800D8858(D_800F4830-1)).
-         * g_lnBoltMode is the storm tail's own write (E62CC only) — 0
-         * everywhere else. At steps 33-39 this paints the bolt the SECOND
-         * time (the tail's DIRECT :6976 call was the first — the
-         * double-paint quirk, spin +8/tick). */
+         * g_lnBoltMode is the storm tail's write (1/2 at E62CC's steps
+         * 30-39, the 33-39 double-paint) and the ENDAA emitter tail's
+         * (3 at steps 1-6 — the standing-bolt window, W237); 0 everywhere
+         * else. */
         if (g_lnBoltMode > 0) ln_bolt_screen(g_lnBoltMode - 1);
     }
 }

@@ -132,6 +132,38 @@ void sh1_lightning_storm_grid_init(const int32_t *posQ12);  /* NULL = the
                                    at the sh1_dms.c dispatch) */
 void sh1_lightning_storm_grid_clear(void);
 void sh1_lightning_rng_seed(uint32_t seed);
+/* W237: THE GOD-BIRTH ENDING EMITTERS — the three ending-continuation
+ * drivers' OWN D_800F4820 tails (the W234 verdict's #1 remain): the
+ * ENDAA walk (func_800E787C, D_800ED8EC[step] rows over D_800CC63C[27]
+ * — the Cybil-alive god-birth continuation), the ENDBA walk
+ * (func_800E86BC, D_800ED984 over D_800CCD20[5] — the Kaufmann
+ * continuation), and the ENDC walk (func_800E8D20, D_800ED9BC over
+ * D_800CCE80[10] — the incubator-path Cybil continuation). The three
+ * tails ride the SAME func_800DA774 row consumer as the storm; each
+ * driver's case-level writes (the D_800F4838 grid-draw gate, the
+ * D_800F4834 seeder gate, the D_800F3D8C pool-freeze pair, the
+ * player-anchored func_800D7E50 grid inits, the ENDAA steps-1..6
+ * standing-bolt gate D_800F4830 = 3) are the sh1_dms.c hook rows. */
+enum {
+    SH1_LN_EMIT_ENDAA = 0,   /* func_800E787C (the ENDAA.DMS walk)   */
+    SH1_LN_EMIT_ENDBA = 1,   /* func_800E86BC (the ENDBA.DMS walk)   */
+    SH1_LN_EMIT_ENDC  = 2,   /* func_800E8D20 (the ENDC.DMS walk)    */
+    /* the one-shot case-body hooks (sh1_lightning.c's
+     * sh1_lightning_emitters_case implementation block carries each
+     * value's verbatim decomp cite) */
+    SH1_LN_EMIT_CASE_ENDAA_12,
+    SH1_LN_EMIT_CASE_ENDAA_17,
+    SH1_LN_EMIT_CASE_ENDAA_20,
+    SH1_LN_EMIT_CASE_ENDAA_23,
+    SH1_LN_EMIT_CASE_ENDAA_27,
+    SH1_LN_EMIT_CASE_ENDAA_31,
+    SH1_LN_EMIT_CASE_ENDBA_4,
+    SH1_LN_EMIT_CASE_ENDC_3,
+};
+void sh1_lightning_emitters(int on, int driver, int step,
+                            int32_t timerQ12);
+void sh1_lightning_emitters_arm(int on, int driver);
+void sh1_lightning_emitters_case(int which);
 void sh1_lightning_reset(void);
 int  sh1_lightning_stats(int which);
 
