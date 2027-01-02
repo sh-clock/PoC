@@ -975,7 +975,7 @@ typedef struct { int step; int fnGroup; char chara[24]; int kind;
                  * floor via Collision_SurfaceGet -- the port's
                  * room-plane substitute, the charaSpawn fallback's own
                  * law) PLUS the payload's stateStep/spawnFlags args
-                 * (spawn.c:96, applied at the fire through the walk's
+                 * (spawn.c:96/:108, applied at the fire through the walk's
                  * sh1_anm_chara_spawn_place seed). hasPos = 0 for the
                  * load/fsimage kinds and the player-relative expression
                  * spawns. */
@@ -1163,7 +1163,7 @@ typedef struct { int step; int fnGroup; int32_t valueQ12; int guard; } Sh1DmsSem
  * exclA/exclB = the nested step exclusions (AMUSE1 map6_s04_2.c:
  * 2440-2448 `!= 20 && != 22`); xaStop = the SD_Call(19)/SD_Call(0x13)
  * side (the dialogue-XA stop at the gate — SQSU :1148, HIDDEN1
- * map7_s02_2.c:1801-1804). The click itself is the ENGINE's
+ * map7_s02_2.c:1801-1806). The click itself is the ENGINE's
  * Pad_ButtonClicked(Pad_BindingGet(skip)) — the skip binding is
  * ControllerFlag_Start in ALL THREE default controller configs
  * (settings_reset.c:46/:62/:78/:97/:113/:129 — the START button); the
@@ -5140,7 +5140,7 @@ static void sem_boot_audio_seed(Sh1DmsPlayer *p) {
  * the other: the timer (with its NO_VALUE sentinel — AMUSE2's case-43
  * write), the NPC slot table + its seeded latch, the audioIdx cursor (the
  * engine's ONE &D_800ED5AC runs both of AMUSE2's halves' msgs,
- * map6_s04_2.c:2751/:3002/:3051), the segment base name */
+ * map6_s04_2.c:2752/:3002/:3051), the segment base name */
 static void sh1_dms_split_enter(Sh1DmsPlayer *p, const Sh1SemCDriver *to,
                                 int step) {
     int32_t timerQ12 = p->timerQ12;
@@ -5293,9 +5293,10 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     memset(p->semNpcC6, 0, sizeof(p->semNpcC6));
     /* W219 (the LAST5 render-freeze #2 root cause): the falls rows are
      * APPEND-loaded by BOTH loaders (the compiled hand appends at
-     * `&p->semFalls[p->semFallsN++]` :5244; the embed twin :2974) and
-     * the bound block takes the max step over the WHOLE row array
-     * (:5611) — so a count that survives the re-arm leaks the prior
+     * `&p->semFalls[p->semFallsN++]` :5646; the embed twin :3142) and
+     * bound block takes the max step over the WHOLE row array
+     * (:6057, the compiled loader — the embed twin :4571) — so a count
+     * that survives the re-arm leaks the prior
      * chain segment's rows into the next segment's bound. The leaked
      * LAST12 falls rows (fn0 -1..17, fn1 -1..30) pinned semMaxStep to
      * {17, 30} for the LAST5 segments (whose own falls bound {7, 12}),
@@ -5312,17 +5313,17 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * by ln_dolly_walk's guard, sh1_lightning.c:2152) that drained
      * the epilogue static pool dead and froze the frames. */
     p->semFallsN = 0;
-    /* the same append law for the lens-flare inhibit rows (:5343) —
+    /* the same append law for the lens-flare inhibit rows (:5745) —
      * latent today (LAST12/LAST5/the END* drivers all carry 0 rows),
      * but a stale count would ride the next segment's walk the same
-     * way (the inhibit consumers iterate the live count, :8071) */
+     * way (the inhibit consumers iterate the live count, :8822/:12227) */
     p->semLensFlaresN = 0;
     /* W224: the same append law for the W179 chara-transparent /
      * material-set rows — the embed loader APPENDS both
-     * (`&p->semTransps[p->semTranspsN++]` :3431,
-     * `&p->semMatSets[p->semMatSetsN++]` :3453) and the consumer
+     * (`&p->semTransps[p->semTranspsN++]` :3638,
+     * `&p->semMatSets[p->semMatSetsN++]` :3660) and the consumer
      * serves the embed rows whenever EITHER count is live
-     * (sem_charatransp_fire_group :8450 — shadowing the compiled twin
+     * (sem_charatransp_fire_group :9246 — shadowing the compiled twin
      * below it), so a count that survives the re-arm leaks the PRIOR
      * driver's rows into the next walk: two embed-armed finale drivers
      * in one process fire the first driver's
@@ -5573,7 +5574,7 @@ static void sh1_dms_sem_load_compiled(Sh1DmsPlayer *p,
         s->rosterShared = d->spawns[i].rosterShared;  /* W164-A */
         /* W188+W187 (the union): the compiled table's position trio
          * + hasPos (spawn.c:111-115) and the payload's stateStep/
-         * spawnFlags (spawn.c:96) — the same fields the embed parse
+         * spawnFlags (spawn.c:96/:108) — the same fields the embed parse
          * reads. */
         s->xQ12 = d->spawns[i].xQ12; s->zQ12 = d->spawns[i].zQ12;
         s->rotYQ312 = d->spawns[i].rotYQ312;
@@ -6550,7 +6551,8 @@ static void sem_spawn2_fire(Sh1DmsPlayer *p, int step, int kind, int slot,
         if (swapStem && swapStem[0]) {
             /* the anmSwapDuring window — the row's OWN chara's
              * *_LAST file (the four-row rewrite func_800E94C0
-             * reads through, map7_s03_3.c:8055-8068): the ONE-row
+             * reads through, map7_s03_3.c:8056, the case-4/5 call; the
+             * four-row body :8102-8119): the ONE-row
              * swap exactly as the row says; the engine's 94F4
              * restore returns the TABLE but the LOADED slot
              * KEEPS the LAST bytes — the PoC's row-cell IS the
@@ -6588,7 +6590,7 @@ static void sem_spawn2_fire(Sh1DmsPlayer *p, int step, int kind, int slot,
          * the zeroed spawn dispatches the chara's OWN controller
          * (Game_NpcUpdate -> charaUpdateFuncs[charaId], npc_main.c:356),
          * whose Init writes the anim seed (incubus.c:115,
-         * little_incubus.c:16 — the finale trio; incubator.c:66-69 and
+         * little_incubus.c:16 — the finale trio; incubator.c:60-61 and
          * bloody_incubator.c:127-130 write NOTHING at controlState None —
          * the no-row honest print). The walk/embed class carries the
          * chara's DEFAULT controller (header.c:149-153 — the twin never
@@ -6605,7 +6607,7 @@ static void sem_spawn2_fire(Sh1DmsPlayer *p, int step, int kind, int slot,
                step, slot);
         /* W159: func_800E9490 is `chara->model.charaId = Chara_None;`
          * and nothing else (map7_s03_3.c:8087-8090) — the SAME despawn
-         * law as Chara_ModelCharaIdClear (spawn.c:139). The port freed
+         * law as Chara_ModelCharaIdClear (spawn.c:141). The port freed
          * the name only, so the instance kept drawing. */
         if (p->semSlots[slot][0]) sh1_anm_chara_slot_despawn(p->semSlots[slot]);
         p->semSlots[slot][0] = 0;
@@ -6776,7 +6778,7 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
          * SetState resolution is that front's own). The walk/embed fires
          * (LAST12 :6007 / LAST3 :6271 — the vial-path embryo, no swap)
          * consult the "Incubator" name: no row, the honest print —
-         * incubator.c:66-69 writes no anim at controlState None. */
+         * incubator.c:60-61 writes no anim at controlState None. */
         {
             const char *seedCtl = spawnChara;
             if (strcmp(spawnChara, "Incubator") == 0)
@@ -8119,14 +8121,14 @@ static int npc_state_map_seed_from(const char *charaName, int state) {
     return -1;
 }
 
-/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 10 NPC-targeted
+/* W206: THE NPC ANIM LOCK/UNLOCK ROWS — the corpus's 12 NPC-targeted
  * CharaAnimCmd_AnimLock/Unlock rows (Event_CharaAnimCmdExecute,
  * events_util.c:135-155 -> Chara_AnimLock/Unlock, chara_util.c:72-85).
  * W219-A1: the func_800E2950 pair (PARK's fnGroup 4 — the fn plays NO
  * DMS, the PR #1117 law re-verified by W219-A1, but it joined the corpus
  * via room_cutscene_table.json's 5th PARK row) lands below. W212: the AQRM fn1
  * (func_800D3420, the aquarium-door continuation — Cybil at NPC0,
- * #define cybilChara &NPC_CHARA(0) map4_s01_2.c:361) and HP1F03 fn0
+ * #define cybilChara &NPC_CHARA(0) map4_s01_2.c:809) and HP1F03 fn0
  * (func_800D0CF8 — Kaufmann at NPC0, g_SysWork.npcs) pairs join the
  * four W206 rows. lock=1 clears AnimFlag_Unlocked (the timestep-0
  * pose freeze), lock=0 restores. */
@@ -9180,7 +9182,7 @@ static void sem_envtransition_fire_group(Sh1DmsPlayer *p, int step) {
  * `VAR += Q12_MULT_FLOAT_PRECISE(g_DeltaTime, N)` writes (AQRM cases
  * 2/3/7 rate 12, map4_s01_2.c:880/:894/:916; ENDAB 21/22 rate 3,
  * map7_s03_3.c:7463/:7468; ENDAA 32/33 + ENDBA 9 rate 10 with the
- * `> Q12(100)` clamp, :7564-7567/:7574-7576/:7790-3793). The engine
+ * `> Q12(100)` clamp, :7564-7567/:7574-7576/:7790-7797). The engine
  * advances the var EVERY tick the case holds — the write is
  * unconditional driver state, not gated on the blend being armed (the
  * blend merely reads it). Embed-first, compiled fallback. */
@@ -10566,7 +10568,7 @@ static const Sh1SemLnHook k_semLnHooks[] = {
     /* E15: case 22's t>230 sub-branch -> state 2 (the threshold block
      * below handles t>230/t>285; this row fires the entry default) */
     { "LAST12", 1, 22, 0, 2 },
-    /* E16: the ground-static arm, case 25 (:6060, D_800F4828) */
+    /* E16: the ground-static arm, case 25 (:6062, D_800F4828) */
     { "LAST12", 1, 25, 2, 1 },
     /* E20: the conversation strikes + the ramp, case 0 (:4810-4828) */
     { "LAST5", 0, 0, 0, 4 },
@@ -10907,7 +10909,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                              * per-tick poll — the engine re-tests the
                              * branch every tick the step holds and fires
                              * on the passing tick (LAST3 case 36,
-                             * map7_s03_3.c:6368-6372), so the entry
+                             * map7_s03_3.c:6359-6363), so the entry
                              * latch must not own them */
             if (!sem_guard_pass(s->guard)) {
                 if (sh1_dms_step_trace())
@@ -11156,7 +11158,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
      * whole clear is
      *     if (chara->model.charaId <= CHARA_LAST_ENEMY_ID)
      *         CLEAR_FLAG(g_SysWork.field_228C, chara->attackingNpcIdx);
-     *     chara->model.charaId = Chara_None;              (spawn.c:139)
+     *     chara->model.charaId = Chara_None;              (spawn.c:141)
      * and it is `Chara_None` that REMOVES the character: Game_NpcUpdate's
      * per-NPC loop skips it outright (`if (curNpc->model.charaId ==
      * Chara_None || curNpc->model.charaId == Chara_Padlock) continue;`,
@@ -11179,7 +11181,7 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
                " — slot %d freed (%s)\n", step, c->npc, c->npc,
                p->semSlots[c->npc][0] ? p->semSlots[c->npc] : "already free");
         /* W159: chara->model.charaId = Chara_None — the live instance
-         * dies with the slot (spawn.c:139 + npc_main.c:256-260) */
+         * dies with the slot (spawn.c:141 + npc_main.c:256-260) */
         if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
@@ -12000,7 +12002,7 @@ static void sem_end(Sh1DmsPlayer *p) {
      *     map7_s01_2.c:378-384, PARK map6_s04_2.c:1987-1997, LAST12's
      *     func_800E4714 map7_s03_3.c:6099-6102, AMUSE1 map6_s04_2.c:
      *     2655-2686, the AMUSE2/AMUSE2B one-fn default map6_s04_2.c:
-     *     3147-3175 (its Screen_FadeTimestepReset :3149 is the
+     *     3147-3175 (its Screen_FadeTimestepReset :3150 is the
      *     held-black fade-OUT epilogue, NOT a fade row — the screen
      *     stays black into the gameplay resume by the engine's own
      *     design), UFO5 fn2 (no default at all, map6_s02_2.c:1783) —
@@ -12061,7 +12063,7 @@ static void sem_end(Sh1DmsPlayer *p) {
         LOG_INFO("[cutscene] the END: Chara_ModelCharaIdClear(&NPC_CHARA(%d))"
                " — slot %d freed\n", c->npc, c->npc);
         /* W159: the default-clause clear despawns the instance too
-         * (spawn.c:139 + npc_main.c:256-260) */
+         * (spawn.c:141 + npc_main.c:256-260) */
         if (p->semSlots[c->npc][0]) sh1_anm_chara_slot_despawn(p->semSlots[c->npc]);
         p->semSlots[c->npc][0] = 0;
     }
@@ -12353,8 +12355,12 @@ static void sem_end(Sh1DmsPlayer *p) {
      * (Player_ControlUnfreeze's setIdle, player.c:295-320) — the port
      * has no player-control freeze to release (the viewer owns no
      * gameplay state); the print is the END law's own form. */
-    LOG_INFO("[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay)"
+    LOG_INFO("[cutscene] the END: SysWork_StateSetNext(SysState_Gameplay%s)"
            " — the default clause's own END form%s\n",
+           strcmp(p->semSegDms, "KITCHEN1")
+             ? ""
+             : " [GameOver — the engine's own default, map7_s02_2.c"
+               ":1571; the port's viewer has no game-over state]",
            p->semSkipUsed
              ? "; the driver's skip bool latched (the OPEN family's own "
                "unfreeze variant rides its sub-machine print)"
@@ -12581,7 +12587,7 @@ static int sem_skip_gate(Sh1DmsPlayer *p) {
         if (g->xaStop) {
             /* the SD_Call(19)/SD_Call(0x13) side — the dialogue XA
              * stops at the gate (SQSU map4_s01_2.c:1148; HIDDEN1
-             * map7_s02_2.c:1801-1804) */
+             * map7_s02_2.c:1801-1806) */
             sh1_audio_dialogue_xa_stop();
             if (sh1_dms_step_trace()) printf("[cutscene] step %d: the SKIP gate's SD_Call(19) — "
                    "the dialogue XA stopped\n", step);
@@ -12625,7 +12631,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
     /* W143 (the owner's LAST5 report — "starts ok, then the voicelines
      * skip and the app crashes"): THE STAND-DOWN. The engine's own exit
      * law — the ending fn's `default:` body runs SysWork_StateSetNext(
-     * SysState_Gameplay) ONCE (map7_s01_2.c:380-387, the NURSE1 class),
+     * SysState_Gameplay) ONCE (map7_s01_2.c:378-384, the NURSE1 class),
      * and the SysWork state hand-back means the map event machine NEVER
      * TICKS AGAIN. The walk used to keep re-entering every tick after
      * sem_end: the terminal branch re-fired sem_default_sfx_rows' SD_

@@ -600,7 +600,7 @@ void sh1_env_cutscene_pair_apply(ShEnv *env, int idx0, int idx1) {
  * (env84) is seeded from WORLD_ENV_PRESETS[idx0]/[idx1] and the
  * progress points at the SCRIPT VARIABLE the driver advances in later
  * case bodies (map4_s01_2.c:880/:894/:916, map7_s03_3.c:7463/:7468/
- * :7564-7567/:7574-7576/:7790-3793). WorldEnv_Update (:442-453) then
+ * :7564-7567/:7574-7576/:7790-7797). WorldEnv_Update (:442-453) then
  * blends transition[0..1] from->to each tick at weight =
  * func_8003F6F0(*var, start, end) until weight >= Q12(1.0), when the
  * progress type returns to None (the completion write :449-452). The
