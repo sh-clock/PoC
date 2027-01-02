@@ -6808,12 +6808,82 @@ static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
                                     const Sh1SemCChain *ch) {
     p->semChain = ch;
     p->semSeg = 0;
+    /* W233: THE STAGED-FLAG KNOB — FOGPOC_EVENTFLAGS="N[,N..]" (the
+     * FOGPOC_CUTSKIP env-seam class, sh1_dms.c's skip-gate parse):
+     * parsed ONCE at the first chain arm, applied via
+     * sh1x_event_flag_set BEFORE the segment selection and the walk's
+     * first tick — both the chain's branch selector (sem_chain_segs
+     * below) and the guarded rows (sem_guard_pass class 1/2) then see
+     * the TRUE branches, exactly the engine's own savegame-flag state
+     * (the E2E gate's staged flags). SCOPE (documented): the knob is
+     * per-boot (the census sets it only for the forced-branch walk);
+     * forcing a flag globally flips EVERY guarded row that reads it —
+     * e.g. EventFlag_449 TRUE also takes LAST4 case 33's else OFF
+     * (map7_s03_3.c:6838-6856, the sh1_dms.c:12803 guard block's own
+     * cite) — which is the engine's own behavior under that
+     * savegame state. */
+    {
+        static int s_efParsed = -1;
+        if (s_efParsed < 0) {
+            s_efParsed = 1;
+            const char *e = getenv("FOGPOC_EVENTFLAGS");
+            if (e && e[0]) {
+                char buf[128];
+                int n = 0;
+                snprintf(buf, sizeof(buf), "%s", e);
+                for (char *tok = strtok(buf, ","); tok;
+                     tok = strtok(NULL, ",")) {
+                    int f = atoi(tok);
+                    if (f > 0) {
+                        sh1x_event_flag_set(f);
+                        n++;
+                    }
+                }
+                if (n)
+                    LOG_INFO("[cutscene] the STAGED-FLAG KNOB: "
+                           "FOGPOC_EVENTFLAGS set %d flag(s) BEFORE the "
+                           "chain arm (the savegame-flag stand-in — the "
+                           "branch selector and the guarded rows read "
+                           "the TRUE sides, the engine's own state under "
+                           "that savegame)\n", n);
+            }
+        }
+    }
     /* the master's case-0 one-shots (the unconditional rows only) */
     for (int i = 0; i < ch->nRows; i++) {
         const Sh1SemCChainRow *r = &ch->rows[i];
         if (r->step == 0 && r->guard == 0)
             sem_chain_row_fire(p, r);
     }
+}
+
+/* W233: THE FLAG-SCOPED SEGMENT LIST — the chain's branch selector.
+ * THE ENGINE LAW (func_800E3390 case 1, map7_s03_3.c:5324-5334 — the
+ * master's own dispatch, VERBATIM):
+ *     case 1:
+ *         if (Savegame_EventFlagGet(EventFlag_449)) { func_800E3F30(); }
+ *         else { D_800F4805++; func_800E4714(); }
+ *         break;
+ *     case 2: func_800E4714(); break;      // :5336-5338, unconditional
+ * The no-flags default (every savegame flag FALSE — the headless
+ * replay's Bad-ending path) walks the FALSE side; a FORCED TRUE branch
+ * walks the TRUE side's own callee (func_800E3F30, the LAST12 Good
+ * path) THEN the unconditional case-2 callee — the compiled
+ * k_semCChainSegs' segsAlt list (the generator's flag-scoped variant,
+ * tools/gen_cutscene_drivers.py's chain-branch emission). The selector
+ * applies the master's own test at EVERY read (the arm, the hand-off,
+ * the fade concat, the vis-keep pass) so a mid-walk flag write (a
+ * flagWrites row) re-routes the NEXT segment boundary exactly as the
+ * engine's own per-tick case-1 test would. */
+static const Sh1SemCChainSeg *sem_chain_segs(const Sh1SemCChain *ch,
+                                             int *nSegsOut) {
+    if (ch->branchFlagIdx > 0 && ch->nSegsAlt > 0 &&
+        sh1x_event_flag_get(ch->branchFlagIdx)) {
+        *nSegsOut = ch->nSegsAlt;
+        return ch->segsAlt;
+    }
+    *nSegsOut = ch->nSegs;
+    return ch->segs;
 }
 
 /* W134-W2a/1: THE CHAIN ARM, phase 2 — the FIRST segment's compiled
@@ -6824,7 +6894,9 @@ static void sh1_dms_chain_boot_rows(Sh1DmsPlayer *p,
  * LAST12 walk at its own dmsLoads row). */
 static void sh1_dms_chain_segment0(Sh1DmsPlayer *p,
                                    const Sh1SemCChain *ch) {
-    const Sh1SemCChainSeg *seg = &ch->segs[0];
+    int nSegs = 0;
+    const Sh1SemCChainSeg *segs = sem_chain_segs(ch, &nSegs);
+    const Sh1SemCChainSeg *seg = &segs[0];
     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
     if (!segd) {
         LOG_WARN("[cutscene] the chain's segment %s has no compiled "
@@ -11402,18 +11474,21 @@ static void sem_chain_default_fades(Sh1DmsPlayer *p) {
      * lifecycle (the measured dead tail). */
     const char *cur = p->semC ? p->semC->name : NULL;
     if (!cur) return;
+    int nSegsSel = 0;
+    const Sh1SemCChainSeg *segsSel = sem_chain_segs(p->semChain,
+                                                    &nSegsSel);
     int at = -1;
-    for (int i = 0; i < p->semChain->nSegs; i++) {
-        const Sh1SemCChainSeg *sg = &p->semChain->segs[i];
+    for (int i = 0; i < nSegsSel; i++) {
+        const Sh1SemCChainSeg *sg = &segsSel[i];
         if (strcmp(sg->dms, cur) == 0 && sg->fnGroup == p->semFnIdx) {
             at = i;
             break;
         }
     }
     if (at < 0) return;                 /* the current fn is not a chain seg */
-    if (at + 1 >= p->semChain->nSegs) return;  /* no following seg */
+    if (at + 1 >= nSegsSel) return;  /* no following seg */
     {
-        const Sh1SemCChainSeg *nx = &p->semChain->segs[at + 1];
+        const Sh1SemCChainSeg *nx = &segsSel[at + 1];
         if (strcmp(nx->dms, cur) != 0 || nx->fnGroup != p->semFnIdx + 1)
             return;                      /* the concat is not the seg crossing */
     }
@@ -11554,9 +11629,12 @@ static void sem_spawn_pending_boot_pass(Sh1DmsPlayer *p) {
         for (int i = 0; i < p->semChain->nRows; i++)
             if (p->semChain->rows[i].kind == 5)
                 sem_vis_keep_add(keep, &nKeep, p->semChain->rows[i].s);
-        for (int s = 0; s < p->semChain->nSegs; s++) {
+        int nSegsSel = 0;
+        const Sh1SemCChainSeg *segsSel = sem_chain_segs(p->semChain,
+                                                        &nSegsSel);
+        for (int s = 0; s < nSegsSel; s++) {
             const Sh1SemCDriver *sd =
-                sh1_dms_semc_find(p->semChain->segs[s].dms);
+                sh1_dms_semc_find(segsSel[s].dms);
             if (!sd) continue;
             for (int i = 0; i < sd->nSpawns; i++)
                 if (sd->spawns[i].kind == 0 && !sd->spawns[i].rosterShared)
@@ -12629,7 +12707,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * does NOT fire here — its own default rows ride sem_end
                  * below (the master's restore stack + the cutscene END),
                  * exactly like sem_default_sfx_rows' single fire. */
-                if (p->semSeg + 1 < p->semChain->nSegs)
+                int nSegsSel = 0;
+                sem_chain_segs(p->semChain, &nSegsSel);
+                if (p->semSeg + 1 < nSegsSel)
                     sem_default_fade_rows(p);
                 /* W212 (ARROWS-B2): the law-2 master-default controller-
                  * arm rows fire at the SEGMENT BOUNDARY too — the engine
@@ -12645,7 +12725,7 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * fold); the LAST segment's rows stay with the sem_end
                  * fold below (the vial leg's single-fn LAST3 walk — its
                  * walk END *is* its primary's default). */
-                if (p->semSeg + 1 < p->semChain->nSegs) {
+                if (p->semSeg + 1 < nSegsSel) {
                     const Sh1SemCDriver *cdb = sem_cdrv(p);
                     for (int i = 0; cdb && i < cdb->nCharaArms; i++) {
                         const Sh1SemCCharaArm *r = &cdb->charaArms[i];
@@ -12679,9 +12759,9 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * hops (no master default between) never fire it. */
                 sem_chain_default_fades(p);
                 p->semSeg++;
-                if (p->semSeg < p->semChain->nSegs) {
+                if (p->semSeg < nSegsSel) {
                     const Sh1SemCChainSeg *seg =
-                        &p->semChain->segs[p->semSeg];
+                        &sem_chain_segs(p->semChain, &nSegsSel)[p->semSeg];
                     const Sh1SemCDriver *segd = sh1_dms_semc_find(seg->dms);
                     if (segd) {
                         const Sh1SemCChain *ch = p->semChain;
