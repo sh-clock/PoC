@@ -7561,6 +7561,16 @@ int main(int argc, char **argv) {
      * bloodSplash/bloodPool/bloodClear rows) or a combat hit (out of the
      * corpus scope) spawns one. */
     blood_init(&A.blood);
+    /* W233 (family 2): func_8005E650 — the engine's own per-boot room
+     * reset (GameBoot_InGameInit calls it right after the world/env
+     * boot, game_boot.c:297, with the map overlay id): EVERY particle
+     * slot freed (the UNFILTERED clear — stronger than the walk's
+     * bloodClear rows, the type-filtered func_8005E70C), every
+     * bloodSplat NO_VALUE, g_Particle_ActiveCount 0, D_800C4414 0, then
+     * the overlay's initWorldObjects (the PoC's documented no-op — no
+     * map-overlay world-object callbacks in the room-only rip). Runs
+     * AFTER blood_init exactly like the engine's boot order. */
+    sh1_blood_boot_reset(&A.blood);
     if (g_verbose)
     LOG_INFO("[blood] %s (buffer=%d, splats=%d, seed=%u)\n",
            A.blood.enabled ? "enabled" : "disabled",
