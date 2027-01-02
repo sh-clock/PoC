@@ -49,6 +49,17 @@ PLAYER hide@42/restore@50 + the default-exit restore).
 Usage: python3 tools/tests/w227_boot_visibility_test.py [BIN]
        BIN defaults to the repo's ./fog_poc.
 Exit 0 PASS / 1 FAIL. The dump goes to a temp dir (never the repo).
+
+W234 EXTENSION (the VIS report's two remainders, both engine-verbatim):
+  * THE D_800F481B ONE-SHOT LATCH (map7_s03_3.c:6017-6039): the step-22
+    Alessa Clear + the func_800E1788(2)/(3) storm re-arms fire ONCE
+    (the LAST5 leg counts them exactly-once, in ladder order).
+  * sh1_anm_chara_slot_spawn re-SETs AnimFlag_Visible on un-despawn
+    (the engine's 9444 :8084 unconditional `flags |= Visible`).  No
+    corpus walk currently hits hide->9444-without-Set (the VIS report's
+    own census: the LAST12/ENDAB/ENDC ladders all carry their own Set
+    row), so this law is pinned by the code cite; the walk legs here
+    re-verify the spawn/hide/show/despawn sequences unchanged.
 """
 import os
 import re
@@ -167,6 +178,36 @@ def main():
     check("LAST5: the Dahlia HIDE precedes the farewell's first line "
           "(the W203 law, unchanged by the boot pass)",
           0 <= i_hide < i_ep if (i_hide >= 0 and i_ep >= 0) else False)
+
+    # W234: THE STEP-22 D_800F481B ONE-SHOT LATCH (map7_s03_3.c:6017-6039).
+    # The engine's case-22 sub-branches are latched: the t>230 crossing
+    # fires the Alessa Clear (:6020) + func_800E1788(2) (:6022) ONCE, the
+    # pure bump at t>260 (:6027-6030), func_800E1788(3) at t>285
+    # (:6036). Pre-W234 the port re-fired the Clear row + state 2 every
+    # tick of the ~5.5 s step-22 dwell (~165 re-fires, the W227 VIS
+    # report's remainder) and the E15 hook row kept re-arming state 2
+    # past t>285 — clobbering the storm's state-3 window.
+    latch_clear = re.findall(
+        r"step 22: NPC2 Model_AnimFlagsClear\((\w+)[^)]*\)[^\n]*"
+        r"D_800F481B one-shot", out)
+    row_clear = re.findall(
+        r"step 22: NPC2 Model_AnimFlagsClear\(\w+[^)]*\)[^\n]*DRAW gate",
+        out)
+    check("LAST5: the step-22 Alessa Clear fires EXACTLY ONCE via the "
+          "D_800F481B latch (:6020 — the ~165-tick per-tick re-fire is "
+          "gone; the W227 VIS report's remainder)",
+          len(latch_clear) == 1 and latch_clear[0] == "Alessa" and
+          len(row_clear) == 0,
+          "latch=%s row_clears=%d" % (latch_clear, len(row_clear)))
+    st2 = [m.start() for m in re.finditer(
+        r"\[cuttrace\] step 22 lightning state 2 ", out)]
+    st3 = [m.start() for m in re.finditer(
+        r"\[cuttrace\] step 22 lightning state 3 ", out)]
+    check("LAST5: the latch's func_800E1788 re-arms fire ONCE each, in "
+          "ladder order (state 2 @ t>230 then state 3 @ t>285, "
+          "map7_s03_3.c:6022/:6036 — the E15 per-tick re-arm is gone)",
+          len(st2) == 1 and len(st3) == 1 and st2[0] < st3[0],
+          "state2=%d state3=%d" % (len(st2), len(st3)))
 
     # --------------------------------------------------------- NURSE1 ----
     rc, out = walk("NURSE1", 200)
