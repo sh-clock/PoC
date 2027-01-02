@@ -893,10 +893,16 @@ def main():
             stripped = 0
             for name, node in cut.items():
                 drv = (node.get("driver") or {})
+                # W195R: "fnGroups" joins the strip list — the entries
+                # gained their own "dispatch" field (the walk's fn-group
+                # terminal reads it through semFnDisp), so a re-embed
+                # rewrites the whole list; an old-vintage source GLB (no
+                # dispatch on its entries) must still round-trip through
+                # the strip.
                 for k in ("msgs", "charaStates", "spawns", "waits",
                           "sfxCalls", "audioArrays", "msgTexts", "gaps",
-                          "driverFns", "overlays", "semanticsLaw",
-                          "semanticsGaps"):
+                          "driverFns", "overlays", "fnGroups",
+                          "semanticsLaw", "semanticsGaps"):
                     if k in drv:
                         del drv[k]
                         stripped += 1

@@ -63,6 +63,13 @@ int sh1_anm_chara_spawn_pending_boot(const char *const *keep, int nKeep) {
  * keeps the link whole after it does (the harnesses that DO include
  * sh1_lightning.c resolve the real export natively). */
 void sh1_lightning_epilogue_arm(int on) { (void)on; }
+/* W195R harness repair: the walk's consumer surface grew on main again
+ * (sh1_dms.c's W190 animlock pose block reads the hero's live keyframe
+ * through sh1_anm_player_keyframe) and this harness stopped linking.
+ * The stub returns the kf503 idle law (player.c:295-320's stand-up
+ * frame — the inert no-anm answer; the harness does not include
+ * sh1_anm.c, the same seam law as the stubs above). */
+int sh1_anm_player_keyframe(void) { return 503; }
 #include "sh1_dms.c"
 
 /* W205: the 9444 controller-seed stub (the no-sh1_anm.c link law) */
