@@ -40,6 +40,16 @@
 #include "sh1_inflate.c"
 #include "sh1_math.c"
 #include "sh1_scene.c"
+/* W233 harness seam: the fire module's live projection source lives in
+ * sh1_vcam.c (sh1_vcam_cutscene_projection — the vcWork.geom_screen_dist
+ * carrier the engine's gte_ReadGeomScreen reads, env_effects.c:410);
+ * this harness does not include the vcam runtime, so the stub stands in
+ * (return 0 = the never-booted camera runtime; fire_frame_begin falls
+ * back to FIRE_GEOM_SCREEN 224, the engine's own vcStartCameraSystem
+ * invariant, vc_main.c:99 — the same seam law as the stubs above). The
+ * call counter is T7's probe: the read must happen every tick. */
+int g_w233projCalls = 0;
+int32_t sh1_vcam_cutscene_projection(void) { g_w233projCalls++; return 0; }
 #include "sh1_fire.c"
 
 #include <stdio.h>
@@ -180,6 +190,30 @@ int main(void) {
         bad("T5 binding: a foreign-cfg row mutated the family");
 
     /* ---- T6: (moved to T0 above — the hold-free stand-in proof) ------ */
+
+    /* ---- T7: the W233 live-projection seam --------------------------------
+     * The size scratch must read the LIVE carrier per tick (env_effects.c:410
+     * gte_ReadGeomScreen — never the 224 constant), with the FIRE_GEOM_SCREEN
+     * fallback for the unbooted carrier (the engine's vcStartCameraSystem
+     * invariant, vc_main.c:99). This harness's stub counts the calls: the
+     * read must happen EVERY tick, and the fallback must land the exact
+     * plain-room arithmetic (field_6 * 2 * 224, env_effects.c:426). */
+    {
+        Fire G;
+        int calls0 = g_w233projCalls;
+        fire_init(&G, 2);              /* MAP4_S01: field_6 = 0x14 = 20 */
+        fire_tick(&G, FIRE_TS30);
+        if (g_w233projCalls > calls0 && G.s2C == 224 &&
+            G.sD8 == (int32_t)G.cfg.field_6 * (2 * 224))
+            ok("T7 W233 projection seam: the carrier read EVERY tick "
+               "(%d calls), the unbooted fallback s2C == 224, sD8 == "
+               "field_6*2*224 == %d",
+               g_w233projCalls - calls0, (int32_t)G.cfg.field_6 * (2 * 224));
+        else
+            bad("T7 W233 projection seam: calls %d->%d, s2C == %d (want 224), "
+                "sD8 == %d (want %d)", calls0, g_w233projCalls, G.s2C,
+                G.sD8, (int32_t)G.cfg.field_6 * (2 * 224));
+    }
 
     printf("\n");
     if (fails) {
