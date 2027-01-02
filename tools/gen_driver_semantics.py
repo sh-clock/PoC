@@ -224,8 +224,9 @@ CALL_PATTERNS = {
     # reaches Q12(1.0)). 5 sites over 4 corpus driver fns (AQRM case 0,
     # DWSTWY default, ENDAB case 20, ENDAA case 31, ENDBA case 8), 0
     # guarded; the drivers seed the var at the site (AQRM 0 / ENDAB 40 /
-    # ENDAA 80; DWSTWY + ENDBA carry the prior value) and advance it in
-    # later case bodies (the companion worldEnvTransitionRate family).
+    # ENDAA 80 AFTER the call; ENDBA 70 BEFORE it — the USA #if branch,
+    # map7_s03_3.c:7776; DWSTWY carries the prior value) and advance it
+    # in later case bodies (the companion worldEnvTransitionRate family).
     "worldEnvTransition": re.compile(
         r"\bWorldEnv_TransitionStart\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*"
         r"PrimitiveType_S32\s*,\s*&(\w+)\s*,\s*([^,]+?)\s*,\s*(.+?)"
@@ -5041,10 +5042,11 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         # W219 (the eased WorldEnv transitions): the RAMPED env switch --
         # see the CALL_PATTERNS entry. startQ12/endQ12 are the Q12 values
         # of arg4/arg5 (0 and Q12(100.0f) at all five sites); the SEED
-        # write (`VAR = Q12(x)` within the following lines of the same
-        # case body, engine order AFTER the call -- map4_s01_2.c:855,
-        # map7_s03_3.c:7454/:7559) rides as seedQ12 (None = carry the
-        # var's prior value: DWSTWY/ENDBA, the engine's own globals).
+        # write (`VAR = Q12(x)` in the same case body -- AFTER the call
+        # at map4_s01_2.c:855, map7_s03_3.c:7454/:7559, or BEFORE it in
+        # the USA #if branch at map7_s03_3.c:7776) rides as seedQ12
+        # (None = carry the var's prior value: DWSTWY only -- ENDBA's
+        # USA build seeds 70, the #else JAP form carries).
         m = CALL_PATTERNS["worldEnvTransition"].search(line)
         if m and case is not None:
             var = m.group(3)
@@ -5061,6 +5063,24 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
             window = "\n".join(l for _, l in body[i0:i0 + 4])
             ms = re.search(r"\b%s\s*=\s*Q12\(\s*([\d.]+)f?\s*\)\s*;"
                            % re.escape(var), window)
+            if not ms:
+                # the BEFORE-the-call seed (the ENDBA USA form: the seed
+                # sits ~12 lines above the TransitionStart, inside the
+                # #if VERSION_EQUAL_OR_NEWER(USA) branch — map7_s03_3.c
+                # :7776 vs the call at :7788; the AQRM/ENDAB/ENDAA seeds
+                # are AFTER the call and the window above owns them).
+                # Scan back to the OWN case label (a prior case's write
+                # is a different step's law); take the LAST write.
+                for j in range(i0 - 1, max(0, i0 - 40), -1):
+                    lb = body[j][1].strip()
+                    if (lb.startswith("case ") or
+                            lb.startswith("default:")):
+                        break
+                    ms = re.search(
+                        r"\b%s\s*=\s*Q12\(\s*([\d.]+)f?\s*\)\s*;"
+                        % re.escape(var), lb)
+                    if ms:
+                        break
             if ms:
                 row["seedQ12"] = q12_of(float(ms.group(1)))
                 row["seedF"] = float(ms.group(1))
