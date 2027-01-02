@@ -26,7 +26,7 @@ COMPONENTS = src/sh1_platform.c src/sh1_perf.c src/sh1_json.c src/sh1_inflate.c 
     src/sh1_render.c src/sh1_anm.c src/sh1_tvnoise.c src/sh1_fx_pass.c src/sh1_audio.c src/sh1_water.c \
     src/sh1_tim_viewer.c src/sh1_playback_selfview.c src/sh1_preview.c \
     src/sh1_hud.c src/sh1_mapdata.c src/sh1_vcam.c src/sh1_main.c \
-    src/sh1_bgm.c src/sh1_glyph.c src/sh1_mapmsg.c \
+    src/sh1_bgm.c src/sh1_glyph.c src/sh1_mapmsg.c src/sh1_credits.c \
     src/sh1_worldobj.c
 BIN = fog_poc
 
@@ -71,7 +71,7 @@ $(BIN): $(SRC) $(COMPONENTS) src/snow_tim_data.h src/rain_tim_data.h \
     src/sh1_anm_map_infos.h src/sh1_anm_npc_infos.h \
     src/sh1_npc_state_map.h src/sh1_npc_enemy_state_map.h src/sh1_dms_dr_tab.h \
     src/sh1_audio_sfx.h src/sh1_cutscene_border_tab.h src/sh1_dms_cad_tab.h \
-    src/sh1_anm.h src/sh1_player_state_map.h \
+    src/sh1_anm.h src/sh1_player_state_map.h src/sh1_credits_data.h \
     src/sh1_npc_anim_sfx.h src/sh1_log.h
 	$(CC) $(CFLAGS) -o $(BIN) $(SRC) $(LDFLAGS)
 

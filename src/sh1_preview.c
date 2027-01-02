@@ -576,6 +576,8 @@ static void live_render(LiveApp *A) {
     sh1x_waterfall_tick((Sh1x *)&A->R.sc->sh1x, &cp,
                         A->play.sessionT); /* v39: the school water per tick */
     render_frame(&A->fb, &A->R, &cp);
+    if (sh1_credits_active())   /* W222-A4: the staff-roll frame */
+        sh1_credits_frame(A->play.sessionT, A->fb.w, A->fb.h, A->fb.rgb);
 }
 
 /* same 32bpp pixel packing works for Win32 32-bpp top-down DIBs,        */

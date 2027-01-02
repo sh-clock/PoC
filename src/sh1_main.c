@@ -2429,6 +2429,10 @@ static int run_window_win32(LiveApp *A, int winW, int winH) {
         if (live_done(A)) break;
 
         render_frame(&A->fb, &A->R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff-roll mode — the
+                                     * roll is the frame (the engine's own
+                                     * full-screen 2D credits mode) */
+            sh1_credits_frame(A->play.sessionT, A->fb.w, A->fb.h, A->fb.rgb);
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         fb_to_argb(&A->fb, A->argb);
         win32_present(hwnd, A);
@@ -2813,6 +2817,10 @@ static int run_window_sdl(LiveApp *A, int winW, int winH) {
 
         sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff-roll mode — the
+                                     * roll is the frame (the engine's own
+                                     * full-screen 2D credits mode) */
+            sh1_credits_frame(A->play.sessionT, A->fb.w, A->fb.h, A->fb.rgb);
         sh1_perf_exit();
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         /* v23 test facility (FOGPOC_HUDSNAP=N): write the Nth presented
@@ -3084,6 +3092,10 @@ static int run_window_x11(LiveApp *A) {
 
         sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff-roll mode — the
+                                     * roll is the frame (the engine's own
+                                     * full-screen 2D credits mode) */
+            sh1_credits_frame(A->play.sessionT, A->fb.w, A->fb.h, A->fb.rgb);
         sh1_perf_exit();
         live_draw_overlay(A);          /* v9: HUD / mode browser (UI only) */
         fb_to_argb(&A->fb, A->argb);
@@ -3198,6 +3210,10 @@ static int run_benchmark(LiveApp *A, int frames) {
         }
         sh1_perf_enter(SH1_PERF_RENDER);
         render_frame(&A->fb, &A->R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff-roll mode — the
+                                     * roll is the frame (the engine's own
+                                     * full-screen 2D credits mode) */
+            sh1_credits_frame(A->play.sessionT, A->fb.w, A->fb.h, A->fb.rgb);
         sh1_perf_exit();
         sh1_perf_exit();   /* FRAME */
         sh1_perf_frame((now_sec() - perfF0) * 1000.0);
@@ -3292,6 +3308,14 @@ static int cli_xyz(int argc, char **argv, int *i, float v[3]) {
 }
 
 int main(int argc, char **argv) {
+    /* W222-A4: the credits-roll law dump — the gate's ground truth
+     * (tools/tests/credits_roll_test.py recomputes the scroll law from
+     * the BIN independently and diffs these rows) */
+    if (getenv("FOGPOC_CREDITS_DUMP")) {
+        sh1_credits_dump_samples();
+        return 0;
+    }
+
     sh1_perf_init();   /* W128-F: FOGPOC_STALLTAB arms the freeze table */
     const char *glbPath = NULL, *camdatPath = NULL, *inputDir = NULL;
     char *glbPathOwned = NULL;   /* W72: the camdat-discovery strdup
@@ -4755,6 +4779,27 @@ int main(int argc, char **argv) {
              * camera + actor blocking track, played by the verbatim dms.c
              * port (src/sh1_dms.c). */
             cutPath = argv[++i];
+        }
+        else if (!strcmp(a, "--credits-boot")) {
+            /* W222-A4: boot the STAFF ROLL standalone — the GameState_
+             * Credits display mode without the ending walk (the roll's
+             * own E2E surface; the auto-arm from the ending walks' END
+             * is the other path). */
+            sh1_credits_boot_arm();
+        }
+        else if (!strcmp(a, "--credits-ending") && i + 1 < argc) {
+            /* W222-A4: the ending the roll plays (the D_801E5558 row):
+             * goodplus|good|badplus|bad|ufo.  The engine derives it from
+             * the savegame flags (func_800E16FC, map7_s03_3.c:8182-8190);
+             * the headless flags-FALSE default is Bad (XA 726). */
+            int ce = sh1_credits_ending_from_name(argv[++i]);
+            if (ce < 0) {
+                LOG_ERR("--credits-ending: unknown ending '%s' (goodplus|"
+                        "good|badplus|bad|ufo)\n", argv[i]);
+                return 2;
+            }
+            sh1_credits_set_ending(ce);
+            sh1_credits_user_ending(ce);
         }
         else if (!strcmp(a, "--cutscene-mode") && i + 1 < argc) {
             /* W95-P4b: boot the CUTSCENE MODE — the runtime-toggle surface's
@@ -8065,6 +8110,9 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
         sh1x_anims_sync((Sh1x *)&R.sc->sh1x, tSim, &cp.pos); /* v43: hold at the final session time (the in-loop call is post-advance, live parity; the V44 C-6 3rd arg kept) */
         Frame fb2; frame_alloc(&fb2, w, h);
         render_frame(&fb2, &R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff roll over the
+                                     * deterministic r2 frame too */
+            sh1_credits_frame(tSim, fb2.w, fb2.h, fb2.rgb);
         lnDebt = 0.0;   /* W219: the bridge advanced the boundary tick — the debt is consumed */
         /* THE RESTRICTION PROOF (all values from the verbatim pipeline) */
         {
@@ -8436,6 +8484,9 @@ sh1_worldobj_scene_bind(&sc);   /* W183-E1c: the gameplay-tick event machine's s
                     cp.forward.x, cp.forward.y, cp.forward.z, cp.fovDeg);
         }
         render_frame(&fb, &R, &cp);
+        if (sh1_credits_active())   /* W222-A4: the staff roll over the
+                                     * deterministic shot frame */
+            sh1_credits_frame(shots[i].t, fb.w, fb.h, fb.rgb);
         lnDebt = 0.0;   /* W219: the bridge advanced the boundary tick — the debt is consumed */
         char out[1024];
         if (cli_path_is_abs(shots[i].file)) snprintf(out, sizeof(out), "%s", shots[i].file);
