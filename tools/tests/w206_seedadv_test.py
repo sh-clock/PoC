@@ -179,9 +179,11 @@ check("port: the tick hook fires between the SFX gates and the playback",
 check("port: the seed variant honors seedFrom (the split)",
       re.search(r"void sh1_anm_npc_set_status_seed.*?seedFrom >= 0.*?"
                 r"seedFrom < infoCount", anm, re.S) is not None)
-check("port: ANM_SPAWN_SEEDS carries the nurse kf-459 rows",
-      '{ "PuppetNurse",    -1, ANIM_STATUS(17, false), 459 }' in anm and
-      '{ "PuppetDoctor",   -1, ANIM_STATUS(17, false), 459 }' in anm)
+check("port: ANM_SPAWN_SEEDS carries the nurse kf-459 rows (the W214 "
+      "5-field form: kfStart 459 + alphaReset 1 — PuppetNurse_Init's "
+      "anim.alpha = Q12(0.0f) write, puppet_nurse.c:164)",
+      '{ "PuppetNurse",    -1, ANIM_STATUS(17, false), 459, 1 }' in anm and
+      '{ "PuppetDoctor",   -1, ANIM_STATUS(17, false), 459, 1 }' in anm)
 check("port: sh1_anm_npc_set_unlock toggles AnmFlag_Unlocked (chara_util.c:72-85)",
       "void sh1_anm_npc_set_unlock" in anm and
       "AnmFlag_Unlocked" in anm.split("sh1_anm_npc_set_unlock")[1][:2500])
@@ -199,8 +201,17 @@ check("port: sem_npcanimlock_fire wired into sem_enter_step",
       "sem_npcanimlock_fire(p, step);" in dms)
 check("port: the walk passes the row's seedFrom (both SetState sites)",
       dms.count("npc_state_map_seed_from(") >= 3)
-check("port: the map6_s04_2.c:2263 rows are a documented REMAIN (no port driver)",
-      "func_800E2950 driver) have NO" in dms)
+# W219-A1 landed the func_800E2950 pair (PARK fn4): the old pre-W219
+# REMAIN expectation ("func_800E2950 driver) have NO") contradicted
+# w219_park_gaps_test.py T4a/b and has been inverted — the pair IS in
+# k_semCNpcAnimLocks now ({ "PARK", 1, 4, 1 } / { "PARK", 2, 4, 0 }).
+check("port: the map6_s04_2.c:2263 pair is IN k_semCNpcAnimLocks (the "
+      "W219-A1 PARK fn4 landing — the stale REMAIN expectation removed)",
+      re.search(r'"PARK",\s*1,\s*4,\s*1.*?map6_s04_2\.c:2263', dms,
+                re.S) is not None and
+      re.search(r'"PARK",\s*2,\s*4,\s*0.*?map6_s04_2\.c:2268', dms,
+                re.S) is not None and
+      "func_800E2950 driver) have NO" not in dms)
 
 # ---------- the E2E (fixture gate) ----------
 glbs = os.path.join(ROOT, "glbs_all")
