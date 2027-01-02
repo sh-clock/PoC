@@ -3824,7 +3824,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 /* ---- func_64 (states 8 / 10): the centered square ---- */
                 int var_s1 = (p->kind == 0 && !p->smallSize)
                            ? (int)(F->sD8 / SZ)               /* field_D8 / SZ   */
-                           : (int)((FIRE_GEOM_SCREEN * 4) / SZ); /* field_2C*4 / SZ */
+                           : (int)((F->s2C * 4) / SZ);        /* field_2C*4 / SZ — the W233 live
+                                                          * per-tick scratch (fire.c:292-295
+                                                          * reads ptr->field_0.field_2C, the
+                                                          * env_effects.c:410 geom screen) */
                 if (var_s1 < 2) var_s1 = 2;                   /* MAX(var_s1, 2)  */
                 int hc = (var_s1 + 1) >> 1;                  /* halfSizeCeil    */
                 int hf = -(var_s1 >> 1);                      /* halfSizeFloor   */
@@ -3869,7 +3872,10 @@ static void render_frame(Frame *fb, const Renderer *R, const CamPose *cam) {
                 }
             } else {
                 /* ---- func_68 (states 9 / 11): the 2*var_s1 square or 1x1 ---- */
-                int var_s1 = (int)((int64_t)p->sizeNum * FIRE_GEOM_SCREEN / SZ);
+                /* fire.c:419: (field_144 * field_2C) / field_13C — the W233 live
+                 * per-tick scratch (env_effects.c:410's gte_ReadGeomScreen),
+                 * not the 224 constant */
+                int var_s1 = (int)((int64_t)p->sizeNum * F->s2C / SZ);
                 int ax = 160 + rx, ay = 112 + ry;
                 int c0x, c0y, c1x, c1y, c2x, c2y, c3x, c3y;
                 if (var_s1 != 0) {

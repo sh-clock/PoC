@@ -82,6 +82,14 @@
 #include "sh1_glyph.c"
 #include "sh1_mapmsg.c"
 #include "sh1_dms.c"
+/* W233 harness seam: the fire module's live projection source lives in
+ * sh1_vcam.c (sh1_vcam_cutscene_projection — the vcWork.geom_screen_dist
+ * carrier the engine's gte_ReadGeomScreen reads, env_effects.c:410);
+ * this harness does not include the vcam runtime, so the stub stands in
+ * (return 0 = the never-booted camera runtime; fire_frame_begin falls
+ * back to FIRE_GEOM_SCREEN 224, the engine's own vcStartCameraSystem
+ * invariant, vc_main.c:99 — the same seam law as the stubs above). */
+int32_t sh1_vcam_cutscene_projection(void) { return 0; }
 #include "sh1_fire.c"
 #include "sh1_glass.c"
 #include "sh1_acid.c"
