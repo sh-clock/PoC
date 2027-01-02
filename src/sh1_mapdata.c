@@ -1032,21 +1032,58 @@ static void sh1_mapdata_debug_draw(Frame *fb, const Renderer *R,
                 sh1x_md_rect(fb, vp, yk, x - hx, z - hz, x + hx, z + hz,
                              255, 200, 0);
             } else {
-                /* TouchObb (events_main.c:346-393): the one-sided slab
-                 * |v| <= len across the door, u <= Q12(4.0) along the
-                 * approach (no lower u bound — :377-378 temp > 4 rejects
-                 * only u > 4). Drawn symmetric ±4 m for legibility; the
-                 * engine's -u tail is unbounded (documented). The corner
-                 * map: [u;v] = [[-s,c],[c,s]]*[dx;dz] (its own inverse),
-                 * so a corner (u,v) sits at dx = -s*u + c*v, dz = c*u +
-                 * s*v. */
-                float xs[4], zs[4], us[4] = { -4, 4, 4, -4 }, vs[4] =
-                    { -len, -len, len, len };
+                /* TouchObb (events_main.c:346-393): the trigger region is
+                 * the ONE-SIDED slab |v| <= len across the door, u <=
+                 * Q12(4.0) along the approach (:377-378 `temp > Q12(4.0f)`
+                 * rejects only u > 4), INTERSECTED with the world-axis
+                 * rough-rejection box |dx| <= param1/8 m and |dz| <=
+                 * param1/8 m (:361-368 — `param1 << 9 < ABS(deltaX)` and
+                 * `shift8Field_7 * 2 < ABS(deltaZ)`, both thresholds
+                 * param1*512 q12 = param1/8 m = 2*len): the -u tail is
+                 * BOUNDED by the pre-clip (param1 = 16 -> 2 m), never
+                 * unbounded. The corner map [u;v] = [[-s,c],[c,s]]*[dx;dz]
+                 * (its own inverse): u = -s*dx + c*dz, v = c*dx + s*dz.
+                 * The drawn quad = the EXACT intersection: the world box
+                 * clipped by the three half-planes u <= 4, |v| <= len (a
+                 * Sutherland-Hodgman pass per plane — the center (u,v) =
+                 * (0,0) is always inside, so the region is never empty). */
+                float P = (float)pr1 / 8.0f;  /* the pre-clip half-extent */
+                float px[8], pz[8]; int np = 4;
+                const float bx[4] = { -P, P, P, -P }, bz[4] = { -P, -P, P, P };
                 for (int q2 = 0; q2 < 4; q2++) {
-                    xs[q2] = x + (-s * us[q2] + c * vs[q2]);
-                    zs[q2] = z + ( c * us[q2] + s * vs[q2]);
+                    px[q2] = x + bx[q2]; pz[q2] = z + bz[q2];
                 }
-                sh1x_md_poly(fb, vp, yk, xs, zs, 4, 255, 140, 0);
+                /* the three clip planes (a, b, lim): keep a*dx + b*dz <= lim */
+                const float cl[3][3] = {
+                    { -s,  c, 4.0f },   /* u <= +4.0 m */
+                    {  c,  s, len    }, /* v <= +len   */
+                    { -c, -s, len    }, /* -v <= +len  */
+                };
+                for (int k2 = 0; k2 < 3; k2++) {
+                    float nx[8], nz[8]; int nn = 0;
+                    for (int q2 = 0; q2 < np; q2++) {
+                        int qn = (q2 + 1) % np;
+                        float d1 = cl[k2][0] * (px[q2] - x) +
+                                  cl[k2][1] * (pz[q2] - z);
+                        float d2 = cl[k2][0] * (px[qn] - x) +
+                                  cl[k2][1] * (pz[qn] - z);
+                        int in1 = d1 <= cl[k2][2], in2 = d2 <= cl[k2][2];
+                        if (in1) { nx[nn] = px[q2]; nz[nn] = pz[q2]; nn++; }
+                        if (in1 != in2) {
+                            float t = (cl[k2][2] - d1) / (d2 - d1);
+                            nx[nn] = px[q2] + (px[qn] - px[q2]) * t;
+                            nz[nn] = pz[q2] + (pz[qn] - pz[q2]) * t;
+                            nn++;
+                        }
+                    }
+                    for (int q2 = 0; q2 < nn; q2++) {
+                        px[q2] = nx[q2]; pz[q2] = nz[q2];
+                    }
+                    np = nn;
+                    if (np == 0) break;
+                }
+                if (np >= 3)
+                    sh1x_md_poly(fb, vp, yk, px, pz, np, 255, 140, 0);
             }
         }
     }
