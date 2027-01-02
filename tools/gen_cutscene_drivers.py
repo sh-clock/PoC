@@ -652,7 +652,14 @@ def emit_w2a(out, tab, files, anim):
                " pagesFirst;")
     # W161-F3: the timer guard (msgs gated on g_Cutscene_Timer >= Q12(x)
     # — map6_s04_2.c:2581); hasTimerGe = 0 for every unguarded row
-    out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe; } Sh1SemCMsg;")
+    # W236: fn = the row's driver fn — the W183-F4 same-fn branch-pair
+    # law (sh1_dms.c sem_msg_at) must engage on the COMPILED-fallback
+    # surface too (the census's vintage walk arms it): two msg rows at
+    # one (fnGroup, step) in one fn are the case body's if/else sites
+    # (GARAGE1 case 28, map5_s03_2.c:510-522 — flags-FALSE fires the
+    # ELSE row 44; the fn-less first-row pick fired the if-side 38)
+    out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe;"
+               " char fn[16]; } Sh1SemCMsg;")
     out.append("typedef struct { int16_t step, fnGroup, state;")
     out.append("  int8_t playbackGate;"   # W175: 1 = the
                # Player_AnimPlaybackStateGet() Active->End
@@ -788,7 +795,7 @@ def emit_w2a(out, tab, files, anim):
     out.append("typedef struct { int16_t step, fnGroup; int32_t sfxId;"
                " int32_t xQ12, yQ12, zQ12; int32_t volQ8; int8_t flags;"
                " int16_t intervalQ12, phaseQ12; int8_t posSource,"
-               " npcSlot; }"
+               " npcSlot; int16_t offsetQ12, latchOrder; }"
                " Sh1SemCSfxPos;")
     # W231 (the sfx falloff-law audit): THE PER-TICK FALLOFF ROWS —
     # Sfx_WithFalloffAndPitchPlay(sfxId, &NPC_CHARA(n).position, vol,
@@ -1263,7 +1270,8 @@ def emit_w2a(out, tab, files, anim):
                 "nPages": len(pages), "pagesFirst": p0,
                 "plain": 1 if m.get("plain") else 0,
                 "timerGeQ12": m.get("timerGuardQ12", 0),
-                "hasTimerGe": 1 if m.get("timerGe") else 0})
+                "hasTimerGe": 1 if m.get("timerGe") else 0,
+                "fn": m.get("fn") or ""})       # W236: the pair law
         rows["msgs"] = mrows
         rows["states"] = _dedupe(e.get("charaStates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
@@ -2102,11 +2110,11 @@ def emit_w2a(out, tab, files, anim):
         out.append("")
 
     emit_rows("Sh1SemCMsg", "k_semCMsgs", [r for n in sem_rows for r in sem_rows[n]["msgs"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r["step"], r["fnGroup"], r["msgIdx"], r["nAudio"],
                          r["cmdsFirst"], r["nAdj"], r["adjFirst"],
                          r["nPages"], r["pagesFirst"], r["plain"],
-                         r["timerGeQ12"], r["hasTimerGe"]))
+                         r["timerGeQ12"], r["hasTimerGe"], r.get("fn", "")))
     emit_rows("Sh1SemCState", "k_semCStates",
               [r for n in sem_rows for r in sem_rows[n]["states"]],
               '{ %d, %d, %d, %d, "%s" }',
@@ -2320,9 +2328,13 @@ def emit_w2a(out, tab, files, anim):
                   "SfxFlag_UpdateAttribs": 4}.get(tok, 0)
         return m
 
+    # W220 (HSPTL2's time-gated doors): offsetQ12 = the stepData time
+    # the fire waits for AFTER the step entry (the D_800D2738 counter
+    # latch, map3_s06_2.c case 6/case 28); latchOrder = the counter
+    # value tested (the sequential if/else-if order).
     emit_rows("Sh1SemCSfxPos", "k_semCSfxPos",
               [r for n in sem_rows for r in sem_rows[n]["sfxPoses"]],
-              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }',
               lambda r: (r.get("step", 0), r.get("fnGroup", 0),
                          r.get("sfxId") or 0,
                          # W217-F4: the float fallbacks truncate (the
@@ -2342,7 +2354,9 @@ def emit_w2a(out, tab, files, anim):
                          # struct's own W218 comment)
                          1 if r.get("posSource") == "npcSlot"
                          else 2 if r.get("posSource") == "adoor" else 0,
-                         r.get("npcSlot", 0) or 0))
+                         r.get("npcSlot", 0) or 0,
+                         r.get("offsetQ12") or 0,
+                         r.get("latchOrder") or 0))
     emit_rows("Sh1SemCAnimFlag", "k_semCAnimFlags",
               [r for n in sem_rows for r in sem_rows[n]["animFlags"]],
               '{ %d, %d, %d, "%s" }',

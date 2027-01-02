@@ -101,11 +101,12 @@ def main():
     # ---------- B. the compiled table ----------
     seg = drt[drt.index("k_semCSfxPos[]"):drt.index("k_semCAnimFlags[]")]
     rows = [tuple(int(v) for v in
-                  m.group(1).replace(" ", "").split(","))
+                  m.group(1).replace(" ", "").split(","))[:12]
             for m in re.finditer(r"\{([^{}]*)\}", seg)]
     have = set(rows)
-    ok("B1 the table carries 43 sfxPos rows (W208's 38 + 5 dynamic; "
-       "NURSE2's fn twins dedupe)", len(rows) == 43, str(len(rows)))
+    ok("B1 the table carries 46 sfxPos rows (W208's 38 + 5 dynamic + "
+       "W220's 3 HSPTL2 door rows; NURSE2's fn twins dedupe)",
+       len(rows) == 46, str(len(rows)))
     want_dyn = {
         (8, 0, 1625, 0, 0, 0, 32, 0, 0, 0, 1, 1),
         (8, 0, 1624, 0, 0, 0, 32, 0, 0, 0, 1, 1),
@@ -116,7 +117,7 @@ def main():
        "sfxId/posSource/npcSlot/vol/xyz", want_dyn <= have,
        str(sorted(want_dyn - have)))
     ok("B3 posSource enum: 0 literal / 1 npcSlot / 2 adoor (the struct)",
-       "int8_t posSource, npcSlot; }" in drt)
+       "int8_t posSource, npcSlot; int16_t offsetQ12," in drt)
 
     # ---------- C. the volume laws (verbatim guards) ----------
     ok("C1 AMUSE1's vol is the RAW q23_8 integer 32 — NOT Q8(32)=8192 "
