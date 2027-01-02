@@ -13202,9 +13202,26 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
         if (at) {
             int32_t clockQ12 = 0;
             int activeBit = 0;
-            if (!sh1_anm_player_anim_clock_q12(&clockQ12, &activeBit)) {
-                /* no staged player instance (the viewer's no-chara boot)
-                 * — the engine's player always exists; the documented
+            /* W233: the instanced clock first; when NO player instance
+             * is staged, the SYNTHESIZED clock from the walk's own
+             * seeded status (p->semPlStatus — the k_playerStateMap fc48
+             * write class) before falling to the never-stall hold. The
+             * engine's player always exists; the headless census walk's
+             * stand-in is the seeded status's own HARRY_BASE_ANIM_INFOS
+             * row (the anm seam's law block, sh1_anm.c
+             * sh1_anm_player_clock_synth_q12). */
+            extern int sh1_anm_player_clock_synth_q12(int status, double dt,
+                                                      int32_t *outClockQ12,
+                                                      int *outActiveBit);
+            int haveClock = sh1_anm_player_anim_clock_q12(&clockQ12,
+                                                          &activeBit);
+            int synthClock = 0;
+            if (!haveClock)
+                synthClock = sh1_anm_player_clock_synth_q12(
+                    p->semPlStatus, dt, &clockQ12, &activeBit);
+            if (!haveClock && !synthClock) {
+                /* no staged player instance AND no seeded map-status
+                 * row (the viewer's no-chara boot) — the documented
                  * never-stall hold (the nominal 1.0 s of the rowless
                  * class) keeps the walk alive */
                 p->semHoldAcc += dt;
