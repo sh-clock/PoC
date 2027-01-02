@@ -21443,3 +21443,15 @@ VLM retail comparison.
 
 THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; NO FALSE
 POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH; ENGLISH ONLY.
+
+## SESSION W234 RECORD (2027-01-02) — THE WAVE ON THE REMAINING DEFECTS
+Main b534632 (v33.421), 0 open PRs. MY thread's PRs ALL MERGED (incl. #1213 the
+#1190 revert — D4 now PASSES on main). Re-measured: the LAST5 black window SHRUNK
+to t=160-185 by the intervening waves (was 164-210); the w208 E leg was red (the
+w161 harness's missing sh1_anm_player_keyframe stub — the W231 tier added it to
+the sfx harness only) -> MY PR #1270 [OPEN] (verified 24 PASS/0 FAIL ALL PASS).
+4 fix agents launched (w234-*): the remaining black window, the chara MEAN cull
+(the lost W226 implementation re-done per culling.md §3), the BGM persist+Track29
+pair, the AMUSE1 smoke gap (the new VFX find). The W226 worktrees were wiped —
+re-implementation per the saved recipes. ELAST: G1 landed (W224/W231); G2-G7
+remain. Briefs + state: STATE-W234.md (download/ + branch w234-state).
