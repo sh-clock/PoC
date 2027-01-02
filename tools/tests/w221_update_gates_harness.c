@@ -1,0 +1,131 @@
+/* ==================================================================== */
+/* w221_update_gates_harness.c — the g_Cutscene_Update* feed-gate        */
+/* consumer-law harness (the real src/sh1_dms.c, unity-included in the   */
+/* same component order as tools/tests/w181_cadence_walk_harness.c).     */
+/*                                                                       */
+/*   `w221_update_gates_harness FILE.DMS [NTICKS]`                       */
+/*                                                                       */
+/* Proves the C consumer law on a LOADED player:                         */
+/*   BOOT   — sh1_dms_driver_attach fires the chain's case-0 boot batch  */
+/*            (map7_s03_3.c:5277-5287): semUpdateArmed=1 and the flags  */
+/*            = the engine's post-batch word (all gated stems closed,   */
+/*            NU open; HERO untouched by the batch = open; the 4 high   */
+/*            unused bits stay set — harmless).                          */
+/*   FEED   — sh1_dms_actor_feed_enabled answers per DMS entry: every   */
+/*            gated stem (HERO/SIBY/.../NU) follows its bit; any other  */
+/*            entry name is ungated -> 1.                                */
+/*   UNARMED— armed=0 -> every entry feeds (the non-endings law).        */
+/*   WALK   — (optional NTICKS) the walk runs NTICKS ticks without      */
+/*            disturbing the boot word (no per-driver row fires before  */
+/*            the segment fns' own steps).                               */
+/* ==================================================================== */
+#include "sh1_platform.c"
+#include "sh1_perf.c"
+#include "sh1_json.c"
+#include "sh1_inflate.c"
+#include "sh1_math.c"
+#include "sh1_scene.c"
+#include "sh1_audio.c"
+#include "sh1_bgm.c"
+#include "sh1_sh1x_ot.c"
+#include "sh1_camdat.c"
+#include "sh1_camera.c"
+#include "sh1_fog.c"
+#include "sh1_env.c"
+#include "sh1_gte.c"
+#include "sh1_billboard.c"
+#include "sh1_snow.c"
+#include "sh1_rain.c"
+#include "sh1_glyph.c"
+#include "sh1_mapmsg.c"
+#include "sh1_dms.c"
+
+static const char *const kStems[12] = {
+    "HERO", "SIBY", "DARI", "ARSI", "KAU", "MAR",
+    "BAR", "LITL", "BOS", "BIN", "BABY", "NU",
+};
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        fprintf(stderr, "usage: %s FILE.DMS [NTICKS]\n", argv[0]);
+        return 2;
+    }
+    Sh1DmsPlayer p;
+    memset(&p, 0, sizeof(p));
+    if (!sh1_dms_load(&p.dms, argv[1])) {
+        fprintf(stderr, "load failed: %s\n", argv[1]);
+        return 2;
+    }
+    sh1_dms_player_init(&p, 1.0);
+    sh1_dms_driver_attach(&p);
+    /* BOOT: the chain's case-0 batch fired at the attach. Expected word:
+     * 0xFFFF (the attach clear) with bits 1..10 cleared (SIBY..BABY =
+     * false), bit 11 set (NU = true); HERO (bit 0) untouched = open;
+     * bits 12..15 unused = set. => 0xF801. */
+    printf("BOOT armed=%d flags=0x%04X\n", p.semUpdateArmed, p.semUpdateFlags);
+    if (!p.semUpdateArmed) { printf("FAIL boot: not armed\n"); return 1; }
+    if (p.semUpdateFlags != 0xF801u) {
+        printf("FAIL boot: flags 0x%04X != 0xF801\n", p.semUpdateFlags);
+        return 1;
+    }
+    /* FEED: every gated stem follows its bit (all closed except NU and
+     * the untouched HERO); ungated names feed unconditionally. */
+    for (int i = 0; i < p.dms.charaCount; i++) {
+        char nm[5] = { 0 };
+        strncat(nm, p.dms.charas[i].name, 4);
+        int gated = 0, expect = 1;
+        for (int s = 0; s < 12; s++)
+            if (!strcmp(nm, kStems[s])) { gated = 1; break; }
+        if (gated) {
+            int bit = 0;
+            for (int s = 0; s < 12; s++)
+                if (!strcmp(nm, kStems[s])) bit = s;
+            expect = (p.semUpdateFlags >> bit) & 1;
+        }
+        int got = sh1_dms_actor_feed_enabled(&p, i);
+        printf("FEED %s %d (expect %d)\n", nm, got, expect);
+        if (got != expect) {
+            printf("FAIL feed: %s got %d expect %d\n", nm, got, expect);
+            return 1;
+        }
+    }
+    /* the per-bit flip law: close/open HERO and re-read */
+    p.semUpdateFlags &= ~(uint16_t)(1u << 0);
+    {
+        int heroIdx = -1;
+        for (int i = 0; i < p.dms.charaCount; i++) {
+            char nm[5] = { 0 };
+            strncat(nm, p.dms.charas[i].name, 4);
+            if (!strcmp(nm, "HERO")) heroIdx = i;
+        }
+        if (heroIdx >= 0) {
+            if (sh1_dms_actor_feed_enabled(&p, heroIdx)) {
+                printf("FAIL flip: HERO still feeding after the clear\n");
+                return 1;
+            }
+            printf("FLIP HERO closed OK\n");
+        }
+        p.semUpdateFlags |= (uint16_t)(1u << 0);
+    }
+    /* UNARMED: armed=0 -> every entry feeds (the non-endings law) */
+    p.semUpdateArmed = 0;
+    p.semUpdateFlags = 0;
+    for (int i = 0; i < p.dms.charaCount; i++)
+        if (!sh1_dms_actor_feed_enabled(&p, i)) {
+            printf("FAIL unarmed: entry %d frozen while unarmed\n", i);
+            return 1;
+        }
+    printf("UNARMED all feed OK\n");
+    /* WALK (optional): NTICKS ticks leave the boot word intact */
+    if (argc >= 3) {
+        int n = atoi(argv[2]);
+        p.semUpdateArmed = 1;
+        p.semUpdateFlags = 0xF801u;
+        for (int t = 0; t < n; t++)
+            sh1_dms_player_step(&p, 1.0 / 60.24);
+        printf("WALK ticks=%d step=%d flags=0x%04X armed=%d\n",
+               n, p.semStep, p.semUpdateFlags, p.semUpdateArmed);
+    }
+    printf("OK\n");
+    return 0;
+}

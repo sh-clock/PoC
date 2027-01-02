@@ -1758,6 +1758,24 @@ def emit_w2a(out, tab, files, anim):
             for r in _dedupe(e.get("flashlightOns") or [],
                              lambda r: _rowkey(r, ["fnGroup", "step",
                                                    "set"]))]
+        # W220 (the g_Cutscene_Update* feed gates): the per-driver rows --
+        # the endings segment fns' own toggles (LAST3/LAST4/LAST12/LAST5/
+        # ENDAA..ENDC; the chain master's own writes ride the chain kind-21
+        # crow rows instead, gen_cutscene_drivers.py:2866). The flag stem
+        # IS the DMS entry name (UpdateHero gates the "HERO" entry's
+        # feed); set = the engine's boolean. THE W221 FIX: this key was
+        # missing from the rows construction -- the k_semCUpdateFlags
+        # emit read sem_rows[name]["updateFlags"] but no arm ever built
+        # it, so the table emitted EMPTY even with the JSON rows present
+        # (the same extracted-then-dropped class the W222 chain.bloodClears
+        # comment documents below).
+        rows["updateFlags"] = [
+            {"step": r.get("step", 0), "fnGroup": r.get("fnGroup", 0),
+             "flag": r.get("flag", ""), "set": 1 if r.get("set") else 0,
+             "cite": r.get("cite", "")}
+            for r in _dedupe(e.get("updateFlags") or [],
+                             lambda r: _rowkey(r, ["fnGroup", "step",
+                                                   "flag", "set"]))]
         # W207 (the spawnmap/twin salvage): the controller twin swap
         # rows -- the walk fn's own func_800E9498/func_800E94AC fires
         # (func_800E7380 case 0's restore at map7_s03_3.c:7096, three

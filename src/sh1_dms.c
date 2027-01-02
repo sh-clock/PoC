@@ -5177,8 +5177,14 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
      * but a stale count would ride the next segment's walk the same
      * way (the inhibit consumers iterate the live count, :8071) */
     p->semLensFlaresN = 0;
-    p->semUpdateFlags = 0xFFFFu;   /* W220: the feed gates re-open */
-    p->semUpdateArmed = 0;
+    /* W221: the feed-gate state is NOT cleared here — the engine's
+     * g_Cutscene_Update* are map7_s03 globals that persist across the
+     * whole chain (every segment load / E-SPLIT container swap keeps
+     * them; only the writers move them). sh1_dms_sem_reset runs inside
+     * sh1_dms_sem_load_compiled, which the arm fires AFTER
+     * sh1_dms_chain_boot_rows — clearing here would wipe the master's
+     * boot batch at every segment load (the W221 catch). The ONE clear
+     * is the fresh attach (sh1_dms_driver_attach's entry). */
     /* W224: the same append law for the W179 chara-transparent /
      * material-set rows — the embed loader APPENDS both
      * (`&p->semTransps[p->semTranspsN++]` :3431,
@@ -6663,6 +6669,12 @@ static void sem_chain_row_fire(Sh1DmsPlayer *p, const Sh1SemCChainRow *r) {
             p->semUpdateFlags |= (uint16_t)(1u << (r->a & 0xFF));
         else
             p->semUpdateFlags &= (uint16_t)~(1u << (r->a & 0xFF));
+        if (sh1_dms_step_trace())
+            printf("[cutscene] chain state %d: g_Cutscene_Update%s = %s "
+                   "— the actor feed gate (%s)\n", r->step,
+                   k_dmsUpdateFlagStem[r->a & 0xFF],
+                   (r->a & 0x100) ? "true" : "false",
+                   r->cite ? r->cite : "the chain row");
         break;
     case 19:  /* the chain machine's own LensFlare_LensFlareDisable/
                * Enable (W219 — func_800E3390's case-0 boot Disable,
@@ -6744,6 +6756,15 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
     /* W114-R2: every attach re-derives the GLB tab — free the prior
      * embed's rows first (the arrays are this attach's) */
     sh1_dms_glb_tab_free(p);
+    /* W221: THE FEED-GATE BOOT CLEAR — the engine's g_Cutscene_Update*
+     * are .bss booleans (zero = frozen) that persist across the whole
+     * map session; the port re-opens every gate at each fresh cutscene
+     * attach (the non-endings maps' feeds stay unconditional until a
+     * row/chain write closes one — the accessor's armed law). This is
+     * the ONE clear: sh1_dms_sem_reset deliberately keeps the state
+     * (segment loads / E-SPLITs fire it AFTER the chain's boot batch). */
+    p->semUpdateFlags = 0xFFFFu;
+    p->semUpdateArmed = 0;
     /* W134-W2a: the compiled-semantics/chain state resets with them */
     sh1_dms_sem_reset(p);
     if (!p->dms.path[0]) return;
@@ -11943,6 +11964,13 @@ static void sem_end(Sh1DmsPlayer *p) {
      * of the step-entry fire (the same step -1 pass the W170/W171
      * families ride; sem_flashlight_fire matches r->step == -1). */
     sem_flashlight_fire(p, -1);
+    /* W221: the driver's own DEFAULT-clause g_Cutscene_Update* writes
+     * (LAST3's Kau/Daria clear, map7_s03_3.c:6577-6578; LAST12's
+     * segment-fn Sibyl clear, :5834) — the same END-law step -1 pass
+     * (the default clause IS the engine's termination path; the gates
+     * close as the event ends, before the next cutscene re-arms them
+     * at its own boot batch). */
+    sem_updateflag_fire(p, -1);
     /* 9. Game_FlashlightAttribsSet() + lightIntensity = Q12(1.0f) —
      *     :5521 (the effects.c:211-218 law: intensity 1.0 + the
      *     flashlight's own light attribs; the port's carrier restore) */

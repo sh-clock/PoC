@@ -7840,6 +7840,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -10100,6 +10101,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -11728,6 +11730,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -13544,6 +13547,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -17192,6 +17196,28 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:374 (func_800D2408, case 0)",
+     "flag": "Sibyl",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP4_S01",
+     "set": 0,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:426 (func_800D2408, case 8)",
+     "flag": "Sibyl",
+     "fn": "func_800D2408",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP4_S01",
+     "set": 1,
+     "step": 8
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -20034,6 +20060,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -20991,6 +21018,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -22795,6 +22823,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -23589,6 +23618,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -24019,6 +24049,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -25059,6 +25090,280 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
      }
     ],
     "worldEnvPairs": [
@@ -26197,6 +26502,68 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7439 (func_800E787C, case 20)",
+     "flag": "Bar",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 20
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7440 (func_800E787C, case 20)",
+     "flag": "Sibyl",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 20
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7441 (func_800E787C, case 20)",
+     "flag": "Hero",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 20
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7544 (func_800E787C, case 31)",
+     "flag": "Bar",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 31
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7545 (func_800E787C, case 31)",
+     "flag": "Sibyl",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 31
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7546 (func_800E787C, case 31)",
+     "flag": "Hero",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 31
+    }
+   ],
    "vibPlays": [],
    "waits": [],
    "weathers": [
@@ -27301,6 +27668,280 @@
       "var": "g_Cutscene_Timer"
      }
     ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     }
+    ],
     "worldEnvPairs": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
@@ -27900,6 +28541,68 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7401 (func_800E787C, case 17)",
+     "flag": "Bar",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 17
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7402 (func_800E787C, case 17)",
+     "flag": "Sibyl",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 17
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7403 (func_800E787C, case 17)",
+     "flag": "Hero",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 17
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7485 (func_800E787C, case 23)",
+     "flag": "Bar",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 23
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7490 (func_800E787C, case 23)",
+     "flag": "Sibyl",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 23
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7491 (func_800E787C, case 23)",
+     "flag": "Hero",
+     "fn": "func_800E787C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 23
+    }
+   ],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -28883,6 +29586,280 @@
       "var": "g_Cutscene_Timer"
      }
     ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     }
+    ],
     "worldEnvPairs": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
@@ -29421,6 +30398,48 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7693 (func_800E86BC, case 1)",
+     "flag": "Hero",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7694 (func_800E86BC, case 1)",
+     "flag": "Bar",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 1
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7766 (func_800E86BC, case 8)",
+     "flag": "Hero",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 8
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7767 (func_800E86BC, case 8)",
+     "flag": "Bar",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 8
+    }
+   ],
    "vibPlays": [],
    "waits": [],
    "weathers": [
@@ -30459,6 +31478,280 @@
       "var": "g_Cutscene_Timer"
      }
     ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     }
+    ],
     "worldEnvPairs": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
@@ -30825,6 +32118,28 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7723 (func_800E86BC, case 4)",
+     "flag": "Hero",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7724 (func_800E86BC, case 4)",
+     "flag": "Bar",
+     "fn": "func_800E86BC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 4
+    }
+   ],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -31827,6 +33142,280 @@
       "var": "g_Cutscene_Timer"
      }
     ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     }
+    ],
     "worldEnvPairs": [
      {
       "cite": "src/maps/map7_s03/map7_s03_3.c:5274 (func_800E3390, case 0)",
@@ -32497,6 +34086,18 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7898 (func_800E8D20, case 0)",
+     "flag": "Sibyl",
+     "fn": "func_800E8D20",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -34104,6 +35705,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -35301,6 +36903,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -36181,6 +37784,7 @@
    ],
    "timerSteps": [],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -38293,6 +39897,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -39584,7 +41189,77 @@
     }
    ],
    "sfxFalloffLoops": [],
-   "sfxPoses": [],
+   "sfxPoses": [
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:203 (func_800D0C14, case 6)",
+     "counterVar": "D_800D2738",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "latchOrder": 0,
+     "offsetQ12": 1228,
+     "overlay": "MAP3_S06",
+     "posSource": "MAP3_S06.BIN:0x9180 (VA 0x800D26F8 - the W120 overlay base 0x800C9578 = the file offset; the extern VECTOR3's BIN-only bytes \u2014 three LE s32 Q12 words)",
+     "repeat": "stepOffset",
+     "sfxEnum": "Sfx_DoorOpen0",
+     "sfxId": 1309,
+     "step": 6,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "xQ12": 387481,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:208 (func_800D0C14, case 6)",
+     "counterVar": "D_800D2738",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "latchOrder": 1,
+     "offsetQ12": 6553,
+     "overlay": "MAP3_S06",
+     "posSource": "MAP3_S06.BIN:0x9180 (VA 0x800D26F8 - the W120 overlay base 0x800C9578 = the file offset; the extern VECTOR3's BIN-only bytes \u2014 three LE s32 Q12 words)",
+     "repeat": "stepOffset",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 6,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "xQ12": 387481,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
+    },
+    {
+     "cite": "src/maps/map3_s06/map3_s06_2.c:331 (func_800D0C14, case 28)",
+     "counterVar": "D_800D2738",
+     "flags": "SfxFlag_None",
+     "fn": "func_800D0C14",
+     "fnGroup": 0,
+     "kind": "sfxPos",
+     "latchOrder": 0,
+     "offsetQ12": 2457,
+     "overlay": "MAP3_S06",
+     "posSource": "MAP3_S06.BIN:0x9180 (VA 0x800D26F8 - the W120 overlay base 0x800C9578 = the file offset; the extern VECTOR3's BIN-only bytes \u2014 three LE s32 Q12 words)",
+     "repeat": "stepOffset",
+     "sfxEnum": "Sfx_DoorClose0",
+     "sfxId": 1310,
+     "step": 28,
+     "volQ8": 128,
+     "x": 94.599853515625,
+     "xQ12": 387481,
+     "y": -1.199951171875,
+     "yQ12": -4915,
+     "z": 101.5,
+     "zQ12": 415744
+    }
+   ],
    "skipGates": [
     {
      "action": "set",
@@ -40063,6 +41738,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -41867,6 +43543,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -43066,6 +44743,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -44800,6 +46478,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -46491,6 +48170,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -46986,6 +48666,7 @@
    ],
    "timerSteps": [],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -48151,6 +49832,280 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
      }
     ],
     "worldEnvPairs": [
@@ -50488,6 +52443,128 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5733 (func_800E3F30, case 0)",
+     "flag": "Arsia",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5734 (func_800E3F30, case 0)",
+     "flag": "Daria",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5735 (func_800E3F30, case 0)",
+     "flag": "Sibyl",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5834 (func_800E3F30, default)",
+     "flag": "Sibyl",
+     "fn": "func_800E3F30",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5846 (func_800E4714, case 0)",
+     "flag": "Hero",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5857 (func_800E4714, case 0)",
+     "flag": "Arsia",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:5858 (func_800E4714, case 0)",
+     "flag": "Daria",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6003 (func_800E4714, case 21)",
+     "flag": "Daria",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 21
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6045 (func_800E4714, case 23)",
+     "flag": "Arsia",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 23
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6046 (func_800E4714, case 23)",
+     "flag": "Nu",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 23
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6057 (func_800E4714, case 25)",
+     "flag": "Mar",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 25
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6079 (func_800E4714, case 29)",
+     "flag": "Arsia",
+     "fn": "func_800E4714",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 29
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -51638,6 +53715,280 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
      }
     ],
     "worldEnvPairs": [
@@ -54315,6 +56666,188 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6144 (func_800E514C, case 0)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6162 (func_800E514C, case 4)",
+     "flag": "Kau",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 4
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6238 (func_800E514C, case 19)",
+     "flag": "Mar",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 19
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6239 (func_800E514C, case 19)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 19
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6254 (func_800E514C, case 21)",
+     "flag": "Bin",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 21
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6290 (func_800E514C, case 26)",
+     "flag": "Mar",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 26
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6343 (func_800E514C, case 34)",
+     "flag": "Bin",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 34
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6348 (func_800E514C, case 35)",
+     "flag": "Mar",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 35
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6352 (func_800E514C, case 35)",
+     "flag": "Bar",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 35
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6400 (func_800E514C, case 41)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 41
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6416 (func_800E514C, case 43)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 43
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6445 (func_800E514C, case 48)",
+     "flag": "Litl",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 48
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6478 (func_800E514C, case 50)",
+     "flag": "Litl",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 50
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6479 (func_800E514C, case 50)",
+     "flag": "Bar",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 50
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6501 (func_800E514C, case 52)",
+     "flag": "Bos",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 52
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6522 (func_800E514C, case 55)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 55
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6577 (func_800E514C, default)",
+     "flag": "Kau",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6578 (func_800E514C, default)",
+     "flag": "Daria",
+     "fn": "func_800E514C",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -55318,6 +57851,280 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
      }
     ],
     "worldEnvPairs": [
@@ -57082,6 +59889,78 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6682 (func_800E62CC, case 9)",
+     "flag": "Bar",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6693 (func_800E62CC, case 9)",
+     "flag": "Bos",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 9
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6748 (func_800E62CC, case 17)",
+     "flag": "Baby",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 17
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6764 (func_800E62CC, case 19)",
+     "flag": "Baby",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 19
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6844 (func_800E62CC, case 33)",
+     "flag": "Sibyl",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 33
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6911 (func_800E62CC, case 39)",
+     "flag": "Kau",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 1,
+     "step": 39
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:6927 (func_800E62CC, default)",
+     "flag": "Kau",
+     "fn": "func_800E62CC",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": -1
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -58163,6 +61042,280 @@
       "valueF": null,
       "valueQ12": -1,
       "var": "g_Cutscene_Timer"
+     }
+    ],
+    "updateFlags": [
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5277 (func_800E3390, case 0)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5278 (func_800E3390, case 0)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5279 (func_800E3390, case 0)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5280 (func_800E3390, case 0)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5281 (func_800E3390, case 0)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5282 (func_800E3390, case 0)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5283 (func_800E3390, case 0)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5284 (func_800E3390, case 0)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5285 (func_800E3390, case 0)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5286 (func_800E3390, case 0)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5287 (func_800E3390, case 0)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 0
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5418 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5419 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5420 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5421 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5422 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5423 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5424 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5425 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5426 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5427 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5428 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5456 (func_800E3390, case 8)",
+      "flag": "Baby",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5457 (func_800E3390, case 8)",
+      "flag": "Nu",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5458 (func_800E3390, case 8)",
+      "flag": "Bin",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5459 (func_800E3390, case 8)",
+      "flag": "Litl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5460 (func_800E3390, case 8)",
+      "flag": "Bar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5461 (func_800E3390, case 8)",
+      "flag": "Bos",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5462 (func_800E3390, case 8)",
+      "flag": "Kau",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5463 (func_800E3390, case 8)",
+      "flag": "Arsia",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5464 (func_800E3390, case 8)",
+      "flag": "Daria",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5465 (func_800E3390, case 8)",
+      "flag": "Sibyl",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 0,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5466 (func_800E3390, case 8)",
+      "flag": "Mar",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
+     },
+     {
+      "cite": "src/maps/map7_s03/map7_s03_3.c:5475 (func_800E3390, case 8)",
+      "flag": "Hero",
+      "fn": "func_800E3390",
+      "machine": "func_800E3390",
+      "set": 1,
+      "step": 8
      }
     ],
     "worldEnvPairs": [
@@ -59513,6 +62666,28 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7068 (func_800E70F0, default)",
+     "flag": "Daria",
+     "fn": "func_800E70F0",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": -1
+    },
+    {
+     "cite": "src/maps/map7_s03/map7_s03_3.c:7158 (func_800E7380, case 7)",
+     "flag": "Mar",
+     "fn": "func_800E7380",
+     "fnGroup": 1,
+     "kind": "updateFlag",
+     "overlay": "MAP7_S03",
+     "set": 0,
+     "step": 7
+    }
+   ],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -60393,6 +63568,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [
     {
      "cite": "src/maps/map1_s01/map1_s01.c:900 (func_800D87C0, case 8)",
@@ -60922,6 +64098,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [],
    "weathers": [],
@@ -63203,6 +66380,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -64856,6 +68034,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -65503,6 +68682,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -67280,6 +70460,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -69204,6 +72385,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -70258,6 +73440,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -74199,6 +77382,38 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:258 (func_800D13D8, case 0)",
+     "flag": "Sibyl",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP6_S01",
+     "set": 1,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:259 (func_800D13D8, case 0)",
+     "flag": "Daria",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP6_S01",
+     "set": 0,
+     "step": 0
+    },
+    {
+     "cite": "src/maps/map6_s01/map6_s01_2.c:360 (func_800D13D8, case 19)",
+     "flag": "Daria",
+     "fn": "func_800D13D8",
+     "fnGroup": 0,
+     "kind": "updateFlag",
+     "overlay": "MAP6_S01",
+     "set": 1,
+     "step": 19
+    }
+   ],
    "vibPlays": [],
    "waits": [
     {
@@ -75133,6 +78348,7 @@
     }
    ],
    "ufoSpawns": [],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -75760,6 +78976,7 @@
      "step": 9
     }
    ],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -76354,6 +79571,7 @@
      "step": 9
     }
    ],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -77001,6 +80219,7 @@
      "step": 9
     }
    ],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -77607,6 +80826,7 @@
      "step": 9
     }
    ],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
@@ -79040,6 +82260,7 @@
      "tail": 1
     }
    ],
+   "updateFlags": [],
    "vibPlays": [],
    "waits": [
     {
