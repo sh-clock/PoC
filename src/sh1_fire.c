@@ -89,9 +89,14 @@
  *              room render keeps the sustained stand-in above (the
  *              documented approximation).
  *   NOTE (decomp behaviour, ported as-is): every spawn has a 1-in-4
- *              chance (flags & (1<<4), set by all three maps) to go
- *              dormant; only modes 0/3 re-activate dormant slots, so a
- *              mode-1 fire decays over time.
+ *              chance (flags & (1<<4)) to go dormant — the bit is set by
+ *              MAP3_S05 (map3_s05.c:521, flags = 0x18) and MAP4_S01
+ *              (map4_s01_2.c:829, (1<<4)|(1<<0)) but NOT MAP1_S05
+ *              (map1_s05.c:289, flags = (1<<3)|(1<<0) = 0x09 — no bit 4:
+ *              the map1 spawns never take the dormant chance and never
+ *              draw the +Rand(0,1023) age term, fire.c:120-127); only
+ *              modes 0/3 re-activate dormant slots, so a mode-1 fire
+ *              decays over time.
  *
  * PoC architecture: the decomp's func_64/func_68 fuse the per-particle
  * advance (gravity, orbit, age, death/respawn) with the GTE projection
