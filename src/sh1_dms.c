@@ -1864,6 +1864,20 @@ typedef struct Sh1DmsPlayer {
     char                semSegDms[24];
     int                 semSeg;
     int                 semDmsOff;
+    /* W221 (the event-fn walk pilot): the staged EVENT-FN identity —
+     * "<OVERLAY>/<fnName>" (the mapData eventFunc join; the compiled
+     * k_semCDrivers entries the gen_cutscene_drivers.py eventFns merge
+     * emits). Staged by sh1_dms_eventfn_arm (the FOGPOC_EVENTFN boot
+     * knob, sh1_main.c) BEFORE the arm; sh1_dms_driver_attach reads it
+     * ONLY on the no-DMS path (a loaded file always owns the base
+     * name), and NOTHING clears it — a later real-DMS arm simply
+     * ignores it (the field is read solely under !dms.path[0]). The
+     * pier pilot: MAP6_S02/func_800CF0B8, the walk with NO DMS (the
+     * fn loads no file — the camera is its own 4 fixed
+     * Event_CameraPositionSet/LookAtSet pairs, the semCamArmed==3
+     * scripted-camera class). */
+    char                semEventFn[64];
+    int                 semEventFnArmed;
     /* W135-A4: the container-swap hand-off latch — the walk followed a
      * dmsLoads row into its successor entry's rows (AMUSE2 -> AMUSE2B,
      * the engine's ONE fn func_800E3EF4 walking 0-66 over the swapped
@@ -6983,9 +6997,28 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
     sh1_dms_glb_tab_free(p);
     /* W134-W2a: the compiled-semantics/chain state resets with them */
     sh1_dms_sem_reset(p);
-    if (!p->dms.path[0]) return;
+    /* W221 (the event-fn walk pilot): THE NO-DMS ARM — the old early
+     * return stood here. A staged event-fn identity (sh1_dms_eventfn_
+     * arm, the FOGPOC_EVENTFN boot knob) takes the DMS base's place as
+     * the compiled-entry key: the pier-class map event fns load NO
+     * file (func_800CF0B8 — the camera is the fn's own 4 fixed
+     * Event_CameraPositionSet/LookAtSet pairs, map6_s02_2.c:179-180),
+     * so the walk arms through the SAME attach flow below — the freeze
+     * fire (a no-op for a name k_playerControlCalls does not carry),
+     * the semc find (the composite name IS the compiled entry's key —
+     * the '/' can never match a DMS stem), no chain, no GLB embed,
+     * no k_dmsTabFiles row, and the compiled fallback at the bottom
+     * loads the rows (sh1_dms_sem_load_compiled). The walk itself is
+     * the SAME sh1_dms_sem_walk the DMS drivers run; the pier's 4
+     * camSets serve through the semCamArmed==3 scripted-camera
+     * fallback (sh1_dms_camera_targets' W221 relaxation). */
     char base[64];
-    dms_base_name(p->dms.path, base, sizeof(base));
+    if (!p->dms.path[0]) {
+        if (!p->semEventFn[0]) return;
+        snprintf(base, sizeof(base), "%s", p->semEventFn);
+    } else {
+        dms_base_name(p->dms.path, base, sizeof(base));
+    }
     /* W199 (the UFO spawn audit): THE FIVE CHANNELING-STONE DRIVERS' OWN
      * ARM — the DMS base IS the overlay identity (each driver's case 0
      * reads its own FILE_ANIM_UFOX_DMS: UFO1 map1_s03.c:1480, UFO2
@@ -7192,6 +7225,51 @@ void sh1_dms_driver_attach(Sh1DmsPlayer *p) {
         sh1_dms_chain_segment0(p, chain);
     else if (semc)
         sh1_dms_sem_load_compiled(p, semc);
+}
+
+/* W221 (the event-fn walk pilot): THE EVENT-FN ARM — the FOGPOC_EVENTFN
+ * boot knob's sh1_dms.c half. Validates + stages the "<OVERLAY>/<fnName>"
+ * identity (the mapData eventFunc join) on the player; the arm itself is
+ * the caller's cutscene_arm_loaded sequence (sh1_main.c) — player_init
+ * (does NOT touch p->dms, the verified law) + driver_attach, whose
+ * no-DMS branch reads the staged name as the compiled-entry key and
+ * loads the rows through the SAME compiled fallback every DMS driver
+ * takes (sh1_dms_sem_load_compiled at the attach's bottom). Returns 0
+ * (with the loud log) on a malformed name or an entry the regenerated
+ * sh1_dms_dr_tab.h does not carry — the caller aborts the boot. The
+ * knob mirrors the FOGPOC_CUTFNGROUP harness-seam class (sem_boot_
+ * audio_seed's map-event stand-in): the ENGINE arms these fns through
+ * the map-event scanner (events_main.c:14-213 -> SysState_EventCallback
+ * -> g_MapEventFuncs[i], game_sys_states.c:805-813); the headless boot
+ * fires no scanner, so the knob stages the identity directly (the
+ * DISCLOSED stand-in — with the room GLB staged the real surface is
+ * sh1_dms_esplit_arm's own template). */
+int sh1_dms_eventfn_arm(Sh1DmsPlayer *p, const char *name) {
+    if (!p || !name || !name[0]) return 0;
+    if (!strchr(name, '/')) {
+        LOG_ERR("FOGPOC_EVENTFN: '%s' is not the <OVERLAY>/<fn> form "
+                "(the identity is the mapData eventFunc join — e.g. "
+                "MAP6_S02/func_800CF0B8, the pier scene)\n", name);
+        return 0;
+    }
+    if (strlen(name) >= sizeof(p->semEventFn)) {
+        LOG_ERR("FOGPOC_EVENTFN: '%s' exceeds the %d-byte identity "
+                "bound\n", name, (int)sizeof(p->semEventFn) - 1);
+        return 0;
+    }
+    if (!sh1_dms_semc_find(name)) {
+        LOG_ERR("FOGPOC_EVENTFN: no compiled event-fn entry '%s' "
+                "(tools/driver_semantics.json eventFns + the "
+                "regenerated src/sh1_dms_dr_tab.h — re-run "
+                "tools/gen_cutscene_drivers.py)\n", name);
+        return 0;
+    }
+    snprintf(p->semEventFn, sizeof(p->semEventFn), "%s", name);
+    p->semEventFnArmed = 1;
+    LOG_INFO("[cutscene] the EVENT-FN ARM: %s (the W221 pilot — the "
+           "no-DMS walk; the engine's own arm is the map-event row "
+           "fire, events_main.c:14-213)\n", name);
+    return 1;
 }
 
 /* the schedule's row at a given timer (monotone; the scrub-safe
@@ -15444,10 +15522,19 @@ int sh1_dms_entry_timer_probe(const Sh1DmsPlayer *p, int32_t *outQ12)
 int sh1_dms_camera_targets(const Sh1DmsPlayer *p, int32_t posQ12[3],
                            int32_t lookQ12[3], int32_t *projOut)
 {
-    if (!p || !p->dms.buf) return 0;
+    /* W221 (the event-fn walk pilot): the old gate "!p->dms.buf ->
+     * return 0" closed the WHOLE read for the no-DMS cutscenes — the
+     * pier's 4 camSets latch semCamArmed==3 but the scripted-camera
+     * fallback below was unreachable (the arm's compose + the live
+     * loop's target read both got src 0 = the HOLD). The buf
+     * requirement now rides the FEED only (the DMS sample itself); a
+     * staged event-fn walk with no DMS serves its camSet constants
+     * through the same src-2 path the no-feed-tick DMS drivers take. */
+    if (!p) return 0;
     int fn = (p->semFnIdx >= 0 && p->semFnIdx < SH1_DMS_SEM_FNS)
              ? p->semFnIdx : 0;
-    int hasFeed = (fn < SH1_DMS_SEM_FNS) ? p->semFeedFn[fn] : 0;
+    int hasFeed = ((fn < SH1_DMS_SEM_FNS) ? p->semFeedFn[fn] : 0)
+                  && p->dms.buf != NULL;
     int feedTick = hasFeed && p->timerQ12 >= 0 && !p->semDmsOff;
     if (feedTick) {
         int32_t proj = dms_camera_targets_get(posQ12, lookQ12,
