@@ -97,6 +97,17 @@ KITCHEN_GLB = os.path.join(REPO, "glbs_all", "ER00FE.glb")
 # session's baseline run — the (c) no-ADSR exactness proof). If a future
 # legitimate mixer change breaks it, re-capture with this same test's
 # strip_glb() + the documented command and update the constant.
+# W237 PRE-AUTHORIZATION (the reverb convolver, #1321): the convolver is
+# a legitimate mixer change — the wet term ADDS to the dry sum by law for
+# reverbOn voices (the bed voices carry VagAtr mode & 4, smf_snd.c:1520-
+# 1527), and HUFC01's own g_Sd_ReverbDepths row is 60 (a strong wet), so
+# the first corpus-staged run after #1321 WILL see (c) fail. That fail is
+# EXPECTED: re-capture per the paragraph above (from THIS corpus GLB — a
+# fresh rip is NOT equivalent: primary-verified W237, a fresh HUFC01 rip
+# renders 22bffc9e8e1153970403359d1345ec87 on the pre-reverb binary and
+# 5f92f218961508bc7d89243e24a41d5e on post-#1321 main — the delta is the
+# wet term alone; neither equals the golden, so the golden is anchored to
+# the canonical glbs_all corpus, which is per-box staging by design).
 FLAT_GOLDEN_MD5 = "73957936d57fdedd8fec9818e9ffe226"
 
 # the rip's SND root (the audio_corpus_audit.py default-root law)
