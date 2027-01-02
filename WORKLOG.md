@@ -22430,3 +22430,104 @@ FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
 PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE API
 RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT —
 ALWAYS RUN ONE; ENGLISH ONLY.**
+
+## SESSION W234 RECORD (2027-01-02, the primary agent session, main b534632 -> e37f505) — THE LAST5 BLACK WINDOW CLOSED + THE CHARA MEAN-CULL + THE BGM PERSIST + THE #1274 TIER REGRESSION (8 merges: #1278/#1279/#1280/#1281/#1288 + the fire docs trio #1282-#1284 + #1275; #1270 closed as superseded)
+
+The 4-agent wave (blackwindow / bgm / chara-cull / amuse1-smoke) + the primary
+agent's audit-and-merge passes. The three completed agents' branches were
+credential-blocked in their sandboxes; the auditor pushed each from the durable
+repo and opened the PRs (#1278/#1279/#1280) after independent verification:
+
+* **#1278 THE LAST5 BLACK WINDOW (MERGED 2b964f6)** — `sem_chain_default_fades(p)`
+  at the CHAIN-SEG hand-off (sh1_dms.c:12515-class, before `p->semSeg++`): the
+  master's own default-clause black fade-IN (map7_s03_3.c:5510) fires at the
+  fg0->fg1 boundary too — the call sat ONLY on the non-chain fn-group concat
+  path (dead code under LAST5's chain walk). Render proof: t=160 mean 0->145.2/
+  max 255, t=170 0->35.0, t=185 0->32.9; the residual t≈150.4-151.7 + t>=188.63
+  black is engine-true (the END fade).
+* **#1279 THE BGM PERSIST (MERGED 1c732fb)** — `sh1_dms_sem_bgm_stop_rows()`:
+  the END stop-row census (only CAFE carries SD_Call(22/23)-form rows;
+  OPEN has no compiled entry — the disarm stop stays as the map-event
+  stand-in); the persist family skips sh1_bgm_stop at the cutscene END (the
+  engine's unconditional Bgm_Update(false), game_sys_states.c:143) + LAST3's
+  step-1 Track29 payload. No more overlapping BGM into the next room.
+* **#1280 THE CHARA MEAN-CULL (MERGED 5fa335e)** — `sh1_anm_item_is_chara()` +
+  func_8005AC50 VERBATIM on the chara quads (GT4 mean-of-4, GT3
+  (zq0+zq2+2*zq1)>>2, keep iff cq8>0 && farCullQ8>=cq8, bucket otBase+(cq8>>3),
+  no 32-clamp — bodyprog_80056D8C.c:1935-1982). Room controls byte-identical
+  (THRF9FD t0/t100, DRU0100 t0); chara shots change 27-72 px of 71680, only
+  where the law bites.
+* **#1281 THE W233 HARNESS TIER (MERGED f588bde, conflict resolved)** — 13
+  dead gates relinked (the #1239 keyframe gate + #1257 epilogue arm + the W171
+  lens-flare pair + lightning's real sh1_gte.c TU). The w181 harness keeps
+  main's #1272 kf503 stub (the W190 animlock law) — the tier's 0-stub is for
+  the other 12. The auditor's independent build+gate proof: w161 29 ok,
+  lightning_family + dms_dump relink.
+* **#1270 CLOSED AS SUPERSEDED** by #1281 (the same `sh1_anm_player_keyframe`
+  return-0 stub; merging both would double-define the symbol).
+* **THE #1274 REGRESSION (found by the auditor's post-merge battery, PR #1288
+  MERGED d4bcffa)** — #1274's KITCHEN1 synth clock added
+  `sh1_anm_player_clock_synth_q12` (sh1_dms.c:13270) with only its OWN gate;
+  the 13 no-sh1_anm.c harnesses link-deadened AGAIN (w208 E FAIL, w161/w181
+  undefined-reference). The tier repair: the inert return-0 stub (no armed map
+  row -> the walk's documented never-stall hold — the pre-#1274 behavior).
+  Post-merge battery ALL GREEN: w208 24 PASS/0 FAIL, w161 29 ok, w181 46
+  checks, npc_state_map 0 FAIL (needs the decomp staged at
+  /home/z/my-project/repos/silent-hill-decomp — cloned this session),
+  cutscene_mode ALL PASS, kitchen1 clock ALL PASS.
+* **THE FIRE DOCS TRIO (#1282/#1283/#1284, MERGED)** — every claim verified
+  verbatim against the decomp by the auditor before merge: map1_s05.c:289
+  flags=0x09 (no bit 4), map3_s05.c:521 0x18 (bit 0 CLEAR — field_18/1A KEPT,
+  the ELSE arm fire.c:37-40), map4_s01_2.c:829 0x11; fire.c ranges 78/156/320;
+  game_sys_states.c:184/:186; map.h:181-257.
+* **#1275 THE FIRE GEOM SCREEN (MERGED e37f505)** — field_2C is the LIVE
+  gte_ReadGeomScreen (env_effects.c:410), never the 224 constant: the per-tick
+  scratch `s2C` from `sh1_vcam_cutscene_projection()` (the vcWork.geom_screen_
+  dist carrier) with the 224 fallback (the unbooted-camera invariant,
+  vc_main.c:99); sD8 = field_6*(2*s2C) (env_effects.c:426); the collect pair
+  (fire.c:292-295/:419). Verified verbatim at every cited decomp line; w179
+  fire gate ALL PASS incl. the new T7 probe; the 4 w198 harnesses relink.
+* **The amuse1-smoke agent** is STILL IN FLIGHT at record time (the AMUSE1
+  6-stage smoke gap — live=0 puffs; instrumentation landed in its worktree).
+  Its PR lands next session if the fix verifies.
+
+### THE HONEST VERDICT (W234) — how far from TRUE accurate cutscene playback
+
+The display path is now substantially law-complete for the census set (44/44
+cutscenes reach END; the black window, the chara culling, the BGM persist, the
+page/voice timing, the fade families, the fire sizing all engine-verbatim), but
+TRUE accurate playback remains OUT OF REACH today for these standing gaps:
+
+1. **ELAST G2-G7** — the ENDAA/ENDBA/ENDC ln-hook rows are stubbed (k_semLnHooks
+   ends at LAST4/LAST5); the 4 emitter tables (D_800CC63C[27]/D_800CC320[8]/
+   D_800CCD20[5]/D_800CCE80[10]) + ELAST3.TIM/EF1.TIM are UNEXTRACTED — the
+   god-birth lightning choreography is missing wholesale.
+2. **AMUSE1 smoke** — the 6 stage rows fire but draw live=0 puffs (agent in
+   flight; the anchor suspect).
+3. **BGM #2/#5** — the crossfade re-arm + CAFE2's tail (peak sum 32768 clip).
+4. **The NPC distance gates** — the 15m visibility gate + the 24/40m distant-
+   despawn port check (npc_main.c:323-344).
+5. **HSPTL2's D_800D26F8 door SFX** — needs MAP3_S06.BIN, NOT in the CDN
+   sample (#1271 stays draft).
+6. **The Nowhere glass-break stand-in clock** (map7_s01_2.c:962).
+7. **The VLM retail comparison** — the model config in this environment cannot
+   view images; the visual audits are quantitative-only (pngstat/region diffs).
+
+VERDICT: the cutscene DISPLAY PATH is accurate for the audit-verified laws
+(fades, timing, culling, BGM persistence, fire sizing, harness tier green),
+but VFX completeness (lightning epilogue emitters, smoke) and 3 audio/BGM
+corners + the distance gates remain — NOT truly accurate playback yet.
+
+### THE COMMANDMENTS (re-embedded, unchanged)
+
+1. PRIORITISE ACCURACY ABOVE ALL ELSE — every constant/math verbatim from the
+   decomp/swanstation, cited line-by-line.
+2. One small bug, high quality, per PR — no blanket patches.
+3. Zero-trust agents: check every line equally, never stop at the first error.
+4. ONE PR per issue, [OPEN] only when 100% sure; the primary agent merges;
+   never force-push; never merge unverified PRs; no false positives.
+5. Only PoC is this agent's domain (camtrack/lively/wallpaper are the other
+   agent's). Test all work (gates + renders). English only.
+6. Save state to the GitHub remote before step limits (this record). The
+   sandbox is unreliable; /tmp worktrees are wiped between prompts.
+7. Be honest about the distance to true accuracy (the verdict above).
