@@ -4,8 +4,11 @@
  *
  * THE LAW (decomp sd_call.c:1088-1142, read live; the C twin src/sh1_audio.c
  * on audit/w153-xa-stop-machine, PR #734 — the walk sh1_audio_dialogue_xa_
- * clock :4546-4586, the arm :4497-4527, the Cleanup :4350-4363): the
- * engine's SD_Call(19) stop is a PER-TICK FADE, not an immediate cut —
+ * clock :6422-6589, the arm sh1_audio_dialogue_xa_stop :6326-6375, the
+ * Cleanup xa_stop_machine_complete :6035-6054 — the CURRENT anchors; the
+ * old :4546/:4497/:4350 cites predate the W207/W222 waves that grew
+ * sh1_audio.c ~1900 lines): the engine's SD_Call(19) stop is a PER-TICK
+ * FADE, not an immediate cut —
  * Sd_XaAudioStopTaskAdd (:1081-1085) arms pool task 2 and Sd_XaAudioStop
  * walks ONE STATE PER 30 Hz TASK UPDATE (the pool runs one task per
  * MainLoop iteration):
@@ -41,10 +44,10 @@
  *   E. the raw-domain projection differential (the engine's raw volumeXa
  *      walk projected through Q7_MULT — the 50-line's ONE documented
  *      sub-2 tail tick);
- *   F. the shipped-form structural probes (the arm, the pre-stop = the
- *      fade, the Mute's end, the Cleanup's gen-guarded duck restore, the
- *      K_X/room-switch immediate ends kept, the rAF tick, the stopFade
- *      observable).
+ *   F. the shipped-form structural probes (the arm, the fire's pre-stop =
+ *      the W235 supersede, the Mute's end, the Cleanup's gen-guarded duck
+ *      restore, the K_X/room-switch immediate ends kept, the rAF tick,
+ *      the stopFade observable).
  *
  * usage: node camtrack_xa_stopfade_harness.mjs [camtrack.html]
  *   (default ../../tools/camtrack.html; run it against a pristine-main
@@ -231,8 +234,8 @@ check(!!fnArm && !!fnStop && !!fnPlayRow && !!fnTick && !!fnComplete && !!fnFree
 if (fnStop && fnPlayRow && fnTick && fnComplete) {
   check(fnStop.includes('sh1xVoicesStopArm();') && !fnStop.includes('sh1xVoicesStopLive();'),
     'THE STOP ARMS the machine (sh1xVoicesStop: the arm, NOT the immediate live stop — the W122 immediate form is gone from SD_Call(19))');
-  check(fnPlayRow.includes('sh1xVoicesStopArm();') && !fnPlayRow.includes('sh1xVoicesStopLive();'),
-    'THE FIRE\'s PRE-STOP TAKES THE FADE (sh1xVoicesPlayRow arms the machine — the exclusivity + the page-advance stop, the same path the DMS timeline fires drive)');
+  check(fnPlayRow.includes('sh1xVoicesStopSupersede();') && !fnPlayRow.includes('sh1xVoicesStopLive();'),
+    'THE FIRE\'s PRE-STOP IS THE W222 SUPERSEDE (sh1xVoicesPlayRow: the in-flight machine completes + a FRESH ladder from the standing register — xa_stop_supersede sh1_audio.c:6097-6130; never the immediate live stop)');
   check(fnTick.includes('m.vol -= SH1X_XA_STOP_FADE_STEP') && fnTick.includes('m.volToSet = m.vol') &&
     fnTick.includes('m.vol < SH1X_XA_STOP_FADE_MIN'),
     'the walk steps the register verbatim (volumeXa -= 24; volumeXaToSet = volumeXa; < 2 -> Mute, sd_call.c:1094-1103)');
@@ -242,8 +245,9 @@ if (fnStop && fnPlayRow && fnTick && fnComplete) {
     'the PauseDisc + Cleanup states walk (the synchronous collapse, sd_call.c:1115-1137)');
   check(fnComplete.includes('sh1xBgmXaDuck(0);') && fnComplete.includes('m.gen === sh1xVoices.gen'),
     'the Cleanup restores the duck under the generation guard (sd_call.c:1130-1133 via the W149 route; a newer fire\'s duck survives)');
-  check(fnStart.includes('sh1xVoices.gen++;') && fnStart.includes('gn.gain.value = v.gain;'),
-    'every start bumps the generation + the Initialize write resets the gain (sd_call.c:900-901 — a faded gain never bleeds into a re-keyed line)');
+  check(fnStart.includes('gn.gain.value = v.gain;') && !fnStart.includes('sh1xVoices.gen++;') &&
+    fnPlayRow.includes('sh1xVoices.gen++;'),
+    'the Initialize gain write stays at the key-on primitive (sd_call.c:900-901 — a faded gain never bleeds into a re-keyed line) + the generation bump moved to the FIRE (the C\'s g_dlgStreamGen++ at sh1_audio.c:6307 — the machine\'s Cleanup guard keys on it; the K_X resume carries its own pair)');
   const fnFrame = extractFunction('frame');
   check(!!fnFrame && fnFrame.includes('sh1xBgmTick();') && fnFrame.includes('sh1xVoicesTick();') &&
     fnFrame.includes('W153-B'),
