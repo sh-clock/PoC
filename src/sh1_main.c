@@ -4564,8 +4564,10 @@ int main(int argc, char **argv) {
             /* W80 (MapDataRun): the SH1X.mapData debug overlay — the
              * collision trigger rects / speed zones / map points +
              * event trigger shapes / the exec'd chara spawn instances
-             * at the decomp world positions (src/sh1_mapdata.c; the
-             * findings: fleet_w80/mapdatarun_findings.md). */
+             * at the decomp world positions (src/sh1_mapdata.c — the
+             * findings live in the module header's own exclusion list
+             * + the worklog's W80 record; the old fleet-w80 findings
+             * file never landed). */
             g_mapdataDebug = 1;
         }
         else if (!strcmp(a, "--fixcam") && i + 1 < argc) {
