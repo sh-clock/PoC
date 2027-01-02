@@ -22864,3 +22864,103 @@ ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
 THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
 RUN ONE; ENGLISH ONLY.**
+
+## SESSION W237 RECORD (2027-01-02, the VCAMGATES_Agent session, main f13269fc / v33.433) — THE --vcam DEFAULT FLIP (one PR): THE CUTSCENE-DEFER GATE (R1, the engine's DMS>auto law) + THE ZONE-LESS LOUD FIXED-ANGLE FALLBACK (R2) + THE FLIP ITSELF
+
+The banked spec: work/notes/VCAM_default_spec.md (the mapping-only dossier; every
+claim decomp-cited). THE THREE LANDED LAWS:
+
+* **R1 — THE CUTSCENE-DEFER GATE (the flip-blocker)**: the deterministic loop's
+  vcam branch ran AFTER playback_step with NO cutscene check, and the vcam boot
+  block NULLED ovr.cut outright — the documented "vcam takes precedence over
+  --cutscene" (sh1_main.c:6479-6487 pre-W237) INVERTED the engine law (the DMS
+  drivers' feed arms VC_USER_CAM_F/VC_USER_WATCH_F via vcUserCamTarget/
+  vcUserWatchTarget, vc_main.c:200-220/:178-198; vcExecCamera then SKIPS the auto
+  renewals vc_main.c:337-340/:344-347 and the mode-flag re-set :325-328; the
+  release is vcReturnPreAutoCamWork :259-270, ported as vcam_cutscene_end).
+  LANDED: the loop gates `vcamOn && !ovr.cut` (tick + vcam_held + the W82 report
+  line), the boot block NEVER disarms a cutscene (the old ovr.cut=NULL is gone;
+  --vcam still overrides --cam/--fixcam per the documented law), the live path
+  (sh1_preview.c:380 + playback_current_pose's held) takes the same gate, and the
+  lens-flare tiers key on vcamActive (vcamOn && !ovr.cut && !r2ShotSet) so a
+  deferred session keeps the W94-E zone read (the pre-flip default's exact tier).
+  vcam_cutscene_end re-arms the session's road table (the dynamics boot's
+  vc_init_system(NULL) cleared it; the engine keeps the map overlay's
+  cameraPaths loaded, vc_util.c:25).
+* **R2 — THE ZONE-LESS LOUD FALLBACK**: the zones-absent hard error stays for an
+  EXPLICIT --vcam (and the --far-watch/--door-rail implied arm, now
+  vcamExplicit); the DEFAULT prints the reason and falls back to the fixed-angle
+  law (the room's own camera 0 / the map-center view — the same tiers the
+  camdat-refusal block runs; both sites share the !vcamZonesOk verdict). A
+  pre-v50 GLB never bricks on a plain boot again.
+* **THE FLIP**: vcamOn defaults to 1 (sh1_main.c:3442) — a plain boot renders
+  the road runtime while the camdat track keeps driving Harry; --no-vcam is the
+  opt-out (restores the pre-W237 path verbatim); the EXPLICIT authored-camera
+  intents (--cam/--fixcam/--camdat) turn the default off (the user-flag-law
+  analog, the spec's authority rule); --vcam re-arms explicitly (last ask wins);
+  --no-vcam outranks the --far-watch/--door-rail implied arm (a documented
+  no-op note). The refusal tier-(d) message names the default honestly; the
+  camdat_refusal_test tiers (b)/(c) moved to the --no-vcam leg + a new
+  plain-default leg (never a hard exit, never a void).
+
+THE GATES (this box; SH1_DECOMP exported):
+* clean build, 0 errors/0 warnings outside the pre-existing generated
+  sh1_dms_dr_tab.h initializer class (untouched by the diff).
+* vcam_convergence 5/5; camera_limup 5/5; camera_pertick 5/5 (90/90 ticks
+  EXACT vs the decomp-integrated reference); audit_camera_verbatim PASS (43
+  tables/2355 records, 0 mismatches); camera_audit_run.sh AUDIT PASSED (30
+  tracks, 12,030 rows, worst rel 3.14e-07).
+* THE BIT-COMPARE (the R1 proof): 10/10 frame pairs BYTE-IDENTICAL, default
+  boot vs --no-vcam (the exact pre-flip default path), same binary — LAST5
+  t=1/60/160/185 (the epilogue incl the END fade), NURSE1 t=1/30/60, AMUSE1
+  t=1/30/62, all on THRF9FD (98 zones, the road camera booted and deferred).
+* THE ZONE-LESS BOOT (the R2 proof): a constructed zones-stripped THRF9FD —
+  plain boot rc=0 + the loud WARNING + the auto-fixcam camera-0 boot (matched
+  camdat, the boot-block arm) and + the map-center fallback (refused camdat,
+  the refusal-tier arm); explicit --vcam keeps the hard error rc=1; --no-vcam
+  unchanged. The refused-camdat zones-OK plain boot takes tier (d) with the new
+  "the default road camera owns the view" message, rc=0.
+* camdat_refusal_test ALL PASS (partial layout: MATCHED PASS; ER04FD/DR01FE
+  legs SKIP — the per-box e2e corpus is absent; the equivalent behaviors
+  proven directly above). cutscene_clock_gate ALL PASS (layer-B E2E SKIP,
+  per-box); amuse1_msg17_guard PASS; w187_kitchen1_animtimer ALL PASS (E2E
+  SKIP); mapmsg_chain_bound ALL PASS 11/11.
+* ENVIRONMENTAL (identical on pristine main — the fixture is the failure, not
+  the code): cutscene_mode_test 6 FAIL — every leg dies at "cannot open GLB
+  glbs_all/THRFF03.glb" (the corpus dir + OPEN.DMS are not staged on this box;
+  the --cutscene/--cutscene-mode surface itself is byte-proven by the
+  bit-compare legs above).
+* THE CENSUS QUICK PASS (3 only): LAST5/NURSE1/AMUSE1 walked, 0 harness
+  failures; the gap classes (STALL>10s on all three, NURSE1 MISSING_MSGS row
+  [17,6,1]) MATCH the stored census baseline exactly — the standing content
+  gaps, nothing new under the flip.
+
+THE HONEST RISK REGISTER (carried to the PR):
+* **The visible-frame shift on plain boots** (the point of the flip): rooms
+  with a zones table render the road camera where the camdat track/fixedAngles
+  boot rendered before; FIX_ANG/SETTLE rooms are MORE engine-faithful (handled
+  inside the walk) but the frame differs from the static fixedAngles boot.
+  Every EXPLICIT surface (--camdat/--cam/--fixcam/--cutscene/--vcam/--no-vcam)
+  is unchanged; only the no-flag default moved.
+* **Explicit --vcam + --cutscene changes**: pre-W237 vcam stomped the cutscene
+  (the R1 bug); now the cutscene keeps the camera — the fix, but a real
+  behavior change for that explicit pair.
+* **The wallpaper twin-carry warning**: sh1_main.c/sh1_preview.c/sh1_vcam.c
+  syncs must pass --no-vcam (or pin vcam off in the glue) — wallpaper's product
+  law is authored camtrack cameras (the spec's R4; its glue never passes --vcam
+  today, so the default would silently engage on its next sync). lively
+  unverifiable (empty checkout) [INF].
+* **The floor gaps are the DEFAULT's now** (R6): grnd_y = the feet and the
+  enemy Floor-anchor fallback (no Collision_SurfaceGet) are flat-room exact,
+  stairs/slopes divergent — the IPD collision runtime is the spec's separable
+  follow-up.
+* **The W234p audit suites**: camtrack_fixcam_audit.mjs and the JS-side battery
+  not re-run on this box (node corpus staging absent); the C-side camera_audit_
+  run.sh + all four python camera gates re-ran green.
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST ALL WORK PRIOR
+TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE DECOMP LINES; NEVER FORCE PUSH;
+ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH
+origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
+THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
+RUN ONE; ENGLISH ONLY.**
