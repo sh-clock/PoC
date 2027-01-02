@@ -5837,6 +5837,14 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
             AnmCharaInst *inst = &g_anmInsts[k];
             if (!inst->c || inst->c != host || inst->idRow >= 0) continue;
             inst->despawned = 0;
+            /* W234: the engine's 9444 sets AnimFlag_Visible
+             * UNCONDITIONALLY (map7_s03_3.c:8084, the bzero + charaId +
+             * `flags |= Visible` triple :8078-8085) — a chara a prior
+             * HIDE row cleared (a hide with no restore row of its own)
+             * is VISIBLE again the tick its slot row spawns it, exactly
+             * like the PS1.  The one-line W227 VIS-report follow-up. */
+            inst->lower.flags |= AnmFlag_Visible;
+            inst->upper.flags |= AnmFlag_Visible;
             /* W187: the spawn bzero's OWN words — the SubCharacter is
              * zeroed whole (func_800E9444, map7_s03_3.c:8079), so the
              * NPC controlState AND the properties.npc.flags latch
@@ -5864,6 +5872,10 @@ int sh1_anm_chara_slot_spawn(const char *charaName) {
         if (!inst->c || inst->c != host) continue;
         if (row >= 0 && inst->idRow != row) continue;
         inst->despawned = 0;
+        /* W234: the same unconditional Visible re-SET on the row-keyed
+         * rebind path (map7_s03_3.c:8084 — the W227 follow-up) */
+        inst->lower.flags |= AnmFlag_Visible;
+        inst->upper.flags |= AnmFlag_Visible;
         /* W187: the same bzero words on the row-keyed rebind path (the
          * func_800E9444 twin — the controlState + the SfxActive latch
          * zero with the rest of the SubCharacter). */

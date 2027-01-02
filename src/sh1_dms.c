@@ -1794,6 +1794,15 @@ typedef struct Sh1DmsPlayer {
      * like the engine's slot — the god born in the god-birth stays on
      * screen through E70F0 and the farewell until its own 9490) */
     int             semVisBootDone;
+    /* W234: THE STEP-22 ONE-SHOT LATCH — the engine's D_800F481B
+     * (map7_s03_3.c:6017-6039): the case-22 sub-branch ladder's own
+     * counter (0 -> 1 at the t>230 crossing: the Alessa Clear :6020 +
+     * func_800E1788(2) :6022; 1 -> 2 at t>260, :6027-6030 the pure
+     * bump; 2 -> 3 at t>285: func_800E1788(3) :6036).  Resets ONLY at
+     * sh1_dms_player_init — the master's case-0 init block twin
+     * (D_800F481B = 0 at :5296); the fn-group hand-offs never touch it
+     * (the engine's global survives the fn boundary). */
+    int             semD800F481B;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
     /* W195R: the W103-A input-gate's own TICK counter. The reference's
      * hold law is tick-COUNT-keyed, NOT dt-integrated: the emulator's
@@ -1969,6 +1978,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semAudioIdx = 0;
     p->semAudioSeedDone = 0;   /* W197-1: the boot seed runs at the first walk tick */
     p->semVisBootDone = 0;     /* W227: the boot-visibility pass runs at the first walk tick */
+    p->semD800F481B = 0;       /* W234: the D_800F481B latch (map7_s03_3.c:5296's boot reset) */
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
     p->semMsgHoldTicks = 0;   /* W195R: the W103-A tick counter */
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
@@ -8346,6 +8356,27 @@ static void sem_setstate_apply(Sh1DmsPlayer *p, int step, const char *target,
  * 26 (map6_s01_2.c:405) and the player at 42 (:490). 8 rows in the corpus
  * (HALLWAY 3, SIP 5) — the walk fires them at their step, the step -1
  * (default-clause) restore rides sem_end. */
+/* W234: the NPC-slot name resolve — sem_animflag_fire's own law (the
+ * slot map first, then the DMS-roster fallback sem_setstate_apply uses),
+ * factored so the step-22 latch's :6020 Alessa Clear resolves the SAME
+ * target the row would. */
+static const char *sem_animflag_target(Sh1DmsPlayer *p, int slot) {
+    const char *charaName = sem_slot_chara(p, slot);
+    if (charaName) return charaName;
+    char roster[17][5];
+    int n = sh1_dms_chara_roster(p, roster, 16);
+    int npcSeen = -1;
+    for (int q = 0; q < n && npcSeen < slot; q++) {
+        const char *c = sh1_anm_dms_chara_name(roster[q]);
+        if (!c || strcmp(c, "Harry") == 0)
+            continue;               /* the player's own entry */
+        npcSeen++;
+        if (npcSeen == slot)
+            return c;
+    }
+    return NULL;
+}
+
 static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
     const Sh1SemCDriver *cd = sem_cdrv(p);
     if (!cd) return;
@@ -8353,23 +8384,20 @@ static void sem_animflag_fire(Sh1DmsPlayer *p, int step) {
     for (int i = 0; i < cd->nAnimFlags; i++) {
         const Sh1SemCAnimFlag *r = &cd->animFlags[i];
         if (r->fnGroup != fn || r->step != step) continue;
+        /* W234: THE STEP-22 LATCH SITE — the engine's Alessa Clear is
+         * INSIDE the D_800F481B one-shot (map7_s03_3.c:6019-6024), not
+         * a bare case-body row: the step-22 threshold block fires it
+         * ONCE at the t>230 crossing (the :6020 write together with the
+         * func_800E1788(2) re-arm).  Once the latch stands, this row
+         * must not re-fire the write on the ~165-tick step-22 dwell
+         * (the W227 VIS report's remainder). */
+        if (!r->set && r->step == 22 && r->fnGroup == 1 &&
+            strcmp(r->target, "NPC2") == 0 &&
+            strcmp(p->semSegDms, "LAST12") == 0 && p->semD800F481B != 0)
+            continue;
         if (strncmp(r->target, "NPC", 3) == 0) {
             int slot = atoi(r->target + 3);
-            const char *charaName = sem_slot_chara(p, slot);
-            /* the DMS-roster fallback, the same law sem_setstate_apply uses */
-            if (!charaName) {
-                char roster[17][5];
-                int n = sh1_dms_chara_roster(p, roster, 16);
-                int npcSeen = -1;
-                for (int q = 0; q < n && npcSeen < slot; q++) {
-                    const char *c = sh1_anm_dms_chara_name(roster[q]);
-                    if (!c || strcmp(c, "Harry") == 0)
-                        continue;         /* the player's own entry */
-                    npcSeen++;
-                    if (npcSeen == slot)
-                        charaName = c;
-                }
-            }
+            const char *charaName = sem_animflag_target(p, slot);
             if (!charaName) {
                 fprintf(stderr, "[cutscene] step %d: %s Model_AnimFlags%s("
                         "AnimFlag_Visible): the slot has no attributed "
@@ -11196,6 +11224,16 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         const Sh1SemLnHook *h = &k_semLnHooks[i];
         if (h->fn != fn || h->step != step) continue;
         if (strcmp(p->semSegDms, h->dms) != 0) continue;
+        /* W234: the step-22 state writes are the D_800F481B latch's own
+         * (the threshold block fires 2/3 ONCE at the :6022/:6036
+         * crossings) — the E15 entry row must NOT re-fire state 2 per
+         * tick: past t>285 it would re-arm the machine to 2 on the very
+         * tick AFTER state 3's fire, clobbering the storm's state-3
+         * window (the engine's only step-22 writers are the latched
+         * branches, map7_s03_3.c:6017-6039). */
+        if (h->act == 0 && h->fn == 1 && h->step == 22 &&
+            strcmp(h->dms, "LAST12") == 0)
+            continue;
         switch (h->act) {
         case 0: sh1_lightning_state_set(h->arg); break;
         case 1: sh1_lightning_static_on(h->arg); break;
@@ -12641,16 +12679,55 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
              * cap 231 floors to 232 on both sides the same tick). */
             double t = (double)sem_timer_after_advance(p, step, dt)
                        / 4096.0;
+            /* W234: THE D_800F481B ONE-SHOT LADDER, VERBATIM
+             * (map7_s03_3.c:6017-6039; the reset at the master's case-0
+             * init :5296 = the sh1_dms_player_init twin, p->semD800F481B).
+             * The engine's case-22 sub-branches are NOT bare per-tick
+             * rows: the t>230 crossing fires the Alessa Clear (:6020,
+             * Model_AnimFlagsClear(&NPC_CHARA(2).model, 2)) + the
+             * func_800E1788(2) re-arm (:6022) ONCE (0 -> 1), the pure
+             * counter bump at t>260 (:6027-6030, 1 -> 2) arms the t>285
+             * func_800E1788(3) fire (:6034-6037, 2 -> 3).  Pre-W234 the
+             * port re-fired the Clear row + state 2 every tick of the
+             * ~5.5 s step-22 dwell and state 3 every tick past 285
+             * (the W227 VIS report's remainder: ~165 re-fires,
+             * idempotent while the lightning machine holds its state —
+             * but a re-arm of a state the #1299 storm rows had already
+             * progressed past is engine-impossible; with the storm
+             * landed the latch is LOAD-BEARING).  The engine's three
+             * sequential ifs collapse to this else-ladder (the
+             * pre-existing W217-C2 form — the 10 DMS-frames/s grid
+             * advances ~0.33/tick and cannot jump a rung, so the fire
+             * set is identical).  The animFlags row's own fire is
+             * suppressed at sem_animflag_fire once the latch stands. */
             if (t > 285.0) {
-                sh1_lightning_state_set(3);
-                if (getenv("FOGPOC_CUTTRACE"))
-                    fprintf(stderr, "[cuttrace] step 22 lightning state 3 "
-                            "(t=%.2f, post-advance)\n", t);
+                if (p->semD800F481B == 2) {
+                    sh1_lightning_state_set(3);
+                    p->semD800F481B = 3;
+                    if (getenv("FOGPOC_CUTTRACE"))
+                        fprintf(stderr, "[cuttrace] step 22 lightning state 3 "
+                                "(t=%.2f, post-advance)\n", t);
+                }
+            } else if (t > 260.0) {
+                if (p->semD800F481B == 1)
+                    p->semD800F481B = 2;   /* :6027-6030 — the pure bump */
             } else if (t > 230.0) {
-                sh1_lightning_state_set(2);
-                if (getenv("FOGPOC_CUTTRACE"))
-                    fprintf(stderr, "[cuttrace] step 22 lightning state 2 "
-                            "(t=%.2f, post-advance)\n", t);
+                if (p->semD800F481B == 0) {
+                    const char *alessa = sem_animflag_target(p, 2);
+                    if (alessa)
+                        sh1_anm_npc_set_visible(alessa, 0);
+                    sh1_lightning_state_set(2);
+                    p->semD800F481B = 1;
+                    if (getenv("FOGPOC_CUTTRACE")) {
+                        fprintf(stderr, "[cuttrace] step 22 lightning state 2 "
+                                "(t=%.2f, post-advance)\n", t);
+                        fprintf(stderr, "[cuttrace] step 22: NPC2 Model_"
+                                "AnimFlagsClear(%s, AnimFlag_Visible) — "
+                                "the D_800F481B one-shot (:6020, fired "
+                                "once)\n",
+                                alessa ? alessa : "(no target)");
+                    }
+                }
             }
         }
         {
