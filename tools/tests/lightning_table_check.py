@@ -19,19 +19,52 @@ Tables checked:
   D_800EC798[7]   the sky-target VECTORs (16-byte stride)
   D_800EC680/6EC  the 2x9 sprite node arrays + the 16 descriptors
   D_800EC2FC/37C  the descriptor sets A/B
+  W233 (the god-birth storm, W227's corrected offsets):
+  D_800CC320[8]   the storm row block (BIN 0x2DA8; the decomp's own const)
+  D_800ED7E0[43]  the storm row-pointer table (BIN 0x24268 — 43 entries,
+                  the W227 CORRECTION vs the spec's 52/0x267A0 reading)
+  D_800EB810      the speck sphere radius (4096 = Q12(1.0 m))
+  D_800EB814[256] the CA cell color LUT (BIN 0x2229C)
+  D_800EBC14      the bolt spin (.data image 0)
+  D_800EBC18[256] the ray segment LUT (BIN 0x226A0)
+  D_800EC018[3]   the bolt anchors (BIN 0x22AA0, VECTOR = 16-byte stride)
 
 Run: python3 tools/tests/lightning_table_check.py
 Exit: 0 = every scalar matches; non-zero = a divergence.
+
+THE BIN PATH (W227): the sandbox has no /home/z/my-project staging — the
+resolution order is $SH1_VIN (the VIN directory), the legacy
+/home/z/my-project default, then the repo-sibling staging
+REPO/../assets/VIN/MAP7_S03.BIN (this sandbox's staged overlay).
 """
+import os
 import re
 import struct
 import sys
 
-BIN = "/home/z/my-project/sh1_assets/VIN/MAP7_S03.BIN"
-SRC = "src/sh1_lightning.c"
+HERE = os.path.dirname(os.path.abspath(__file__))          # tools/tests
+REPO = os.path.dirname(os.path.dirname(HERE))              # the repo root
+
+
+def bin_path():
+    cands = []
+    if os.environ.get("SH1_VIN"):
+        cands.append(os.path.join(os.environ["SH1_VIN"], "MAP7_S03.BIN"))
+    cands.append("/home/z/my-project/sh1_assets/VIN/MAP7_S03.BIN")
+    cands.append(os.path.join(REPO, "..", "assets", "VIN",
+                              "MAP7_S03.BIN"))
+    for c in cands:
+        if os.path.isfile(c):
+            return c
+    sys.exit("FATAL: no MAP7_S03.BIN (tried: %s)" % "; ".join(cands))
+
+
+BIN = bin_path()
+SRC = os.path.join(REPO, "src", "sh1_lightning.c")
 BASE = 0x800C9578
 
 data = open(BIN, "rb").read()
+print("BIN: %s (%d bytes)" % (BIN, len(data)))
 
 
 def rd(va, n):
@@ -195,6 +228,93 @@ check("descriptor set B (tpage 0x38/clut 6)",
 # set B's last w is 31
 assert descB[7][2] == 31
 print("ok   set B row 7 w=31 (the 256-texel edge)")
+
+# ------------------------------------------------- W233: the storm tables
+# THE STORM ROW BLOCK — D_800CC320[8] (BIN 0x2DA8, 8 x 15 words): the
+# decomp's own const dump (map7_s03_3.c:6590-6599) is the ground truth;
+# the C rows must match the BIN words byte-for-byte (field_34 = 40 =
+# Q12(0.01f) exactly — the W227 "41" note is the misread this gate pins).
+storm_rows_c = re.search(
+    r"static const LnDollyRow g_lnStormRow\[8\] = \{(.*?)\n\};",
+    src, re.S).group(1)
+storm_rows_c = re.sub(r"/\*.*?\*/", "", storm_rows_c, flags=re.S)
+c_storm = re.findall(r"\{ \{ (-?\d+), (-?\d+), (-?\d+) \}, (.+?) \},",
+                     storm_rows_c)
+assert len(c_storm) == 8, "parsed %d storm rows" % len(c_storm)
+c_storm = [[int(a), int(b), int(c2)] + list(map(int, rest.split(",")))
+           for a, b, c2, rest in c_storm]
+for row in c_storm:
+    assert len(row) == 15, ("storm row parse:", row)
+for r in range(8):
+    bin_row = list(struct.unpack("<15i", rd(0x800CC320, 60 * 8)[r * 60:
+                                                                (r + 1) * 60]))
+    if c_storm[r] != bin_row:
+        print("FAIL storm row %d:\n  bin=%r\n   c =%r" % (r, bin_row,
+                                                          c_storm[r]))
+        fail += 1
+    else:
+        print("ok   D_800CC320[%d] (15 words) byte-exact" % r)
+check("the storm spawn rows' density field_34 = Q12(0.01f) = 40 (the W227 "
+      "correction; the type-99 reset rows 0/1/4 carry 0)",
+      [row[13] for row in c_storm], [0, 0, 40, 40, 0, 40, 40, 40])
+
+# THE ROW-POINTER TABLE — D_800ED7E0[43] (BIN 0x24268 — the W227
+# CORRECTION: 43 entries, not the spec's 52 @0x267A0)
+storm_ptr_c = re.search(
+    r"g_lnStormPtr\[43\] = \{(.*?)\n\};", src, re.S).group(1)
+storm_ptr_c = re.sub(r"/\*.*?\*/", "", storm_ptr_c, flags=re.S)
+c_ptr = [None if t == "NULL" else int(re.search(r"\[(\d+)\]", t).group(1))
+         for t in re.findall(r"(NULL|&g_lnStormRow\[\d+\])",
+                             storm_ptr_c)]
+assert len(c_ptr) == 43, "parsed %d storm ptrs" % len(c_ptr)
+bin_ptr = [u32(0x800ED7E0, i) for i in range(43)]
+bin_ptr_rows = [None if p == 0 else (p - 0x800CC320) // 60
+                for p in bin_ptr]
+if c_ptr != bin_ptr_rows:
+    print("FAIL D_800ED7E0[43]:\n  bin=%r\n   c =%r" % (bin_ptr_rows, c_ptr))
+    fail += 1
+else:
+    print("ok   D_800ED7E0[43] byte-exact (the [12..33]=row7, [34]=row4, "
+          "[35..37]=row3, [39]=row1, [41]=row0 law)")
+check("the storm ptr table's end guard: [42] NULL + [38]/[40] NULL",
+      [bin_ptr_rows[i] for i in (38, 40, 42)], [None, None, None])
+
+# THE SCALARS: the speck radius (D_800EB810) + the spin image (D_800EBC14)
+check("D_800EB810 speck sphere radius = 4096 (Q12(1.0 m))",
+      s32(0x800EB810), 4096)
+check("LN_SPECK_RADIUS == 4096 in the C",
+      "#define LN_SPECK_RADIUS 4096" in src, True)
+check("D_800EBC14 spin .data image = 0", s32(0x800EBC14), 0)
+
+# THE TWO 256-WORD LUTs — every word byte-exact vs the C arrays
+for va, cname, label in [(0x800EB814, "g_lnCaLut", "D_800EB814"),
+                         (0x800EBC18, "g_lnRayLut", "D_800EBC18")]:
+    m = re.search(r"static const uint32_t %s\[256\] = \{(.*?)\};"
+                  % cname, src, re.S)
+    c_words = [int(w, 16) & 0xFFFFFFFF for w in
+               re.findall(r"0x[0-9A-Fa-f]{8}", m.group(1))]
+    bin_words = [u32(va, i) for i in range(256)]
+    assert len(c_words) == 256, "%s: parsed %d" % (cname, len(c_words))
+    if c_words != bin_words:
+        bad = [i for i in range(256) if c_words[i] != bin_words[i]]
+        print("FAIL %s: %d words differ (first idx %d: bin 0x%08X c 0x%08X)"
+              % (label, len(bad), bad[0], bin_words[bad[0]],
+                 c_words[bad[0]]))
+        fail += 1
+    else:
+        print("ok   %s[256] byte-exact (LUT[0]=0x3A000000 — the skip "
+              "sentinel)" % label)
+
+# THE BOLT ANCHORS — D_800EC018[3]: VECTOR = the 16-BYTE stride (the 4th
+# word of each is the pad 0 — a 12-byte-stride read gives wrong vectors)
+anchor_c = re.search(r"g_lnBoltAnchor\[3\]\[3\] = \{(.*?)\};",
+                     src, re.S).group(1)
+anchor_c = [list(map(int, m)) for m in
+            re.findall(r"\{ (-?\d+),\s*(-?\d+),\s*(-?\d+) \}", anchor_c)]
+bin_anchors = [list(struct.unpack("<3i", rd(0x800EC018 + 16 * i, 12)))
+               for i in range(3)]
+check("D_800EC018[3] bolt anchors (the 16-byte VECTOR stride)",
+      anchor_c, bin_anchors)
 
 print()
 if fail:

@@ -6461,11 +6461,31 @@ static void sh1_dms_container_select(Sh1DmsPlayer *p, int idx) {
  * The headless default replays every savegame flag FALSE — class 2 fires,
  * class 1 is the loud reject (ENDC's 449-only load never fires in the
  * no-vial Bad ending — the engine's own law, map7_s03_3.c:7177-7180). */
+/* W233 (W227's blueprint): THE BRANCH-SCOPE TEST SEAM — the
+ * FOGPOC_CUTSKIP convention (:12132's harness-seam family), opt-in:
+ * FOGPOC_FLAG449=1 flips the A7 savegame classes — class 1 (the TRUE
+ * branch) PASSES, class 2 (the FALSE else) REJECTS — so the E2E can walk
+ * the Cybil-alive leg of LAST4 (func_800E62CC case 33's TRUE increment
+ * -> 34 -> ... -> the step-36 SD_Call(Sfx_XaAudio657) fire + the
+ * func_800D7ED0 grid clear -> case 38's EventFlag_449 ENDAA loadBranch,
+ * map7_s03_3.c:6838-6907). Default unset: IDENTICAL behavior (the
+ * headless flags-FALSE law above). */
+static int sem_flag449_seam(void) {
+    static int cached = -1;
+    if (cached < 0) {
+        const char *e = getenv("FOGPOC_FLAG449");
+        cached = (e && *e && strcmp(e, "0") != 0) ? 1 : 0;
+    }
+    return cached;
+}
+
 static int sem_guard_pass(int guard) {
     switch (guard) {
     case 0: return 1;              /* unconditional */
-    case 1: return 0;              /* TRUE branch — the flags-default reject */
-    case 2: return 1;              /* the FALSE else-branch — fires */
+    case 1: return sem_flag449_seam();  /* W233: the TRUE branch — the
+                                         * seam flips it (default reject) */
+    case 2: return !sem_flag449_seam(); /* W233: the FALSE else — the seam
+                                         * rejects it (default fires) */
     case 3: return !sh1_audio_dialogue_xa_active();   /* no stream = pass */
     case 5: return 1;              /* W156-D: the counter form's
                                     * flags-FALSE default branch — the
@@ -10508,6 +10528,24 @@ static const Sh1SemLnHook k_semLnHooks[] = {
     { "LAST4", 0, 9, 0, 13 },
     { "LAST4", 0, 13, 0, 14 },
     { "LAST4", 0, 17, 0, 15 },
+    /* W233 (W227's blueprint): THE GOD-BIRTH STORM HOOKS — the E62CC
+     * case rows the storm module rides (every row cites the decomp site;
+     * act 4 is the W231 epilogue_arm above, acts 5/6/7 are the W233
+     * storm surfaces — sh1_lightning.h's W227/W233 block):
+     *   case 0  act 7 — Rng_SetSeed(0) (:6626; arg = the seed)
+     *   case 9  act 5 — func_800D7E50(&NPC_CHARA(2).position) +
+     *            func_800D947C (:6695-6696) — the noise-grid init + the
+     *            80-slot world pool clear; the dispatch resolves the
+     *            INCUBUS inst (NPC_CHARA(2) = Chara_Incubus id 22,
+     *            chara.h:97) via sh1_chara_inst_list, NULL -> the
+     *            module's D_800ED244 anchor fallback
+     *   case 36 act 6 — func_800D7ED0 (:6879; the Cybil-alive leg only —
+     *            the headless walk's 33->38 stepSet jump never reaches
+     *            36, so NO guard mechanism is needed; the
+     *            FOGPOC_FLAG449 seam walks it in the E2E) */
+    { "LAST4", 0, 0, 7, 0 },
+    { "LAST4", 0, 9, 5, 0 },
+    { "LAST4", 0, 36, 6, 0 },
     { "LAST5", 1, 5, 3, 1 },
 };
 
@@ -11166,6 +11204,22 @@ static void sem_enter_step(Sh1DmsPlayer *p) {
         /* W231: the E62CC arm-only surface — the LAST4 case-0/case-11
          * pair (NO dolly feed; sh1_lightning.c's g_lnDollyFeedOn law) */
         case 4: sh1_lightning_epilogue_arm(h->arg); break;
+        /* W233: the storm surfaces — the grid init resolves the INCUBUS
+         * (NPC_CHARA(2) = Chara_Incubus, id 22, chara.h:97) through the
+         * live inst list, the module's D_800ED244 fallback otherwise */
+        case 5: {
+            int32_t incPos[8][3];
+            int incIds[8];
+            int nInc = sh1_chara_inst_list(8, incPos, incIds);
+            int incIdx = -1;
+            for (int i = 0; i < nInc; i++)
+                if (incIds[i] == 22) { incIdx = i; break; }
+            sh1_lightning_storm_grid_init(
+                incIdx >= 0 ? incPos[incIdx] : NULL);
+            break;
+        }
+        case 6: sh1_lightning_storm_grid_clear(); break;
+        case 7: sh1_lightning_rng_seed((uint32_t)h->arg); break;
         default: break;
         }
         if (sh1_dms_step_trace()) printf("[cutscene] step %d: the lightning hook (act %d, arg %d — "
@@ -14251,6 +14305,25 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                        "per-step row; rows 6-11 carry D_800CC5C8)\n",
                        p->semStep, p->semStep);
             }
+        }
+        /* W233 (W227's blueprint): THE E62CC STORM FEED — the LAST5
+         * epilogue feed's mirror: func_800E62CC's own tail
+         * (map7_s03_3.c:6935-7006 — the D_800F4824 weather machine, the
+         * D_800F4830 bolt gate, the D_800ED7E0[step] row walk) runs EVERY
+         * TICK after the case body while D_800F4820 != 0, reading the
+         * LIVE step + the cutscene timer; the port's tail lives in
+         * sh1_lightning.c (ln_storm_tail) and consumes this pure state
+         * store once per lightning tick (double-calls on falls-ticks are
+         * harmless). Steps < 11 need no feed (the gate is off — the
+         * case-0 act-4 clear holds it until the case-11 arm). The
+         * stand-down is the walk END's sh1_lightning_reset (the engine
+         * never clears D_800F4820 inside E62CC — the W220 law). The
+         * one-tick arm skew (the feed sits before the W152 stepInc
+         * block, so the arm tick stores step 11) is documented in the
+         * sh1_lightning.c W233 note. */
+        if (!strcmp(p->semSegDms, "LAST4") && p->semFnIdx == 0 &&
+                p->semStep >= 11) {
+            sh1_lightning_storm(1, p->semStep, p->timerQ12);
         }
         /* W152-stepInc-move: the immediate fall-through
          * (SysWork_StateStepIncrement(0)) — the TRAILING statement of
