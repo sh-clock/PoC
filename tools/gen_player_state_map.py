@@ -127,7 +127,20 @@ def main():
             _lvl = logging.DEBUG
             _argv.remove(_a)
     logging.basicConfig(level=_lvl, format="%(levelname)s %(message)s")
-    D = json.load(open(f"{HERE}/driver_semantics.json"))["drivers"]
+    _sem = json.load(open(f"{HERE}/driver_semantics.json"))
+    D = dict(_sem["drivers"])
+    # W222-B1 (THE FREEZE SEAM): the eventFns entries ride the SAME body
+    # scan. The composite '<OVERLAY>/<fnName>' keys cannot collide with a
+    # DMS base (the stems never carry '/'), and every family this loop
+    # reads (fnGroups/charaStates/awaitAnims) exists on the eventFns form
+    # (the collector's SAME per-family sweep, W221). Before this merge the
+    # pier pilot's own Player_ControlFreeze (map6_s02_2.c:166, case 0 of
+    # func_800CF0B8) produced NO k_playerControlCalls row -- the walk never
+    # froze Harry at step 0 (and no Unfreeze/kf-gate rows for the family's
+    # later scenes). The runtime lookup keys by the staged base name, which
+    # for the event-fn arm IS the composite name (sh1_dms_driver_attach's
+    # no-DMS branch, W221) -- the rows resolve on the same walk.
+    D.update(_sem.get("eventFns") or {})
     states = {v: k for k, v in enum_values(f"{DEC}/include/bodyprog/player/player.h", "PlayerState_").items()}
     anims = enum_values(f"{DEC}/include/maps/common/characters/harry.h", "HarryAnim_")
     out, resets, nexts, cache = {}, [], [], {}

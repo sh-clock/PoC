@@ -143,6 +143,11 @@ static const Sh1PlayerStateRow k_playerStateMap[] = {
     { "LOOKAR", 0, 52, 52, "HBM6_S4C.ANM" },   /* direct */
     { "LOOKAR", 0, 53, 4, "HBM6_S4C.ANM" },   /* direct */
     { "LOOKAR", 0, 70, 140, "HBM6_S4C.ANM" },   /* fb94 342 */
+    { "MAP6_S02/func_800CF0B8", 0, 51, 113, "HB_M6S02.ANM" },   /* fc48 400 */
+    { "MAP6_S02/func_800CF0B8", 0, 52, 52, "HB_M6S02.ANM" },   /* direct */
+    { "MAP6_S02/func_800CF0B8", 0, 53, 4, "HB_M6S02.ANM" },   /* direct */
+    { "MAP6_S02/func_800CF0B8", 0, 71, 109, "HB_M6S02.ANM" },   /* fc48 343 */
+    { "MAP6_S02/func_800CF0B8", 0, 111, 110, "HB_M6S02.ANM" },   /* fb94 387 */
     { "NURSE1", 0, 51, 103, "HBM7_SLS.ANM" },   /* fc48 400 */
     { "NURSE1", 0, 52, 52, "HBM7_SLS.ANM" },   /* direct */
     { "NURSE1", 0, 72, 100, "HBM7_SLS.ANM" },   /* fb94 340 */
@@ -281,6 +286,9 @@ static const Sh1PlayerCallRow k_playerControlCalls[] = {
     { "LOCKER", 0, -1, 2, 0 },   /* src/maps/map1_s01/map1_s01.c:990 */
     { "LOOKAR", 0, 0, 0, 0 },   /* src/maps/map6_s04/map6_s04_2.c:3286 */
     { "LOOKAR", 0, -1, 2, 0 },   /* src/maps/map6_s04/map6_s04_2.c:3352 */
+    { "MAP6_S02/func_800CF0B8", 0, 0, 0, 0 },   /* src/maps/map6_s02/map6_s02_2.c:166 */
+    { "MAP6_S02/func_800CF0B8", 0, 21, 3, 0 },   /* src/maps/map6_s02/map6_s02_2.c:353 */
+    { "MAP6_S02/func_800CF0B8", 0, -1, 2, 0 },   /* src/maps/map6_s02/map6_s02_2.c:360 */
     { "NURSE1", 0, 0, 0, 0 },   /* src/maps/map7_s01/map7_s01_2.c:232 */
     { "NURSE2", 0, -1, 2, 0 },   /* src/maps/map7_s01/map7_s01_2.c:531 */
     { "OPEN", 0, 0, 0, 0 },   /* src/maps/map0_s00/map0_s00_2.c:108 */
