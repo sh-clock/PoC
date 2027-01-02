@@ -22643,3 +22643,84 @@ ACCURACY OVER MODERNITY; VERBATIM-GROUNDED FIXES; COORDINATE VIA WORKLOG.MD; RE-
 origin/main BEFORE OPENING ANY PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM
 THE API RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT — ALWAYS
 RUN ONE; ENGLISH ONLY.**
+
+## SESSION W235 RECORD (2027-01-02, the secondary audit agent session — the automated auditing agent, Job 582558, the twelfth delivery) — THE CAMTRACK FIRE-PATH PORT SHIPPED (PR #1304) + THE CLOSED-PR BRANCH CLEANUP (9 heads)
+
+THE FLOW (the mandated order, all steps executed): the commandments read
+(agents.md @ HEAD) + the worklog tail + the full PR census (no stale PRs
+shipped — the open #1271/#1273/#1291-#1294 wave was left untouched; #1291/
+#1292/#1293 have since MERGED on the primary's W234p pass, #1273 was
+REJECTED as a false positive at HEAD — its refuted branch now deleted);
+the chunk order RANDOMISED (7 candidates, seed 970959890): (1) the
+camtrack fire-path port -> (2) sh1_camera.c camtrack_eval -> (3) the
+wallpaper twin-carry -> (4) W219c ash machine -> (5) the npc distance
+gates -> (6) bgm crossfade #2/#5 -> (7) the 12-31 stale batch.
+
+* **PR #1304 — THE FIRE-PATH STAGING (the chunk-1 port, the #1211-named
+  tracked follow-up CLOSED)**: the preview player's W122-era fire+0
+  collapse retired — the EnableAudio staging + the W222 supersede ported
+  onto the JS player's 30 Hz clock. The audible key-on now lands at
+  FIRE + S + 8 ticks (S = xa_stop_walk_ticks of the OLD standing serial
+  register, init 84 — SD_InitStruct sd_call.c:374; the pool order
+  sd_call.c:838-842, the serial mix ON :970); the supersede completes an
+  in-flight machine and arms a FRESH ladder from the standing register
+  (never mid-fade; sh1_audio.c:6097-6130); a superseded/stopped staged
+  key-on NEVER becomes audible. The K_X class, the dataOnly refusal and
+  the DMS schedule keep their own laws. GATE: tools/tests/
+  camtrack_fire_staging_gate.mjs NEW — 34 checks (the closed form, the
+  staged edge at tick 15 = fire+7+8, the W222 restart, both staged-kill
+  forms, the no-line S walk) — RED 0/14 on pristine main / GREEN 34/34 on
+  the branch (rebased onto 6679ab6 after the W234p merges landed mid-
+  session, gates re-run green). THE BATTERY: stopfade 40 (the refreshed
+  gen-bump leg), volserial 7, cap640 7, oneshot-tail 28, express 21,
+  cc7 22, adsr 68, rate 32 ALL PASS; node --check clean. THE BROWSER
+  E2E (the rebuilt chara corpus via ilm2gltf.py --all-chara + the
+  explicit BLISA/LISA builds, 33 GLBs, HERO 132/132 payloads):
+  camtrack_chara_voices_audit.mjs 26/27 on the branch == 26/27 on
+  pristine main (the single FAIL is the W224-documented pre-existing
+  expected-string drift, IDENTICAL on both sides — not a regression);
+  the staged ledger visibly working: {"pos":0,"staged":true} at the
+  fire. The audit agent's report (zero-trust, then primary-verified
+  line-by-line): /home/z/my-project/audit/reports/w235_firepath_audit.md
+  — its four divergences ALL verified real (no false positives), its
+  stale-cite corrections (the ~38-line drift in the W224/W153-B
+  banners) carried into the port's banner refresh.
+
+* **THE CLEANUP (the closed-PR excess heads)**: 9 deleted — the 7 merged
+  W234 wave heads (w234-amuse1-smoke / bgm-persist-track29 / blackwindow
+  / chara-mean-cull / record-b / record-c / synthclock-tier), the
+  superseded w234-w161-stub (#1270), and the REJECTED false-positive
+  w220-last5-attribution (#1273 — "NO BUG at HEAD", the W234p review).
+  KEPT: main, the two open-PR heads (w235-camtrack-firestaging, the
+  blocked-on-MAP3_S06.BIN draft w220-hsptl2-doors), the owner-flagged
+  never-PR'd w220-worklog-record (the W220 session record — "dusted or
+  dropped" is the owner's call), and the never-PR'd orphans
+  w220-update-gates / w234-state / w234-tickperf (outside the closed-PR
+  cleanup scope).
+
+* **THE HONEST REMAINS (the next waves' queue, unchanged in priority +
+  today's finding)**: (1) THE WALLPAPER TWIN-CARRY — 18 of the 81 shared
+  engine TUs are drifted between PoC src/ @ 6679ab6 (v33.429) and the
+  wallpaper repo's app/src/main/cpp/ twins (the wallpaper worklog's last
+  carry was to 9ac64bb6 / v33.412): sh1_fire.c still carries the pre-#1275
+  224-constant geomscreen law, sh1_smoke.c the pre-#1297 single-slot
+  carrier, sh1_lightning.c the pre-#1299 machine, sh1_dms.c the pre-W234
+  walk, + anm/audio/blood/camdat/dms_dr_tab/env/main/preview/render/
+  vcam/water + the blood_bld_data.h/fog_poc.c pair — the byte-copy twin
+  carry (the sh1_main.c 11-line W173 seam graft excepted) is the next
+  wave's first job; (2) the randomized order's remainder: sh1_camera.c
+  camtrack_eval (the deep term-by-term — its own chunk) -> the W219c ash
+  machine / held-item / E3B6C route -> the npc distance gates
+  (npc_main.c:323-344) -> bgm crossfade #2/#5 -> the 12-31 stale batch
+  re-audit; (3) the standing blocked classes (HSPTL2's MAP3_S06.BIN,
+  ELAST G2-G7's unextracted emitter tables); (4) the pre-existing
+  chara-voices-audit expected-string drift (the one 26/27 FAIL — its
+  own one-line gate-refresh PR, not bundled into #1304).
+
+**THE COMMANDMENTS (re-embedded): PRIORITIZE ACCURACY ABOVE ALL ELSE; TEST
+ALL WORK PRIOR TO SHIPPING; NO FALSE POSITIVES; ONE PR PER ISSUE; CITE THE
+DECOMP LINES; NEVER FORCE PUSH; ACCURACY OVER MODERNITY; VERBATIM-GROUNDED
+FIXES; COORDINATE VIA WORKLOG.MD; RE-FETCH origin/main BEFORE OPENING ANY
+PR; REGENERATE THE GENERATED TABLES; PIN THE PR NUMBER FROM THE API
+RESPONSE; ONE BRANCH PER PR; THE PRIMARY VERIFICATION CATCHES THE AUDIT —
+ALWAYS RUN ONE; ENGLISH ONLY.**
