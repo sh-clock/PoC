@@ -652,7 +652,14 @@ def emit_w2a(out, tab, files, anim):
                " pagesFirst;")
     # W161-F3: the timer guard (msgs gated on g_Cutscene_Timer >= Q12(x)
     # — map6_s04_2.c:2581); hasTimerGe = 0 for every unguarded row
-    out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe; } Sh1SemCMsg;")
+    # W236: fn = the row's driver fn — the W183-F4 same-fn branch-pair
+    # law (sh1_dms.c sem_msg_at) must engage on the COMPILED-fallback
+    # surface too (the census's vintage walk arms it): two msg rows at
+    # one (fnGroup, step) in one fn are the case body's if/else sites
+    # (GARAGE1 case 28, map5_s03_2.c:510-522 — flags-FALSE fires the
+    # ELSE row 44; the fn-less first-row pick fired the if-side 38)
+    out.append("  int8_t plain; int32_t timerGeQ12; int8_t hasTimerGe;"
+               " char fn[16]; } Sh1SemCMsg;")
     out.append("typedef struct { int16_t step, fnGroup, state;")
     out.append("  int8_t playbackGate;"   # W175: 1 = the
                # Player_AnimPlaybackStateGet() Active->End
@@ -1261,7 +1268,8 @@ def emit_w2a(out, tab, files, anim):
                 "nPages": len(pages), "pagesFirst": p0,
                 "plain": 1 if m.get("plain") else 0,
                 "timerGeQ12": m.get("timerGuardQ12", 0),
-                "hasTimerGe": 1 if m.get("timerGe") else 0})
+                "hasTimerGe": 1 if m.get("timerGe") else 0,
+                "fn": m.get("fn") or ""})       # W236: the pair law
         rows["msgs"] = mrows
         rows["states"] = _dedupe(e.get("charaStates") or [],
                                  lambda r: _rowkey(r, ["fnGroup", "step",
@@ -2089,11 +2097,11 @@ def emit_w2a(out, tab, files, anim):
         out.append("")
 
     emit_rows("Sh1SemCMsg", "k_semCMsgs", [r for n in sem_rows for r in sem_rows[n]["msgs"]],
-              "{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d }",
+              '{ %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "%s" }',
               lambda r: (r["step"], r["fnGroup"], r["msgIdx"], r["nAudio"],
                          r["cmdsFirst"], r["nAdj"], r["adjFirst"],
                          r["nPages"], r["pagesFirst"], r["plain"],
-                         r["timerGeQ12"], r["hasTimerGe"]))
+                         r["timerGeQ12"], r["hasTimerGe"], r.get("fn", "")))
     emit_rows("Sh1SemCState", "k_semCStates",
               [r for n in sem_rows for r in sem_rows[n]["states"]],
               '{ %d, %d, %d, %d, "%s" }',
