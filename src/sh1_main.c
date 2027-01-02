@@ -6050,9 +6050,24 @@ int main(int argc, char **argv) {
         for (int a = 0; a < n && anmCharaCount < 6; a++) {
             /* B4-F18: probe the booted GLB's own dir too (every other
              * W97 search surface does — a user-staged HERO.glb beside
-             * the room GLB must resolve) */
-            const char *dirs[4] = { "glbs_chara", "input",
-                                   g_cutGlbDir[0] ? g_cutGlbDir : NULL, NULL };
+             * the room GLB must resolve). W237 (the USERPATH staging
+             * law, the audit's trap #3): the <dir>/glbs_chara/ SUBDIR
+             * beside the booted room GLB is probed too — the natural
+             * user layout (rooms + glbs_chara/ in one folder) silently
+             * produced data-only dialogue + default anims before (the
+             * CWD glbs_chara probe does not resolve on that layout). */
+            char glbSubDir[600];
+            const char *dirs[5];
+            int ndirs = 0;
+            dirs[ndirs++] = "glbs_chara";
+            dirs[ndirs++] = "input";
+            if (g_cutGlbDir[0]) {
+                dirs[ndirs++] = g_cutGlbDir;
+                snprintf(glbSubDir, sizeof(glbSubDir), "%.595s/glbs_chara",
+                         g_cutGlbDir);
+                dirs[ndirs++] = glbSubDir;
+            }
+            dirs[ndirs] = NULL;
             char cand[600];
             int found = 0;
             /* V46-V (A1 F4): the DIRECT name first, then the
