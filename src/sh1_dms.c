@@ -12515,6 +12515,30 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         sem_charaarm_fire(p, -1, r);
                     }
                 }
+                /* W234 (the W226 call-site restore): THE MASTER'S OWN
+                 * DEFAULT-CLAUSE FADES fire at the CHAIN-SEGMENT hand-off
+                 * too — the fn's own `default:` bumps D_800F4805 (fn0's
+                 * `D_800F4805++` at map7_s03_3.c:7066) onto the MASTER's
+                 * state (3->4), whose switch has NO case 4 (map7_s03_3.c:
+                 * 5268) — the tick falls straight into the MASTER's own
+                 * `default:` clause, whose :5510 Event_ScreenFadeCmd(
+                 * ScreenFadeCmd_Start, false, 0, Q12(0.0f), false) is the
+                 * BLACK FADE-IN that clears the ending fn's own fade-OUT
+                 * (its case-7 Auto, :7059) before the next segment arms
+                 * (the LAST5 fg0->fg1 boundary — the measured ~38 s
+                 * black over the god-birth storm this restores). The
+                 * call sat ONLY on the NON-chain fn-group concat path
+                 * (the fn-group hand-off at the sem_chain_default_fades
+                 * call site below, :12655-class) — dead code under
+                 * LAST5's chain walk (the fg0->fg1 boundary routes
+                 * through THIS hand-off), so the fade-IN never fired.
+                 * sem_chain_default_fades' OWN master-state gate (the
+                 * current fn is a chain seg AND the next fn group is
+                 * the FOLLOWING seg of the SAME driver) restricts the
+                 * fire to exactly this boundary class: the LAST segment
+                 * (at+1 >= nSegs) and the LAST12 fn1->fn0 master-case
+                 * hops (no master default between) never fire it. */
+                sem_chain_default_fades(p);
                 p->semSeg++;
                 if (p->semSeg < p->semChain->nSegs) {
                     const Sh1SemCChainSeg *seg =
