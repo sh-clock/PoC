@@ -1778,6 +1778,9 @@ typedef struct Sh1DmsPlayer {
      * screen through E70F0 and the farewell until its own 9490) */
     int             semVisBootDone;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    /* W220 (HSPTL2's time-gated doors): the per-step stepData clock +
+     * the once-per-step-entry latch mask (the D_800D2738 counter law) */
+    int32_t         semSfxPosOffStep, semSfxPosOffAccQ12, semSfxPosOffFired;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
      * the (step, fn) pair re-arms it (a self-resetting law: the engine's
@@ -2607,6 +2610,12 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semSfxPosAccQ12 = 0;   /* W208: the DRIVR cooldown
                                            * field re-arms with the fn */
                 p->semSfxPosAccArmed = 0;
+    p->semSfxPosOffStep = -1;         /* W220: the offset latch */
+    p->semSfxPosOffAccQ12 = 0;
+    p->semSfxPosOffFired = 0;
+                p->semSfxPosOffStep = -1;   /* W220: the offset latch */
+                p->semSfxPosOffAccQ12 = 0;
+                p->semSfxPosOffFired = 0;
                 p->semSmokeStagesN = 0;  /* W197: the smoke rows re-arm
                                           * with the rest */
                 p->semWeathersN = 0;     /* W207: the weather rows re-arm
@@ -8316,6 +8325,10 @@ static void sem_sfxpos_fire(Sh1DmsPlayer *p, int step) {
          * clock, map7_s01_2.c:1691-1710: the case-0 seed Q12(0.3f)
          * runs down BEFORE the first fire). sem_sfxpos_tick owns them. */
         if (r->intervalQ12 > 0) continue;
+        /* W220: the time-gated rows never fire at the ENTRY — the
+         * engine's stepData accumulator fires them offsetQ12 INTO the
+         * step (sem_sfxpos_offset_tick owns them). */
+        if (r->offsetQ12 > 0) continue;
         sem_sfxpos_row_fire(p, r, step);
     }
 }
@@ -8361,6 +8374,66 @@ static void sem_sfxpos_tick(Sh1DmsPlayer *p, int step, double dt) {
         if (acc < 0) acc = 0;            /* the < 0 clamp */
     }
     p->semSfxPosAccQ12 = acc;
+}
+
+/* W220 (HSPTL2's time-gated doors): THE STEPDATA TIME-GATED FIRE —
+ * the D_800D2738 counter latch over the case's own accumulator,
+ * VERBATIM (map3_s06_2.c case 6 :194-212, case 28 :325-333):
+ *   case 5/27 (the step before):  D_800D2738 = 0;
+ *                                  SysWork_StateStepIncrement(0);
+ *   case 6/28 (every tick the case holds):
+ *     if (D_800D2738 != 2/1)
+ *     {
+ *         g_SysWork.sysStateStepData[0] += g_DeltaTime;
+ *         if (D_800D2738 == 0 && !(stepData[0] <= Q12(0.3f)))
+ *         { Sfx_DoorOpen0(&D_800D26F8); D_800D2738++; }
+ *         else if (D_800D2738 == 1 && !(stepData[0] <= Q12(1.6f)))
+ *         { Sfx_DoorClose0(&D_800D26F8); D_800D2738++; }
+ *     }
+ * SysWork_StateStepIncrement(0) ZEROES sysStateStepData[0] (game.h:
+ * 448-461) and the counter re-seeds 0 in the PRECEDING case — so each
+ * fire lands offsetQ12 seconds AFTER THE STEP ENTRY, ONCE per step
+ * entry (the counter++ per fire). The if/else-if chain fires AT MOST
+ * ONE door per tick, in latchOrder sequence (case 6: OPEN at >0.3 s,
+ * then CLOSE at >1.6 s — the DUAL-FIRE same-step-hold law). Corpus:
+ * HSPTL2 steps 6 (open 1228/close 6553) + 28 (close 2457), the
+ * position = the recovered D_800D26F8 = Q12(94.6,-1.2,101.5) (the
+ * overlay-BIN read, MAP3_S06.BIN:0x9180 under the W120 base law). */
+static void sem_sfxpos_offset_tick(Sh1DmsPlayer *p, int step, double dt) {
+    const Sh1SemCDriver *cd = sem_cdrv(p);
+    if (!cd) return;
+    /* the step-entry reset (the increment's own stepData = 0 law) */
+    if (p->semSfxPosOffStep != step) {
+        p->semSfxPosOffStep = step;
+        p->semSfxPosOffAccQ12 = 0;
+        p->semSfxPosOffFired = 0;
+    }
+    int fn = p->semFnIdx;
+    int max_order = -1;
+    for (int i = 0; i < cd->nSfxPoses; i++) {
+        const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
+        if (r->fnGroup != fn || r->step != step) continue;
+        if (r->offsetQ12 <= 0) continue;
+        if (r->latchOrder > max_order) max_order = r->latchOrder;
+    }
+    if (max_order < 0) return;          /* this step owns no offset row */
+    p->semSfxPosOffAccQ12 += DMS_DT_Q12(dt);   /* stepData[0] += dt */
+    const int32_t acc = p->semSfxPosOffAccQ12;
+    for (int ord = 0; ord <= max_order; ord++) {
+        const Sh1SemCSfxPos *hit = NULL;
+        for (int i = 0; i < cd->nSfxPoses; i++) {
+            const Sh1SemCSfxPos *r = &cd->sfxPoses[i];
+            if (r->fnGroup != fn || r->step != step) continue;
+            if (r->offsetQ12 <= 0 || r->latchOrder != ord) continue;
+            hit = r; break;
+        }
+        if (!hit || ((p->semSfxPosOffFired >> ord) & 1)) continue;
+        if (!(acc <= hit->offsetQ12)) { /* !(stepData <= T) == > T */
+            sem_sfxpos_row_fire(p, hit, step);
+            p->semSfxPosOffFired |= 1 << ord;  /* the counter++ latch */
+            break;                    /* the if/else-if: ONE fire/tick */
+        }
+    }
 }
 
 /* W137: THE STEP-EXIT CALLS (k_semCExits) — is this step row one of the
@@ -13241,6 +13314,10 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
          * advance, map7_s01_2.c:1691-1704), in the same per-tick slot
          * as the blood family. */
         sem_sfxpos_tick(p, step, dt);
+        /* (b1.45b) W220 (HSPTL2's time-gated doors): THE STEPDATA
+         * TIME-GATED FIRE — the offsetQ12 rows fire offsetQ12 into the
+         * step on the case's own accumulator (the D_800D2738 latch). */
+        sem_sfxpos_offset_tick(p, step, dt);
 
         /* (b1.45b) W231 (the sfx falloff-law audit): THE PER-TICK
          * FALLOFF STREAM — the case bodies' Sfx_WithFalloffAndPitchPlay

@@ -1261,6 +1261,109 @@ def _attach_falloff_timer(row, guard):
     row["timerGuardOp"] = {">=": 1, "<": 2, ">": 3, "<=": 4}[op]
     return True
 
+# W220: HSPTL2's TIME-GATED DOOR SFX — the D_800D2738 counter latch over
+# the case's own stepData accumulator (map3_s06_2.c case 6 :194-212 and
+# case 28 :325-333, the last blocked class of the W213-A4-1 family):
+#   case 5:  D_800D2738 = 0; SysWork_StateStepIncrement(0);   (no break)
+#   case 6:  if (D_800D2738 != 2)
+#            {
+#                g_SysWork.sysStateStepData[0] += g_DeltaTime;
+#                if (D_800D2738 == 0 && !(g_SysWork.sysStateStepData[0] <= Q12(0.3f)))
+#                { Sfx_WithFlagsPlay(Sfx_DoorOpen0, &D_800D26F8, ...); D_800D2738++; }
+#                else if (D_800D2738 == 1 && !(g_SysWork.sysStateStepData[0] <= Q12(1.6f)))
+#                { Sfx_WithFlagsPlay(Sfx_DoorClose0, &D_800D26F8, ...); D_800D2738++; }
+#            }
+#   case 28 (the CLOSE-only twin): D_800D2738 == 0 && stepData > Q12(0.6f).
+# SysWork_StateStepIncrement(0) ZEROES sysStateStepData[0] (game.h:448-461)
+# and the counter is re-seeded 0 in the PRECEDING case's body — so each
+# fire lands offsetQ12 seconds AFTER THE STEP ENTRY, once per step entry
+# (the counter++ per fire). The if/else-if chain fires AT MOST ONE door
+# per tick (a sequential latch, not parallel gates) — the W220 walk law.
+TIME_GATE_COND = re.compile(
+    r"\(\s*(D_\w+)\s*==\s*(\d+)\s*&&\s*!?\(?\s*"
+    r"g_SysWork\.sysStateStepData\[0\]\s*(<=|>)\s*"
+    r"Q12\(\s*([\d.]+)f?\s*\)\s*\)?")
+TIME_GATE_ELSEIF = re.compile(r"\belse\s+if\s*\(")
+TIME_GATE_ACC = re.compile(
+    r"^\s*g_SysWork\.sysStateStepData\[0\]\s*\+=\s*g_DeltaTime\s*;")
+TIME_GATE_LATCH = re.compile(r"^\s*(D_\w+|\w+)\s*\+\+\s*;")
+TIME_GATE_SEED = re.compile(r"^(D_\w+)\s*=\s*0\s*;\s*$")
+
+
+def stepdata_time_gate(guard, body, body_idx, lineno):
+    """W220: is this guarded sfxPosNamed site a TIME-GATED door fire (the
+    idiom above)? Returns (offsetQ12, latchOrder, counterVar) or None.
+
+    The condition may sit in the guard chain itself (the if-side fire,
+    case 6's OPEN) OR in the nearest preceding `else if (...)` line when
+    the site is in an else block (case 6's CLOSE — walk_cases reuses
+    the matching if's text for else blocks, so the "else (of ...)" guard
+    chain EMBEDS the stale if-side condition; the else-if's OWN
+    condition must be recovered from the body). Both
+    `!(stepData <= Q12(T))` and `stepData > Q12(T)` mean stepData > T.
+
+    The idiom's supporting cast is REQUIRED (a lone counter condition is
+    NOT enough — the site could be some other stateful branch): the
+    case's own accumulator line (STEP_DATA += g_DeltaTime) within 25
+    lines above the fire, the COUNTER++ latch within 4 lines below it,
+    and the COUNTER = 0 seed in an earlier case of the same fn followed
+    by SysWork_StateStepIncrement(0) within 3 lines (the stepData
+    zeroing law that anchors the offset to the step ENTRY)."""
+    cond = None
+    in_else = bool(guard) and "else (of" in guard
+    if guard and not in_else:
+        cond = TIME_GATE_COND.search(guard)
+    if cond is None:
+        # the else-side fire: recover the else-if condition from the
+        # body (the guard's own text is the STALE if-side condition —
+        # walk_cases embeds it in the "else (of ...)" chain)
+        i0 = body_idx.get(lineno, 0)
+        for (no, ln) in reversed(body[max(0, i0 - 25):i0]):
+            if TIME_GATE_ELSEIF.search(ln):
+                cond = TIME_GATE_COND.search(ln)
+                if cond is not None:
+                    break
+        if cond is None:
+            return None
+    counter, latch_n, op, t = (cond.group(1), int(cond.group(2)),
+                               cond.group(3), float(cond.group(4)))
+    if op == "<=":
+        pass                          # !(x <= T) == x > T (the ! form)
+    elif op != ">":
+        return None                   # x < / x <= T — a window, not ours
+    offset_q12 = q12_of(t)
+    # the accumulator: the case's own stepData clock, above the fire
+    i0 = body_idx.get(lineno, 0)
+    has_acc = any(TIME_GATE_ACC.match(l)
+                  for (_, l) in body[max(0, i0 - 25):i0])
+    if not has_acc:
+        return None
+    # the latch: COUNTER++ within 4 lines below the fire
+    has_latch = False
+    for (_, l) in body[i0 + 1:i0 + 5]:
+        lm = TIME_GATE_LATCH.match(l)
+        if lm and lm.group(1) == counter:
+            has_latch = True
+            break
+    if not has_latch:
+        return None
+    # the seed: COUNTER = 0 followed by SysWork_StateStepIncrement(0)
+    # in an EARLIER case of the same fn (the offset's anchor — the
+    # increment zeroes stepData, so the fire counts from step entry)
+    seeded = False
+    for j, (no, l) in enumerate(body):
+        if no >= lineno:
+            break
+        sm = TIME_GATE_SEED.match(l.strip())
+        if sm and sm.group(1) == counter:
+            window = [ll for (_, ll) in body[j + 1:j + 4]]
+            if any("SysWork_StateStepIncrement(0)" in ll for ll in window):
+                seeded = True
+    if not seeded:
+        return None
+    return offset_q12, latch_n, counter
+
+
 def f32(v):
     """the C float32 literal value (the decomp literals are `f`-suffixed)."""
     return struct.unpack("<f", struct.pack("<f", v))[0]
@@ -4223,12 +4326,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
         # never match the pattern's \w+ capture) emit NOTHING here: the
         # position source is engine state, a different (unmodelled)
         # family. Guarded sites follow the engine's own repeat/branch
-        # law below; a guard that is NOT the cooldown idiom (HSPTL2's
-        # D_800D2738 counter gates, map3_s06_2.c:197-210/:324-336 — the
-        # fires land 0.3/1.6/0.6 s INTO the case on the stepData counter,
-        # not at the entry) is a stateful sub-machine the rows do not
-        # model: skipped, logged, left to the W106 bed rows that already
-        # carry those sites with the delay folded into `at`.
+        # law below: the cooldown idiom (W208) or the W220 time-gate
+        # (HSPTL2's D_800D2738 counter gates, map3_s06_2.c:197-210/
+        # :324-336 — the fires land 0.3/1.6/0.6 s INTO the case on the
+        # stepData accumulator; stepdata_time_gate models them as
+        # repeat "stepOffset" rows). Any other guard is a stateful
+        # sub-machine the rows do not model: skipped, logged.
         m = CALL_PATTERNS["sfxPosNamed"].search(line)
         if m and case is not None:
             ident = m.group(2)
@@ -4259,6 +4362,7 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                         "0x800C9578 = the file offset; the extern "
                         "VECTOR3's BIN-only bytes — three LE s32 Q12 "
                         "words)" % (ov.key, va - OVERLAY_BASE, va))
+            tg = None                # W220: the time-gate (stepOffset)
             if pos is not None and guard:
                 # W208: THE COOLDOWN REPEAT — the DRIVR clock idiom
                 # (map7_s01_2.c:1691-1704, the map7_s02 twin :2777-2794):
@@ -4289,11 +4393,22 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                             and sym in cd_alias_sym.values()):
                         cd = (q12_of(float(mr.group(1))), cd_seeds[sym])
                 if cd is None:
-                    pos = None
-                    log.warning(
-                        "W208: guarded sfxPos site skipped (not the "
-                        "cooldown idiom; a stateful branch the rows do "
-                        "not model): %s", cite)
+                    # W220: THE TIME-GATED DOOR FIRE — HSPTL2's
+                    # D_800D2738 counter latch over the case's own
+                    # stepData accumulator (map3_s06_2.c case 6/case
+                    # 28, the stepdata_time_gate law): the fire lands
+                    # offsetQ12 seconds AFTER THE STEP ENTRY, once per
+                    # step entry. The row carries repeat "stepOffset"
+                    # + offsetQ12 + latchOrder (the counter value the
+                    # engine tests — the sequential-latch order).
+                    tg = stepdata_time_gate(guard, body, body_idx,
+                                            lineno)
+                    if tg is None:
+                        pos = None
+                        log.warning(
+                            "W208: guarded sfxPos site skipped (not the "
+                            "cooldown idiom; a stateful branch the rows "
+                            "do not model): %s", cite)
             if pos is not None:
                 vol = parse_q8vol(m.group(3))
                 row = {"kind": "sfxPos", "step": step,
@@ -4307,7 +4422,12 @@ def sweep_driver(ov, fname, fn, enums, sfx_enum, vib_enum=None,
                        "flags": m.group(4).replace(" ", ""),
                        "posSource": pos_cite,
                        "cite": cite, "fn": fn}
-                if guard:
+                if tg is not None:
+                    row["repeat"] = "stepOffset"
+                    row["offsetQ12"] = tg[0]
+                    row["latchOrder"] = tg[1]
+                    row["counterVar"] = tg[2]
+                elif guard:
                     row["repeat"] = "cooldown"
                     row["intervalQ12"] = cd[0]
                     row["phaseQ12"] = cd[1]
