@@ -1778,6 +1778,29 @@ typedef struct Sh1DmsPlayer {
      * screen through E70F0 and the farewell until its own 9490) */
     int             semVisBootDone;
     double          semWaitAcc, semFadeAcc, semCrossAcc, semHoldAcc;
+    /* W195R: the W103-A input-gate's own TICK counter. The reference's
+     * hold law is tick-COUNT-keyed, NOT dt-integrated: the emulator's
+     * pads() counts one `hold++` per emulated MainLoop tick while
+     * (isMsgStringSet && g_MapMsg_AudioType == None) and asserts the X
+     * click (raw pad 0x4000 = the NTSC default config's `enter`,
+     * settings_reset.c:44) on every `hold && hold % 30 == 0` tick
+     * (cutscene-emulator scene.inc:42 — "a text without voice waits
+     * for the player: confirm it after a second"; all.py sets E_YES=1
+     * so the click drives the Enter path with selectedEntryIdx 0 ->
+     * SelectEntry0). ONE walk tick = ONE MainLoop iteration (the W181
+     * cadence walk), so the law here is 30 TICKS — a 1.0-second
+     * accumulator equals 30 ticks ONLY on the 2.0-vb ladder rungs: 61
+     * ticks on the 1-vb rungs (GARAGE1 steps 5/6/8 — the old form held
+     * msg 24's pages 2x the reference), ~20 on the 3-4-vb rungs. The
+     * counter counts the page's DISPLAY ticks: the emulator's hold
+     * starts on the page's first display tick (the INIT tick's pads
+     * read isMsgStringSet still false) and carries through a voiceless
+     * chain (the successor's own 30th display tick is the next
+     * hold%30 click — the chain tick itself is consumed by the click
+     * that chained; the counter resets at the message INIT, the
+     * emulator's `else hold = 0` on the isMsgStringSet-false gap
+     * between two messages). */
+    int             semMsgHoldTicks;
     /* W156-D: the counter-jump stage's own accumulator — the bespoke
      * static the guard tests accrues g_DeltaTime inside the case body;
      * the (step, fn) pair re-arms it (a self-resetting law: the engine's
@@ -1930,6 +1953,7 @@ static void sh1_dms_player_init(Sh1DmsPlayer *p, double rate) {
     p->semAudioSeedDone = 0;   /* W197-1: the boot seed runs at the first walk tick */
     p->semVisBootDone = 0;     /* W227: the boot-visibility pass runs at the first walk tick */
     p->semWaitAcc = p->semFadeAcc = p->semCrossAcc = p->semHoldAcc = 0.0;
+    p->semMsgHoldTicks = 0;   /* W195R: the W103-A tick counter */
     p->semPlState = p->semPlStatus = p->semPlNew = 0;   /* W137: Harry's state (PlayerState_None) */
     p->semPlReset = p->semPlNext = 0;
     p->semPlGateOn = 0;   /* W175: the deferred row dies with the arm */
@@ -12855,6 +12879,12 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                 /* the INIT — Gfx_MapMsg_Draw's first call returns Finish
                  * (map_msg.c:96-120) -> the FIRST audioCmd fires         */
                 p->semMsgIdx = m->msgIdx;
+                p->semMsgHoldTicks = 0;   /* W195R: the page window's own
+                                          * counter (the emulator's hold
+                                          * resets per message INIT,
+                                          * scene.inc:42's `else hold = 0`
+                                          * on the isMsgStringSet-false
+                                          * gap between two messages) */
                 sh1_mapmsg_start(&p->msg, m->pages[0]);
                 /* W181-S2: the WithAudio form's flag — the engine arms
                  * BgmStatusFlag_VoiceDialog at EVERY Event_DisplayMapMsg-
@@ -12954,20 +12984,27 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * (map_msg.c:163-184 `audioType != None && mapMsgTimer == 0`)
                  * can never fire: the page waits for the CONTROLLER (the
                  * skip/enter paths, map_msg.c:178-227). The headless replay
-                 * has no controller — the walk's own never-stall law (the
-                 * (b2)/(f) nominal-hold class): after 1.0 s of display
-                 * take the ENGINE'S SKIP INPUT (W200-F1: under the
-                 * engine's TWO-PHASE input law, map_msg.c:165-300 — a
-                 * pre-latch take only fast-forwards the rollout
-                 * (:286-292) and the unskippable flag gates the
-                 * transition (:178-179); see the take body): the '\0'
-                 * form chains — map_msg.c:229-236 — with the SD_Call(19)+
-                 * next-audioCmd the Finish return fires; the ~E form
-                 * finishes — :178-187 -> SelectEntry0. Without this,
-                 * GARAGE1's plain item texts (msg 54 @step 1, msg 24 @6,
-                 * msg 26 @7 — map5_s03_2.c:348/:374/:385) froze the walk
-                 * at step 1 forever (the E2E: 30 s of steptrace stuck at
-                 * step 0..1, no END). */
+                 * has no controller — the walk replays the REFERENCE
+                 * BATTERY'S OWN INPUT LAW (cutscene-emulator scene.inc:42,
+                 * all.py's E_YES=1 run — the law the cadence tables were
+                 * measured under): a voiceless page is confirmed on its
+                 * 30th DISPLAY tick (the `hold && hold % 30 == 0` X click
+                 * — see semMsgHoldTicks' own banner; W195R replaced the
+                 * old 1.0-second accumulator, which was the 30-tick law
+                 * ONLY on the 2.0-vb cadence rungs — on the 1-vb rungs
+                 * (GARAGE1 steps 5/6/8) it held the pages 2x the
+                 * reference). The click takes the SAME transition the
+                 * engine's Enter path takes (W200-F1: under the engine's
+                 * TWO-PHASE input law, map_msg.c:165-300 — a pre-latch
+                 * take only fast-forwards the rollout (:286-292) and the
+                 * unskippable flag gates the transition (:178-179); see
+                 * the take body): the '\0' form chains — map_msg.c:229-
+                 * 236 — with the SD_Call(19)+ next-audioCmd the Finish
+                 * return fires; the ~E form finishes — :178-187 ->
+                 * SelectEntry0. Without this, GARAGE1's plain item texts
+                 * (msg 54 @step 1, msg 24 @6, msg 26 @7 — map5_s03_2.c:
+                 * 348/:374/:385) froze the walk at step 1 forever (the
+                 * E2E: 30 s of steptrace stuck at step 0..1, no END). */
                 /* W136-T2: displayLength > 0 — the W103-A take starts at
                  * the FIRST DISPLAY tick, never the INIT tick (a ~J page's
                  * walk arms timerQ12 on the first display tick, so the
@@ -12975,20 +13012,23 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                  * the pre-W136 behavior preserved exactly) */
                 if (p->msg.active && p->msg.timerQ12 < 0 &&
                     p->msg.displayLength > 0) {
-                    p->semHoldAcc += dt;
-                    if (p->semHoldAcc >= 1.0) {
-                        p->semHoldAcc = 0.0;
+                    p->semMsgHoldTicks++;   /* the emulator's hold — one
+                                            * tick of a voiceless page */
+                    if (p->semMsgHoldTicks >= 30) {
+                        p->semMsgHoldTicks = 0;
                         /* W200-F1: the engine's TWO-PHASE input law
                          * (map_msg.c:165-300) — the take IS the skip
                          * input: pre-latch (the rolloutState gate,
                          * :165-166) it only fast-forwards the rollout
                          * (:286-292 — return 2, the hold continues;
-                         * semHoldAcc was already reset so the next
-                         * 1.0 s window re-takes), and the unskippable
-                         * flag (map_msg.h:4 — ~J0/~J2) gates the
-                         * transition OFF (:178-179/:229-230 — return 2
-                         * again; only the timer's zero, the tick's
-                         * auto path above, ends those). */
+                         * the counter was already reset so the next
+                         * 30-tick window re-takes — msg 26's 65-glyph
+                         * page: the flood at tick 30, the take at 60),
+                         * and the unskippable flag (map_msg.h:4 —
+                         * ~J0/~J2) gates the transition OFF (:178-179/
+                         * :229-230 — return 2 again; only the timer's
+                         * zero, the tick's auto path above, ends
+                         * those). */
                         int r = sh1_mapmsg_input_advance(&p->msg);
                         if (r == 1) {
                             /* the chained form — the Finish return: stop the
@@ -13025,8 +13065,8 @@ static void sh1_dms_sem_walk(Sh1DmsPlayer *p, double dt) {
                         }
                         /* r == 2: NO action — the hold continues (phase 1
                          * fast-forwarded the rollout / phase 2's
-                         * unskippable flag); semHoldAcc was already reset,
-                         * so the next 1.0 s window re-takes */
+                         * unskippable flag); semMsgHoldTicks was already
+                         * reset, so the next 30-tick window re-takes */
                     }
                 }
             } /* else: the per-tick TRUE case */
