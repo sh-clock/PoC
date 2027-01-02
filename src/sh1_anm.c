@@ -3448,7 +3448,8 @@ void sh1_anm_npc_state_apply(const char *charaName, int controlState) {
  * (time stops; the bones keep updating at the frozen frame — the draw
  * gate anim.c:267/332/387/451 passes on Visible). The corpus rows:
  * map4_s04_2.c:498/:503 (HSPTL5, Lisa), map6_s04_2.c:2263/:2268 (the
- * func_800E2950 driver — not in the port corpus), map7_s03_3.c:5753/:5761
+ * func_800E2950 driver — PARK's fn4 pair, in the corpus since W219-A1),
+ * map7_s03_3.c:5753/:5761
  * (the LAST12 prelude, EndingCybil), map4_s01_2.c:969/:974/:1019/:1029
  * (AQRM fn1, Cybil — the W212 rows), map3_s00_2.c:177/:182 (HP1F03,
  * Kaufmann — the W212 rows). */
