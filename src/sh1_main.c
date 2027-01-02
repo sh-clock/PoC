@@ -5952,6 +5952,40 @@ int main(int argc, char **argv) {
          * tools/tests/cutscene_mode_test.py. */
         cutscene_arm_loaded(&ovr, cutRate, cutDynamics, cutPath);
     }
+    /* ---- W221 (the event-fn walk pilot): FOGPOC_EVENTFN=<OVERLAY>/<fn> ----
+     * THE NO-DMS CUTSCENE ARM — the map event fns the W220-A3 census's
+     * ABSENT-AND-MATTERS family (the pier pilot: MAP6_S02/func_800CF0B8,
+     * Alessa at the pier end — the fn loads NO file; its camera is its
+     * own 4 fixed Event_CameraPositionSet/LookAtSet pairs, map6_s02_2.c:
+     * 179-180/:237-238/:259-260/:315-316, so the walk runs the compiled
+     * semantics with NO DMS at all). The arm mirrors the --cutscene boot
+     * above minus the file: sh1_dms_eventfn_arm stages the compiled
+     * entry's identity on the player (the map-event arm's harness
+     * stand-in, the FOGPOC_CUTFNGROUP knob's own class — the engine's
+     * arm is the map-event scanner fire, events_main.c:14-213 ->
+     * SysState_EventCallback -> g_MapEventFuncs[i]); the SAME
+     * cutscene_arm_loaded sequence then runs with dmsPath NULL —
+     * player_init (never touches p->dms), driver_attach (the W221
+     * no-DMS branch reads the staged name as the compiled-entry key),
+     * the FONT16 search (the "." dir), presentation_boot(NULL) (the
+     * map0_s00 ForceShow default IS the pier's own class —
+     * CutsceneBorder_ForceShow at its case 0, map6_s02_2.c:167) and
+     * the ovr->cut arm. The LIVE tick path (sh1_playback_selfview.c:657)
+     * gates on ovr->cut ONLY, so --shot's playback_step fast-forward
+     * walks the scene (the dump path's dump_cs_tick still gates on
+     * dms.buf — the pier's E2E renders through --shot). An explicit
+     * --cutscene/--cutscene-mode wins (the file boot keeps priority). */
+    if (!cutPath) {
+        const char *cutEventFn = getenv("FOGPOC_EVENTFN");
+        if (cutEventFn && cutEventFn[0]) {
+            if (!sh1_dms_eventfn_arm(&g_cutPlayer, cutEventFn)) {
+                scene_free(&sc);
+                free(glbPathOwned);
+                return 1;
+            }
+            cutscene_arm_loaded(&ovr, cutRate, cutDynamics, NULL);
+        }
+    }
     /* W97: the cutscene's own ACTOR auto-load — a PoC-side HEURISTIC,
      * not the engine's own law (V46-V, per A2 M-3): the drivers'
      * Chara_Load casts are HARD-CODED per-map e_CharaIds — the opening's
@@ -5974,9 +6008,16 @@ int main(int argc, char **argv) {
      * light/helper entries and the unripped charas) is a graceful no-op
      * with a note (the game's own unshipped chara class). Explicit
      * --chara wins: the user's cast is authoritative. */
-    if (cutPath && anmCharaCount == 0 && g_cutPlayer.dms.buf) {
+    if ((cutPath || g_cutPlayer.semEventFnArmed) && anmCharaCount == 0 &&
+        (g_cutPlayer.dms.buf || g_cutPlayer.semEventFnArmed)) {
+        /* W221: the event-fn arm stages through the SAME law — the
+         * spawn-row half only (there is no DMS roster without a file;
+         * the pier's Chara_Load(Chara_Alessa) row at map6_s02_2.c:196
+         * IS the actor source, exactly the W130 "roster ∪ spawns" law
+         * with an empty roster half). */
         char roster[16][5];
-        int n = sh1_dms_chara_roster(&g_cutPlayer, roster, 16);
+        int n = (cutPath && g_cutPlayer.dms.buf) ?
+                sh1_dms_chara_roster(&g_cutPlayer, roster, 16) : 0;
         /* B4-F16: dedupe the roster names FIRST — the engine's own
          * Dms_CharacterGetIdxByName resolves the FIRST match (dms.c:265-
          * 281) and the drivers load charas by ID; a hostile file with two
