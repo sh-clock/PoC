@@ -1372,14 +1372,41 @@ typedef struct { int step, fnGroup, sfxId, initAtt, rampUpRateQ12,
  * atten0 = 2*dist_m, atten1 = 223 + 2*dist_m for dist < 16 m).
  * posSource: 1 = npcSlot (the &NPC_CHARA(n).position live DMS
  * sample — the driver's own dmsReads feed, sem_sfxpos_row_fire's
- * resolution law); timerGuardQ12/timerGuardOp: the case-13
+ * resolution law); 2 = literal (the xQ12/yQ12/zQ12 fixed position —
+ * the W222-A3 post-switch tail class, the sfxPoses family's own
+ * convention); timerGuardQ12/timerGuardOp: the case-13
  * `if (g_Cutscene_Timer < Q12(202.0f))` window (map6_s04_2.c:2559;
  * op 1 '>=' / 2 '<' / 3 '>' / 4 '<='; 0/0 = unguarded) — the
- * W159-F2 stop twin's else side. The corpus max is 3 rows on one
- * driver (AMUSE1 steps 9/11/13); 8 is the loud-reject bound. */
+ * W159-F2 stop twin's else side.
+ * W222-A3 — the POST-SWITCH TAIL CLASS (the 16-field form): stepHi
+ * = the tail window's high end (0 = the single-step form; the fire
+ * tests step..stepHi every tick — the Sh1SemLightOrbit stepLo/stepHi
+ * precedent); volForm: 0 = the literal volQ8 (the AQRM fire-bed FOLD
+ * — the generator's whole-decomp scan proved the emitter writes
+ * field_10 = Q12(1.0f) (fire.c:43-47, field_1 = 3 armed at case 0,
+ * map4_s01_2.c:828/:847), so Q8(0.5f) - Q12_MULT_PRECISE(4096, 128)
+ * folds to vol 0 — the W221 census's "only write is map1_s05.c:91 =
+ * 0" MISSED the emitter, a false positive this corrects), 1 = the
+ * DRIP accumulator (HSPTL6 map7_s00_2.c:164/:345-358 — seed 0 at the
+ * window's first step, steps 1-2 += dt>>1 cap Q12(0.25), steps >= 10
+ * += (rng%2048 + 2048)*dt >> 12 >> 3 cap Q12(1.0), vol = acc >> 5 —
+ * the hum family's own ramp-simulation law); pitchForm: 0 = the
+ * literal pitch, 1 = Rng_GenerateUInt(-8, 7) PER TICK (the LCG
+ * stand-in *1664525+1013904223, Rand16 = >>17, GenerateUInt = %
+ * (hi-lo+1) + lo — the blood family's semBloodRng law, rng.c:8-19).
+ * W222-A3 LADDER CORRECTION: Q8_CLAMPED(1.0f) = 255, NOT 256 —
+ * CLAMP(Q8(x), Q8(0.0f), Q8(1.0f)-1) = CLAMP(256, 0, 255)
+ * (fixed_point.h:295-305); the W231 text's 256 misread made vol 0
+ * fire at (u8)256 = 0 = FULL while the engine pins 255 = SILENT
+ * (sd_call.c:551-552 convertedVol = volumeLeft - (volumeLeft*vol)/
+ * 255) — the far field (>='255' leg) attenuates to silence, exactly
+ * the engine's own full-attenuation law. The corpus max is 3 rows on
+ * one driver (AMUSE1 steps 9/11/13) + 1 tail row each (HSPTL6/AQRM);
+ * 8 is the loud-reject bound. */
 typedef struct { int step, fnGroup, sfxId, volQ8, falloffQ12, pitch,
                  posSource, npcSlot, timerGuardQ12,
-                 timerGuardOp; } Sh1DmsSemSfxFalloff;
+                 timerGuardOp, volForm, pitchForm, stepHi,
+                 xQ12, yQ12, zQ12; } Sh1DmsSemSfxFalloff;
 #define SH1_DMS_SEM_FALLOFFS 8
 /* W206 (lightcon): THE LIGHTSETS POSE FAMILY — the case bodies' FIXED
  * light writes (Math_Vector3Set(&g_SysWork.lightPosition, ...) +
@@ -1657,6 +1684,10 @@ typedef struct Sh1DmsPlayer {
      * case-13 timer window the engine's own < Q12(202.0f) gate) */
     Sh1DmsSemSfxFalloff semFalloffLoops[SH1_DMS_SEM_FALLOFFS];
     int               semFalloffLoopsN;
+    /* W222-A3: the drip accumulator (HSPTL6's D_800D4362 twin) + the
+     * falloff LCG (the semBloodRng law: seed 1, *1664525+1013904223) */
+    int32_t           semFalloffAccQ12;
+    uint32_t          semFalloffRng;
     /* W206 (lightcon): the lightsets pose family's rows + the orbit
      * state — semLightOrbitAngleQ12 = the engine's D_800ED5B6 (the
      * q3_12 orbit angle, reset at the AMUSE1/PARK case-0 rows),
@@ -2643,6 +2674,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                 p->semHumLastStep = -99;
                 p->semFalloffLoopsN = 0;  /* W231: the falloff rows
                                           * re-arm with the rest */
+                p->semFalloffAccQ12 = 0; /* W222-A3: the drip seed */
+                p->semFalloffRng = 1u;   /* the LCG stand-in seed */
                 p->semLightSetsN = 0;     /* W206: the lightset rows +
                                           * the orbit state re-arm too */
                 p->semLightOrbitParamsN = 0;
@@ -3871,6 +3904,18 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             int npcSlot = jint(rv, "npcSlot", 0);
                             int tgQ12 = jint(rv, "timerGuardQ12", 0);
                             int tgOp = jint(rv, "timerGuardOp", 0);
+                            /* W222-A3: the tail-class fields (old
+                             * embeds carry none — the defaults keep
+                             * the single-step literal-vol law) */
+                            int stepHi = jint(rv, "stepHi", step);
+                            int volForm = jint(rv, "volForm", 0);
+                            int pitchForm = jint(rv, "pitchForm", 0);
+                            int xQ12 = jint(rv, "xQ12", 0);
+                            int yQ12 = jint(rv, "yQ12", 0);
+                            int zQ12 = jint(rv, "zQ12", 0);
+                            const char *ps = jstr(rv, "posSource", "");
+                            int posSrc = !strcmp(ps, "npcSlot") ? 1
+                                         : !strcmp(ps, "literal") ? 2 : 0;
                             int dup = 0;
                             for (int e = 0; e < p->semFalloffLoopsN && !dup;
                                  e++)
@@ -3886,7 +3931,8 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                                     p->semFalloffLoops[e].timerGuardQ12 ==
                                         tgQ12 &&
                                     p->semFalloffLoops[e].timerGuardOp ==
-                                        tgOp)
+                                        tgOp &&
+                                    p->semFalloffLoops[e].stepHi == stepHi)
                                     dup = 1;
                             if (dup) continue;
                             Sh1DmsSemSfxFalloff *r =
@@ -3899,11 +3945,16 @@ static int sh1_dms_glb_tab_load(Sh1DmsPlayer *p, const char *glbPath,
                             r->volQ8 = volQ8;
                             r->falloffQ12 = falloffQ12;
                             r->pitch = pitch;
-                            r->posSource = strcmp(jstr(rv, "posSource", ""),
-                                                  "npcSlot") ? 0 : 1;
+                            r->posSource = posSrc;
                             r->npcSlot = npcSlot;
                             r->timerGuardQ12 = tgQ12;
                             r->timerGuardOp = tgOp;
+                            r->volForm = volForm;
+                            r->pitchForm = pitchForm;
+                            r->stepHi = stepHi;
+                            r->xQ12 = xQ12;
+                            r->yQ12 = yQ12;
+                            r->zQ12 = zQ12;
                         }
                     }
                 }
@@ -5384,6 +5435,8 @@ static void sh1_dms_sem_reset(Sh1DmsPlayer *p) {
     p->semHumLastStep = -99;
     p->semFalloffLoopsN = 0;   /* W231: same reset law — the
                                 * falloff rows re-arm from zero */
+    p->semFalloffAccQ12 = 0;  /* W222-A3: the drip seed + the LCG */
+    p->semFalloffRng = 1u;
     p->semLightSetsN = 0;  /* W206: same reset law — the lightset rows */
     p->semLightOrbitParamsN = 0;
     p->semLightOrbitsN = 0;
@@ -10359,26 +10412,31 @@ static int32_t sem_falloff_mag3_safe(int32_t x, int32_t y, int32_t z) {
     return (int32_t)(r << 6);
 }
 
-/* the ONE row fire — the engine law above against the LIVE samples */
+/* the ONE row fire - the engine law above against the LIVE samples
+ * (W222-A3: + dt - the drip accumulator's ramp term) */
 static void sem_falloff_row_fire(Sh1DmsPlayer *p,
-                                 const Sh1DmsSemSfxFalloff *r, int step) {
-    /* the case-13 window — the engine's own `if (g_Cutscene_Timer <
+                                 const Sh1DmsSemSfxFalloff *r, int step,
+                                 double dt) {
+    /* the case-13 window - the engine's own `if (g_Cutscene_Timer <
      * Q12(202.0f))` gate (map6_s04_2.c:2559; the W159-F2 stop row owns
-     * the else side — outside the window the stop already keyed the
+     * the else side - outside the window the stop already keyed the
      * voice off and the engine does NOT call the update) */
     if (r->timerGuardOp == 1 && !(p->timerQ12 >= r->timerGuardQ12)) return;
     if (r->timerGuardOp == 2 && !(p->timerQ12 <  r->timerGuardQ12)) return;
     if (r->timerGuardOp == 3 && !(p->timerQ12 >  r->timerGuardQ12)) return;
     if (r->timerGuardOp == 4 && !(p->timerQ12 <= r->timerGuardQ12)) return;
-    /* the SOURCE position — the &NPC_CHARA(n).position live DMS sample
-     * (the slot's dmsReads entry, the engine's own pre-switch feed
-     * write, map6_s04_2.c:2704; a failed sample fires at the origin —
-     * the HERO-listener zero law, sh1_dms_sfx_listeners) */
+    /* the SOURCE position - posSource 1: the &NPC_CHARA(n).position
+     * live DMS sample (the slot's dmsReads entry, the engine's own
+     * pre-switch feed write, map6_s04_2.c:2704; a failed sample fires
+     * at the origin - the HERO-listener zero law,
+     * sh1_dms_sfx_listeners); posSource 2: the W222-A3 literal class
+     * (the tail rows' fixed &Q12_VECTOR3(x, y, z) - the sfxPoses
+     * family's own convention) */
     int32_t sp[3] = { 0, 0, 0 }, srot[3];
     if (r->posSource == 1) {
         const char *entry = NULL;
-        for (int i = 0; i < p->semDmsReadsN; i++) {
-            const Sh1DmsSemDmsRead *dr = &p->semDmsReads[i];
+        for (int i2 = 0; i2 < p->semDmsReadsN; i2++) {
+            const Sh1DmsSemDmsRead *dr = &p->semDmsReads[i2];
             if (dr->npc != r->npcSlot) continue;
             if (dr->fnGroup == p->semFnIdx) { entry = dr->name; break; }
             if (!entry) entry = dr->name;
@@ -10386,8 +10444,10 @@ static void sem_falloff_row_fire(Sh1DmsPlayer *p,
         if (entry)
             dms_character_transform_get(sp, srot, entry, p->timerQ12,
                                         &p->dms);
+    } else if (r->posSource == 2) {
+        sp[0] = r->xQ12; sp[1] = r->yQ12; sp[2] = r->zQ12;
     }
-    /* the PLAYER position — the DMS HERO entry's own sample at the
+    /* the PLAYER position - the DMS HERO entry's own sample at the
      * walk's timer (the drivers' own read; the falloff listener,
      * sfx.c:244-246) */
     int32_t pp[3] = { 0, 0, 0 }, prot[3];
@@ -10399,55 +10459,108 @@ static void sem_falloff_row_fire(Sh1DmsPlayer *p,
     const int32_t dist = sem_falloff_mag3_safe(pp[0] - sp[0],
                                                pp[1] - sp[1],
                                                pp[2] - sp[2]);
-    /* THE ENGINE LADDER (sfx.c:268-293) — VERBATIM */
+    /* W222-A3 volForm 1 - THE DRIP ACCUMULATOR (HSPTL6's D_800D4362
+     * twin, map7_s00_2.c:164/:345-358): the engine's own ramp law,
+     * simulated per tick - the case-0 seed, steps 1-2 += dt>>1 cap
+     * Q12(0.25f), steps >= 10 += (rng % 2048 + 2048) * dt >> 12 >> 3
+     * cap Q12(1.0f) (the Rng_GenerateUInt(Q12(0.5f), Q12_CLAMPED(
+     * 1.0f)) law - Q12_CLAMPED(1.0f) = 4095, so the modulus is 2048),
+     * then vol = acc >> 5 (:361). The port's 30 Hz tick carries TWO
+     * engine ticks of g_DeltaTime (136 vs 68 Q12 - the DMS_DT_Q12
+     * ladder, sh1_dms.c:60-70), so the per-tick adds match the
+     * engine's aggregate rate. */
     int32_t vol = r->volQ8;
-    if (vol > 256) vol = 256;                 /* Q8_CLAMPED(1.0f) */
-    if (vol < 0) return;                      /* :273-276 — no update */
-    const int32_t atten0 = vol * dist / r->falloffQ12;  /* s32 / trunc */
-    const int32_t unkVol = vol - 256;
-    int32_t adjVol;
-    if ((atten0 - unkVol) >= 256 || (atten0 - unkVol) >= 0) {
-        const int32_t atten2 = atten0 - unkVol;
-        adjVol = 256;                         /* Q8_CLAMPED(1.0f) */
-        if (atten2 < 256)
-            adjVol = (int32_t)(uint8_t)(atten0 - (vol + 1)); /* THE u8
-                                                  * WRAP — the PS1 law */
-    } else {
-        adjVol = 0;                           /* Q8(0.0f) */
+    if (r->volForm == 1) {
+        const int32_t dtQ12 = DMS_DT_Q12(dt);
+        if (step == r->step)
+            p->semFalloffAccQ12 = 0;            /* the case-0 seed */
+        if (step == 1 || step == 2) {
+            p->semFalloffAccQ12 += dtQ12 >> 1;
+            if (p->semFalloffAccQ12 > 1024)     /* Q12(0.25f) */
+                p->semFalloffAccQ12 = 1024;
+        }
+        if (step >= 10) {
+            p->semFalloffRng =
+                p->semFalloffRng * 1664525u + 1013904223u;
+            const int32_t rate = (int32_t)(
+                (uint32_t)(p->semFalloffRng >> 17) % 2048u) + 2048;
+            p->semFalloffAccQ12 +=
+                (int32_t)(((int64_t)rate * (int64_t)dtQ12) >> 12) >> 3;
+            if (p->semFalloffAccQ12 > 4096)     /* Q12(1.0f) */
+                p->semFalloffAccQ12 = 4096;
+        }
+        vol = p->semFalloffAccQ12 >> 5;
     }
-    /* balance 0: the port's MONO mixer (the hum family's own law —
+    /* W222-A3 pitchForm 1 - Rng_GenerateUInt(-8, 7) PER TICK
+     * (map7_s00_2.c:361): the LCG stand-in (rng.c:8-19: seed =
+     * seed*1664525+1013904223 u32, Rand16 = >>17, GenerateUInt =
+     * rand % (hi-lo+1) + lo - the blood family's semBloodRng law) */
+    int32_t pitch = r->pitch;
+    if (r->pitchForm == 1) {
+        p->semFalloffRng =
+            p->semFalloffRng * 1664525u + 1013904223u;
+        pitch = (int32_t)(
+            (uint32_t)(p->semFalloffRng >> 17) % 16u) - 8;
+    }
+    /* THE ENGINE LADDER (sfx.c:268-293) - VERBATIM, with the W222-A3
+     * correction: Q8_CLAMPED(1.0f) = 255, NOT 256 (CLAMP(Q8(x),
+     * Q8(0.0f), Q8(1.0f)-1) = CLAMP(256, 0, 255), fixed_point.h:
+     * 295-305). The W231 text's 256 misread flipped the far-field leg
+     * - 256 re-casts to (u8)0 = FULL in Sd's inverted domain
+     * (sd_call.c:551-552: convertedVol = volumeLeft - (volumeLeft *
+     * vol)/255) while the engine's 255 = convertedVol 0 = the FULL
+     * ATTENUATION the >= leg exists for (AMUSE1's dist >= 16 m, the
+     * AQRM fold's vol 0). */
+    if (vol > 255) vol = 255;                  /* Q8_CLAMPED(1.0f) */
+    if (vol < 0) return;                       /* :273-276 - no update */
+    const int32_t atten0 = vol * dist / r->falloffQ12;  /* s32 / trunc */
+    const int32_t unkVol = vol - 255;
+    int32_t adjVol;
+    if ((atten0 - unkVol) >= 255 || (atten0 - unkVol) >= 0) {
+        const int32_t atten2 = atten0 - unkVol;
+        adjVol = 255;                          /* Q8_CLAMPED(1.0f) */
+        if (atten2 < 255)
+            adjVol = (int32_t)(uint8_t)(atten0 - (vol + 1)); /* THE u8
+                                                  * WRAP - the PS1 law */
+    } else {
+        adjVol = 0;                            /* Q8(0.0f) */
+    }
+    /* balance 0: the port's MONO mixer (the hum family's own law -
      * Vc_StereoBalanceGet is the engine's stereo-config path only);
-     * the (uint8_t) re-cast spells the q0_8 param's own truncation
-     * (adjVol 256 -> 0 = FULL in Sd's inverted domain) */
+     * the (uint8_t) re-cast spells the q0_8 param's own truncation */
     sh1_audio_sfx_attributes_update(r->sfxId, 0,
-                                    (int)(uint8_t)adjVol, r->pitch);
+                                    (int)(uint8_t)adjVol, pitch);
     if (sh1_dms_step_trace())
         printf("[cutscene] step %d: Sfx_WithFalloffAndPitchPlay(%d, "
-               "&NPC_CHARA(%d).position, %d, Q12(%.1f), %d) — dist %.2f m, "
+               "%s, %d, Q12(%.1f), %d) - dist %.2f m, "
                "atten0 %d, adjVol %d (the Sd_SfxAttributesUpdate "
                "overwrite, sfx.c:295)\n",
-               step, r->sfxId, r->npcSlot, r->volQ8,
-               (double)r->falloffQ12 / 4096.0, r->pitch,
+               step, r->sfxId,
+               r->posSource == 1 ? "&NPC_CHARA(1).position"
+               : r->posSource == 2 ? "the literal pos" : "the origin",
+               vol, (double)r->falloffQ12 / 4096.0, pitch,
                (double)dist / 4096.0, atten0, (int)(uint8_t)adjVol);
 }
 
-/* the per-tick dispatch — every row whose (fnGroup, step) is CURRENT
- * fires (the engine's own case-body law); a step outside the rows'
- * windows never ticks (the 202 stop row already owns the voice past
- * the case-13 window — the engine calls NOTHING there) */
+/* the per-tick dispatch - every row whose (fnGroup, step) is CURRENT
+ * fires (the engine's own case-body law); W222-A3: the tail-class
+ * rows fire every tick of their step..stepHi window (stepHi 0 = the
+ * single-step form); a step outside the rows' windows never ticks
+ * (the 202 stop row already owns the voice past the case-13 window -
+ * the engine calls NOTHING there) */
 static void sem_falloff_tick(Sh1DmsPlayer *p, int step, double dt) {
-    (void)dt;   /* the law has no dt term — the position samples carry
-                 * the per-tick variation */
     const int fn = p->semFnIdx;
     /* the embed-first row source (the loader armed BOTH routes into
      * the same p->semFalloffLoops array; a pre-W231 GLB embed carries
-     * no sfxFalloffLoops — the compiled twin serves, the hum family's
+     * no sfxFalloffLoops - the compiled twin serves, the hum family's
      * own fallback law) */
     if (p->semFalloffLoopsN > 0) {
         for (int i = 0; i < p->semFalloffLoopsN; i++) {
             const Sh1DmsSemSfxFalloff *r = &p->semFalloffLoops[i];
-            if (r->fnGroup != fn || r->step != step) continue;
-            sem_falloff_row_fire(p, r, step);
+            if (r->fnGroup != fn) continue;
+            const int hi = r->stepHi > 0 ? r->stepHi : r->step;
+            if (step < r->step || step > hi) continue;
+            sem_falloff_row_fire(p, r, step, dt);
         }
         return;
     }
@@ -10456,14 +10569,20 @@ static void sem_falloff_tick(Sh1DmsPlayer *p, int step, double dt) {
     for (int i = 0; i < cd->nSfxFalloffs; i++) {
         static Sh1DmsSemSfxFalloff tmp;
         const Sh1SemCSfxFalloff *s = &cd->sfxFalloffs[i];
-        if (s->fnGroup != fn || s->step != step) continue;
+        if (s->fnGroup != fn) continue;
+        const int hi = s->stepHi > 0 ? s->stepHi : s->step;
+        if (step < s->step || step > hi) continue;
         tmp.step = s->step;  tmp.fnGroup = s->fnGroup;
         tmp.sfxId = s->sfxId;  tmp.volQ8 = s->volQ8;
         tmp.falloffQ12 = s->falloffQ12;  tmp.pitch = s->pitch;
         tmp.posSource = s->posSource;  tmp.npcSlot = s->npcSlot;
         tmp.timerGuardQ12 = s->timerGuardQ12;
         tmp.timerGuardOp = s->timerGuardOp;
-        sem_falloff_row_fire(p, &tmp, step);
+        tmp.volForm = s->volForm;      /* W222-A3: the 16 fields */
+        tmp.pitchForm = s->pitchForm;
+        tmp.stepHi = s->stepHi;
+        tmp.xQ12 = s->xQ12;  tmp.yQ12 = s->yQ12;  tmp.zQ12 = s->zQ12;
+        sem_falloff_row_fire(p, &tmp, step, dt);
     }
 }
 

@@ -5773,7 +5773,7 @@
   "skipGateFns": 27,
   "skipGates": 32
  },
- "decomp": "/home/z/my-project/repos/silent-hill-decomp",
+ "decomp": "/home/z/projects/draft-0966c523-bf87-4d15-8ac4-ab155c47abb1/decomp",
  "drivers": {
   "AMUSE1": {
    "animFlags": [
@@ -12970,7 +12970,32 @@
      "step": -1
     }
    ],
-   "sfxFalloffLoops": [],
+   "sfxFalloffLoops": [
+    {
+     "cite": "src/maps/map4_s01/map4_s01_2.c:1082 (func_800D3420, post-switch tail)",
+     "falloffQ12": 65536,
+     "fn": "func_800D3420",
+     "fnGroup": 1,
+     "foldEvidence": "the fire-bed fold: the fn's own case-0 config field_1 = 3 + the emitter call (map4_s01_2.c:828/:847) -> sharedData_800D8568_1_s05.field_10 = Q12(1.0f) (fire.c:43-47, the field_1 branch; every decomp write of sharedData_800D8568_1_s05.field_10: src/maps/map1_s05/map1_s05.c:91 == 0; src/maps/common/particles/fire.c:45 == Q12(1.0f); src/maps/common/particles/fire.c:49 == Q12(0.0f)) -> vol = Q8(0.5f) - Q12_MULT_PRECISE(4096, 128) = 0 \u2014 the W221 zero-fold census MISSED the emitter (a false positive caught by this scan)",
+     "foldVar": "sharedData_800D8568_1_s05.field_10",
+     "kind": "sfxFalloff",
+     "npcSlot": 0,
+     "overlay": "MAP4_S01",
+     "pitch": 0,
+     "pitchForm": 0,
+     "posSource": "literal",
+     "raw": null,
+     "sfxEnum": "Sfx_Unk1540",
+     "sfxId": 1540,
+     "step": 0,
+     "stepHi": 8,
+     "volForm": 0,
+     "volQ8": 0,
+     "xQ12": 722124,
+     "yQ12": -6144,
+     "zQ12": 78561
+    }
+   ],
    "sfxPoses": [],
    "skipGates": [
     {
@@ -46051,7 +46076,31 @@
      "step": -1
     }
    ],
-   "sfxFalloffLoops": [],
+   "sfxFalloffLoops": [
+    {
+     "accVar": "D_800D4362",
+     "cite": "src/maps/map7_s00/map7_s00_2.c:361 (func_800D0B64, post-switch tail)",
+     "falloffQ12": 131072,
+     "fn": "func_800D0B64",
+     "fnGroup": 0,
+     "kind": "sfxFalloff",
+     "npcSlot": 0,
+     "overlay": "MAP7_S00",
+     "pitch": 0,
+     "pitchForm": 1,
+     "posSource": "literal",
+     "raw": null,
+     "sfxEnum": "Sfx_Unk1640",
+     "sfxId": 1640,
+     "step": 0,
+     "stepHi": 28,
+     "volForm": 1,
+     "volQ8": 0,
+     "xQ12": 72908,
+     "yQ12": 8192,
+     "zQ12": -569753
+    }
+   ],
    "sfxPoses": [
     {
      "cite": "src/maps/map7_s00/map7_s00_2.c:255 (func_800D0B64, case 18)",
